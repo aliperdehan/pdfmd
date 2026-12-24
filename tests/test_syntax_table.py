@@ -174,6 +174,46 @@ class Fixtures(unittest.TestCase):
 
 
 class Cases(unittest.TestCase):
+    def test_the_demo_carries_the_themes(self):
+        sys.path.insert(0, str(SYNTAX.parent / "tools"))
+        try:
+            import sync_syntax_fixture
+        finally:
+            sys.path.pop(0)
+        text = (SYNTAX.parent / "fixtures" / "fixtures.js").read_text(encoding="utf-8")
+        carried = json.loads(text.split("window.FIXTURES = ", 1)[1].rstrip().rstrip(";"))["themes"]
+        self.assertEqual(carried, sync_syntax_fixture.themes(), "fixtures.js holds old themes: run python3 gui/web/tools/sync_syntax_fixture.py")
+        self.assertGreater(len(carried), 10)
+        for name, theme in carried.items():
+            self.assertLessEqual({"text", "background", *sync_syntax_fixture.CATEGORIES}, set(theme), name)
+            for colour in theme.values():
+                self.assertRegex(colour, "^#[0-9a-f]{6}$", name)
+        self.assertLessEqual({role["category"] for role in TABLE["roles"]}, set(sync_syntax_fixture.CATEGORIES))
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_a_role_takes_its_own_colour_then_the_theme_then_the_table(self):
+        script = r"""
+require(process.argv[1] + '/js/colours.js'); const {resolve, css} = globalThis.AppColours, assert = require('assert'), fs = require('fs');
+const table = require(process.argv[1] + '/syntax/syntaxes.json');
+const themes = {Day: {text: "#111111", background: "#fafafa", types: "#aa0000", numbers: "#00aa00", insertionPoint: "#ff00ff"}, Night: {text: "#eeeeee", background: "#101010", types: "#ff8888", selection: "#333333"}};
+const of = (own, dark) => resolve(table, themes, key => ({theme: "Day", themeDark: "Night", themeCanvas: "1", ...own})[key], dark);
+let day = of({}, false), night = of({}, true);
+assert.deepEqual([day.roles.heading, day.roles.math, day.roles.link, day.text, day.background, day.caret, day.selection], ["#aa0000", "#00aa00", "#111111", "#111111", "#fafafa", "#ff00ff", null], "a category the theme lacks is its plain text");
+assert.deepEqual([night.roles.heading, night.text, night.caret, night.selection], ["#ff8888", "#eeeeee", null, "#333333"]);
+assert.equal(of({"color.heading": "#123456"}, true).roles.heading, "#123456"); assert.equal(of({"color.heading": "#123456,#abcdef"}, true).roles.heading, "#abcdef");
+assert.equal(of({"color.heading": "red"}, false).roles.heading, "#aa0000", "no colour: as if it were not there");
+assert.equal(of({"category.heading": "numbers"}, false).roles.heading, "#00aa00"); assert.equal(of({"category.heading": "text"}, false).roles.heading, "#111111");
+const bare = of({themeCanvas: "0"}, false); assert.deepEqual([bare.roles.heading, bare.text, bare.background, bare.caret], ["#aa0000", null, null, null]);
+const none = resolve(table, themes, () => undefined, true), role = table.roles.find(r => r.key === "heading");
+assert.equal(none.roles.heading, role.dark); assert.equal(none.text, null);
+assert.equal(of({themeDark: "gone"}, true).roles.heading, "#aa0000", "no such dark theme: the light one, as on the Mac");
+const sheet = css(table, {light: day, dark: none});
+assert.match(sheet, /--syn-heading: #aa0000;.*--ed-fg: #111111; --ed-bg: #fafafa; --ed-caret: #ff00ff; --ed-dim: #[0-9a-f]{6};/); assert.match(sheet, /\.syn-heading \{ color: var\(--syn-heading\); font-weight: 700; \}/);
+assert.doesNotMatch(sheet.split("@media")[1].split("} }")[0], /--ed-bg/);
+"""
+        done = subprocess.run(["node", "-e", script, str(SYNTAX.parent)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_the_python_copy_of_the_engine_gives_the_expected_colours(self):
         for case in CASES:
             with self.subTest(case["name"]):

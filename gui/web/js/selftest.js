@@ -229,6 +229,18 @@
     check("the rail button of the open panel closes the side panel", document.body.dataset.side === "off" && $("#side").offsetParent === null);
     $(`#rail [data-panel=${open}]`).click(); await sleep(20);
     check("and opens it again", document.body.dataset.side === "on" && $("#side").offsetParent !== null);
+    // the colour themes: the ones of the Mac app
+    const drawn = () => [getComputedStyle($("#editor")).backgroundColor, getComputedStyle($("#editor .cm-content")).color].join(" "), asHex = c => "rgb(" + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(", ") + ")";
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches, wanted = name => asHex(api.themes[name].background) + " " + asHex(api.themes[name].text);
+    if (window.__colophonColours) check("the Mac's window draws the text in the colours of its Settings", drawn() === [S.look[dark ? "dark" : "light"]].map(l => asHex(l.background) + " " + asHex(l.text))[0], drawn());
+    else {
+      check("the text is drawn in the theme", drawn() === wanted(dark ? "Anura (Dark)" : "Anura"), drawn());
+      window.appCommand("settings"); await sleep(20); $$(".stabs button").find(b => b.textContent === "Colours").click(); await sleep(20);
+      const pick = $$("#side .field").find(f => f.querySelector("label").textContent.startsWith(dark ? "themeDark" : "theme") && f.querySelector("select")).querySelector("select");
+      pick.value = "Lakritz"; pick.onchange(); await sleep(40);
+      check("another theme in the settings changes it at once", pick.options.length > 10 && drawn() === wanted("Lakritz"), drawn());
+      pick.value = dark ? "Anura (Dark)" : "Anura"; pick.onchange(); await sleep(40);
+    }
     // own shortcuts: the rows of the settings panel, a key pressed into one, what is refused
     window.appCommand("settings"); await sleep(20);
     const tab = $$(".stabs button").find(b => b.textContent === "Shortcuts");

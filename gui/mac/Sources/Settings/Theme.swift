@@ -1,7 +1,7 @@
 import Cocoa
 
 /// A colour theme in CotEditor's `.cottheme` format (a JSON file; CotEditor's built-in themes are Apache 2.0, a copy is bundled
-/// in `Themes/` with their licence). The file names a colour for each of ten syntax categories and for the text, the
+/// with the studio's page, `gui/web/themes`, with their licence). The file names a colour for each of ten syntax categories and for the text, the
 /// background, the caret and the selection; a key may say `"usesSystemSetting": true`, which means "the system's colour".
 struct Theme {
     static let categoryNames = ["attributes", "characters", "commands", "comments", "keywords", "numbers", "strings", "types", "values", "variables"]
@@ -27,7 +27,7 @@ struct Theme {
     static var folders: [URL] {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         var list = [support.appendingPathComponent("pdfmdedit/Themes"), support.appendingPathComponent("CotEditor/Themes")]
-        if let res = Bundle.main.resourceURL { list.append(res.appendingPathComponent("Themes")) }
+        if let page = WebStudioController.webRoot() { list.append(page.appendingPathComponent("themes")) }
         list.append(URL(fileURLWithPath: "/Applications/CotEditor.app/Contents/Resources/Themes"))
         return list
     }

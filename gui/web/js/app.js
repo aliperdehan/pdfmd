@@ -74,13 +74,13 @@
     const f = file(); mountEditor(f ? f.text : ""); onSelection(S.editor.selection()); reportState(); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
   }
 
-  // The colours of the roles in the syntax table (syntax/syntaxes.json): one CSS custom property per role, a light and a dark value, and the class
-  // the editor puts on the text that has the role (with its `style`, bold and/or italic, when it has one). The Mac app colours the same roles from its theme.
-  function roleColours(table) {
-    if (!table) return;
-    const roles = table.roles, one = which => roles.map(r => `--syn-${r.key}: ${r[which]};`).join(" ");
-    const css = `:root { ${one("light")} } @media (prefers-color-scheme: dark) { :root { ${one("dark")} } } ` + roles.map(r => `.syn-${r.key} { color: var(--syn-${r.key}); ${(r.style || "").includes("bold") ? "font-weight: 700; " : ""}${(r.style || "").includes("italic") ? "font-style: italic; " : ""}}`).join(" ");
-    document.head.append(el("style", { id: "syntaxColours" }, css));
+  // The text's colours (js/colours.js): by the page's own settings, or, in the Mac's window, as its Settings window has them (`__colophonColours`, `appColours`).
+  function colourText(look) {
+    if (!S.syntaxes) return;
+    S.look = look || S.look;
+    const css = AppColours.css(S.syntaxes, S.look || { light: AppColours.resolve(S.syntaxes, api.themes, setting, false), dark: AppColours.resolve(S.syntaxes, api.themes, setting, true) });
+    let style = $("#syntaxColours"); if (!style) document.head.append(style = el("style", { id: "syntaxColours" }));
+    style.textContent = css;
   }
 
   // ---------- tabs and files --------------------------------------------------------------------------------------------------
@@ -475,7 +475,7 @@
       if (S.historyLane === "edits") for (const e of h.edits) panel.append(el("div", { className: "item", onclick: () => diffDialog(e, h) }, el("div", { className: "t" }, e.title), el("div", { className: "s" }, `${e.id} · ${e.when.slice(0, 16).replace("T", " ")} · ${e.files.join(", ")} · +${e.plus} −${e.minus}`)));
       else for (const b of h.builds) panel.append(el("div", { className: "item", onclick: () => { setView("log"); toast("Build record " + b.id + (b.ok ? "" : ": " + b.why)); } }, el("div", { className: "t" }, el("span", { className: b.ok ? "ok" : "bad" }, b.ok ? "✓ " : "✗ "), b.title), el("div", { className: "s" }, `${b.id} · ${b.when.slice(0, 16).replace("T", " ")} · ${b.seconds} s` + (b.why ? " · " + b.why : ""))));
     } else if (S.panel === "settings") {
-      const tabs = [...new Set(S.schema.filter(s => s.platforms.includes(PLATFORM)).map(s => s.tab)), ...(window.__colophonKeys ? [] : ["Shortcuts"])];      // the Mac's Settings window has them
+      const tabs = [...new Set(S.schema.filter(s => s.platforms.includes(PLATFORM)).map(s => s.tab).filter(t => t !== "Colours" || !window.__colophonColours)), ...(window.__colophonKeys ? [] : ["Shortcuts"])];      // the Mac's Settings window has these two
       if (!tabs.includes(S.sideTab)) S.sideTab = tabs[0];
       panel.append(el("div", { className: "stabs" }, ...tabs.map(t => el("button", { className: t === S.sideTab ? "on" : "", textContent: t, onclick: () => { S.sideTab = t; renderSide(); } }))));
       const hidden = S.schema.filter(s => s.tab === S.sideTab && !s.platforms.includes(PLATFORM)).length;
@@ -559,6 +559,7 @@
     }
   }
   function applySetting(key) {
+    if (/^(theme|color\.|category\.)/.test(key)) colourText();
     if (key === "editorKind") switchEditorKind(setting("editorKind"));
     if (key === "diskCheckMs") scheduleDiskCheck();
     if (key === "focusLeaveButton") document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
@@ -781,7 +782,7 @@
     [S.project, S.schema, S.settings, S.exports, S.syntaxes, S.commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.commands()]);
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
-    roleColours(S.syntaxes);
+    window.appColours = colourText; colourText(window.__colophonColours);
     S.settings.renderMode = api.store.get("renderMode", "auto");
     mountEditor("");
     $("#renderMode").value = S.settings.renderMode;

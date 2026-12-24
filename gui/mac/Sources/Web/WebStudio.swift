@@ -78,7 +78,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             }
         }
         // the page's own row of menus is not needed: the menu bar has them (`pageCommand`)
-        config.userContentController.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys())", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys()); window.__colophonColours = \(Palette.forPage())", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         return WKWebView(frame: .zero, configuration: config)
     }
 
@@ -113,7 +113,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         window.delegate = self
         WebStudioController.all.append(self)
         settingsWatch = NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
-            self?.web.evaluateJavaScript("window.appKeys && window.appKeys(\(Self.ownKeys()))", completionHandler: nil)
+            self?.web.evaluateJavaScript("window.appKeys && (window.appKeys(\(Self.ownKeys())), window.appColours(\(Palette.forPage())), 0)", completionHandler: nil)
         }
     }
 

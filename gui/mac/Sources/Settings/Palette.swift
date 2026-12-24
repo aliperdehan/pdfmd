@@ -94,6 +94,21 @@ enum Palette {
         return themed({ $0.selection }, fallback: .selectedTextBackgroundColor)
     }
 
+    /// These colours for the studio's page (`window.__colophonColours`, in the shape that `gui/web/js/colours.js` makes): both appearances, null = the page's own.
+    static func forPage() -> String {
+        func look(_ dark: Bool) -> [String: Any] {
+            var out: [String: Any] = [:]
+            NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
+                let theme = dark ? darkTheme : lightTheme
+                func mine(_ c: NSColor?) -> Any { canvas && theme != nil ? c.map(hex) as Any? ?? NSNull() : NSNull() }
+                out = ["roles": Dictionary(uniqueKeysWithValues: roles.map { r in (r.key, category(of: r) == "text" && Settings.store.string(forKey: "color." + r.key) == nil ? mine(text) : hex(color(r.key))) }),
+                       "text": mine(theme?.text), "background": mine(theme?.background), "caret": mine(theme?.insertionPoint), "selection": mine(theme?.selection)]
+            }
+            return out
+        }
+        return (try? JSONSerialization.data(withJSONObject: ["light": look(false), "dark": look(true)], options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+    }
+
     static func listing() -> String {
         var lines = ["theme files found: " + (Theme.available().joined(separator: ", ")),
                      "theme in use: light \(lightTheme?.name ?? "none (built-in soft colours)"), dark \(darkTheme?.name ?? "none (built-in soft colours)")"]

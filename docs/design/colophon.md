@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.43; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.44; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -188,7 +188,7 @@ editor's preview pane already does. Nothing native is laid over the page.
 - **The result pane** of a native window is the page in its `preview-only` form, so the live view and the marking of
   matching lines exist once.
 - **Three shared files**, read by every client as the syntax table is: `commands.json` (id, title, menu, keys per system,
-  the window kinds it belongs to), the themes (moved beside the page with their Apache licence file), and the cases for
+  the window kinds it belongs to), the themes (`gui/web/themes`, with their Apache licence; Colophon 0.4.44), and the cases for
   merging described below. A key can be overridden by a setting `shortcut.<id>`. Built so far:
   `gui/web/commands.json`, from which the Mac makes its menu bar (`gui/mac/Sources/App/Commands.swift` holds what each
   command does there) and the page its menus, tooltips and keys (`COMMANDS` in `app.js`, `js/keys.js`; Colophon 0.4.36).

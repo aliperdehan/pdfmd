@@ -164,7 +164,7 @@ pdfmd_lua = ["*.lua", "*.tex", "*.typ", "*.cjs"]
 pdfmd_mhchem = ["LICENSE"]
 pdfmd_office = ["*.lua"]
 pdfmd_templates = ["data/*/*", "data/*/*/*"]
-pdfmd_web = ["index.html", "commands.json", "css/*.css", "js/*.js", "fixtures/*.js", "fixtures/*.pdf", "vendor/cm/codemirror.js", "vendor/cm/LICENSES.txt", "syntax/syntaxes.json"]
+pdfmd_web = ["index.html", "commands.json", "css/*.css", "js/*.js", "fixtures/*.js", "fixtures/*.pdf", "vendor/cm/codemirror.js", "vendor/cm/LICENSES.txt", "syntax/syntaxes.json", "themes/*.txt"]
 
 [tool.setuptools.dynamic]
 version = { attr = "pdfmd.PDFMD_VERSION" }

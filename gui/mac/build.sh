@@ -12,7 +12,6 @@ APP=build.noindex/Colophon.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/pdfmdedit "$APP/Contents/MacOS/pdfmdedit"
-cp -R Themes "$APP/Contents/Resources/Themes"
 rsync -a --exclude node_modules --exclude demo --exclude tools --exclude "*.md" --exclude "*.py" --exclude .gitignore --exclude __pycache__ --exclude build.sh --exclude "package*.json" --exclude entry.js ../web/ "$APP/Contents/Resources/web/"   # the web studio's page (pdfmd ships it too, as the package pdfmd_web)
 cp Resources/pdfmd.icns "$APP/Contents/Resources/pdfmd.icns"
 cp Resources/colophon "$APP/Contents/Resources/colophon"   # the command line: ln -s it into a folder on the PATH

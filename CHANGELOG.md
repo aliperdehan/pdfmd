@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.106j — 2026-12-25 — Colophon 0.4.44
+
+Pre-edit state: commit `a016dfeb`.
+
+- **The studio draws its text in the colour themes of the Mac app.** In the Mac's window
+  it takes the colours of the app's Settings (the themes for light and dark, a role's own
+  colour or category), and a change there is in the page at once. In a browser and on
+  Windows the rows of the Colours tab, which did nothing until now, choose them: one of
+  the thirteen themes for each appearance, `themeCanvas`, `color.ROLE` and
+  `category.ROLE`. The default is the Mac's, Anura, so the studio looks a little different
+  from before.
+- The themes moved from `gui/mac/Themes` to `gui/web/themes`, with their licence and
+  notice, so there is one copy; the Mac still looks in the person's own folder and in
+  CotEditor's first. The page carries their colours in `fixtures.js`
+  (`sync_syntax_fixture.py` writes them, a test compares).
+- The rule is in `gui/web/js/colours.js` and in `Palette.swift`. Line numbers and the
+  caret's line are mixed from the theme's text and background, so they can be read on any
+  of them.
+- Tests: `--smoke-web` compares the page's colours with the Mac's for every theme and with
+  own colours, a category off and the canvas off; the page's self-test (88 checks),
+  `tests/test_syntax_table.py`. Not verified by hand: the studio in the new colours on the
+  real screen.
+
 ## v3.35.106i — 2026-12-25 — Colophon 0.4.43
 
 Pre-edit state: commit `1d201bd8`.

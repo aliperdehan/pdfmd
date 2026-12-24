@@ -84,7 +84,7 @@
     { key: "focusLeaveButton", kind: "flag", default: "0", tab: "Editor", help: "1 = focus mode shows a small Leave button in the bottom-right corner (0 = nothing is drawn over the text; Esc leaves)" },
     { key: "mirrorSource", kind: "flag", default: "1", tab: "Live view", help: "1 = a selection in the source marks the part of the preview that it makes, and a block under the pointer marks its source lines" },
   ];
-  const schema = [...EXTRA, ...F.settingsSchema];
+  const schema = [...EXTRA, ...F.settingsSchema.map(s => (/^theme(Dark)?$/.test(s.key) ? { ...s, kind: "choice", choices: Object.keys(F.themes) } : s))];
   const MAC_ONLY = k => /^pop/.test(k) || /^studio/.test(k) || k === "textKit";    // sample: the real rows carry `platforms: [...]` (S2)
   const bySchema = Object.fromEntries(schema.map(s => [s.key, s]));
   function validate(key, raw) {
@@ -214,6 +214,7 @@
   };
   window.api = {
     store,
+    themes: F.themes,                                                   // the colours of themes/*.cottheme, by name
     standIn: (n, t) => standIn(n, t),
     validate: fixture.validate,
     pdfUrl: () => (builtPdf ? "/api/raw?path=" + encodeURIComponent(builtPdf) + "&v=" + Date.now() : fixture.pdfUrl()),   // the PDF the host built, else the demo's

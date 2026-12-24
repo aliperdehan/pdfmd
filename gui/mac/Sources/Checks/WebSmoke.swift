@@ -181,6 +181,30 @@ enum WebSmoke {
         Settings.set("shortcut.format.bold", nil)
         check("... and the table's again", PDFSmoke.wait(3) { tip() == before }, tip())
 
+        // the colours: the page works them out as this app does, for every theme, and follows a change of the settings
+        let compare = """
+        (() => { const own = AppColours, look = S => ['light', 'dark'].map(d => own.resolve(window.FIXTURES.syntaxes, window.FIXTURES.themes, k => S[k], d === 'dark'));
+          const [light, dark] = look(SETTINGS), mac = GIVEN; return JSON.stringify([light, dark]) === JSON.stringify([mac.light, mac.dark]) ? 'same' : JSON.stringify([light.roles, mac.light.roles, light.text, mac.light.text]); })()
+        """
+        var differ: [String] = []
+        for (name, more) in Theme.available().map({ ($0, [:] as [String: String]) }) + [("Anura", ["category.math": "text", "color.link": "#102030,#A0B0C0"]), ("Anura", ["themeCanvas": "0"])] {
+            guard Theme.file(named: name)?.path.contains("/web/themes/") == true else { continue }        // not one of the person's own
+            let settings = ["theme": name, "themeDark": "Anura (Dark)"].merging(more) { _, b in b }
+            for (k, v) in settings { Settings.set(k, k == "themeCanvas" ? 0 as Any : v) }
+            let given = "JSON.parse(JSON.stringify(\(Palette.forPage())).toLowerCase())", json = String(data: try! JSONSerialization.data(withJSONObject: settings), encoding: .utf8)!
+            let answer = js(c, compare.replacingOccurrences(of: "SETTINGS", with: json).replacingOccurrences(of: "GIVEN", with: "(g => ({light: order(g.light), dark: order(g.dark)}))(\(given))")
+                .replacingOccurrences(of: "(() => {", with: "(() => { const roles = window.FIXTURES.syntaxes.roles.map(r => r.key), order = l => ({roles: Object.fromEntries(roles.map(k => [k, l.roles[k.toLowerCase()]])), text: l.text, background: l.background, caret: l.caret, selection: l.selection});")) as? String
+            if answer != "same" { differ.append("\(name) \(more): \(answer?.prefix(300) ?? "nil")") }
+            for k in settings.keys { Settings.set(k, nil) }
+        }
+        check("the page's rule for the colours gives what the Mac's gives", differ.isEmpty, differ.first ?? "")
+        let ground = { js(c, "getComputedStyle(document.querySelector('#editor')).backgroundColor") as? String ?? "" }
+        let was = ground()
+        Settings.set("theme", "Lakritz"); Settings.set("themeDark", "Lakritz")
+        check("another theme in the app's Settings is in the studio at once", PDFSmoke.wait(3) { ground() != was }, "\(was) \(ground())")
+        Settings.set("theme", nil); Settings.set("themeDark", nil)
+        check("... and the first one again", PDFSmoke.wait(3) { ground() == was }, ground())
+
         // the responder chain from the page up: the menu's actions find the window controller before the application's own
         for sel in ["newTab:", "reloadFile:", "saveDocument:", "buildDocument:", "buildWholeDocument:", "pageCommand:"] {
             var r: NSResponder? = c.web
