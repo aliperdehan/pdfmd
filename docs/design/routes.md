@@ -398,8 +398,9 @@ compression, so nothing is gained by going up.
 
 ### Standard input and URLs through batchocr
 Idea, not agreed to build. batchocr (1.3.14, the pinned tag) reads one PDF, Office file or text from `-` and downloads
-http(s) URLs itself. pdfmd needs a PDF path: a URL stops with "no such file", and `-` is read as Markdown, so a PDF
-piped in stops with a raw codec error. To settle before building:
+http(s) URLs itself. pdfmd needs a PDF path: a URL stops with "no such file", and `-` is read as Markdown. A PDF, an Office
+file or an e-book piped in is refused with a message that names its kind and says to save it and name the file, and text
+that is not UTF-8 with one that says so (lib/pdfmd_view/piped.py, 3.35.115). To settle before building:
 1. what `-` means when the input is not Markdown (today it builds Markdown);
 2. where a URL's output goes (batchocr: the current folder, named from the URL);
 3. pdfmd's own rules for downloads (batchocr refuses credentials and redirects away from http(s) and caps size and

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
@@ -106,6 +108,49 @@ class Stdin(unittest.TestCase):
             self.assertNotEqual(done.returncode, 0)
             self.assertIn("standard input was empty", done.stdout + done.stderr)
             self.assertFalse((Path(directory) / "stdin.pdf").exists())
+
+    def test_input_that_is_not_text_is_refused_by_name(self):
+        def archive(*names, mimetype=None):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as made:
+                if mimetype:
+                    made.writestr("mimetype", mimetype)
+                for name in names:
+                    made.writestr(name, "x")
+            return data.getvalue()
+
+        odt = "application/vnd.oasis.opendocument.text"
+        cases = ((b"%PDF-1.7\n%\xbf\xf7\n", "a PDF", "pdfmd paper.pdf"), (b"%PDF-1.4\nall ASCII\n", "a PDF", "pdfmd paper.pdf"),
+                 (archive("[Content_Types].xml", "word/document.xml"), "a Word file", "pdfmd paper.docx"),
+                 (archive("[Content_Types].xml", "xl/workbook.xml"), "an Excel file", "pdfmd table.xlsx"),
+                 (archive("ppt/presentation.xml"), "a PowerPoint file", "pdfmd slides.pptx"),
+                 (archive("content.xml", mimetype=odt), "an OpenDocument text", "pdfmd paper.odt"),
+                 (archive("a.xhtml", mimetype="application/epub+zip"), "an EPUB", "pdfmd book.epub"),
+                 (archive("a.txt"), "a zip archive", "name the file"), (b"PK\x03\x04cut", "a zip archive", "name the file"),
+                 (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1rest", "an old Office file", "pdfmd paper.doc"),
+                 ("# Hi".encode("utf-16"), "UTF-16", "as UTF-8"), (b"# Caf\xe9\n", "byte 0xe9 at position 5", "as UTF-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            environment = {**os.environ, "PDFMD_NO_PROMPT": "1", "PDFMD_CONFIG": "", "XDG_CONFIG_HOME": directory, "APPDATA": directory}
+            for data, kind, advice in cases:
+                for options in ((), ("--view",)) if kind in ("a PDF", "UTF-16") else ((),):
+                    with self.subTest(kind=kind, options=options):
+                        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "-", *options], cwd=directory,
+                                              env=environment, input=data, capture_output=True)
+                        said = done.stderr.decode("utf-8")
+                        self.assertEqual(done.returncode, 1, said)
+                        self.assertIn("Standard input must be", said)
+                        self.assertIn(kind, said)
+                        self.assertIn(advice, said)
+                        self.assertNotIn("codec", said)
+                        self.assertNotIn("Traceback", said)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_text_with_a_mark_or_odd_characters_still_builds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for text in ("\ufeff# Caf\u00e9 \U0001f600\n", "% PDF notes\n\nText.\n", "PK and %PDF- in a line.\n"):
+                with self.subTest(text=text):
+                    done = run(directory, text, "-e", "inkmd")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_a_failed_build_still_removes_the_temporary_file(self):
         with tempfile.TemporaryDirectory() as directory:

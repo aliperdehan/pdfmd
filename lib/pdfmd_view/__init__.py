@@ -95,7 +95,8 @@ def view_child_arguments(argv: list[str], paths: list[Path]) -> list[str]:
 
 def view_stdin_file(text: bytes, scratch: Path, made: list[Path]) -> Path:
     """Standard input as a Markdown file: in the current folder (a relative picture or include resolves there), else in the
-    scratch folder. The caller removes it."""
+    scratch folder. The caller removes it. Data that is not text is refused here (piped.py)."""
+    core.load_package("pdfmd_view.piped").require_text(text)
     for folder in (Path.cwd(), scratch):
         target = folder / f".pdfmd-stdin-{os.getpid()}.md"
         try:

@@ -42,7 +42,6 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] Term-paper gaps: decide the backend and dictionary for opt-in en-GB/en-US spelling [flavour.md: Spelling check]
 - [ ] Fix: the document Colophon proposes for a folder can be a Markdown file that pdfmd wrote itself; use the build records there too, as bare `pdfmd` does [routes.md: Written outputs outside batch runs]
 - [ ] Add target PDF version selection; the header after shrinking is right with qpdf, not tried with pikepdf and mutool [routes.md: A target PDF version]
-- [ ] Fix: a PDF piped into `pdfmd -` stops with a raw codec error instead of a message [routes.md: Standard input and URLs through batchocr]
 - [ ] Opt-in local assistant after the documentation programme and a stable API: fine-tuned model, public weights and training data; or a local-model tool as a kit for Colophon [agents.md: Local assistant]
 - [ ] `![[file]]` for every kind of file (parsed, verbatim or raw), beside a div form and Quarto's include; the design is settled with the author before code [flavour.md: Links and embeds of other files]
 - [ ] Several YAML blocks in one document: a later one applies to the text after it; which keys are local is settled with the author before code [flavour.md: Several YAML blocks in one document]

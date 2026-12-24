@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.115 — 2026-12-25
+
+Pre-edit state: commit `6338a171`.
+
+- **A PDF or an Office file piped into `pdfmd -` is refused in plain words.** It stopped
+  with "'utf-8' codec can't decode byte 0xbf in position 10", and `--view` or `-o -` with
+  a traceback. The message now says that standard input must be text, what the data is (a
+  PDF, a Word, Excel, PowerPoint or OpenDocument file, an EPUB, an old Office file,
+  another zip archive) and what to do: save it and name the file. Text that is not UTF-8
+  is named as such, with the byte and its position, and UTF-16 by its mark.
+- Only input that failed before is refused, and data that starts like a PDF or a zip
+  archive; a byte order mark, emoji, a `% title` block and RTF with `--from rtf` build as
+  they did. Exit codes are unchanged.
+- The check is `lib/pdfmd_view/piped.py`. Tests: `tests/test_stdin.py` (two new). Not
+  covered: a file named on the command line whose content is not UTF-8 still gives the
+  codec error.
+
 ## v3.35.114 — 2026-12-25
 
 Pre-edit state: commit `a91231f1`.
