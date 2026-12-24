@@ -10,6 +10,7 @@
   const setting = k => S.settings[k], closeAll = () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   const renderNow = async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", metaKey: true, bubbles: true })); await sleep(150); };
   const menuTexts = () => $$(".popover .mi").map(m => m.firstChild.textContent);
+  const clickMenuHas = label => $$(".popover .mi").some(x => x.firstChild.textContent === label);
   const clickMenu = label => { const m = $$(".popover .mi").find(x => x.firstChild.textContent.replace(/^✓ /, "") === label); m && m.click(); return !!m; };
   const on = (n, ev) => n.dispatchEvent(new Event(ev, { bubbles: true }));
   try {
@@ -177,9 +178,14 @@
     check("what is hidden takes no room", $$("[hidden]").every(e => e.getClientRects().length === 0), $$("[hidden]").filter(e => e.getClientRects().length).map(e => "#" + e.id).join(" "));
 
     // build
+    const front = S.cur, hint = () => $("#buildBtn").title.split("\n"); await window.appOpen("notes.md"); await sleep(20);
+    check("the Build button names the open file, and the whole report with Shift", $("#buildBtn").textContent === "Build" && hint()[0].startsWith("Build notes.md") && hint()[1].includes("report.md"), $("#buildBtn").title);
+    $("#buildMore").click(); check("the menu beside Build offers both", clickMenuHas("Build notes.md") && clickMenuHas("Build the whole report, report.md")); closeAll();
+    await window.appOpen("report.md"); await sleep(20);
     $("#buildBtn").click(); await sleep(2500);
     check("Build shows the log, then the PDF", !$("#pdfView").hidden && $("#log").textContent.includes("OK  report.md") && $("#pdfFrame").getAttribute("src").startsWith("fixtures/report.pdf"), $("#log").textContent.slice(-80));
     check("the status bar says how it went", /built report\.pdf in/.test($("#stBuild").textContent), $("#stBuild").textContent);
+    await window.appOpen(front); await sleep(20);
 
     // layouts
     for (const l of ["editor", "preview", "split"]) { $(`#layoutSeg [data-layout=${l}]`).click(); await sleep(20); }

@@ -165,6 +165,34 @@ class WebApp(unittest.TestCase):
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_build_makes_the_open_file_and_with_shift_the_whole_report(self):
+        self.run_js(r'''
+(async () => {
+  const asked = [], tree = [["report.md", "markdown"], ["parts/20-methods.md", "markdown"], ["refs.bib", "bib"], ["metadata.yaml", "yaml"]];
+  S.project = {main: "report.md", tree: tree.map(([name, kind]) => ({name, kind}))};
+  S.editor = {getText: () => S.files[S.cur].text};
+  for (const [name] of tree) S.files[name] = {text: "x", saved: "x"};
+  context.api.stoppable = async () => true;
+  context.api.build = async o => { asked.push(o.file); return {ok: true, shown: false, output: "x.pdf", seconds: 1}; };
+  const press = async (cur, whole) => { S.cur = cur; S.tabs = cur ? [cur] : []; await runBuild(whole); return asked.at(-1); };
+  assert.equal(await press("parts/20-methods.md"), "parts/20-methods.md", "a part alone");
+  assert.equal(await press("parts/20-methods.md", true), "report.md", "the report, from a part");
+  assert.equal(await press("report.md"), "report.md");
+  assert.equal(await press("refs.bib"), "report.md", "a bibliography makes no PDF of its own");
+  assert.equal(await press("metadata.yaml", true), "report.md");
+  buildHint(); const title = document.querySelector("#buildBtn").title;
+  S.cur = "parts/20-methods.md"; buildHint();
+  assert.match(document.querySelector("#buildBtn").title, /^Build parts\/20-methods\.md .*\n.*Shift.*report\.md/);
+  assert.match(title, /^Build report\.md [^\n]*$/, "one line where both make the same file");
+  S.project.main = null;
+  assert.equal(await press("parts/20-methods.md", true), "parts/20-methods.md", "no main file: the open one");
+  const before = asked.length; await press(null); await press("refs.bib");
+  assert.equal(asked.length, before, "nothing to build");
+  assert.match(document.querySelector("#toast").textContent, /Markdown file/);
+  assert.equal(S.building, false);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
     def test_a_cut_list_of_files_is_said_with_its_limit(self):
         self.run_js(r'''
 assert.equal(treeNote({tree: []}), "");

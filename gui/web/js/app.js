@@ -375,17 +375,26 @@
     d.showModal();
   }
   const goButton = place => el("button", { className: "btn", textContent: `Go to line ${place.line} of ${place.file}`, onclick: () => openFile(place.file, place.line).catch(e => toast(e.message)) });
-  async function runBuild() {
+  // Build makes the file that is open, a part of a report too (pdfmd finds the report a part belongs to). With Shift, and where the open file
+  // is no document (a bibliography, metadata), it makes the main file: the whole report, from anywhere.
+  const isDocument = path => S.project.tree.some(n => n.name === path && n.kind === "markdown");
+  const buildTarget = whole => ((whole || !isDocument(S.cur)) && S.project.main) || (isDocument(S.cur) ? S.cur : null);
+  function buildHint() {
+    const one = buildTarget(false), all = buildTarget(true);
+    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${MOD}↩)` + (all !== one ? `\nWith Shift: the whole report, ${all}` : "");
+  }
+  async function runBuild(whole = false) {
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
+    const target = buildTarget(whole); if (!target) { toast("Nothing to build: open a Markdown file"); return; }
     S.building = true; if (anyDirty()) await window.appSaveAll();          // every open file: a part that is not saved would be built as it was
     if (anyDirty()) {
       const left = S.tabs.filter(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() : f.text) !== f.saved; });
       S.building = false; toast("Not built: " + left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict) ? " (changed on disk: choose a version first)" : "")); return;
     }
     S.stoppable = await api.stoppable();
-    setView("log"); const log = $("#log"); log.textContent = ""; $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building…";
-    const r = await api.build({ file: S.project.main, engine: S.engine }, line => { log.append(el("div", { className: /^OK/.test(line) ? "ok" : "" }, line)); log.scrollTop = log.scrollHeight; });
-    S.building = S.stoppable = false; $("#buildBtn").textContent = "Build";
+    setView("log"); const log = $("#log"); log.textContent = ""; $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
+    const r = await api.build({ file: target, engine: S.engine }, line => { log.append(el("div", { className: /^OK/.test(line) ? "ok" : "" }, line)); log.scrollTop = log.scrollHeight; });
+    S.building = S.stoppable = false; $("#buildBtn").textContent = "Build"; buildHint();
     if (!r.ok) {
       $("#stBuild").textContent = r.stopped ? "build stopped" : r.failed ? "build failed" : "no build here yet";
       // what went wrong and what to do come first, above pdfmd's own lines; its whole message only when they do not hold it already
@@ -406,7 +415,9 @@
     const engines = S.exports.filter(f => /^pdf(:|$)/.test(f.id) && !/-cropped/.test(f.id));
     const quick = [["", "Auto"], ["typst", "Typst"], ["lualatex", "LuaLaTeX"], ["xelatex", "XeLaTeX"], ["weasyprint", "WeasyPrint"]];
     const known = engines.filter(f => quick.some(q => q[0] && f.id === "pdf:" + q[0])).length;
-    showAt($("#buildMore"), [{ head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
+    const one = buildTarget(false), all = buildTarget(true);
+    const make = [one && { label: "Build " + one, keys: MOD + "↩", run: () => runBuild() }, all && all !== one && { label: "Build the whole report, " + all, keys: MOD + "⇧↩", run: () => runBuild(true) }].filter(Boolean);
+    showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
       { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: S.engine === f.id.replace("pdf:", ""), run: () => { S.engine = f.id.replace("pdf:", ""); toast("Build engine: " + f.title); } })) },
       "-", { label: "Stop on first error", check: true, run: () => toast("Stop on first error (sample)") }, { label: "Clear cache", run: () => toast("pdfmd cache cleared (prototype)") },
       "-", { head: "Main file" }, { label: S.project.main + "  (pdfmd's pick: " + S.project.mainWhy + ")", run: () => {} }]);
@@ -527,7 +538,7 @@
     const mk = k => ({ label: T[k][1], keys: T[k][2], run: () => insert(k) });
     return ({
       file: [...(window.__colophonHost && window.__colophonHost.openFolder && window.NATIVE ? [{ label: "Open Folder…", keys: window.__colophonHost.openFolderLabel, run: () => window.NATIVE.post({ type: "command", command: "openFolder" }) }, "-"] : []),
-        { label: "Save", keys: MOD + "S", run: save }, { label: "Close tab", keys: MOD + "W", run: () => S.cur && closeTab(S.cur) }, "-", { label: "Export As", sub: exportTree() }, "-", { label: "Build", keys: MOD + "↩", run: runBuild }],
+        { label: "Save", keys: MOD + "S", run: save }, { label: "Close tab", keys: MOD + "W", run: () => S.cur && closeTab(S.cur) }, "-", { label: "Export As", sub: exportTree() }, "-", { label: "Build", keys: MOD + "↩", run: () => runBuild() }, { label: "Build the Whole Report", keys: MOD + "⇧↩", run: () => runBuild(true) }],
       edit: [{ label: "Undo", keys: MOD + "Z", run: () => S.editor.undo() }, { label: "Redo", keys: MOD + "⇧Z", run: () => S.editor.redo() }, "-", { label: "Find in all files", keys: MOD + "⇧F", run: () => setPanel("search") }],
       insert: ["comment", "code", "fence", "div", "calc", "-", "image", "link", "table", "-", "math", "mathblock", "footnote", "cite", "-", "pagebreak"].map(k => (k === "-" ? k : mk(k))),
       view: [{ head: "Layout" }, ...[["split", "Split"], ["editor", "Editor only"], ["preview", "Preview only"], ...(window.NATIVE ? [] : [["tab", "Preview in a browser tab"]]), ["focus", "Focus mode"]].map(([k, l]) => ({ label: l, check: S.layout === k, run: () => setLayout(k) })),
@@ -548,11 +559,11 @@
     splitter.addEventListener("pointerdown", e => { splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag"); const move = ev => onMove(ev); const up = () => { splitter.classList.remove("drag"); splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); }; splitter.addEventListener("pointermove", move); splitter.addEventListener("pointerup", up); });
   }
 
-  function refreshAll() { const f = file(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { $("#stWords").textContent = words(f.text) + " words"; renderLive(); } }
+  function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { $("#stWords").textContent = words(f.text) + " words"; renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   const COMMANDS = {
-    save, render: () => renderLive(false, true), build: runBuild, newTab: newFile, closeTab: () => S.cur && closeTab(S.cur),
+    save, render: () => renderLive(false, true), build: () => runBuild(), buildWhole: () => runBuild(true), newTab: newFile, closeTab: () => S.cur && closeTab(S.cur),
     find: () => setPanel("search"), undo: () => S.editor.undo(), redo: () => S.editor.redo(), settings: () => setPanel("settings"),
     layoutSplit: () => setLayout("split"), layoutEditor: () => setLayout("editor"), layoutPreview: () => setLayout("preview"), layoutFocus: () => setLayout("focus"),
     nextTab: () => cycleTab(1), previousTab: () => cycleTab(-1), toggleSide: () => setSide(!S.sideOpen),
@@ -697,7 +708,7 @@
     $$("#layoutSeg button").forEach(b => b.onclick = () => setLayout(b.dataset.layout));
     $$("#viewSeg button").forEach(b => b.onclick = () => setView(b.dataset.view));
     $("#exportBtn").onclick = e => showAt(e.currentTarget, exportTree());
-    $("#buildBtn").onclick = runBuild; $("#buildMore").onclick = buildMenu;
+    $("#buildBtn").onclick = e => runBuild(e.shiftKey); $("#buildMore").onclick = buildMenu;
     $("#headingSel").onchange = e => { heading(+e.target.value); e.target.value = ""; };
     $$("#toolbar [data-do]").forEach(b => b.onclick = e => { const d = b.dataset.do;
       if (d === "undo") S.editor.undo(); else if (d === "redo") S.editor.redo(); else if (d === "symbols") symbolsPicker(b); else if (d === "insertMenu") insertMenu(b); else insert(d); S.editor.focus(); });
@@ -709,7 +720,7 @@
       if (e.metaKey && e.ctrlKey) return;        // control-command chords belong to the Mac's menu (the mode switch is control-command-S): not the page's Save
       const k = e.key.toLowerCase();
       if (k === "s") { e.preventDefault(); save(); }
-      else if (k === "enter") { e.preventDefault(); runBuild(); }
+      else if (k === "enter") { e.preventDefault(); runBuild(e.shiftKey); }
       else if (k === "r") { e.preventDefault(); renderLive(); }
       else if (k === "w" && !e.shiftKey && S.cur && e.altKey) { e.preventDefault(); closeTab(S.cur); }
       else if (e.shiftKey && k === "f") { e.preventDefault(); setPanel("search"); }

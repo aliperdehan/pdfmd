@@ -71,7 +71,7 @@ the checks, the live render of an edited text. Not here: files on disk, git, cli
   `codemirror.js`), `LICENSES.txt`.
 - The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{build, openFolder, keys, openFolderLabel, answerSeconds, line(), done()}`. With it, `api.build` asks the window to run pdfmd (`NATIVE.post({type:"command", command:"build", file, engine})`), prints the lines the window sends back and ends with `{ok, seconds, output}`; `api.pdfUrl()` is then the built PDF (`/api/raw`), and File gets an Open Folder entry. Without it the page behaves as before. The server's own build job (`POST /api/build`) is to replace this call.
 - `js/selftest.js`: open `index.html#selftest`; it drives the page like a person and writes `ok` / `FAIL` lines into `#selftest`. Headless:
-  `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'` (73 checks).
+  `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'` (75 checks).
 
 ## Findings that the core (S1) must answer
 - Pandoc's source positions exist only for the `commonmark` and `gfm` readers, **not** for pdfmd's own `markdown` reader, and then without citations: the live view

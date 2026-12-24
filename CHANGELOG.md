@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.104b — 2026-12-24 — Colophon 0.4.32
+
+Pre-edit state: commit `381f577b`. Build in the studio makes the file that is open, not always the
+folder's main file. For a file of `parts/` that is the part alone (`report.methods.pdf`, with the
+report's title page and settings), so a part with something risky in it, or one of a report whose
+figures take long, is tried by itself. Shift with the Build key or the button makes the whole
+report from any file, and so do the menu beside the button and the File menu. A file that makes no
+PDF of its own, such as a bibliography or `metadata.yaml`, has the main file built. The button
+still says "Build"; its hover text names the file.
+
+The page asks for the file and pdfmd finds the report a part belongs to, as on the command line.
+The whole report is the folder's main file: in a folder with several reports it need not be the
+one the open part belongs to. The Mac's editor window builds its own file, as before, and has no
+key for the whole report yet.
+
+Tests: the target from a part, the report, a bibliography, metadata, without a main file and
+without anything to build; the hover text; the page's self-test for the button and its menu.
+
 ## v3.35.104a — 2026-12-24 — Colophon 0.4.31
 
 Pre-edit state: commit `b1a38be0`. The studio's page says which Colophon it is. Help, About

@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.31; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.32; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -246,8 +246,8 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   exists: `pdfmd-options: {pdf-engine: typst}` in a document, the page's Build menu (until the page is closed), the Mac's
   setting "pdfmd options for a build". A first idea: the orange strip and the Build menu offer "Always use Typst for this
   document", which writes that key into the document's header.
-- Build makes the file that is open, in the studio as in the Mac's editor window (to be built with step 3; the studio still
-  makes the folder's main file). For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
+- Build makes the file that is open, in the studio (Colophon 0.4.32) as in the Mac's editor window (still to do there: Shift
+  for the whole report). For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
   a report full of figures, spectra and structures builds much longer than one part, and a part with something risky in it
   is tried alone. The Build key with Shift, and an entry in the menu beside the button, make the whole report from
   any file, so nobody goes back to `report.md` for it. A file that is no document (a bibliography, `metadata.yaml`)
