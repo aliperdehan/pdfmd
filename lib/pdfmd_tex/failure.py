@@ -11,7 +11,7 @@ import tempfile
 from bisect import bisect_right
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import core, result_event
 from pdfmd_log import CHATTER, emit
 
 
@@ -129,6 +129,7 @@ def report_engine_failure(label: str, engine: str, result: subprocess.CompletedP
     means already suspecting which engine to force before you've seen why
     any of them failed.
     """
+    result_event("engine_failed", engine, result.stderr)
     reason = core.engine_failure_reason(result.stderr)
     hint = f" ({reason})" if reason else ""
     if stopped:                     # engine-fallback stops the chain here (lib/pdfmd_chain)

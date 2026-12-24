@@ -2858,6 +2858,7 @@ and the build's metadata and folder settings enter the usual cascade.
 | `attachments` | Successful PDF source attachments with destination `path`, embedded file `count`, `source_lines`, `extra_files` and `extra_bytes`. |
 | `degraded` | Entries with `id` and `message` when pdfmd detected a worse result. Treat a new ID as degradation too. |
 | `error` | Null when the command succeeded. A failure gives `id`, `message`, `fix` and `summary`. The fix is null when pdfmd has no separate command to suggest. The summary is one sentence of the message for a status line, without the folders of the inputs, for example `Undefined control sequence: \foo`. |
+| `notice` | What is worth a look in a build that made its output, or null. Set when another engine made it because the first one failed (not when the first one is only missing): `id` (`engine-fallback`), a `summary` of one sentence, and `source` and `line` of the error where LaTeX named a place, otherwise null. |
 | `timings` | `total_s` is elapsed command time. `build_s` is the timed build portion or null. `steps` lists timed steps with `name`, nesting `depth` (zero for a top-level step) and `seconds`. |
 | `record` | Path to the separate text build log. Null when there is no saved log, including on a usage error. |
 

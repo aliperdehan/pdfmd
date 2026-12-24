@@ -94,9 +94,11 @@ body.preview-only #work { grid-template-columns: 0 0 minmax(0,1fr); }
 #previewHead { display: flex; align-items: center; gap: 8px; padding: 4px 8px; min-height: 32px; border-bottom: 1px solid var(--line); background: var(--bg2); }
 #previewBody { flex: 1; min-height: 0; position: relative; background: var(--pv-bg); }
 .view { position: absolute; inset: 0; overflow: auto; } .view[hidden] { display: none; }
-#pdfView iframe { width: 100%; height: 100%; border: 0; }
+#pdfView { display: flex; flex-direction: column; }
+#pdfView iframe { width: 100%; flex: 1; min-height: 0; border: 0; }
 #log { margin: 0; padding: 12px 14px; font: 12px/1.5 var(--mono); white-space: pre-wrap; } #log .ok { color: var(--good); } #log .err { color: var(--bad); }
-#log .outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -12px -14px 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg2); font: 13px/1.4 var(--sans); } #log .outcome div { flex-basis: 100%; }
+#log .outcome { margin: -12px -14px 12px; }
+.outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg2); font: 13px/1.4 var(--sans); } #log .outcome div { flex-basis: 100%; }
 .banner { position: sticky; top: 0; z-index: 2; padding: 5px 14px; font-size: 11.5px; background: var(--active); color: var(--accent); border-bottom: 1px solid var(--line); }
 #live { max-width: 46em; margin: 0 auto; padding: 22px 28px 60px; color: var(--pv-fg); font: 15px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif; }
 #live h1 { font-size: 1.5em; border-bottom: 1px solid var(--line); padding-bottom: .15em; margin: 1.4em 0 .5em; } #live h2 { font-size: 1.2em; } #live h3 { font-size: 1.05em; }

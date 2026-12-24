@@ -58,7 +58,9 @@ enum BuildSmoke {
         fi
         cp "$FAKE_FIXTURE" "$stem.pdf" || exit 3
         echo "OK    $(basename "$1") > wrong.pdf  in 1.0 s  (stand-in)" >&2
-        printf 'a word of the login shell\n{"api": 1, "error": null, "outputs": [{"path": "%s.pdf", "format": "pdf"}], "warnings": []}\n' "$(escaped "$stem")"
+        notice=null
+        [ -n "$FAKE_NOTICE_LINE" ] && notice="{\"id\": \"engine-fallback\", \"summary\": \"Built with typst, because lualatex failed.\", \"source\": \"$(escaped "$1")\", \"line\": $FAKE_NOTICE_LINE}"
+        printf 'a word of the login shell\n{"api": 1, "error": null, "outputs": [{"path": "%s.pdf", "format": "pdf"}], "warnings": [{"id": "x", "source": "/x.md", "line": 1}], "notice": %s}\n' "$(escaped "$stem")" "$notice"
         exit "${FAKE_EXIT:-0}"
         """#.write(to: script, atomically: true, encoding: .utf8)
         let older = dir.appendingPathComponent("olderpdfmd.sh")
@@ -223,6 +225,15 @@ enum BuildSmoke {
         check("status 3 with a PDF is a success", b.lastResult?.ok == true && b.lastResult?.status == 3 && b.lastResult?.made != nil, "\(b.lastResult?.status ?? 99)")
         check("the strip is gone and the text has its room back", c.strip.isHidden && c.strip.frame.height == 0 && c.content.editor.frame.minY == bar)
         unsetenv("FAKE_EXIT")
+        // built, but another engine had to do it: the same strip, and the build is still a success
+        setenv("FAKE_NOTICE_LINE", "7", 1)
+        b.request()
+        check("the build by another engine finished", finishBuild())
+        check("it is a success, and the strip says what happened and where", b.lastResult?.ok == true && c.window?.subtitle.hasPrefix("Built") == true && !c.strip.isHidden
+              && c.strip.text == "Built with typst, because lualatex failed." && c.strip.titles == ["Go to Line 7", "Show Log"], "\(c.strip.text) \(c.strip.titles)")
+        c.strip.press("Go to Line 7")
+        check("the caret is on that line", caretLine(tv) == 7, "line \(caretLine(tv))")
+        unsetenv("FAKE_NOTICE_LINE")
         // a pdfmd that gives no record: its OK line, as before
         b.commandOverride = older.path
         b.request()

@@ -56,6 +56,10 @@ if name.name == "broken.md":
     record["warnings"] = [{"id": "tex-exhausted", "message": "failed", "source": None, "line": None},
                           {"id": "tex-error-location", "message": "near line 9", "source": str(name.resolve()), "line": 9}]
     record["error"] = {"id": "build-failed", "message": "Undefined control sequence.", "fix": None}
+elif name.name == "fallback.md":
+    record["outputs"] = [{"path": str(name.resolve().with_suffix(".pdf")), "format": "pdf"}]
+    record["warnings"] = [{"id": "something", "message": "elsewhere", "source": str(name.resolve()), "line": 2}]
+    record["notice"] = {"id": "engine-fallback", "summary": "Built with typst", "source": str(name.resolve()), "line": 9}
 elif name.name == "away.md":
     record["outputs"] = [{"path": str(name.resolve().parent.parent / "away.pdf"), "format": "pdf"}]
 else:
@@ -164,6 +168,12 @@ class Jobs(unittest.TestCase):
         status, whole, _ = self.ask("GET", f"/api/job/{job}")
         self.assertEqual((status, whole["state"], whole["lines"], whole["pdf"]), (200, "ended", ["AUTO  engine", "OK    report.md  Ω"], "report.pdf"))
         self.assertEqual(self.events(job, {"Last-Event-ID": "0"}), found[1:], "a stream that broke goes on where it was")
+
+    def test_a_build_by_another_engine_names_the_place_of_its_notice(self):
+        (self.root / "fallback.md").write_text("x\n", encoding="utf-8")
+        (self.root / "fallback.pdf").write_bytes(b"%PDF")
+        end = self.events(self.start("fallback.md"))[-1][2]
+        self.assertEqual((end["ok"], end["pdf"], end["place"]), (True, "fallback.pdf", {"file": "fallback.md", "line": 9}))
 
     def test_a_failure_names_the_file_and_the_line(self):
         end = self.events(self.start("broken.md"))[-1][2]
@@ -341,7 +351,7 @@ const api = context.api, tick = () => new Promise(r => setTimeout(r, 5)), plain 
   streams[0].on.end({data: JSON.stringify({ok: true, pdf: "a b.pdf", place: null, error: null, result: {timings: {total_s: 2.5}}})});
   let r = await done;
   assert.deepEqual(lines, ["AUTO  engine"]); assert.equal(streams[0].closed, true);
-  assert.deepEqual([r.ok, r.output, r.seconds], [true, "a b.pdf", 2.5]);
+  assert.deepEqual([r.ok, r.output, r.seconds, r.summary], [true, "a b.pdf", 2.5, ""]);
   assert.match(api.pdfUrl(), /^\/api\/raw\?path=a%20b\.pdf&v=/);
 
   done = api.build({file: "a.md"}, () => {}); await tick(); await api.stopBuild();
@@ -368,7 +378,8 @@ const api = context.api, tick = () => new Promise(r => setTimeout(r, 5)), plain 
   done = api.build({file: "a.md"}, l => lines.push(l)); await tick();
   assert.equal(streams[4].url, "/api/job/0ld1/events"); assert.match(lines[0], /already running/);
   await api.stopBuild(); assert.deepEqual(plain(asked.at(-1)), ["DELETE", "/api/job/0ld1", null]);
-  streams[4].on.end({data: JSON.stringify({ok: true, pdf: "a.pdf", place: null, error: null, result: {timings: {total_s: 1}}})}); await done;
+  streams[4].on.end({data: JSON.stringify({ok: true, pdf: "a.pdf", place: {file: "a.md", line: 3}, error: null, result: {timings: {total_s: 1}, notice: {summary: "Built with typst"}}})});
+  r = await done; assert.deepEqual(plain([r.ok, r.summary, r.place]), [true, "Built with typst", {file: "a.md", line: 3}]);
 
   started = {status: 202, body: {job: "cd34"}};
   done = api.build({file: "a.md"}, () => {}); await tick();

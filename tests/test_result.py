@@ -17,7 +17,7 @@ import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parents[1]
 PANDOC = shutil.which("pandoc")
 FIELDS = {"api", "status", "paths", "outputs", "engine", "fallbacks", "found", "defaults",
-          "warnings", "degraded", "error", "timings", "record", "notes", "stale_outputs",
+          "warnings", "degraded", "error", "notice", "timings", "record", "notes", "stale_outputs",
           "exit_code", "routes", "engine_candidates", "auto", "cache_hits", "attachments"}
 
 
@@ -815,10 +815,22 @@ with patch.object(pdfmd, 'engine_executable', return_value=sys.executable), \\
      patch.object(pdfmd_build, 'run_engine_command', side_effect=render):
     pdfmd.main()
 """
-        result = self.record(self.run_pdfmd("chapter.md", "-e", "lualatex,typst", "--engine-fallback", "on",
-                                           "--no-cache", "--no-shrink", "--no-backup", "--no-stamp-pdf-metadata",
-                                           "--no-auto", "mainfont", "unicode", "texpackages", script=script),
-                             status="degraded")
+        def build(script):
+            return self.record(self.run_pdfmd("chapter.md", "-e", "lualatex,typst", "--engine-fallback", "on",
+                                              "--no-cache", "--no-shrink", "--no-backup", "--no-stamp-pdf-metadata",
+                                              "--no-auto", "mainfont", "unicode", "texpackages", script=script),
+                               status="degraded")
+
+        result = build(script)
         self.assertEqual(result["engine_candidates"], ["lualatex", "typst"])
         self.assertEqual(result["engine"], {"requested": "lualatex,typst", "used": "typst"})
         self.assertEqual(result["fallbacks"], [{"from": "lualatex", "to": "typst", "why": "engine-failed"}])
+        self.assertEqual(result["notice"], {"id": "engine-fallback", "source": None, "line": None,
+                                            "summary": "Built with typst, because lualatex failed: stand-in engine failed"})
+        # a formula that LaTeX does not know and Typst prints as it stands: the PDF is there, and so is the place
+        source = self.write("chapter.md", "# Chapter\n\nHello.\n\nThis formula $\\nosuch{x}$ is wrong.\n")
+        message = "Error producing PDF.\\n! Undefined control sequence.\\nl.97 This formula \\\\(\\\\nosuch"
+        self.assertEqual(script.count("stand-in engine failed"), 1)
+        self.assertEqual(build(script.replace("stand-in engine failed", message))["notice"],
+                         {"id": "engine-fallback", "source": str(source), "line": 5,
+                          "summary": "Built with typst, because lualatex failed: Undefined control sequence: \\nosuch"})

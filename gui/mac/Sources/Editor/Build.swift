@@ -26,7 +26,7 @@ enum PdfmdBuild {
     /// choice (`error.summary`, 3.35.101); an older pdfmd has the whole message only, and then its first line is taken.
     struct Record {
         var failed = false
-        var sentence: String?
+        var sentence: String?   // of the error, or of what is worth a look in a build that made its PDF (`notice`, 3.35.102)
         var message: String?
         var fix: String?
         var output: URL?
@@ -57,7 +57,10 @@ enum PdfmdBuild {
         }
         let outputs = object["outputs"] as? [[String: Any]] ?? []
         found.output = locate((outputs.first { $0["format"] as? String == "pdf" } ?? outputs.first)?["path"])
-        for warning in object["warnings"] as? [[String: Any]] ?? [] {
+        // a failure is where the first located warning is; a build that another engine had to make says so, and where, in its notice
+        let notice = object["notice"] as? [String: Any]
+        if !found.failed { found.sentence = notice?["summary"] as? String }
+        for warning in found.failed ? object["warnings"] as? [[String: Any]] ?? [] : [notice ?? [:]] {
             if let line = warning["line"] as? Int, line > 0, let file = locate(warning["source"]) { found.place = Place(file: file, line: line); break }
         }
         return (found, Data(lines.joined(separator: [UInt8(ascii: "\n")])))
@@ -358,6 +361,7 @@ final class BuildController: NSObject {
             let name = r.made?.lastPathComponent
             say(name.map { "Built \($0) in \(seconds) s" } ?? "Built in \(seconds) s")
             if let made = r.made { showMade(made) }
+            if let notice = r.record?.sentence { owner?.strip.show(notice, tint: .systemOrange, actions: actions(r, file: file)) }
         } else {
             say("Build failed")
             if let problem = r.couldNotStart { log.append(problem + "\n") }
@@ -382,6 +386,11 @@ final class BuildController: NSObject {
             text = "The PDF was not built (exit status \(r.status))."
         }
         if let fix = r.record?.fix { text += "  Try: \(fix)" }
+        owner?.strip.show(text, whole: r.record?.message, actions: actions(r, file: file))
+    }
+
+    /// The way to the place and to the log.
+    private func actions(_ r: PdfmdBuild.Result, file: URL) -> [NoticeStrip.Action] {
         var actions: [NoticeStrip.Action] = []
         if !r.timedOut, let place = r.record?.place {
             let here = place.file.resolvingSymlinksInPath().standardizedFileURL == file.resolvingSymlinksInPath().standardizedFileURL
@@ -390,7 +399,7 @@ final class BuildController: NSObject {
             })
         }
         actions.append(.init(title: "Show Log") { [weak self] in self?.showLog() })
-        owner?.strip.show(text, whole: r.record?.message, actions: actions)
+        return actions
     }
 
     /// The error is in another file (a file of `parts/`): its own window, at the line.

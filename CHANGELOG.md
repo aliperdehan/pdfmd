@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.102 — 2026-12-24 — Colophon 0.4.28
+
+Pre-edit state: commit `5ecc2cbd`. A build that another engine had to make says so in every window.
+With the engines left to pdfmd, a formula that LaTeX does not know stops LaTeX, Typst then makes
+the PDF with the formula as raw code in it, and Colophon said "Built". The record has a `notice`
+now: one sentence ("Built with typst, because lualatex failed: Undefined control sequence:
+\undefinedmacro") with the file and the line where LaTeX named a place. The Mac's editor window
+shows it in the strip, in orange, with Go to Line; the studio's page shows it above the PDF. The
+build still counts as a success. An engine that is only missing gives no notice. `notice` is an
+addition to the record, `api` stays 1, and a job's `place` can now be set for a build that
+succeeded.
+
+Tests: a stand-in LaTeX that fails with and without a place, the server's answer, the page's
+answer, and the Mac's strip (68 checks in `--smoke-build`). A real document was built with the
+real engines, on the command line and in the page (headless Edge): the note, its line, and gone
+after the repair.
+
 ## v3.35.101a — 2026-12-24 — Colophon 0.4.27
 
 Pre-edit state: commit `4c5484b1`. Build in the Mac's editor window (Command-R) reads pdfmd's

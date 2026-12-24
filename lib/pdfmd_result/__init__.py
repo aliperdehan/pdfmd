@@ -91,6 +91,7 @@ class Result:
         self.stale = {}
         self.missing_engines = {}
         self.failed_engines = []
+        self.engine_messages = {}
         self.engine = None
         self.log = None
         self.error = None
@@ -223,6 +224,20 @@ class Result:
     def engine_missing(self, name, earlier):
         self.missing_engines[name] = earlier
 
+    def engine_failed(self, engine, message):
+        self.engine_messages.setdefault(engine, message)
+
+    def notice(self, folders):
+        """What is worth a look in a build that made its output: another engine had to do it, and why the first one could not."""
+        if not (self.engine and self.failed_engines):
+            return None
+        from .summary import summary
+        first = self.failed_engines[0]
+        reason = summary(self.engine_messages.get(first), folders)
+        source, line = next((place for (ident, _), place in self.warnings.items() if ident == "tex-error-location"), (None, None))
+        return {"id": "engine-fallback", "summary": f"Built with {self.engine}, because {first} failed" + (f": {reason}" if reason else "."),
+                "source": self.path(source), "line": line}
+
     def use_engine(self, engine, failed):
         self.engine, self.failed_engines = engine, list(failed)
 
@@ -294,9 +309,9 @@ class Result:
         elif not ok:
             error = (self.error if detail is None else None) or {
                 "id": "build-failed", "message": detail or "pdfmd could not finish the build.", "fix": None}
+        folders = {folder for path in self.typed for folder in (path.parent, Path(os.path.realpath(path.parent)))}
         if error:
             from .summary import summary
-            folders = {folder for path in self.typed for folder in (path.parent, Path(os.path.realpath(path.parent)))}
             error = {**error, "id": _diagnostic_id(error["id"], "build-failed"), "summary": summary(error["message"], folders)}
         engine = {"requested": self.requested_engine, "used": self.engine}
         preview = {}
@@ -330,6 +345,7 @@ class Result:
             ],
             "degraded": [{"id": ident, "message": message} for ident, message in self.degraded],
             "error": error,
+            "notice": self.notice(folders) if ok else None,
             "timings": {
                 "total_s": round(time.monotonic() - self.started, 3),
                 "build_s": self.build_seconds,

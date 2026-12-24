@@ -75,9 +75,10 @@ class Job:
         record = json.loads(printed)
         error = record["error"]
         pdf = next((name for item in record.get("outputs", ()) if item.get("format") == "pdf" and (name := self.locate(item["path"]))), None)
-        place = next(({"file": name, "line": item["line"]} for item in record.get("warnings", ())
+        # a failure is where the first located warning is; a build that another engine had to make says it in its notice
+        place = next(({"file": name, "line": item["line"]} for item in (record.get("warnings", ()) if error else [record.get("notice") or {}])
                       if item.get("line") and item.get("source") and (name := self.locate(item["source"]))), None)
-        return {"ok": error is None, "result": record, "error": error, "pdf": pdf, "place": place if error else None}
+        return {"ok": error is None, "result": record, "error": error, "pdf": pdf, "place": place}
 
     @property
     def running(self) -> bool:
