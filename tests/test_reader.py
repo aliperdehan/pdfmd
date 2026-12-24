@@ -68,6 +68,19 @@ class ReaderNeeds(unittest.TestCase):
         self.assertEqual(self.needs("```{.smiles caption=\"x\"}\nCCO\n```\n"),
                          {"fenced code attributes ({.class key=value})": "attributes"})
 
+    def test_a_fence_of_raw_content_needs_the_extension(self):
+        raw = {"raw blocks (```{=latex})": "raw_attribute"}
+        for text in ("```{=latex}\n\\clearpage\n```\n", "``` {=html}\n<b>x</b>\n```\n", "~~~~{=typst}\n#x\n~~~~\n",
+                     "Text\n```{=latex}\nx\n```\n", "> ```{=latex}\n> x\n> ```\n", "1. item\n\n   ```{=latex}\n   x\n   ```\n",
+                     "- ```{=latex}\n  x\n  ```\n", "```\ncode\n```\n\n```{=latex}\nx\n```\n", "```{=latex}\r\nx\r\n```\r\n"):
+            with self.subTest(text=text):
+                self.assertEqual({key: value for key, value in self.needs(text).items() if key in raw}, raw)
+        for text in ("````\n```{=latex}\nx\n```\n````\n", "~~~ markdown\n```{=latex}\nx\n```\n~~~\n",
+                     "    ```{=latex}\n    x\n    ```\n", "Write `{=latex}` after the fence.\n", "```latex\n\\clearpage\n```\n",
+                     "> ````\n> ```{=latex}\n> ````\n", "```{.latex}\nx\n```\n"):
+            with self.subTest(text=text):
+                self.assertFalse(raw.keys() & self.needs(text).keys())
+
     def test_lettered_lists_need_two_items_in_a_row(self):
         self.assertEqual(self.needs("a. one\nb. two\n"), {"lettered or Roman-numeral lists": "fancy_lists"})
         self.assertEqual(self.needs("(i) one\n(ii) two\n"), {"lettered or Roman-numeral lists": "fancy_lists"})
@@ -109,6 +122,13 @@ class CommandLine(unittest.TestCase):
         said = self.run_pdfmd("a.md", "-t", "html", "-v").stdout
         self.assertIn("reading as gfm+subscript+smart+implicit_figures (it uses subscripts (H~2~O))", said)
         self.assertIn("reading as gfm+smart+implicit_figures\n", self.run_pdfmd("b.md", "-t", "html", "-v").stdout)
+
+    def test_a_raw_block_is_raw_and_not_a_listing(self):
+        self.write("a.md", "# Raw\n\n```{=html}\n<b>as written</b>\n```\n\n````\n```{=html}\n<i>shown</i>\n```\n````\n")
+        self.run_pdfmd("a.md", "-t", "html")
+        text = (self.directory / "a.html").read_text(encoding="utf-8")
+        self.assertIn("<b>as written</b>", text)
+        self.assertIn("&lt;i&gt;shown&lt;/i&gt;", text)
 
     def test_what_gfm_cannot_read_switches_the_reader(self):
         self.write("a.md", "# Note\n\nText with a note^[the inline note].\n")

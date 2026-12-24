@@ -439,12 +439,6 @@ fences is reported as a LaTeX block that could not be drawn. A whole `multicols`
 inside, not fenced, is one raw block: Word output warns that it could not draw it and the table is lost (probed with
 the default reader). Not tried with a kit's own filter.
 
-### A raw LaTeX fence alone does not pick Pandoc's reader
-Not fixed. In a file without front matter, a fenced `{=latex}` block is not one of the things the reader detector
-looks for (it matches inline `` `x`{=html} `` only: lib/pdfmd_reader), so the file is read as gfm and the raw block
-is printed as a code listing, in PDF and Word, with no warning (probed). With front matter the block is raw LaTeX as
-written. The other known gaps of the detector are in flavour.md.
-
 ### The built-in renderer and `pdfmd-options`
 Not fixed. `-e native` warns "front-matter keys not used: pdfmd-options" even when a key in it, such as
 `default-output`, was applied (probed).

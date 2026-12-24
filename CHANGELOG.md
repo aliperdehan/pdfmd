@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.109 — 2026-12-25 — a fenced raw block in a file without front matter is raw
+
+Pre-edit state: commit `ccf4ab91`.
+
+- **A fenced `{=latex}` block (any `{=FORMAT}`) is raw content also in a file without
+  front matter.** Such a file is read as gfm, and only the inline form added the extension
+  that raw content needs, so the block was printed as a code listing, in PDF and Word,
+  with no warning. gfm now gets `+raw_attribute` for it, as for the inline form; the file
+  stays gfm, so its tables keep their widths.
+- An example does not count: a raw block shown inside a longer fence or in indented code
+  changes nothing. A block in a quote or a list item counts.
+- `lib/pdfmd_reader/blocks.py` follows quotes, lists and fences for this.
+- Tests: `tests/test_reader.py` (nine spellings that count, seven that do not, one build).
+  Built to PDF, HTML, LaTeX and Word; a document that only shows such a block came out
+  byte for byte as before in HTML and LaTeX.
+
 ## v3.35.108 — 2026-12-25 — text between two rules is never read as settings
 
 Pre-edit state: commit `fa3ea1e3`.

@@ -17,6 +17,7 @@ from pdfmd_base import core
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
+from . import blocks
 from .controls import repair_controls
 
 
@@ -507,7 +508,8 @@ def pdfmd_reader(md_path: Path, metadata_files: list[Path] = (), *,
 # gfm left it as text). The third column is an extension Pandoc accepts on gfm (added to the reader), or None when only Pandoc's
 # own Markdown reader reads it (the reader is then switched). The last column is the text the pattern looks at: "prose" is the
 # document without fenced code, inline code, math and HTML comments (an example in a code block is not syntax the document
-# uses), "fences" keeps inline code, "text" is the whole file (the line that opens a fence carries its attributes).
+# uses), "fences" keeps inline code, "text" is the whole file (the line that opens a fence carries its attributes), "openers"
+# the opening lines of the fences that are not themselves inside a fence or indented code.
 READER_NEEDS = (
     ("subscripts (H~2~O)", re.compile(r"(?<![~\\])~(?!~)[^\s~]+~(?!~)"), "subscript", "prose"),
     ("superscripts (x^2^)", re.compile(r"(?<![\^\\])\^[^\s^\[]+\^"), "superscript", "prose"),
@@ -517,6 +519,7 @@ READER_NEEDS = (
     ("attributes on inline code", re.compile(r"`[^`\n]+`\{[#.][^}\n]*\}"), "attributes", "fences"),
     ("fenced code attributes ({.class key=value})", re.compile(r"(?m)^[ \t]*(?:`{3,}|~{3,})[ \t]*\{"), "attributes", "text"),
     ("raw attributes (`x`{=html})", re.compile(r"`[^`\n]+`\{=[A-Za-z]+\}"), "raw_attribute", "fences"),
+    ("raw blocks (```{=latex})", re.compile(r"(?m)^(?:`{3,}|~{3,})[ \t]*\{=[\w-]+\}[ \t]*$"), "raw_attribute", "openers"),
     ("an indented calculator template", re.compile(r"(?m)^[ \t]+:{3,}[ \t]*\{[ \t]*\.calc-each\b"), None, "prose"),
     ("fenced divs (:::)", re.compile(r"(?m)^:{3,}[ \t]*\{?[.\w#]"), "fenced_divs", "prose"),
     ("definition lists", re.compile(r"(?m)^:[ \t]"), "definition_lists", "prose"),
@@ -551,13 +554,13 @@ def has_fancy_list(prose: str) -> bool:
 
 
 def reader_texts(text: str) -> dict[str, str]:
-    """The three views of a document the detectors of READER_NEEDS look at."""
+    """The views of a document the detectors of READER_NEEDS look at."""
     without_fences = re.sub(r"(?ms)^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$", "", text)
     prose = re.sub(r"`[^`\n]*`", "", without_fences)
     prose = re.sub(r"(?s)<!--.*?-->", "", prose)
     prose = re.sub(r"(?s)\$\$.*?\$\$", "", prose)
     prose = re.sub(r"(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d)", "", prose)
-    return {"text": text, "fences": without_fences, "prose": prose}
+    return {"text": text, "fences": without_fences, "prose": prose, "openers": "\n".join(blocks.scan(text).openers)}
 
 
 def reader_needs(text: str) -> list[tuple[str, str | None]]:

@@ -97,7 +97,7 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] Implement Obsidian YAML property semantics for `aliases`, `tags` and `cssclasses` [flavour.md: Obsidian property semantics]
 - [ ] Extend `flavour` one syntax at a time with MyST, MkDocs/pymdown abbreviations and keys, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown and Djot, each opt-in with a collision rule and probe corpus [flavour.md: Other dialects, one preset at a time]
 - [ ] Fix: a wikilink whose note name is shared, or whose heading does not exist, turns into plain text without a warning; `[[paper.pdf]]` is reported as a missing note [flavour.md: Inter-note link cases]
-- [ ] Fix: line blocks (`| line`) and a fenced `{=latex}` block do not select Pandoc's reader, and raw LaTeX inside indented code does [flavour.md: Gaps in the reader detector] [routes.md: A raw LaTeX fence alone does not pick Pandoc's reader]
+- [ ] Fix: line blocks (`| line`) do not select Pandoc's reader, and raw LaTeX inside indented code does [flavour.md: Gaps in the reader detector]
 - [ ] Fix: a missing local image or unconvertible maths still gives `status: ok` in the result record [agents.md: Degradations that are not reported yet]
 - [ ] Fix: `widths="keep"` on a `.csv` block is ignored without a warning [tables.md: 4. Stage 3: the width filter]
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [flavour.md: Double and dashed underline spans; Shorthand for spans]

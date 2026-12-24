@@ -1987,7 +1987,8 @@ default reader also forces every pipe-table column to an equal width
 fraction, which can bloat a table-heavy document across many extra
 pages; `gfm` sizes columns to their content instead. `+definition_lists`
 is restored automatically when a document uses that syntax (`Term\n:
-definition`), which `gfm` alone can't parse; a document using
+definition`), which `gfm` alone can't parse, and `+raw_attribute` when it
+has raw content (`` `x`{=html} `` or a fenced `{=latex}` block); a document using
 `@citation` syntax instead falls back to the plain `markdown` reader
 entirely, since Pandoc has no way to add citation parsing onto `gfm`.
 A document that already has front matter is assumed to already target
