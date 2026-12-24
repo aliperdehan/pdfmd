@@ -75,6 +75,12 @@ ed.undo(); assert.equal(ed.getText(), "new disk B", "refresh discards stale hist
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
 
+class Styles(unittest.TestCase):
+    def test_a_hidden_element_is_hidden_whatever_display_a_rule_gives_it(self):
+        """The empty picture viewer (`#viewer { display: flex }`) took half the editor's height. The page's self-test measures it in a browser."""
+        self.assertRegex((WEB / "css" / "app.css").read_text(encoding="utf-8"), r"(?m)^\[hidden\] \{ display: none !important; \}")
+
+
 @unittest.skipUnless(NODE, "needs node")
 class WebApp(unittest.TestCase):
     def run_js(self, script):

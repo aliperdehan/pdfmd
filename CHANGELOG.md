@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.99 — 2026-12-24 — Colophon 0.4.24
+
+Pre-edit state: commit `68d7205d`. The studio's editor fills its pane. It had half the height in
+every window, with an empty field below the text: the viewer for pictures and PDFs, hidden while
+a text is open, has a `display` of its own in the style sheet, which wins over the `hidden`
+attribute, so it took the other half. Whatever is hidden now takes no room. The page's self-test
+measures that the text reaches the bottom of its pane and that no hidden element takes room (both
+failed before), and a test keeps the rule in the style sheet.
+
 ## v3.35.98 — 2026-12-24 — Colophon 0.4.23
 
 Pre-edit state: commit `280ee484`. Build works in the studio on every system. The button did

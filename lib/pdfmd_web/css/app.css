@@ -22,6 +22,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; } /* a rule with its own display (#viewer) would show it again, empty but taking room */
 html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.4 var(--sans); }
 button, select, input, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; border-radius: var(--r); padding: 4px 8px; cursor: pointer; }
