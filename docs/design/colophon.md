@@ -649,9 +649,9 @@ none is installed; a setting such as `auto | native | chromium | browser` with a
 is a naming possibility.
 
 ### Web studio on three engines
-Not built. Check the studio in WebKit, Chromium and Gecko and judge layout and look in each (D160). Only a WebKit smoke
-test and the page's self-test (run headless in Edge by hand) exist. A driver such as Playwright is a development
-dependency only, never part of pdfmd. Not scheduled.
+Partly built. `scripts/page_selftest.py BROWSER` runs the page's self-test in Firefox, Chrome, Edge or Safari over WebDriver,
+against a real `pdfmd --serve`, and takes pictures; the job `page` of `test.yml` does it on Linux, Windows and macOS (not
+gating). Left: judge layout and look in each engine by the pictures (D160).
 
 ### Convert view
 Not built (decided: our own view, postponed with the Colophon work, N140). A "Convert" view in the web UI and Colophon,

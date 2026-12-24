@@ -227,6 +227,37 @@ jobs:
       - run: pip install ruff
       - run: ruff check --select F --force-exclude --exclude pdfmd_inkmd --exclude pdfmd_yaml pdfmd.py lib/ gui/web/ scripts/ tests/      # --force-exclude: generated lib/pdfmd_inkmd/ and lib/pdfmd_yaml/ are skipped even though lib/ is named
 
+  # Not gating (continue-on-error): Colophon's page in the browsers of the three systems, against a real `pdfmd --serve`. The pictures are for looking at.
+  page:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, browsers: "firefox chrome"}
+          - {os: windows-latest, browsers: "firefox chrome edge"}
+          - {os: macos-latest, browsers: "safari firefox"}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - if: runner.os == 'macOS'
+        run: sudo safaridriver --enable
+      - run: |
+          failed=
+          for browser in ${{ matrix.browsers }}; do python scripts/page_selftest.py "$browser" --pictures pictures || failed=1; done
+          [ -z "$failed" ]
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-${{ matrix.os }}
+          path: pictures
+
   # Not gating (continue-on-error): Windows with a LaTeX engine (MiKTeX), which the jobs above do not have there. A failure is
   # something to look at, not something that stops a release.
   windows-latex:

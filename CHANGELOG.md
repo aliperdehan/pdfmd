@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.107d — 2026-12-25
+
+Pre-edit state: commit `92c6221d`.
+
+- Checks only: **Colophon's page is run in real browsers on three systems.**
+  `scripts/page_selftest.py` starts `pdfmd --serve` on a copy of the demo project, opens
+  the page in Firefox, Chrome, Edge or Safari through the browser's own WebDriver
+  (standard library only), waits for the files of the folder, runs the page's self-test
+  and saves a picture of each. The new job `page` of `test.yml` does this on Linux,
+  Windows and macOS; it does not gate a release yet. Until now the self-test ran in Edge
+  on one Mac, by hand, and in the Mac app's web view.
+
 ## v3.35.107c — 2026-12-25 — Colophon 0.5.1
 
 Pre-edit state: commit `a05a93b0`.
