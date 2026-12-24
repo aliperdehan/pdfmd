@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from pdfmd_base import core
-from pdfmd_log import emit
+from pdfmd_log import document_chatter, emit
 
 
 FOLDER_SETTINGS = ".pdfmd/config.yaml"
@@ -169,9 +169,17 @@ def priority_candidates(files: list[Path]):
 
 
 def only_outputs(files: list[Path]) -> str:
-    """What a run says that picks its own input and finds nothing but files a build record says pdfmd wrote."""
+    """What `-r` says when its folders hold nothing but files a build record says pdfmd wrote."""
     return ("The only Markdown files here were written by pdfmd itself: "
             f"{', '.join(core.display_path(file) for file in files)}. Name one to build it.")
+
+
+def note_written(chosen: Path, written: set[Path]) -> None:
+    """A bare `pdfmd` builds a file that pdfmd wrote only when the folder has no other document: say what it is."""
+    if chosen.resolve() in {file.resolve() for file in written}:
+        with document_chatter(chosen):
+            emit("note", "input-written", f"NOTE  {core.display_path(chosen)} was written by pdfmd itself, so the next conversion to that "
+                 "name may overwrite it")
 
 
 def which_command(names: list[str], args) -> bool:
@@ -199,11 +207,9 @@ def which_command(names: list[str], args) -> bool:
         return False
     picking = len(files) > 1 and (args.newest or core.priority_enabled(folder))
     written = core.load_package("pdfmd_buildinfo.build").written_outputs(files) if picking or len(files) == 1 else set()
-    if len(written) == len(files):
-        print(f"WHICH  bare pdfmd in {core.display_path(folder)} would stop: {only_outputs(files)}")
-        return False
     if len(files) == 1:
         print(f"WHICH  bare pdfmd builds {core.display_path(files[0])}, the only Markdown file in this folder")
+        note_written(files[0], written)
         return True
     try:
         layers, own = ranking_layers(files)
@@ -215,7 +221,7 @@ def which_command(names: list[str], args) -> bool:
     ranking.warnings += ranking_clashes(layers, own)
     newest, include_never = args.newest, args.include_never
     if core.priority_enabled(folder) or newest:
-        sources = core.source_markdown(files, written=written)
+        sources = core.source_markdown(files, written=written, include_never=include_never)
         if len(sources) != len(files):
             emit("note", "ranking-generated", f"NOTE  not candidates (pdfmd's own output): {', '.join(core.display_path(file) for file in files if file not in sources)}")
             files = sources
@@ -228,6 +234,7 @@ def which_command(names: list[str], args) -> bool:
         emit("warning", "ranking-choice", line, file=sys.stderr)
     if choice.winner is not None:
         print(f"WHICH  bare pdfmd{' --newest' if newest else ''} in {core.display_path(folder)} builds {core.display_path(choice.winner)}")
+        note_written(choice.winner, written)
     else:
         print(f"WHICH  bare pdfmd in {core.display_path(folder)} would stop: {choice.error}")
     rows = explain(candidates, ranking, choice, core.display_path)

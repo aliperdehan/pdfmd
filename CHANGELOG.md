@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.117 — 2026-12-25
+
+Pre-edit state: commit `ba940ac6`.
+
+- **A bare `pdfmd` builds a file that pdfmd wrote when the folder has no other document.**
+  Since 3.35.113 it stopped there, so `pdfmd x.html --to gfm` followed by `pdfmd` no
+  longer worked. A bare `pdfmd`, `pdfmd '#section'`, `--newest` and `--which` now leave a
+  written file out only while another document remains that may be built (one marked
+  `priority: never` is none). Otherwise they choose among the written ones as before
+  3.35.113.
+- One note (`input-written`) then says that pdfmd wrote the file, so the next conversion
+  to that name may overwrite it.
+- `-r` is unchanged: like a batch run, it stops when its folders hold nothing but written files.
+- An unrecorded `x.gfm.md` beside a recorded `x.md` is still known as its output.
+- Tests: `tests/test_picked_outputs.py` (a converted HTML file, one written file beside a
+  source, two alone, a `never` document). Not covered: a source that only its file name
+  (`x_ignore.md`) keeps out still counts as another document.
+
 ## v3.35.116 — 2026-12-25
 
 Pre-edit state: commit `71f2b0d9`.

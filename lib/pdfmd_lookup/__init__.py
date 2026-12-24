@@ -262,11 +262,10 @@ def priority_enabled(folder: Path) -> bool:
     return not core.auto_disabled(core.resolve_auto(layers, len(above)), "priority")
 
 
-def source_markdown(files: list[Path], *, is_assembled=None, written=frozenset()) -> list[Path]:
+def source_markdown(files: list[Path], *, is_assembled=None, written=frozenset(), include_never: bool = False) -> list[Path]:
     """``files`` without what pdfmd wrote itself (GENERATED_MARKDOWN_ENDINGS beside their source, any assembled file, any
-    hidden file such as the temporary `.name.pdfmd-*.md`, and ``written``, the ones the build records name). All of them but
-    ``written`` are kept if that leaves none."""
-    files = [file for file in files if file not in written] or files
+    hidden file such as the temporary `.name.pdfmd-*.md`). All of them are kept if that leaves none. ``written``, the ones the
+    build records name, are left out only while a document that may be built (not `priority: never`) remains without them."""
     names = {file.name.casefold() for file in files}
     if is_assembled is None:
         is_assembled = core.is_assembled_document
@@ -281,6 +280,9 @@ def source_markdown(files: list[Path], *, is_assembled=None, written=frozenset()
         if is_assembled(file):
             continue
         kept.append(file)
+    others = [file for file in kept if file not in written]
+    if len(others) < len(kept) and core.skip_never(others, include_never, announce=False):
+        return others
     return kept or files
 
 

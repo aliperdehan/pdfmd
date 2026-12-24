@@ -897,14 +897,15 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         picking = len(markdown_files) > 1 and (args.newest or core.priority_enabled(directory))
         if picking or len(markdown_files) == 1:
             written = core.load_package("pdfmd_buildinfo.build").written_outputs(markdown_files)
-            if len(written) == len(markdown_files):
-                raise UsageError(core.load_package("pdfmd_ranking.choice").only_outputs(markdown_files))
+            note_written = core.load_package("pdfmd_ranking.choice").note_written
         if picking:
-            markdown_files = core.source_markdown(markdown_files, written=written)
+            markdown_files = core.source_markdown(markdown_files, written=written, include_never=args.include_never)
         if len(markdown_files) > 1:
             if picking:
                 newest_used.append(True)
-                return core.choose_markdown(markdown_files, args.newest, args.include_never)
+                chosen = core.choose_markdown(markdown_files, args.newest, args.include_never)
+                note_written(chosen, written)
+                return chosen
             names = ", ".join(path.name for path in markdown_files)
             raise UsageError(
                 f"Multiple Markdown files found: {names}\n"
@@ -912,6 +913,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             )
         with document_chatter(markdown_files[0]):
             emit("normal", "MD", f"AUTO MD    {core.display_path(markdown_files[0])}")
+        note_written(markdown_files[0], written)
         return markdown_files[0]
 
     if not args.path and not args.batch and not args.report:

@@ -452,9 +452,11 @@ but does not accuse one that was applied. `kit` is outside it, because the metad
 Partly built. Wherever pdfmd picks its inputs by itself it leaves out a file that the retained build records say it wrote
 and nobody changed since: batch runs (with their own set of folders), a bare `pdfmd`, `pdfmd '#section'`, `--which` and
 the folders of `-r` (`written_outputs()` in lib/pdfmd_buildinfo/build.py, 3.35.113). `-r` names the files in a note; a
-folder that holds nothing else is an error that says so. A file named on the command line always builds, and
-`--no-auto priority` lists every file as before. A record that is gone (`build-log: off`, or more than `build-log-keep`
-newer builds) proves nothing, so its output is a candidate again.
+folder that holds nothing else is an error that says so, as for batch runs. The other three leave a written file out only
+while another document remains that may be built (not `priority: never`); else they choose among the written ones by the
+usual rules and say so in a note (`input-written`, 3.35.117), so `pdfmd x.html --to gfm` and then `pdfmd` works. A file
+named on the command line always builds, and `--no-auto priority` lists every file as before. A record that is gone
+(`build-log: off`, or more than `build-log-keep` newer builds) proves nothing, so its output is a candidate again.
 
 Not built: the document that Colophon proposes for a folder (lib/pdfmd_serve/commands.py) is ranked without the records.
 

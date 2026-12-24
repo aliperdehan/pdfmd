@@ -751,7 +751,8 @@ counts as nothing. An exact name is always the override: `pdfmd report` builds `
 `options` in a folder's `.pdfmd/config.yaml` or `metadata.yaml` or in the config file. What pdfmd wrote itself is never a candidate:
 `report.assembled.md`, `report.gfm.md`, `report.ascii.md`, `report.ascii.gfm.md` beside `report.md`, any file that carries the
 `pdfmd-assembled` mark, hidden files, and any file that the build records say pdfmd wrote and nobody has changed since (a `--to gfm`
-output under another name), so a second bare `pdfmd` builds the same source as the first. `pdfmd -w` keeps the
+output under another name), so a second bare `pdfmd` builds the same source as the first. When
+the folder has no other document (`x.md` made from `x.html`), the recorded file is built, with a note that pdfmd wrote it. `pdfmd -w` keeps the
 document it chose: a rebuild never chooses again.
 
 **`--newest`, `--all`, and the lists.** `pdfmd --newest` builds the most recently changed file of the folder, whatever priorities

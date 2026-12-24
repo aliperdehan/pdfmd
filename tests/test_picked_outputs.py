@@ -1,4 +1,5 @@
-"""Bare `pdfmd` and `-r` leave out a Markdown file that the build records say pdfmd wrote; a named file always builds."""
+"""Bare `pdfmd` and `-r` leave out a Markdown file that the build records say pdfmd wrote; a named file always builds,
+and so does a written file that is the only document of its folder (not with `-r`)."""
 from __future__ import annotations
 
 import os
@@ -12,6 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+
+WRITTEN = "was written by pdfmd itself"
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
@@ -68,17 +71,53 @@ class PickedOutputs(unittest.TestCase):
         self.assertIn("Multiple Markdown files found: copy.md, source.md",
                       self.run_pdfmd("--no-auto", "priority", "--to", "html", code=1))
 
-    def test_a_folder_with_outputs_only_stops_and_a_named_one_builds(self):
+    def test_a_converted_document_builds_without_a_name(self):
+        self.source.rename(self.root / "source.md")
+        self.write("x.html", "<h1>Source</h1><p>Text.</p><h2>Part</h2><p>More.</p>")
+        self.run_pdfmd("x.html", "--to", "gfm")
+        text = self.run_pdfmd("--which")
+        self.assertIn("builds x.md, the only Markdown file", text)
+        self.assertEqual(text.count(WRITTEN), 1, text)
+        for arguments in ((), ("--newest",), ("#part",)):
+            with self.subTest(arguments=arguments):
+                text = self.run_pdfmd(*arguments, "--to", "html")
+                self.assertIn("AUTO MD    x.md", text)
+                self.assertEqual(text.count("x.md was written by pdfmd itself"), 1, text)
+        self.assertNotIn(WRITTEN, self.run_pdfmd("--to", "html", "--mute", "input-written"))
+        self.assertNotIn(WRITTEN, self.run_pdfmd("x.md", "--to", "html"))
+        self.assertNotIn(WRITTEN, self.run_pdfmd("x", "--to", "html"))
+
+    def test_one_written_file_beside_one_source_gives_no_note(self):
+        self.export()
+        self.assertNotIn(WRITTEN, self.run_pdfmd("--to", "html"))
+
+    def test_two_written_files_alone_are_ranked_as_any_two(self):
+        self.export("one.md")
+        two = self.export("two.md")
+        later = two.stat().st_mtime + 60
+        os.utime(two, (later, later))
+        self.source.rename(self.root / "source.md")
+        self.assertIn("builds two.md", self.run_pdfmd("--which"))
+        text = self.run_pdfmd("--to", "html")
+        self.assertIn("AUTO MD    two.md", text)
+        self.assertIn("2 Markdown files have no priority set", text)
+        self.assertEqual(text.count(WRITTEN), 1, text)
+
+    def test_a_document_that_is_never_does_not_push_the_output_out(self):
+        self.export()
+        self.source.write_text("---\npriority: never\n---\n# Source\n", encoding="utf-8")
+        text = self.run_pdfmd("--to", "html")
+        self.assertIn("AUTO MD    copy.md", text)
+        self.assertIn(WRITTEN, text)
+        self.assertIn("AUTO MD    source.md", self.run_pdfmd("--all", "--to", "html"))
+
+    def test_a_report_of_outputs_only_stops_and_a_named_one_builds(self):
         self.export()
         self.export("sub/deep.md")
         self.source.rename(self.root / "source.md")
-        for arguments in (("--to", "html"), ("-r", "--to", "html"), ("-r", ".", "--recursive", "--to", "html")):
+        for arguments in (("-r", "--to", "html"), ("-r", ".", "--recursive", "--to", "html")):
             with self.subTest(arguments=arguments):
-                text = self.run_pdfmd(*arguments, code=1)
-                self.assertIn("written by pdfmd itself: copy.md", text)
-        self.assertIn("would stop", self.run_pdfmd("--which", code=1))
-        self.run_pdfmd("copy.md", "--to", "html")
-        self.run_pdfmd("copy", "--to", "html")
+                self.assertIn("written by pdfmd itself: copy.md", self.run_pdfmd(*arguments, code=1))
         self.run_pdfmd("-r", "copy.md", "--to", "html", "-o", "book.html")
         self.assertIn("From the source.", (self.work / "book.html").read_text(encoding="utf-8"))
 

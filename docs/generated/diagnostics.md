@@ -248,6 +248,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `indent-div-invalid` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
 | `indent-invalid` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
 | `indent-unsupported` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
+| `input-written` | [lib/pdfmd_ranking/choice.py](../../lib/pdfmd_ranking/choice.py) |
 | `install-d2-checksum` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `install-dir-fallback` | [lib/pdfmd_config/destinations.py](../../lib/pdfmd_config/destinations.py) |
 | `install-dir-untrusted-source` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
