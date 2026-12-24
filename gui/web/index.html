@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Colophon</title>
-<meta name="colophon-version" content="0.4.36">
+<meta name="colophon-version" content="0.4.37">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -39,8 +39,9 @@
   <nav id="rail">
     <button data-panel="files" title="Files and outline">&#128196;</button>
     <button data-panel="search" title="Search">&#128269;</button>
-    <button data-panel="checks" title="Checks (pdfmd --check)">&#9888;<span id="checkBadge" class="badge"></span></button>
-    <button data-panel="history" title="History">&#8635;</button>
+    <!-- Checks and History have their panels but no data yet: hidden until they work -->
+    <button data-panel="checks" hidden title="Checks (pdfmd --check)">&#9888;<span id="checkBadge" class="badge"></span></button>
+    <button data-panel="history" hidden title="History">&#8635;</button>
     <span class="grow"></span>
     <button data-panel="settings" title="Settings">&#9881;</button>
   </nav>

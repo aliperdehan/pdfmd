@@ -3510,8 +3510,6 @@ window.FIXTURES = {
      "-",
      "view.sidePanel",
      "view.files",
-     "view.checks",
-     "view.history",
      "-",
      "view.wrap",
      "view.lineNumbers",
@@ -3803,18 +3801,6 @@ window.FIXTURES = {
    },
    "view.files": {
     "title": "Files and Outline",
-    "in": [
-     "studio"
-    ]
-   },
-   "view.checks": {
-    "title": "Checks",
-    "in": [
-     "studio"
-    ]
-   },
-   "view.history": {
-    "title": "History",
     "in": [
      "studio"
     ]

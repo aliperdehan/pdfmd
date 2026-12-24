@@ -551,7 +551,7 @@
   function about() {
     const d = $("#dialog"); d.textContent = "";
     d.append(el("h2", {}, "Colophon " + $("meta[name=colophon-version]").content), el("div", {}, "Your files, the text and the PDF side by side. What it builds, pdfmd builds."),
-      el("div", { className: "dim" }, "An early alpha: Checks, History and Settings still show sample data, and Export shows the command instead of running it."),
+      el("div", { className: "dim" }, "An early alpha: Settings still show sample data, and Export shows the command instead of running it."),
       el("div", { className: "buttons" }, el("button", { className: "btn primary", textContent: "Close", onclick: () => d.close() })));
     d.showModal();
   }
@@ -570,7 +570,7 @@
     "edit.undo": () => S.editor.undo(), "edit.redo": () => S.editor.redo(), "edit.findAll": () => setPanel("search"),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
-    "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"), "view.checks": () => setPanel("checks"), "view.history": () => setPanel("history"),
+    "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
     "view.reload": reload, "view.codeMirror": () => switchEditorKind("codemirror"), "view.plainBox": () => switchEditorKind("plain"),
     "format.heading1": () => heading(1), "format.heading2": () => heading(2), "format.heading3": () => heading(3), "format.text": () => heading(0),
     "window.nextTab": () => cycleTab(1), "window.previousTab": () => cycleTab(-1),
@@ -580,7 +580,7 @@
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
     "view.split": layoutIs("split"), "view.editorOnly": layoutIs("editor"), "view.previewOnly": layoutIs("preview"), "view.focus": layoutIs("focus"),
-    "view.sidePanel": () => S.sideOpen, "view.files": panelIs("files"), "view.checks": panelIs("checks"), "view.history": panelIs("history"),
+    "view.sidePanel": () => S.sideOpen, "view.files": panelIs("files"),
     "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
   };
   const ABSENT = { "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };

@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.36; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.37; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -210,7 +210,8 @@ editor's preview pane already does. Nothing native is laid over the page.
 | Status bar | lines, words, line; syntax, encoding, line ending | a setting |
 
 - Formatting lives in the menus, the keys and the Insert button. The Log is reached from a failed build and from the menu.
-- Search, Checks and History have no button until they work (agreed for Checks and History).
+- Search, Checks and History have no button until they work (agreed for Checks and History, which are hidden since
+  Colophon 0.4.37; the page's Search works).
 - **Mac**: no menu row in the window (agreed); the unified toolbar.
 - **Tabs on the Mac** are the system's own window tabs. The tab bar appears with the second file. A click in the sidebar
   goes to the file's tab or opens one; Cmd-T, Cmd-1 to Cmd-8 and dragging a tab out work as they do today. The sidebar,

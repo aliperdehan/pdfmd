@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.106c — 2026-12-24 — Colophon 0.4.37
+
+Pre-edit state: commit `5ce52b97`.
+
+- **Checks and History are hidden in the studio until they work.** Both showed sample
+  data, or nothing on a real folder, behind a button of the side bar and an entry of the
+  View menu. The panels stay in the page, and its self-test still opens them.
+- Tests: the self-test asserts which buttons are on the screen; `tests/test_web.py` the View menu.
+
 ## v3.35.106b — 2026-12-24 — Colophon 0.4.36
 
 Pre-edit state: commit `de6e238c`.

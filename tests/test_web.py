@@ -241,7 +241,7 @@ assert.equal(rows("file"), mac ? "New Tab|-|Close Tab ⌥⌘W|Save ⌘S|-|Export
   : "New Tab|-|Close Tab Ctrl+Alt+W|Save Ctrl+S|-|Export As|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|-|Settings… Ctrl+,", "a browser keeps the key of a new tab for itself");
 assert.equal(rows("help"), "About Colophon");
 assert.equal(rows("format").split("|").slice(0, 4).join("|"), mac ? "Bold ⌘B|Italic ⌘I|Code ⇧⌘E|-" : "Bold Ctrl+B|Italic Ctrl+I|Code Ctrl+Shift+E|-");
-assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Side Panel ✓\|Files and Outline ✓\|Checks\|History\|-\|Reload/);
+assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Side Panel ✓\|Files and Outline ✓\|-\|Reload/);
 for (const id of ["file", "edit", "view", "insert", "format", "help"]) assert.doesNotMatch(rows(id), /^-|-\|-|-$/, "no line at an end, no two in a row");
 // a window of its own: it hands every key over, and has a folder to open where the shell offers it
 window.NATIVE = {post: m => { S.posted = m; }}; if (!mac) window.__colophonHost = {openFolder: true, openFolderLabel: "Ctrl+Shift+K"};

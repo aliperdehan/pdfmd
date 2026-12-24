@@ -162,6 +162,7 @@
     check("search finds the word in several files", $$("#side .hit").length >= 3, String($$("#side .hit").length));
     $$("#side .hit").find(h => h.textContent.startsWith("notes.md")).click(); await sleep(150);
     check("a hit opens its file at its line", S.cur === "notes.md" && $$(".tab").length === 2);
+    check("Checks and History have no control on the screen while they show samples", $$("#rail button").filter(b => b.offsetParent).map(b => b.dataset.panel).join() === "files,search,settings", $$("#rail button").filter(b => b.offsetParent).map(b => b.dataset.panel).join());
     $("#rail [data-panel=checks]").click(); await sleep(60);
     check("checks list the sample items", $$("#side .item").length === 2 && $("#checkBadge").textContent === "2");
     $("#rail [data-panel=history]").click(); await sleep(60);
