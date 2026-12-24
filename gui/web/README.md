@@ -64,7 +64,7 @@ Real: the export table, the settings schema, the pandoc render of the demo, `fix
 the checks, the live render of an edited text. Not here: files on disk, git, click in the PDF to the source (later), math and citations in the live view of an edited text.
 
 ## Files
-- `index.html`, `css/app.css` (one theme from CSS variables, hairlines drawn once), `js/app.js`, `js/api.js`, `js/editor.js`
+- `index.html`, `css/app.css` (one theme from CSS variables, hairlines drawn once), `commands.json` (the menus and keys of every Colophon window; after an edit run `python3 gui/web/tools/sync_syntax_fixture.py`), `js/keys.js` (how a key is written, shown and recognised on each system), `js/app.js` (`COMMANDS`: what each command does here), `js/api.js`, `js/editor.js`
 - `demo/`: the demo project (nobody's own documents). `tools/make_fixtures.py` writes `fixtures/fixtures.js` from it and from `colophon` and `pandoc`
   (`python3 tools/make_fixtures.py`); `fixtures/report.pdf` is `pdfmd report.md -t pdf -e typst -o ../fixtures/report.pdf` run in `demo/`.
 - `syntax/`: the table, its engine and its cases (see above); after editing the table run `python3 tools/sync_syntax_fixture.py` (a page opened from disk reads the table from `fixtures.js`, and a test fails until it is current). `vendor/cm/`: `entry.js` (the CodeMirror implementation of the editor contract), `package.json` (exact versions), `build.sh` (needs node, only to rebuild

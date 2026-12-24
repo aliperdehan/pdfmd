@@ -5,7 +5,12 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); kids.flat().forEach(k => e.append(k)); return e; };
-  const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+  // The menus and the keys are commands.json's, shared with the Mac app (S.commands); js/keys.js reads and writes the keys.
+  const titleOf = id => S.commands.commands[id].title;
+  const keyOf = id => (S.commands.commands[id] ? AppKeys.keyOf(S.commands.commands[id], MAC) : "");
+  const browserKeeps = key => !window.NATIVE && /^(ctrl|meta|ctrl\+shift|shift\+meta)\+([NTW]|Tab)$/.test(key);      // a browser never hands these over
+  const keyLabel = id => (browserKeeps(keyOf(id)) ? "" : AppKeys.label(keyOf(id), MAC));
   const PLATFORM = "browser";    // the platform this page runs as: rows whose `platforms` lack it are hidden (the Mac app would say "macos")
 
   const S = { project: null, files: {}, tabs: [], cur: null, panel: "files", layout: "split", view: "html", settings: {}, schema: [], exports: [],
@@ -41,7 +46,7 @@
     return box;
   }
   function showAt(anchor, items) { const r = anchor.getBoundingClientRect(); return showMenu(items, r.left, r.bottom + 2); }
-  document.addEventListener("mousedown", e => { if (pops.length && !e.target.closest(".popover")) closePops(); });
+  document.addEventListener("mousedown", e => { if (pops.length && !(e.target.closest && e.target.closest(".popover"))) closePops(); });
 
   // ---------- the editor, switchable ------------------------------------------------------------------------------------------
   function mountEditor(initial) {
@@ -192,7 +197,7 @@
     $("#stWords").textContent = words(text) + " words";
     const mode = effectiveMode();
     if (mode === "instant") { clearTimeout(S.renderTimer); S.renderTimer = setTimeout(() => renderLive(), num("renderDelayMs")); }
-    else banner(mode === "watch" ? "Live view follows the saved text (render: watch). Save to update it." : "Live view is older than the text (render: manual). " + MOD + "R renders it.");
+    else banner(mode === "watch" ? "Live view follows the saved text (render: watch). Save to update it." : "Live view is older than the text (render: manual). " + keyLabel("view.reload") + " renders it.");
   }
   const words = t => (t.trim().match(/\S+/g) || []).length;
   function banner(msg) { const b = $("#liveBanner"); b.hidden = !msg; b.textContent = msg || ""; }
@@ -269,30 +274,29 @@
   });
 
   // ---------- toolbar and insert templates --------------------------------------------------------------------------------------
-  // A template is plain text; "¦" marks where the cursor goes (the same list would live in pdfmd, so a plain editor offers it too).
+  // A template is plain text; "¦" marks where the cursor goes (the same list would live in pdfmd, so a plain editor offers it too). Its name and
+  // key are the command's.
   const T = {
-    bold: ["**¦**", "Bold", MOD + "B"], italic: ["*¦*", "Italic", MOD + "I"], code: ["`¦`", "Inline code", MOD + "E"],
-    link: ["[¦](https://)", "Link", MOD + "K"], comment: ["<!-- ¦ -->", "Comment", MOD + "/"],
-    fence: ["```\n¦\n```", "Code block", MOD + "⌥C"], div: ["::: ¦\n\n:::", "Div (:::)", MOD + "⌥D"],
-    calc: ["::: calc\n¦V = 20.60 - 0.00 = {ans:2dp} mL.\n:::", "Calculation block", MOD + "⌥K"],
-    image: ["![¦](figure.png)", "Image", MOD + "⌥I"], table: ["| ¦A | B |\n|---|---|\n| 1 | 2 |", "Table", MOD + "⌥T"],
-    math: ["$¦$", "Inline math", MOD + "M"], mathblock: ["$$\n¦\n$$", "Display math", MOD + "⌥M"], footnote: ["[^¦]", "Footnote", MOD + "⌥F"],
-    cite: ["[@¦]", "Citation", MOD + "⌥R"], list: ["- ¦", "Bullet list", ""], pagebreak: ["<!-- pagebreak -->\n¦", "Page break", ""],
+    "format.bold": "**¦**", "format.italic": "*¦*", "format.code": "`¦`", "format.list": "- ¦",
+    "insert.comment": "<!-- ¦ -->", "insert.codeBlock": "```\n¦\n```", "insert.div": "::: ¦\n\n:::",
+    "insert.calculation": "::: calc\n¦V = 20.60 - 0.00 = {ans:2dp} mL.\n:::",
+    "insert.image": "![¦](figure.png)", "insert.link": "[¦](https://)", "insert.table": "| ¦A | B |\n|---|---|\n| 1 | 2 |",
+    "insert.math": "$¦$", "insert.displayMath": "$$\n¦\n$$", "insert.footnote": "[^¦]", "insert.citation": "[@¦]", "insert.pageBreak": "<!-- pagebreak -->\n¦",
   };
   // A template TOGGLES: pressing it again where it was just put (or around what it wrapped) takes it out again.
   //  - a WRAPPER (bold, italic, code, link, comment, math, footnote, citation, code block, display math) wraps the selection; with the
   //    selection already inside its marks, or the cursor between them, it unwraps;
   //  - any other (div, calc, image, table, list, page break) is put in once; the same key pressed with the cursor in what it inserted removes it.
-  const WRAP = new Set(["bold", "italic", "code", "link", "comment", "math", "mathblock", "fence", "footnote", "cite"]);
+  const WRAP = new Set(["format.bold", "format.italic", "format.code", "insert.link", "insert.comment", "insert.math", "insert.displayMath", "insert.codeBlock", "insert.footnote", "insert.citation"]);
   function insert(key) {
-    const [tpl] = T[key], at = tpl.indexOf("\u00A6"), text = tpl.replace("\u00A6", "");
+    const tpl = T[key], at = tpl.indexOf("\u00A6"), text = tpl.replace("\u00A6", "");
     const ed = S.editor, all = ed.getText(), sel = ed.selection();
     if (WRAP.has(key) && at >= 0) {
       const pre = tpl.slice(0, at), post = tpl.slice(at + 1), chosen = all.slice(sel.from, sel.to);
       let around = all.slice(sel.from - pre.length, sel.from) === pre && all.startsWith(post, sel.to);
-      if (key === "bold" || key === "italic") {                          // stars: **x** is bold, *x* italic, ***x*** both: judge by the run of stars around the selection
+      if (key === "format.bold" || key === "format.italic") {                          // stars: **x** is bold, *x* italic, ***x*** both: judge by the run of stars around the selection
         let l = 0, r = 0; while (all[sel.from - 1 - l] === "*") l++; while (all[sel.to + r] === "*") r++;
-        const run = Math.min(l, r); around = key === "bold" ? run >= 2 : run % 2 === 1;
+        const run = Math.min(l, r); around = key === "format.bold" ? run >= 2 : run % 2 === 1;
       }
       if (around) {                                                      // the marks around the selection: take them off
         ed.replaceRange(sel.from - pre.length, sel.to + post.length, chosen, sel.from - pre.length, sel.from - pre.length + chosen.length); S.last = null; return;
@@ -348,13 +352,6 @@
     document.body.append(box); pops[0] = box;
     const r = anchor.getBoundingClientRect(); box.style.left = r.left + "px"; box.style.top = r.bottom + 2 + "px";
   }
-  function insertMenu(anchor) {
-    showAt(anchor, ["comment", "code", "fence", "div", "calc", "-", "image", "link", "table", "-", "math", "mathblock", "footnote", "cite", "-", "pagebreak"]
-      .map(k => (k === "-" ? k : { label: T[k][1], keys: T[k][2], run: () => insert(k) })));
-  }
-  const keyMap = () => ({ b: "bold", i: "italic", e: "code", k: "link", "/": "comment", m: "math" });
-  const altMap = { c: "fence", d: "div", k: "calc", i: "image", t: "table", m: "mathblock", f: "footnote", r: "cite" };
-
   // ---------- export, build -----------------------------------------------------------------------------------------------------
   function exportTree() {
     const root = []; const by = new Map([["", root]]);
@@ -388,7 +385,7 @@
   const buildTarget = whole => ((whole || !isDocument(S.cur)) && ((S.files[S.cur] || {}).whole || S.project.main)) || (isDocument(S.cur) ? S.cur : null);
   function buildHint() {
     const one = buildTarget(false), all = buildTarget(true);
-    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${MOD}↩)` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
+    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
   }
   async function runBuild(whole = false) {
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
@@ -424,7 +421,7 @@
     const quick = [["", "Auto"], ["typst", "Typst"], ["lualatex", "LuaLaTeX"], ["xelatex", "XeLaTeX"], ["weasyprint", "WeasyPrint"]];
     const known = engines.filter(f => quick.some(q => q[0] && f.id === "pdf:" + q[0])).length;
     const one = buildTarget(false), all = buildTarget(true);
-    const make = [one && { label: "Build " + one, keys: MOD + "↩", run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: MOD + "⇧↩", run: () => runBuild(true) }].filter(Boolean);
+    const make = [one && { label: "Build " + one, keys: keyLabel("file.build"), run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: keyLabel("file.buildWhole"), run: () => runBuild(true) }].filter(Boolean);
     showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
       { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: S.engine === f.id.replace("pdf:", ""), run: () => { S.engine = f.id.replace("pdf:", ""); toast("Build engine: " + f.title); } })) },
       "-", { label: "Stop on first error", check: true, run: () => toast("Stop on first error (sample)") }, { label: "Clear cache", run: () => toast("pdfmd cache cleared (prototype)") },
@@ -542,19 +539,14 @@
     S.layout = l; document.body.dataset.layout = l; $$("#layoutSeg button").forEach(b => b.classList.toggle("on", b.dataset.layout === l)); api.store.set("layout", l);
   }
   function setView(v) { S.view = v; $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; }
-  function menuItems(name) {
-    const mk = k => ({ label: T[k][1], keys: T[k][2], run: () => insert(k) });
-    return ({
-      file: [...(window.__colophonHost && window.__colophonHost.openFolder && window.NATIVE ? [{ label: "Open Folder…", keys: window.__colophonHost.openFolderLabel, run: () => window.NATIVE.post({ type: "command", command: "openFolder" }) }, "-"] : []),
-        { label: "Save", keys: MOD + "S", run: save }, { label: "Close tab", keys: MOD + "W", run: () => S.cur && closeTab(S.cur) }, "-", { label: "Export As", sub: exportTree() }, "-", { label: "Build", keys: MOD + "↩", run: () => runBuild() }, { label: "Build the Whole Document", keys: MOD + "⇧↩", run: () => runBuild(true) }],
-      edit: [{ label: "Undo", keys: MOD + "Z", run: () => S.editor.undo() }, { label: "Redo", keys: MOD + "⇧Z", run: () => S.editor.redo() }, "-", { label: "Find in all files", keys: MOD + "⇧F", run: () => setPanel("search") }],
-      insert: ["comment", "code", "fence", "div", "calc", "-", "image", "link", "table", "-", "math", "mathblock", "footnote", "cite", "-", "pagebreak"].map(k => (k === "-" ? k : mk(k))),
-      view: [{ head: "Layout" }, ...[["split", "Split"], ["editor", "Editor only"], ["preview", "Preview only"], ...(window.NATIVE ? [] : [["tab", "Preview in a browser tab"]]), ["focus", "Focus mode"]].map(([k, l]) => ({ label: l, check: S.layout === k, run: () => setLayout(k) })),
-        "-", { head: "Editor" }, { label: "CodeMirror 6", check: S.editor.kind === "codemirror", run: () => switchEditorKind("codemirror") }, { label: "Plain text box", check: S.editor.kind === "textarea", run: () => switchEditorKind("plain") },
-        "-", { head: "Panels" }, { label: "Side panel", check: !!S.sideOpen, run: () => setSide(!S.sideOpen) }, ...[["files", "Files and outline"], ["search", "Search"], ["checks", "Checks"], ["history", "History"], ["settings", "Settings"]].map(([k, l]) => ({ label: l, check: S.panel === k, run: () => setPanel(k) }))],
-      format: [mk("bold"), mk("italic"), mk("code"), "-", ...[1, 2, 3].map(n => ({ label: "Heading " + n, run: () => heading(n) })), { label: "Normal text", run: () => heading(0) }, "-", mk("list")],
-      help: [{ label: "About Colophon", run: about }],
-    })[name];
+  // A menu of commands.json, with the commands that this page has and can do where it runs. What the Mac keeps in the Colophon menu stands at the end
+  // of another one here (`noAppMenu`).
+  function menuItems(id) {
+    const moved = Object.keys(S.commands.noAppMenu).filter(c => S.commands.noAppMenu[c] === id), menu = S.commands.menus.find(m => m.id === id);
+    const items = [...menu.items, "-", ...moved].filter(c => c === "-" || ((c in COMMANDS || c === "file.export") && !(ABSENT[c] && ABSENT[c]())));
+    return items.filter((c, i) => c !== "-" || (i > 0 && items[i - 1] !== "-" && items.slice(i).some(o => o !== "-"))).map(c => (c === "-" ? c
+      : c === "file.export" ? { label: titleOf(c), sub: exportTree() }
+      : { label: titleOf(c), keys: c === "file.openFolder" ? window.__colophonHost.openFolderLabel : keyLabel(c), check: !!(CHECKED[c] && CHECKED[c]()), run: COMMANDS[c] }));
   }
   function about() {
     const d = $("#dialog"); d.textContent = "";
@@ -570,12 +562,46 @@
   function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { $("#stWords").textContent = words(f.text) + " words"; renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
+  // Everything the page does, by its name in commands.json.
   const COMMANDS = {
-    save, reload, build: () => runBuild(), buildWhole: () => runBuild(true), newTab: newFile, closeTab: () => S.cur && closeTab(S.cur),
-    find: () => setPanel("search"), undo: () => S.editor.undo(), redo: () => S.editor.redo(), settings: () => setPanel("settings"),
-    layoutSplit: () => setLayout("split"), layoutEditor: () => setLayout("editor"), layoutPreview: () => setLayout("preview"), layoutFocus: () => setLayout("focus"),
-    nextTab: () => cycleTab(1), previousTab: () => cycleTab(-1), toggleSide: () => setSide(!S.sideOpen),
+    "app.about": about, "app.settings": () => setPanel("settings"),
+    "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
+    "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true),
+    "edit.undo": () => S.editor.undo(), "edit.redo": () => S.editor.redo(), "edit.findAll": () => setPanel("search"),
+    "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
+    "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
+    "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"), "view.checks": () => setPanel("checks"), "view.history": () => setPanel("history"),
+    "view.reload": reload, "view.codeMirror": () => switchEditorKind("codemirror"), "view.plainBox": () => switchEditorKind("plain"),
+    "format.heading1": () => heading(1), "format.heading2": () => heading(2), "format.heading3": () => heading(3), "format.text": () => heading(0),
+    "window.nextTab": () => cycleTab(1), "window.previousTab": () => cycleTab(-1),
   };
+  for (const id of Object.keys(T)) COMMANDS[id] = () => insert(id);
+  // which rows carry a tick, and which are not there where the page runs
+  const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
+  const CHECKED = {
+    "view.split": layoutIs("split"), "view.editorOnly": layoutIs("editor"), "view.previewOnly": layoutIs("preview"), "view.focus": layoutIs("focus"),
+    "view.sidePanel": () => S.sideOpen, "view.files": panelIs("files"), "view.checks": panelIs("checks"), "view.history": panelIs("history"),
+    "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
+  };
+  const ABSENT = { "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
+  // What a native window asks for by an older name, or has no row in a menu.
+  const NAMES = { save: "file.save", render: "view.reload", reload: "view.reload", build: "file.build", buildWhole: "file.buildWhole", newTab: "file.newTab", closeTab: "file.closeTab",
+    find: "edit.findAll", undo: "edit.undo", redo: "edit.redo", settings: "app.settings", layoutSplit: "view.split", layoutEditor: "view.editorOnly", layoutPreview: "view.previewOnly",
+    layoutFocus: "view.focus", nextTab: "window.nextTab", previousTab: "window.previousTab", toggleSide: "view.sidePanel" };
+  // key -> command. Undo and Redo are the editor's own keys, the folder's key is the Windows shell's (a setting of it), and the Mac's window has its own
+  // Settings and About.
+  function pageKeys() {
+    const own = id => /^(edit\.(undo|redo)|file\.openFolder)$/.test(id) || (/^app\./.test(id) && window.NATIVE && !window.__colophonHost) || (ABSENT[id] && ABSENT[id]());
+    return new Map(Object.keys(COMMANDS).filter(id => keyOf(id) && !own(id)).map(id => [keyOf(id), id]));
+  }
+  function onKey(e) {
+    if (document.body.inert) return;
+    if (e.key === "Escape" && S.layout === "focus") setLayout("split");
+    const id = S.keys.get(AppKeys.pressed(e));
+    if (!id || (id in T && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field
+    e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
+    if (!e.repeat) COMMANDS[id]();                                                           // a key that is held down is pressed once (a second Build would be Stop)
+  }
   // Reload: what is on disk is read again (a file with changes that are not saved asks which to keep) and the result beside the text is made anew.
   async function reload() {
     if (await api.live()) await checkDisk();
@@ -690,7 +716,7 @@
   }
   window.addEventListener("focus", () => { if (S.project) checkDisk(); });
   COMMANDS.checkDisk = () => checkDisk();
-  window.appCommand = name => { const c = COMMANDS[name]; if (!c) return false; c(); return true; };
+  window.appCommand = name => { const c = COMMANDS[NAMES[name] || name]; if (!c) return false; c(); return true; };
   function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
   function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: anyDirty() }; }
   function reportState() {
@@ -706,7 +732,8 @@
       ch.onmessage = e => { $("#live").innerHTML = e.data.html; }; ch.postMessage({ hello: true }); return;
     }
     S.channel = new BroadcastChannel("app-preview"); S.channel.onmessage = e => { if (e.data.hello && S.lastHtml) S.channel.postMessage({ html: S.lastHtml }); };
-    [S.project, S.schema, S.settings, S.exports, S.syntaxes] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes()]);
+    [S.project, S.schema, S.settings, S.exports, S.syntaxes, S.commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.commands()]);
+    S.keys = pageKeys();
     roleColours(S.syntaxes);
     S.settings.renderMode = api.store.get("renderMode", "auto");
     mountEditor("");
@@ -724,23 +751,12 @@
     $("#exportBtn").onclick = e => showAt(e.currentTarget, exportTree());
     $("#buildBtn").onclick = e => runBuild(e.shiftKey); $("#buildMore").onclick = buildMenu;
     $("#headingSel").onchange = e => { heading(+e.target.value); e.target.value = ""; };
-    $$("#toolbar [data-do]").forEach(b => b.onclick = e => { const d = b.dataset.do;
-      if (d === "undo") S.editor.undo(); else if (d === "redo") S.editor.redo(); else if (d === "symbols") symbolsPicker(b); else if (d === "insertMenu") insertMenu(b); else insert(d); S.editor.focus(); });
-    document.addEventListener("keydown", e => {
-      if (document.body.inert) return;
-      const mod = e.metaKey || e.ctrlKey;
-      if (e.key === "Escape" && S.layout === "focus") setLayout("split");
-      if (!mod) return;
-      if (e.metaKey && e.ctrlKey) return;        // control-command chords belong to the Mac's menu (the mode switch is control-command-S): not the page's Save
-      const k = e.key.toLowerCase();
-      if (k === "s") { e.preventDefault(); save(); }
-      else if (k === "enter") { e.preventDefault(); runBuild(e.shiftKey); }
-      else if (k === "r" && !e.shiftKey && !e.altKey) { e.preventDefault(); reload(); }
-      else if (k === "w" && !e.shiftKey && S.cur && e.altKey) { e.preventDefault(); closeTab(S.cur); }
-      else if (e.shiftKey && k === "f") { e.preventDefault(); setPanel("search"); }
-      else if (e.altKey && altMap[e.code.replace("Key", "").toLowerCase()] && e.target.closest && e.target.closest("#editor")) { e.preventDefault(); e.stopPropagation(); insert(altMap[e.code.replace("Key", "").toLowerCase()]); }
-      else if (!e.altKey && !e.shiftKey && keyMap()[k] && e.target.closest && e.target.closest("#editor")) { e.preventDefault(); e.stopPropagation(); insert(keyMap()[k]); }   // before the editor's own binding (Mod-i selects the parent syntax)
-    }, true);
+    $$("#toolbar [data-do]").forEach(b => {
+      const id = b.dataset.do;
+      if (id in COMMANDS) b.title = titleOf(id) + (keyLabel(id) ? " (" + keyLabel(id) + ")" : "");
+      b.onclick = () => { if (id === "symbols") symbolsPicker(b); else if (id === "insertMenu") showAt(b, menuItems("insert")); else COMMANDS[id](); S.editor.focus(); };
+    });
+    document.addEventListener("keydown", onKey, true);
     drag($("#splitSide"), ev => { const w = Math.max(160, Math.min(520, ev.clientX - 44)); document.documentElement.style.setProperty("--side", w + "px"); });
     drag($("#splitWork"), ev => { const r = $("#work").getBoundingClientRect(); const p = Math.max(20, Math.min(80, ((ev.clientX - r.left) / r.width) * 100)); document.documentElement.style.setProperty("--split", p + "%"); });
     document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";

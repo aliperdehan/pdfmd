@@ -7,8 +7,9 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms * slow));
   const out = []; let fails = 0;
   const check = (name, ok, extra) => { out.push((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  " + (extra || ""))); if (!ok) fails++; };
+  const MAC = /Mac/.test(navigator.platform), MOD = MAC ? { metaKey: true } : { ctrlKey: true };
   const setting = k => S.settings[k], closeAll = () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-  const renderNow = async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", metaKey: true, bubbles: true })); await sleep(150); };
+  const renderNow = async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", ...MOD, bubbles: true })); await sleep(150); };
   const menuTexts = () => $$(".popover .mi").map(m => m.firstChild.textContent);
   const clickMenuHas = label => $$(".popover .mi").some(x => x.firstChild.textContent === label);
   const clickMenu = label => { const m = $$(".popover .mi").find(x => x.firstChild.textContent.replace(/^✓ /, "") === label); m && m.click(); return !!m; };
@@ -51,12 +52,12 @@
     check("the pointer on a preview block marks its source lines (a list as one block: pandoc gives no position to an item, and its end is cut before the next heading)", marked === "- ethyl acetate, 0.50 M|- hydrochloric acid, 1.0 M|- sodium hydroxide, 0.100 M (standardised)", marked);
 
     // toolbar and templates
-    S.editor.setSelection(from, from + 7); $("#toolbar [data-do=bold]").click(); await sleep(30);
+    S.editor.setSelection(from, from + 7); $("#toolbar [data-do='format.bold']").click(); await sleep(30);
     check("B wraps the selection", S.editor.getText().includes("**Samples** were titrated"));
-    $("#toolbar [data-do=italic]").click(); await sleep(30);
+    $("#toolbar [data-do='format.italic']").click(); await sleep(30);
     check("I with no selection puts the cursor between the stars", /\*\*Samples\*\* were titrated|\*\*\*/.test(S.editor.getText()) && S.editor.selection().from > 0);
     S.editor.setSelection(S.editor.getText().length); S.editor.replaceSelection("\n\n::: calc\n", false);
-    $("#toolbar [data-do=insertMenu]").click(); check("the Insert menu lists the templates", menuTexts().includes("Calculation block") && menuTexts().includes("Comment")); clickMenu("Comment"); await sleep(30);
+    $("#toolbar [data-do=insertMenu]").click(); check("the Insert menu lists the templates", menuTexts().includes("Calculation") && menuTexts().includes("Comment")); clickMenu("Comment"); await sleep(30);
     check("a template puts the cursor inside it", S.editor.getText().endsWith("<!--  -->") && S.editor.getText().slice(S.editor.selection().from - 5, S.editor.selection().from + 5) === "<!-- " + " -->".slice(0, 5) || S.editor.getText().slice(S.editor.selection().from - 5, S.editor.selection().from) === "<!-- ", S.editor.getText().slice(-30));
     $("#headingSel").value = "2"; on($("#headingSel"), "change"); await sleep(30);
     check("the heading menu changes the level of the line", /^## /m.test(S.editor.getText().split("\n").slice(-1)[0]) || S.editor.getText().includes("## "), S.editor.getText().slice(-40));
@@ -70,15 +71,28 @@
 
     // a template pressed twice toggles
     const t0 = S.editor.getText(); S.editor.setSelection(t0.length);
-    $("#toolbar [data-do=table]").click(); await sleep(20); const t1 = S.editor.getText();
-    $("#toolbar [data-do=table]").click(); await sleep(20);
+    $("#toolbar [data-do='insert.table']").click(); await sleep(20); const t1 = S.editor.getText();
+    $("#toolbar [data-do='insert.table']").click(); await sleep(20);
     check("a table template pressed twice at the same place is inserted once and taken out again", t1.length > t0.length && S.editor.getText() === t0, S.editor.getText().slice(-40));
-    S.editor.setSelection(t0.length); $("#toolbar [data-do=bold]").click(); await sleep(20);
+    S.editor.setSelection(t0.length); $("#toolbar [data-do='format.bold']").click(); await sleep(20);
     check("bold with no selection puts the marks around the cursor", S.editor.getText() === t0 + "****" && S.editor.selection().from === t0.length + 2);
-    $("#toolbar [data-do=bold]").click(); await sleep(20);
+    $("#toolbar [data-do='format.bold']").click(); await sleep(20);
     check("and a second press takes them off", S.editor.getText() === t0, S.editor.getText().slice(-10));
-    const w = t0.indexOf("Samples"); S.editor.setSelection(w, w + 7); $("#toolbar [data-do=italic]").click(); $("#toolbar [data-do=italic]").click(); await sleep(20);
+    const w = t0.indexOf("Samples"); S.editor.setSelection(w, w + 7); $("#toolbar [data-do='format.italic']").click(); $("#toolbar [data-do='format.italic']").click(); await sleep(20);
     check("a wrapped selection unwraps with the second press", S.editor.getText() === t0 && S.editor.selection().from === w && S.editor.selection().to === w + 7);
+
+    // the keys and the words of the menus come from commands.json
+    const tip = id => $(`#toolbar [data-do='${id}']`).title;
+    check("a button's tooltip has its name and its key", tip("format.bold") === (MAC ? "Bold (⌘B)" : "Bold (Ctrl+B)") && tip("insert.table") === (MAC ? "Table (⌥⌘T)" : "Table (Ctrl+Alt+T)") && tip("format.list") === "Bullet List", tip("insert.table"));
+    const inText = (key, code, more = {}) => { const e = new KeyboardEvent("keydown", { key, code, ...MOD, ...more, bubbles: true, cancelable: true }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };
+    const plain = t0.indexOf(" were ") + 1;
+    S.editor.setSelection(plain, plain + 4); inText("i", "KeyI"); const slanted = S.editor.getText().slice(plain, plain + 6); inText("i", "KeyI"); await sleep(20);
+    check("Italic by its key, before the editor's own use of it, and off again", slanted === "*were*" && S.editor.getText() === t0, slanted);
+    S.editor.setSelection(t0.length); inText("ç", "KeyC", { altKey: true }); const fenced = S.editor.getText(); inText("z", "KeyZ"); await sleep(20);
+    check("a key with Alt puts in a code block, and Undo is the editor's own", fenced === t0 + "```\n\n```" && S.editor.getText() === t0, JSON.stringify(S.editor.getText().slice(-12)));
+    $$(".menu").find(b => b.dataset.menu === "file").click();
+    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Build,Build the Whole Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
+    closeAll();
 
     // render modes and the unfinished bold
     S.editor.setText(S.editor.getText()); const end = S.editor.getText().length; S.editor.setSelection(end); S.editor.replaceSelection("\n\nThis is **not finished", false);
@@ -90,7 +104,7 @@
     $("#renderMode").value = "watch"; on($("#renderMode"), "change");
     S.editor.replaceSelection(" more", false); await sleep(400);
     check("watch: the preview waits for a save", /Save to update/.test($("#liveBanner").textContent) && !$("#live").textContent.includes("not finished more"));
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", metaKey: true, bubbles: true })); await sleep(300);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ...MOD, bubbles: true })); await sleep(300);
     check("save renders it, the dot goes", $("#live").textContent.includes("not finished more") && !$(".tab .dot"), $(".tab").textContent);
     $("#renderMode").value = "manual"; on($("#renderMode"), "change"); S.editor.replaceSelection("!", false); await sleep(400);
     check("manual: the banner names the shortcut", /manual/.test($("#liveBanner").textContent));
@@ -98,9 +112,9 @@
 
     // the editor is switchable
     const before = S.editor.getText();
-    $$(".menu").find(b => b.dataset.menu === "view").click(); clickMenu("Plain text box"); await sleep(100);
+    $$(".menu").find(b => b.dataset.menu === "view").click(); clickMenu("Editor: Plain Text Box"); await sleep(100);
     check("the editor switches to a plain box with the same text", S.editor.kind === "textarea" && S.editor.getText() === before && !!$("#editor textarea.plain"));
-    $$(".menu").find(b => b.dataset.menu === "view").click(); clickMenu("CodeMirror 6"); await sleep(100);
+    $$(".menu").find(b => b.dataset.menu === "view").click(); clickMenu("Editor: CodeMirror"); await sleep(100);
     check("and back", S.editor.kind === "codemirror" && S.editor.getText() === before);
 
     // tabs

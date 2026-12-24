@@ -1,5 +1,33 @@
 # Changelog — pdfmd.py
 
+## v3.35.106b — 2026-12-24 — Colophon 0.4.36
+
+Pre-edit state: commit `de6e238c`.
+
+- **The studio's menus, tooltips and keys come from the table that the Mac's menu bar is made from**
+  (`gui/web/commands.json`). It holds every command of the page now, the kinds of window a command
+  belongs to (`in`), and the Windows key where it is not simply the Mac's with Ctrl, Alt and Shift
+  (`win`). `js/keys.js` reads, shows and recognises a key; `COMMANDS` in `js/app.js` says what each
+  command does.
+- What was wrong with the keys written in the page: Windows and Linux showed the Mac's signs
+  (`Ctrl+⇧Z`, `Ctrl+↩`), the buttons' tooltips said `Mod+B`, Close Tab showed a key that did
+  something else, Control was taken for Command on the Mac (Control-K and Control-E belong to its
+  text), a key that was held down pressed Build a second time, which is Stop, and AltGr on Windows
+  counted as Ctrl+Alt.
+- A Latin letter counts as it is written on the keyboard, also where it stands elsewhere (German,
+  French); on a Russian or Greek layout its place counts. A browser keeps the key of a new tab for
+  itself, so the menu shows none there.
+- Changed keys, because the old ones were the system's or another command's: Inline Math ⇧⌘M (⌘M
+  minimises), Code ⇧⌘E (⌘E searches for the selection), Div ⌥⌘B (⌥⌘D hides the Dock), Citation ⇧⌘K
+  (⌥⌘R shows the build log). New Tab and Settings stand in the page's File menu.
+- The Mac's menu bar skips the page's commands and is the same as before (`pdfmdedit --menus`).
+- Tests: `tests/test_command_table.py` (every command of the studio is in the page and the
+  other way round, a key per system, no key twice in a window, none of the system's own,
+  the reading of keys on German, Russian and AltGr layouts), `tests/test_web.py` (menus
+  and keys as Windows and as the Mac), the page's self-test (79 checks). Pictures of the
+  menus looked at, as the Mac and posing as Windows. Not verified by hand: a real Windows
+  PC.
+
 ## v3.35.106a — 2026-12-24 — Colophon 0.4.35
 
 Pre-edit state: commit `4264472a`.

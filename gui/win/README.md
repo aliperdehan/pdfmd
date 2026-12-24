@@ -47,7 +47,7 @@ say anything about a build before it calls it unanswered], `ServerErrorCharacter
 is kept], `KeepPageSettings` [true; false leaves the page with its defaults at every start], `PageSettingsMaxCharacters`
 [200000; the most that is kept, a change past it is not kept], `PageSettingsSaveDelayMilliseconds` [500; the wait after the
 last change before the file is written, and it is always written when the window closes], and `OpenFolderKey` ["Ctrl+O"; Ctrl or Alt, optional Shift, then a letter, a digit or F1 to F24; one that cannot be
-read falls back to Ctrl+O]. The keys the page itself uses (Ctrl+S, Ctrl+Enter, Ctrl+R, and so on) are written in the page and
+read falls back to Ctrl+O]. The keys the page itself uses (Ctrl+S, Ctrl+Enter, Ctrl+R, and so on) are written in `gui/web/commands.json` and
 are not settings yet; that is the next piece of work for the page, shared with the Mac app. These settings are the shell's own
 file, not yet rows of the shared settings table.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copies syntax/syntaxes.json into fixtures/fixtures.js (the page opened from disk cannot fetch it), leaving the rest of the fixtures as they are.
+"""Copies syntax/syntaxes.json and commands.json into fixtures/fixtures.js (the page opened from disk cannot fetch it), leaving the rest of the fixtures as they are.
 `make_fixtures.py` does the same as part of a full run; run this one after editing the table: python3 tools/sync_syntax_fixture.py"""
 import json
 from pathlib import Path
@@ -11,5 +11,6 @@ text = path.read_text(encoding="utf-8")
 assert text.startswith(HEAD) and text.endswith(";\n"), "fixtures.js is not in the shape make_fixtures.py writes"
 fixtures = json.loads(text[len(HEAD):-2])
 fixtures["syntaxes"] = json.loads((HERE / "syntax" / "syntaxes.json").read_text(encoding="utf-8"))
+fixtures["commands"] = json.loads((HERE / "commands.json").read_text(encoding="utf-8"))
 path.write_text(HEAD + json.dumps(fixtures, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
 print("fixtures.js now carries the syntax table")

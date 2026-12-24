@@ -193,7 +193,8 @@ The syntax table (gui/web/syntax/syntaxes.json and cases.json) is shared by Pyth
 engine.js (node and the page) and Swift's Highlighter: use their common regex subset (no `\w`, `\d`, `\s`, `\b`, no
 flags, named groups or cross-line matches; fixed-width lookbehind only). After an edit: `python3
 gui/web/tools/sync_syntax_fixture.py`, test_syntax_table, the page selftest, and `gui/mac/build.sh` with
-`pdfmdedit --smoke-syntax`. gui/mac/build.sh builds without launching; the headless `pdfmdedit --smoke-*` checks open no
+`pdfmdedit --smoke-syntax`. Menus and keys are gui/web/commands.json, for the page and the Mac alike: after an edit run the same
+sync script, test_command_table and `pdfmdedit --menus`; a new key is chosen for the Mac and Windows at once. gui/mac/build.sh builds without launching; the headless `pdfmdedit --smoke-*` checks open no
 window. `--install`, launching the app, `--live-pdf` and `--live-studio` only when the author asks. What was not checked
 by hand on screen (windows, save panels, visual behaviour) is reported as "not verified by hand".
 

@@ -346,10 +346,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let main = NSMenu(), table = CommandTable.shared
         NSApp.mainMenu = main
         for one in table.menus {
+            let items = CommandTable.tidy(one.items.filter { $0 == "-" || CommandTable.lists.contains($0) || CommandTable.actions[$0] != nil })   // the rest is another client's
+            if items.isEmpty { continue }
             let top = NSMenuItem(), menu = NSMenu(title: one.title)
             main.addItem(top)
             top.submenu = menu
-            for id in one.items {
+            for id in items {
                 if id == "-" { menu.addItem(.separator()); continue }
                 guard let command = table.commands[id] else { continue }
                 if let list = commandList(id, title: command.title) {
@@ -358,7 +360,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                     menu.addItem(item)
                     continue
                 }
-                guard let action = CommandTable.actions[id] else { continue }   // a command of another client
+                guard let action = CommandTable.actions[id] else { continue }
                 let item = NSMenuItem(title: command.title, action: Selector((action.selector)), keyEquivalent: "")
                 item.identifier = NSUserInterfaceItemIdentifier(id)
                 item.tag = action.tag

@@ -140,6 +140,7 @@
     peekFile: p => call("GET", "/api/file?path=" + encodeURIComponent(p)),      // the same, without taking its version for the next save: a look at what the disk has
     createFile: async name => { const r = await call("POST", "/api/file", { path: name, text: "" }); versions[name] = versionOf(r); return r; },
     writeFile: async (p, text) => { const r = await call("PUT", "/api/file", { path: p, text, ...versions[p] }); versions[p] = versionOf(r); return r; },
+    commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
     outline: async p => (await call("GET", "/api/outline?path=" + encodeURIComponent(p))).items,
     renderLive: async (p, text, unchanged, force) => {
@@ -184,6 +185,7 @@
     peekFile: p => later(F.files[p]),
     createFile: name => { F.files[name] = { text: "" }; F.project.tree.push({ name, kind: "markdown" }); F.outline[name] = []; F.preview[name] = ""; return later({ ok: true }); },   // POST /file (new)
     writeFile: (p, text) => { F.files[p].text = text; return later({ ok: true, mtime: new Date().toISOString() }); },   // PUT /file (409 on a newer mtime)
+    commands: () => later(F.commands),                                 // commands.json, as syntaxes
     document: () => later(null),                                       // GET /document?path=
     outline: p => later(F.outline[p] || []),                           // GET /outline?path=
     // POST /render {file,text,mode:"live"}. Only the blocks that the edit touches are rendered anew; every other block keeps pandoc's own HTML (a

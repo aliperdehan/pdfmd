@@ -90,6 +90,14 @@ struct CommandTable {
         commands = table.compactMapValues { c in (c["title"] as? String).map { Command(title: $0, key: c["mac"] as? String, setting: c["setting"] as? String) } }
     }
 
+    /// A menu's rows without a line at an end and without two lines in a row, which is what is left where another client's commands stood.
+    static func tidy(_ items: [String]) -> [String] {
+        var out: [String] = []
+        for id in items where id != "-" || (out.last ?? "-") != "-" { out.append(id) }
+        if out.last == "-" { out.removeLast() }
+        return out
+    }
+
     /// An app without a menu bar cannot even be quit: when the table is missing or broken (a damaged copy of the app), Quit is there and the reason is said.
     static let shared: CommandTable = {
         do {

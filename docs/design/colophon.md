@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.35; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.36; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -189,10 +189,13 @@ editor's preview pane already does. Nothing native is laid over the page.
   matching lines exist once.
 - **Three shared files**, read by every client as the syntax table is: `commands.json` (id, title, menu, keys per system,
   the window kinds it belongs to), the themes (moved beside the page with their Apache licence file), and the cases for
-  merging described below. A key can be overridden by a setting `shortcut.<id>`. Built so far (3.35.103):
-  `gui/web/commands.json` with the Mac's menus and keys, from which the Mac makes its menu bar
-  (`gui/mac/Sources/App/Commands.swift` holds what each command does there). The page's menus and keys, the kinds of window
-  and the setting are still to come.
+  merging described below. A key can be overridden by a setting `shortcut.<id>`. Built so far:
+  `gui/web/commands.json`, from which the Mac makes its menu bar (`gui/mac/Sources/App/Commands.swift` holds what each
+  command does there) and the page its menus, tooltips and keys (`COMMANDS` in `app.js`, `js/keys.js`; Colophon 0.4.36).
+  The Windows key is the Mac's with Ctrl for Cmd, Alt for Option and Shift for Shift, unless the table says another. Still to
+  come: the studio's commands in the Mac's menu bar, so that its window needs no menu row, and the setting.
+- **A menu item that is disabled, or even hidden, still takes its key** (measured on macOS 26). A key that two kinds of window
+  use for different commands is put on the item of the window in front only.
 - **Icons**: one SVG set drawn for the page; the Mac window uses the system's own symbols, whose licence does not allow
   them in a web page.
 
@@ -435,9 +438,10 @@ Not built. Today the table is in `Settings.swift`, the values are in UserDefault
   Rejected: keeping UserDefaults and adding a second store for the web (two sources of truth).
 
 ### Shortcuts as settings
-Not built. The page's keys (Mod+S, Mod+Enter, Mod+R, Mod+B and the rest, written in `gui/web/js/app.js`) and the
-Mac's menu keys (fixed in `App.swift`, except `keySwitchMode`) become rows of the settings table: matched by key position
-(`e.code`), so a Russian or Greek layout works, with a capture field, a warning on a clash and presets. Shared by the Mac
+Not built; the keys themselves stand in one table, `gui/web/commands.json`, for the page and the Mac's menus (Colophon 0.4.36).
+They become rows of the settings table, with a capture field, a warning on a clash and presets. The page recognises a Latin
+letter as it is written on the keyboard (Z on a German one too) and goes by the position (`e.code`) on a Russian or Greek
+layout or where Option makes another character of the letter; AltGr is no shortcut. Shared by the Mac
 app and the Windows shell, whose `OpenFolderKey` is already a setting; after that the Windows shell's `settings.json` rows
 move into the shared table. Long work, postponed; nothing may stay hard-coded.
 An earlier sketch: one table of action id to default shortcut, an override setting `shortcut.<id>`, presets (Colophon,

@@ -1,6 +1,8 @@
 """The table of commands that every Colophon client reads (gui/web/commands.json), against the clients."""
 import json
 import re
+import shutil
+import subprocess
 import sys
 import unittest
 from collections import Counter
@@ -11,6 +13,9 @@ import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLE = json.loads((ROOT / "gui" / "web" / "commands.json").read_text(encoding="utf-8"))
+WEB = ROOT / "gui" / "web"
+PAGE = (WEB / "js" / "app.js").read_text(encoding="utf-8")
+KINDS = ("text", "pdf", "html", "studio")
 MAC = (ROOT / "gui" / "mac" / "Sources" / "App" / "Commands.swift").read_text(encoding="utf-8")
 
 
@@ -21,21 +26,90 @@ class CommandTable(unittest.TestCase):
         self.assertEqual([item for item, times in placed.items() if times > 1], [])
         for ident, command in TABLE["commands"].items():
             self.assertTrue(command["title"].strip(), ident)
-            self.assertLessEqual(set(command), {"title", "mac", "setting"}, ident)
+            self.assertLessEqual(set(command), {"title", "mac", "win", "setting", "in"}, ident)
+            self.assertTrue(set(command.get("in", KINDS)) <= set(KINDS) and command.get("in", KINDS), ident)
+        self.assertLessEqual(set(TABLE["noAppMenu"]), set(next(menu["items"] for menu in TABLE["menus"] if menu["id"] == "app")))
+        self.assertLessEqual(set(TABLE["noAppMenu"].values()), {menu["id"] for menu in TABLE["menus"]} - {"app"})
 
     def test_the_mac_does_every_command(self):
         actions = re.findall(r'^        "([\w.]+)": \("\w+:?", \d+\),$', MAC, re.M)
         lists = re.findall(r'"([\w.]+)"', re.search(r"static let lists: Set = \[(.*)\]", MAC)[1])
-        self.assertEqual(sorted(actions + lists), sorted(TABLE["commands"]))
+        self.assertEqual(sorted(actions + lists), sorted(ident for ident, command in TABLE["commands"].items() if command.get("in") != ["studio"]))
+
+    def test_the_page_has_the_commands_of_the_studio(self):
+        block = PAGE.split("  const COMMANDS = {", 1)[1].split("  };", 1)[0] + PAGE.split("  const T = {", 1)[1].split("  };", 1)[0]
+        page = re.findall(r'"([a-z]+\.\w+)": ', block) + ["file.export"]            # Export As opens a list
+        self.assertEqual([ident for ident, times in Counter(page).items() if times > 1], [])
+        self.assertLessEqual({ident for ident, command in TABLE["commands"].items() if "studio" in command.get("in", ())}, set(page))
+        for ident in page:
+            self.assertIn("studio", TABLE["commands"][ident].get("in", KINDS), ident)
+        used = set(re.findall(r'(?:keyLabel|titleOf|keyOf)\("([\w.]+)"\)', PAGE)) | set(re.findall(r'data-do="(\w+\.\w+)"', (WEB / "index.html").read_text(encoding="utf-8")))
+        self.assertTrue(used)
+        self.assertLessEqual(used, set(page))
+        self.assertNotRegex(PAGE, r'"⌘|Ctrl\+', "a key written in the page instead of the table")
+
+    def test_the_demo_carries_the_table(self):
+        text = (WEB / "fixtures" / "fixtures.js").read_text(encoding="utf-8")
+        carried = json.loads(text.split("window.FIXTURES = ", 1)[1].rstrip().rstrip(";"))["commands"]
+        self.assertEqual(carried, TABLE, "fixtures.js holds an old table: run python3 gui/web/tools/sync_syntax_fixture.py")
 
     def test_mac_keys_are_written_one_way_and_used_once(self):
         keys = {ident: command["mac"] for ident, command in TABLE["commands"].items() if "mac" in command}
         for ident, key in keys.items():
             self.assertRegex(key, r"^⌃?⌥?⇧?⌘?(?:[^a-z\s⌃⌥⇧⌘]|Tab|Return|Space|Up|Down)$", ident)
             self.assertRegex(key, r"[⌃⌥⌘]", ident + ": a key without a modifier would be typed into the text")
-        self.assertEqual([key for key, times in Counter(keys.values()).items() if times > 1], [])
+        for kind in KINDS:                                             # one key, one command in a window; another kind of window may use it again
+            here = Counter(key for ident, key in keys.items() if kind in TABLE["commands"][ident].get("in", KINDS))
+            self.assertEqual([key for key, times in here.items() if times > 1], [], kind)
+        # the system's own: the Dock, Spotlight and input, the lock screen, pictures of the screen, the look-up, the full screen
+        self.assertEqual(set(keys.values()) & {"⌥⌘D", "⌘Space", "⌥⌘Space", "⌃⌘Space", "⌘Tab", "⌃⌘Q", "⇧⌘3", "⇧⌘4", "⇧⌘5", "⌃⌘D", "⌃⌘F"}, set())
         taken = {f"⌘{number}" for number in range(1, 9)}            # Tab 1 to Tab 8 (Window > Select Tab)
         self.assertEqual(taken & set(keys.values()), set())
+
+    def run_js(self, script):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("needs node")
+        head = "require(process.argv[1] + '/js/keys.js'); const {parse, keyOf, label, pressed} = globalThis.AppKeys, assert = require('assert');\n"
+        done = subprocess.run([node, "-e", head + script, str(WEB)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def test_windows_and_linux_have_a_key_for_every_command_of_the_studio(self):
+        found = json.loads(self.run_js("""
+const t = require(process.argv[1] + '/commands.json').commands, out = {};
+for (const id in t) if (!t[id].in || t[id].in.includes('studio')) out[id] = [keyOf(t[id], true), label(keyOf(t[id], true), true), keyOf(t[id], false), label(keyOf(t[id], false), false)];
+console.log(JSON.stringify(out));"""))
+        page = {ident: keys for ident, keys in found.items() if f'"{ident}": ' in PAGE}
+        for ident, (mac, mac_shown, win, win_shown) in page.items():
+            self.assertEqual(bool(mac), bool(win), ident)
+            self.assertEqual(mac_shown, TABLE["commands"][ident].get("mac", "").replace("Return", "↩").replace("Tab", "⇥"), ident)
+            self.assertNotRegex(win_shown, "[⌃⌥⇧⌘↩]", ident)
+            self.assertNotRegex(win, r"meta|^alt\+(F4|Tab|Space)$|^ctrl\+alt\+(Up|Down)$", ident + ": a key of the system")
+        self.assertEqual([key for key, times in Counter(keys[2] for keys in page.values() if keys[2]).items() if times > 1], [])
+        self.assertEqual({ident: page[ident][3] for ident in ("file.build", "file.buildWhole", "edit.redo", "insert.codeBlock", "view.reload")},
+                         {"file.build": "Ctrl+Enter", "file.buildWhole": "Ctrl+Shift+Enter", "edit.redo": "Ctrl+Y", "insert.codeBlock": "Ctrl+Alt+C", "view.reload": "Ctrl+R"})
+
+    def test_keys_are_read_and_recognised(self):
+        self.run_js(r"""
+for (const [text, key] of [["⇧⌘S", "shift+meta+S"], ["Ctrl+Shift+S", "ctrl+shift+S"], ["ctrl+alt+shift+k", "ctrl+alt+shift+K"], ["⌘Return", "meta+Return"], ["⌘=", "meta+="], ["Ctrl++", "ctrl++"],
+  ["⌘/", "meta+/"], ["", ""], [undefined, ""], ["⌘", ""], ["⌘Nonsense", ""]]) assert.equal(parse(text), key, text);
+assert.equal(keyOf({mac: "⌥⌘T"}, false), "ctrl+alt+T"); assert.equal(keyOf({mac: "⌥⌘T"}, true), "alt+meta+T");
+assert.equal(keyOf({mac: "⌃Tab"}, false), "", "⌃ has no other form unless it is written"); assert.equal(keyOf({mac: "⌃Tab", win: "Ctrl+Tab"}, false), "ctrl+Tab");
+assert.equal(keyOf({mac: "⌘J", win: ""}, false), ""); assert.equal(keyOf({}, true), "");
+assert.equal(label("alt+shift+meta+Up", true), "⌥⇧⌘↑"); assert.equal(label("", true), "");
+const press = (key, code, ...mods) => pressed({key, code, ...Object.fromEntries(mods.map(m => [m + "Key", true]))});
+assert.equal(press("s", "KeyS", "meta"), "meta+S"); assert.equal(press("S", "KeyS", "meta", "shift"), "shift+meta+S", "with Shift the letter comes as a capital");
+assert.equal(press("ç", "KeyC", "alt", "meta"), "alt+meta+C", "⌥ makes another character of it");
+assert.equal(press("z", "KeyY", "ctrl"), "ctrl+Z", "a German keyboard: the letter counts, not its place");
+assert.equal(press("Enter", "NumpadEnter", "meta"), "meta+Return"); assert.equal(press(" ", "Space", "ctrl"), "ctrl+Space");
+assert.equal(press("/", "Slash", "ctrl"), "ctrl+/"); assert.equal(press("-", "Slash", "ctrl"), "ctrl+-", "a German keyboard has - there: it stays Zoom Out");
+assert.equal(press("и", "KeyB", "ctrl"), "ctrl+B", "a Russian keyboard: the place counts");
+assert.equal(press(".", "Slash", "ctrl"), "ctrl+/", "and for the signs too");
+assert.equal(press("a", "KeyA", "ctrl"), "ctrl+A"); assert.equal(press(".", "Slash", "ctrl"), "ctrl+.", "back on a Latin one");
+assert.equal(press("Meta", "MetaLeft", "meta"), ""); assert.equal(press("Dead", "Backquote", "alt"), "alt+`");
+assert.equal(pressed({key: "€", code: "KeyE", ctrlKey: true, altKey: true, getModifierState: m => m === "AltGraph"}), "", "AltGr types characters");
+""")
 
     def test_the_wheel_carries_the_table(self):
         self.assertIn('"commands.json"', re.search(r"(?m)^pdfmd_web = \[.*$", (ROOT / "pyproject.toml").read_text(encoding="utf-8"))[0])

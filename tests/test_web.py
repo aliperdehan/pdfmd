@@ -83,9 +83,9 @@ class Styles(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "needs node")
 class WebApp(unittest.TestCase):
-    def run_js(self, script):
+    def run_js(self, script, platform="Win32"):
         harness = (ROOT / "tests" / "web_app_harness.js").read_text(encoding="utf-8")
-        done = subprocess.run([NODE, "-e", harness + "\n" + script, str(WEB)], env={**os.environ},
+        done = subprocess.run([NODE, "-e", harness + "\n" + script, str(WEB)], env={**os.environ, "PLATFORM": platform},
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
@@ -232,6 +232,55 @@ class WebApp(unittest.TestCase):
   await reload(); assert.equal(f.conflict, undefined); assert.equal(rendered.length, looks + 1);
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
+
+    def test_the_menus_are_the_shared_ones_as_this_system_writes_them(self):
+        script = r'''
+S.project = {main: "a.md", tree: []}; S.exports = []; S.editor = {kind: "codemirror"}; S.layout = "focus"; S.sideOpen = true; S.panel = "files";
+const mac = process.env.PLATFORM === "MacIntel", rows = id => menuItems(id).map(r => r === "-" ? r : r.label + (r.keys ? " " + r.keys : "") + (r.check ? " ✓" : "")).join("|");
+assert.equal(rows("file"), mac ? "New Tab|-|Close Tab ⌥⌘W|Save ⌘S|-|Export As|-|Build ⌘↩|Build the Whole Document ⇧⌘↩|-|Settings… ⌘,"
+  : "New Tab|-|Close Tab Ctrl+Alt+W|Save Ctrl+S|-|Export As|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|-|Settings… Ctrl+,", "a browser keeps the key of a new tab for itself");
+assert.equal(rows("help"), "About Colophon");
+assert.equal(rows("format").split("|").slice(0, 4).join("|"), mac ? "Bold ⌘B|Italic ⌘I|Code ⇧⌘E|-" : "Bold Ctrl+B|Italic Ctrl+I|Code Ctrl+Shift+E|-");
+assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Side Panel ✓\|Files and Outline ✓\|Checks\|History\|-\|Reload/);
+for (const id of ["file", "edit", "view", "insert", "format", "help"]) assert.doesNotMatch(rows(id), /^-|-\|-|-$/, "no line at an end, no two in a row");
+// a window of its own: it hands every key over, and has a folder to open where the shell offers it
+window.NATIVE = {post: m => { S.posted = m; }}; if (!mac) window.__colophonHost = {openFolder: true, openFolderLabel: "Ctrl+Shift+K"};
+assert.match(rows("file"), mac ? /^New Tab ⌘T\|-/ : /^New Tab Ctrl\+T\|Open Folder in Studio… Ctrl\+Shift\+K\|-/);
+assert.doesNotMatch(rows("view"), /Browser Tab/);
+const keys = pageKeys();
+assert.equal(keys.has(mac ? "meta+," : "ctrl+,"), !mac, "the Mac's window has its own Settings");
+assert.ok(![...keys.values()].some(id => /undo|redo|openFolder/.test(id)), "the editor's and the shell's own keys");
+if (!mac) { menuItems("file")[1].run(); assert.equal(S.posted.command, "openFolder"); }
+'''
+        for platform in ("Win32", "MacIntel"):
+            with self.subTest(platform=platform):
+                self.run_js(script, platform)
+
+    def test_a_key_does_its_command_once_and_only_where_it_belongs(self):
+        script = r'''
+const mac = process.env.PLATFORM === "MacIntel", ran = []; let stopped = 0;
+S.keys = pageKeys();
+for (const id of ["file.build", "file.buildWhole", "file.save", "format.bold", "insert.codeBlock", "view.reload"]) COMMANDS[id] = () => ran.push(id);
+const target = inEditor => ({closest: q => q === "#editor" && inEditor});
+const press = (key, code, mods, more = {}) => { const before = stopped; onKey({key, code, altKey: false, ctrlKey: false, shiftKey: false, metaKey: false, target: target(true), preventDefault() { stopped++; }, stopPropagation() {},
+  ...Object.fromEntries(mods.map(m => [(m === "mod" ? (mac ? "meta" : "ctrl") : m === "other" ? (mac ? "ctrl" : "meta") : m) + "Key", true])), ...more}); return stopped > before; };
+assert.ok(press("Enter", "Enter", ["mod"])); assert.ok(press("Enter", "Enter", ["mod"], {repeat: true}), "held down: taken, not done again (a second Build is Stop)");
+press("Enter", "Enter", ["mod", "shift"]); press("s", "KeyS", ["mod"]); press("r", "KeyR", ["mod"]);
+assert.deepEqual(ran.splice(0), ["file.build", "file.buildWhole", "file.save", "view.reload"]);
+press("b", "KeyB", ["mod"]); press(mac ? "ç" : "c", "KeyC", ["mod", "alt"]); press("и", "KeyB", ["mod"]);
+assert.deepEqual(ran.splice(0), ["format.bold", "insert.codeBlock", "format.bold"]);
+assert.equal(press("b", "KeyB", ["mod"], {target: target(false)}), false, "in a search field: not the text's Bold");
+assert.equal(press("k", "KeyK", ["other"]), false, "Control-K belongs to the Mac's text, the Windows key to Windows");
+assert.equal(press("s", "KeyS", ["mod", "other"]), false, "Control-Command-S is the Mac's menu's");
+assert.equal(press("z", "KeyZ", ["mod"]), false); assert.equal(press("b", "KeyB", []), false);
+document.body.inert = true; assert.equal(press("s", "KeyS", ["mod"]), false); document.body.inert = false;
+assert.deepEqual(ran, []);
+assert.equal(window.appCommand("save"), true); assert.equal(window.appCommand("file.save"), true); assert.equal(window.appCommand("nonsense"), false);
+assert.deepEqual(ran, ["file.save", "file.save"], "a window asks by the table's name or by the older one");
+'''
+        for platform in ("Win32", "MacIntel"):
+            with self.subTest(platform=platform):
+                self.run_js(script, platform)
 
     def test_a_cut_list_of_files_is_said_with_its_limit(self):
         self.run_js(r'''

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Colophon</title>
-<meta name="colophon-version" content="0.4.35">
+<meta name="colophon-version" content="0.4.36">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -66,18 +66,18 @@
         <button type="button" class="btn" id="loadDisk">Load from Disk</button>
       </div>
       <div id="toolbar">
-        <button data-do="undo" title="Undo">&#8630;</button>
-        <button data-do="redo" title="Redo">&#8631;</button>
+        <button data-do="edit.undo">&#8630;</button>
+        <button data-do="edit.redo">&#8631;</button>
         <span class="sep"></span>
         <select id="headingSel" title="Heading level">
           <option value="">Normal</option><option value="1">Heading 1</option><option value="2">Heading 2</option><option value="3">Heading 3</option><option value="4">Heading 4</option>
         </select>
-        <button data-do="bold" title="Bold (Mod+B)"><b>B</b></button>
-        <button data-do="italic" title="Italic (Mod+I)"><i>I</i></button>
-        <button data-do="code" title="Code (Mod+E)"><code>&lt;/&gt;</code></button>
-        <button data-do="link" title="Link (Mod+K)">&#128279;</button>
-        <button data-do="list" title="Bullet list">&#8226;&#8801;</button>
-        <button data-do="table" title="Table">&#9638;</button>
+        <button data-do="format.bold"><b>B</b></button>
+        <button data-do="format.italic"><i>I</i></button>
+        <button data-do="format.code"><code>&lt;/&gt;</code></button>
+        <button data-do="insert.link">&#128279;</button>
+        <button data-do="format.list">&#8226;&#8801;</button>
+        <button data-do="insert.table">&#9638;</button>
         <button data-do="symbols" title="Symbols (Greek letters, math, chemistry)">&#937;</button>
         <button data-do="insertMenu" title="Insert: comment, block, div, image, calc ...">Insert &#9662;</button>
       </div>
@@ -93,7 +93,7 @@
           <button data-view="log">Log</button>
         </div>
         <span class="grow"></span>
-        <label class="small dim" title="When the live view renders: auto picks by speed, instant after every edit, watch on save, manual on Mod+R">Render
+        <label class="small dim" title="When the live view renders: auto picks by speed, instant after every edit, watch on save, manual on Reload">Render
           <select id="renderMode"><option>auto</option><option>instant</option><option>watch</option><option>manual</option></select>
         </label>
       </div>
@@ -118,6 +118,7 @@
 <script src="fixtures/fixtures.js"></script>
 <script src="js/api.js"></script>
 <script src="js/native.js"></script>
+<script src="js/keys.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/app.js"></script>
 </body>
