@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.104c — 2026-12-24 — Colophon 0.4.33
+
+Pre-edit state: commit `c38ab980`. The studio offers "Build the whole document" where it said "the
+whole report": parts belong to any document, a thesis or a handbook as well. Only the words
+change. Which file is the whole one was never tied to the name `report.md`: pdfmd tells the page
+the folder's main file. Tried with `thesis.md` and a folder `sections/`: the whole, one part of
+it, and the main file that the page is told.
+
 ## v3.35.104b — 2026-12-24 — Colophon 0.4.32
 
 Pre-edit state: commit `381f577b`. Build in the studio makes the file that is open, not always the

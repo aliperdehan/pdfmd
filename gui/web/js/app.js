@@ -375,13 +375,13 @@
     d.showModal();
   }
   const goButton = place => el("button", { className: "btn", textContent: `Go to line ${place.line} of ${place.file}`, onclick: () => openFile(place.file, place.line).catch(e => toast(e.message)) });
-  // Build makes the file that is open, a part of a report too (pdfmd finds the report a part belongs to). With Shift, and where the open file
-  // is no document (a bibliography, metadata), it makes the main file: the whole report, from anywhere.
+  // Build makes the file that is open, a part of a longer document too (pdfmd finds the document a part belongs to). With Shift, and where the open file
+  // is no document (a bibliography, metadata), it makes the main file: the whole document, from anywhere.
   const isDocument = path => S.project.tree.some(n => n.name === path && n.kind === "markdown");
   const buildTarget = whole => ((whole || !isDocument(S.cur)) && S.project.main) || (isDocument(S.cur) ? S.cur : null);
   function buildHint() {
     const one = buildTarget(false), all = buildTarget(true);
-    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${MOD}↩)` + (all !== one ? `\nWith Shift: the whole report, ${all}` : "");
+    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${MOD}↩)` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
   }
   async function runBuild(whole = false) {
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
@@ -416,7 +416,7 @@
     const quick = [["", "Auto"], ["typst", "Typst"], ["lualatex", "LuaLaTeX"], ["xelatex", "XeLaTeX"], ["weasyprint", "WeasyPrint"]];
     const known = engines.filter(f => quick.some(q => q[0] && f.id === "pdf:" + q[0])).length;
     const one = buildTarget(false), all = buildTarget(true);
-    const make = [one && { label: "Build " + one, keys: MOD + "↩", run: () => runBuild() }, all && all !== one && { label: "Build the whole report, " + all, keys: MOD + "⇧↩", run: () => runBuild(true) }].filter(Boolean);
+    const make = [one && { label: "Build " + one, keys: MOD + "↩", run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: MOD + "⇧↩", run: () => runBuild(true) }].filter(Boolean);
     showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
       { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: S.engine === f.id.replace("pdf:", ""), run: () => { S.engine = f.id.replace("pdf:", ""); toast("Build engine: " + f.title); } })) },
       "-", { label: "Stop on first error", check: true, run: () => toast("Stop on first error (sample)") }, { label: "Clear cache", run: () => toast("pdfmd cache cleared (prototype)") },
@@ -538,7 +538,7 @@
     const mk = k => ({ label: T[k][1], keys: T[k][2], run: () => insert(k) });
     return ({
       file: [...(window.__colophonHost && window.__colophonHost.openFolder && window.NATIVE ? [{ label: "Open Folder…", keys: window.__colophonHost.openFolderLabel, run: () => window.NATIVE.post({ type: "command", command: "openFolder" }) }, "-"] : []),
-        { label: "Save", keys: MOD + "S", run: save }, { label: "Close tab", keys: MOD + "W", run: () => S.cur && closeTab(S.cur) }, "-", { label: "Export As", sub: exportTree() }, "-", { label: "Build", keys: MOD + "↩", run: () => runBuild() }, { label: "Build the Whole Report", keys: MOD + "⇧↩", run: () => runBuild(true) }],
+        { label: "Save", keys: MOD + "S", run: save }, { label: "Close tab", keys: MOD + "W", run: () => S.cur && closeTab(S.cur) }, "-", { label: "Export As", sub: exportTree() }, "-", { label: "Build", keys: MOD + "↩", run: () => runBuild() }, { label: "Build the Whole Document", keys: MOD + "⇧↩", run: () => runBuild(true) }],
       edit: [{ label: "Undo", keys: MOD + "Z", run: () => S.editor.undo() }, { label: "Redo", keys: MOD + "⇧Z", run: () => S.editor.redo() }, "-", { label: "Find in all files", keys: MOD + "⇧F", run: () => setPanel("search") }],
       insert: ["comment", "code", "fence", "div", "calc", "-", "image", "link", "table", "-", "math", "mathblock", "footnote", "cite", "-", "pagebreak"].map(k => (k === "-" ? k : mk(k))),
       view: [{ head: "Layout" }, ...[["split", "Split"], ["editor", "Editor only"], ["preview", "Preview only"], ...(window.NATIVE ? [] : [["tab", "Preview in a browser tab"]]), ["focus", "Focus mode"]].map(([k, l]) => ({ label: l, check: S.layout === k, run: () => setLayout(k) })),

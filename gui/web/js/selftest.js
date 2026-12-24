@@ -179,8 +179,8 @@
 
     // build
     const front = S.cur, hint = () => $("#buildBtn").title.split("\n"); await window.appOpen("notes.md"); await sleep(20);
-    check("the Build button names the open file, and the whole report with Shift", $("#buildBtn").textContent === "Build" && hint()[0].startsWith("Build notes.md") && hint()[1].includes("report.md"), $("#buildBtn").title);
-    $("#buildMore").click(); check("the menu beside Build offers both", clickMenuHas("Build notes.md") && clickMenuHas("Build the whole report, report.md")); closeAll();
+    check("the Build button names the open file, and the whole document with Shift", $("#buildBtn").textContent === "Build" && hint()[0].startsWith("Build notes.md") && hint()[1].includes("report.md"), $("#buildBtn").title);
+    $("#buildMore").click(); check("the menu beside Build offers both", clickMenuHas("Build notes.md") && clickMenuHas("Build the whole document, report.md")); closeAll();
     await window.appOpen("report.md"); await sleep(20);
     $("#buildBtn").click(); await sleep(2500);
     check("Build shows the log, then the PDF", !$("#pdfView").hidden && $("#log").textContent.includes("OK  report.md") && $("#pdfFrame").getAttribute("src").startsWith("fixtures/report.pdf"), $("#log").textContent.slice(-80));

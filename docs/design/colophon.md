@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.32; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.33; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -247,11 +247,11 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   setting "pdfmd options for a build". A first idea: the orange strip and the Build menu offer "Always use Typst for this
   document", which writes that key into the document's header.
 - Build makes the file that is open, in the studio (Colophon 0.4.32) as in the Mac's editor window (still to do there: Shift
-  for the whole report). For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
-  a report full of figures, spectra and structures builds much longer than one part, and a part with something risky in it
-  is tried alone. The Build key with Shift, and an entry in the menu beside the button, make the whole report from
-  any file, so nobody goes back to `report.md` for it. A file that is no document (a bibliography, `metadata.yaml`)
-  makes the whole report with both. The button says "Build" and nothing more; its hover text names the file it will make.
+  for the whole document). For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
+  a document full of figures, spectra and structures builds much longer than one part, and a part with something risky in
+  it is tried alone. The Build key with Shift, and an entry in the menu beside the button, make the whole document from
+  any file, so nobody goes back to its main file for it. A file that is no document (a bibliography, `metadata.yaml`)
+  makes the whole document with both. The button says "Build" and nothing more; its hover text names the file it will make.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
   the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build
   at a time, no time limit: Stop ends it, and so does the end of the server. Stop interrupts pdfmd first, so that it

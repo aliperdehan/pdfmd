@@ -165,7 +165,7 @@ class WebApp(unittest.TestCase):
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
-    def test_build_makes_the_open_file_and_with_shift_the_whole_report(self):
+    def test_build_makes_the_open_file_and_with_shift_the_whole_document(self):
         self.run_js(r'''
 (async () => {
   const asked = [], tree = [["report.md", "markdown"], ["parts/20-methods.md", "markdown"], ["refs.bib", "bib"], ["metadata.yaml", "yaml"]];
@@ -176,7 +176,7 @@ class WebApp(unittest.TestCase):
   context.api.build = async o => { asked.push(o.file); return {ok: true, shown: false, output: "x.pdf", seconds: 1}; };
   const press = async (cur, whole) => { S.cur = cur; S.tabs = cur ? [cur] : []; await runBuild(whole); return asked.at(-1); };
   assert.equal(await press("parts/20-methods.md"), "parts/20-methods.md", "a part alone");
-  assert.equal(await press("parts/20-methods.md", true), "report.md", "the report, from a part");
+  assert.equal(await press("parts/20-methods.md", true), "report.md", "the whole document, from a part");
   assert.equal(await press("report.md"), "report.md");
   assert.equal(await press("refs.bib"), "report.md", "a bibliography makes no PDF of its own");
   assert.equal(await press("metadata.yaml", true), "report.md");
