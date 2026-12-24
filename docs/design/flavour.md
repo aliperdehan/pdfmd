@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.110 (2026-12-25, line blocks and indented code in the reader detector).
 True as of pdfmd 3.35.109 (2026-12-25, raw blocks and the reader).
 True as of pdfmd 3.35.108 (2026-12-25, one front-matter rule for every setting lookup).
 True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
@@ -83,7 +84,7 @@ An explicit Lua reader given to `--flavour` requires an absolute path.
    Every lookup of a setting in a document follows the same rule (3.35.108, `FRONT_MATTER_RE` in lib/pdfmd_base/markdown.py): the text between two rules at the top of a file is prose and sets nothing. A metadata file is YAML from its first line, so `METADATA_FENCE_RE` allows a blank line after its `---`. Left: blank lines before the opening `---` count for the reader, but the settings lookups expect the `---` on the first line.
    A GLOBAL metadata file, the folder layers and presets do NOT count as "linked" (since 3.32.4); before that, on a machine with a global file every document was read as Pandoc markdown.
 2. Otherwise the file is read as gfm, plus extensions a detector finds in the PROSE only (fenced code, inline code, math, HTML comments are stripped from the view): subscript, superscript, attributes + bracketed spans, fenced divs, definition lists, fancy lists (two consecutive lettered/roman markers: "I. Introduction" alone stays text), raw attribute (inline, and since 3.35.109 a fenced `{=FORMAT}` block that is not itself inside a fence or indented code: lib/pdfmd_reader/blocks.py).
-3. Syntax that gfm cannot read switches the whole file to Pandoc's Markdown: citations (`@key`), inline notes `^[…]`, raw LaTeX (`\cmd{`), grid/simple/multiline tables, example lists `(@)`, org captions, `\md{}`, a title block. The `AUTO READER` line (`--verbose`) names the syntax that decided.
+3. Syntax that gfm cannot read switches the whole file to Pandoc's Markdown: citations (`@key`), inline notes `^[…]`, raw LaTeX (`\cmd{`), grid/simple/multiline tables, example lists `(@)`, line blocks (`| line`, two lines or more, no second bar and no line of dashes, so that no pipe table counts; 3.35.110), org captions, `\md{}`, a title block. Inline notes and raw LaTeX in indented code do not count (3.35.110); text indented under a lettered item, a definition or a footnote is not taken for code. A `\md{}` in indented code still switches. The `AUTO READER` line (`--verbose`) names the syntax that decided.
    Cost accepted: Pandoc's Markdown sizes pipe-table columns differently from gfm (see the tables design file).
 4. `dialect-detect: basic|deep` (default `basic`): `deep` reads a front-matter document whose body uses GFM-style adjacency (a list, heading or table right after a text line, including within a blockquote) with the matching extensions. Fence spellings in display maths do not affect adjacent block detection. It reads a leading `+++` TOML block as metadata (Python 3.11+; older: a NOTE and the block dropped); `basic` WARNs about a leading TOML block. [docs]
    A blank quoted line already separates blocks. Adjacent pipe tables get a blank line in the build copy at the same quote depth as the table (3.34.346). Fenced code stays masked when a literal quote marker changes the apparent depth.
@@ -447,13 +448,6 @@ Not built. An opt-in spelling check for en-GB or en-US, chosen by `lang: en-GB`,
 Recommended: an optional local checker with installed, explicitly named dialect dictionaries; the other option is to
 ship pinned dictionaries with a checker. The other checks from the same term-paper list are built (`attr-stray`,
 `emphasis-empty`, `duplicate-heading`, `heading-only`, `bib-uncited`).
-
-### Gaps in the reader detector
-Not built. For a file without front matter (section 2):
-- Line blocks (`| line`) are not detected: the file is read as gfm and prints the pipes in one paragraph (probed). The
-  rule must not catch pipe tables without outer bars.
-- Indented code is not removed from the prose view: `\cmd{` or `^[` inside it still switches the whole file to
-  Pandoc's reader (probed; an `@key` there does not).
 
 ### Typst route warnings on inline maths
 Nothing is known to need building. The report was of "could not draw" warnings (`\mathrm`, `\degree`, `\to`)

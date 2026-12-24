@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.110 — 2026-12-25 — line blocks pick Pandoc's reader, indented code does not
+
+Pre-edit state: commit `1553568b`.
+
+- **Line blocks (`| line`) in a file without front matter keep their lines.** gfm does not
+  know them, so the lines were joined into one paragraph with the bars printed. Two or
+  more such lines now switch the file to Pandoc's Markdown, as grid tables do. A paragraph
+  with a second bar in a line or with a line of dashes is a table and does not count, nor
+  does a single line, nor one that another line of text follows directly.
+- **Raw LaTeX and `^[` inside indented code no longer switch the reader.** An example
+  there changed how the whole file was read. Text that is indented because it belongs to
+  something (a list item, a lettered item, a definition, a footnote, an admonition) is not
+  taken for code. The rows that only add an extension to gfm look at indented code as
+  before.
+- Tests: `tests/test_reader.py` (nine line blocks, eighteen texts that are none; eight
+  pieces of indented code, twelve that only look like it; one build). Built to PDF, HTML,
+  LaTeX and Word; a document with pipe tables without outer bars and a single `| line`
+  came out byte for byte as before in HTML and LaTeX, and of 215 Markdown files at hand
+  none changed its reader. Not changed: `\md{}` in indented code still switches the
+  reader.
+
 ## v3.35.109 — 2026-12-25 — a fenced raw block in a file without front matter is raw
 
 Pre-edit state: commit `ccf4ab91`.

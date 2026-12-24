@@ -509,7 +509,8 @@ def pdfmd_reader(md_path: Path, metadata_files: list[Path] = (), *,
 # own Markdown reader reads it (the reader is then switched). The last column is the text the pattern looks at: "prose" is the
 # document without fenced code, inline code, math and HTML comments (an example in a code block is not syntax the document
 # uses), "fences" keeps inline code, "text" is the whole file (the line that opens a fence carries its attributes), "openers"
-# the opening lines of the fences that are not themselves inside a fence or indented code.
+# the opening lines of the fences that are not themselves inside a fence or indented code, "not code" the prose without
+# indented code (for what switches the reader: an extension too many changes nothing).
 READER_NEEDS = (
     ("subscripts (H~2~O)", re.compile(r"(?<![~\\])~(?!~)[^\s~]+~(?!~)"), "subscript", "prose"),
     ("superscripts (x^2^)", re.compile(r"(?<![\^\\])\^[^\s^\[]+\^"), "superscript", "prose"),
@@ -523,8 +524,8 @@ READER_NEEDS = (
     ("an indented calculator template", re.compile(r"(?m)^[ \t]+:{3,}[ \t]*\{[ \t]*\.calc-each\b"), None, "prose"),
     ("fenced divs (:::)", re.compile(r"(?m)^:{3,}[ \t]*\{?[.\w#]"), "fenced_divs", "prose"),
     ("definition lists", re.compile(r"(?m)^:[ \t]"), "definition_lists", "prose"),
-    ("inline footnotes (^[...])", re.compile(r"\^\["), None, "prose"),
-    ("raw LaTeX (\\begin{...}, \\newcommand{...}, \\ce{...})", re.compile(r"\\[A-Za-z]+\*?(?:\[[^\]\n]*\])?\{"), None, "prose"),
+    ("inline footnotes (^[...])", re.compile(r"\^\["), None, "not code"),
+    ("raw LaTeX (\\begin{...}, \\newcommand{...}, \\ce{...})", re.compile(r"\\[A-Za-z]+\*?(?:\[[^\]\n]*\])?\{"), None, "not code"),
     ("grid tables", re.compile(r"(?m)^\+[-=:]+(?:\+[-=:]+)*\+[ \t]*$"), None, "prose"),
     ("simple tables", re.compile(r"(?m)^ {0,3}(?:-{2,}[ \t]+)+-{2,}[ \t]*$"), None, "prose"),
     ("example lists ((@))", re.compile(r"(?m)^ {0,3}\(@[\w-]*\)[ \t]"), None, "prose"),
@@ -555,12 +556,20 @@ def has_fancy_list(prose: str) -> bool:
 
 def reader_texts(text: str) -> dict[str, str]:
     """The views of a document the detectors of READER_NEEDS look at."""
+    without_fences, prose = _prose(text)
+    found = blocks.scan(text)
+    not_code = _prose("\n".join("" if number in found.code else line for number, line in enumerate(text.split("\n"))))[1] \
+        if found.code else prose
+    return {"text": text, "fences": without_fences, "prose": prose, "openers": "\n".join(found.openers), "not code": not_code}
+
+
+def _prose(text: str) -> tuple[str, str]:
+    """(without fenced code, and without inline code, comments and math either)"""
     without_fences = re.sub(r"(?ms)^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$", "", text)
     prose = re.sub(r"`[^`\n]*`", "", without_fences)
     prose = re.sub(r"(?s)<!--.*?-->", "", prose)
     prose = re.sub(r"(?s)\$\$.*?\$\$", "", prose)
-    prose = re.sub(r"(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d)", "", prose)
-    return {"text": text, "fences": without_fences, "prose": prose, "openers": "\n".join(blocks.scan(text).openers)}
+    return without_fences, re.sub(r"(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d)", "", prose)
 
 
 def reader_needs(text: str) -> list[tuple[str, str | None]]:
@@ -569,6 +578,8 @@ def reader_needs(text: str) -> list[tuple[str, str | None]]:
     found = [(name, extension) for name, pattern, extension, view in READER_NEEDS if pattern.search(views[view])]
     if has_fancy_list(views["prose"]):
         found.append(("lettered or Roman-numeral lists", "fancy_lists"))
+    if "|" in views["prose"] and blocks.scan(views["prose"]).line_blocks:
+        found.append(("line blocks (| line)", None))
     return found
 
 

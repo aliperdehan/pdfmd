@@ -1991,6 +1991,8 @@ definition`), which `gfm` alone can't parse, and `+raw_attribute` when it
 has raw content (`` `x`{=html} `` or a fenced `{=latex}` block); a document using
 `@citation` syntax instead falls back to the plain `markdown` reader
 entirely, since Pandoc has no way to add citation parsing onto `gfm`.
+So does one with line blocks (two or more lines that begin with `| ` and
+have no other bar), raw LaTeX or inline notes outside code.
 A document that already has front matter is assumed to already target
 Pandoc and is left on the default reader -- as is anything given
 explicitly via --from. Report mode decides this once, from the first

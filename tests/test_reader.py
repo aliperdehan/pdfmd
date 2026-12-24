@@ -81,6 +81,34 @@ class ReaderNeeds(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertFalse(raw.keys() & self.needs(text).keys())
 
+    def test_line_blocks_are_not_tables(self):
+        found = {"line blocks (| line)": None}
+        for text in ("| The first line\n| the second\n", "Text.\n\n| a\n|\n|     indented\n| b\n\nMore.\n",
+                     "| a long line\n  that goes on\n| b\n", "> | a\n> | b\n", "- item\n\n  | a\n  | b\n", "- | a\n  | b\n",
+                     "# T\n| a\n| b\n", "| a\r\n| b\r\n", "| `code | bar`\n| $|x|$ and \\| more\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.needs(text), found)
+        for text in ("| a | b |\n|---|---|\n| 1 | 2 |\n", "a | b\n--|--\n1 | 2\n", "| a | b\n| --- | ---\n| 1 | 2\n",
+                     "| a\n| ---\n| 1\n", "| a\n|---\n| 1\n", "a |\n--|\n1 |\n", "| a | b |\n| 1 | 2 |\n", "| a |\n| b |\n",
+                     "|a\n|b\n", "| one line alone\n", "ls\n| grep x\n| wc\n", "    | a\n    | b\n", "```\n| a\n| b\n```\n",
+                     "<!--\n\n| a\n| b\n\n-->\n", "> ```\n> | a\n> | b\n> ```\n", "|\n|\n", "| a\n| b\nand text\n",
+                     "| a\n|-----+----|\n| b\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.needs(text), {})
+
+    def test_indented_code_does_not_switch_the_reader(self):
+        for text in ("Text.\n\n    \\ce{H2O} ^[n]\n", "Text.\n\n\t\\ce{H2O}\n\n\tmore^[n]\n\nEnd.\n", "# T\n    \\ce{x}\n",
+                     "> Text.\n>\n>     \\ce{x}\n", "- item\n\n      \\ce{x}\n", "- item\n\nText.\n\n    \\ce{x}\n",
+                     "    \\ce{x}\n", "Text.\r\n\r\n    \\ce{x}\r\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.needs(text), {})
+        for text in ("Text\n    \\ce{x}\n", "- item\n\n    \\ce{x}\n", "- item\n\n\t\\ce{x}\n", "10. item\n\n    \\ce{x}\n",
+                     "100. item\n\n    \\ce{x}\n", "a. item\n\n    \\ce{x}\n", "(@) item\n\n    \\ce{x}\n",
+                     "Term\n:   text\n\n    \\ce{x}\n", "[^1]: note\n\n    \\ce{x}\n\n    \\ce{y}\n", "!!! note\n    \\ce{x}\n",
+                     "    code\n\nText \\ce{x}.\n", "Text.\n\n   \\ce{x}\n"):
+            with self.subTest(text=text):
+                self.assertIn(None, self.needs(text).values())
+
     def test_lettered_lists_need_two_items_in_a_row(self):
         self.assertEqual(self.needs("a. one\nb. two\n"), {"lettered or Roman-numeral lists": "fancy_lists"})
         self.assertEqual(self.needs("(i) one\n(ii) two\n"), {"lettered or Roman-numeral lists": "fancy_lists"})
@@ -129,6 +157,13 @@ class CommandLine(unittest.TestCase):
         text = (self.directory / "a.html").read_text(encoding="utf-8")
         self.assertIn("<b>as written</b>", text)
         self.assertIn("&lt;i&gt;shown&lt;/i&gt;", text)
+
+    def test_a_line_block_keeps_its_lines(self):
+        self.write("a.md", "# Verse\n\n| The first line\n|    the second\n")
+        self.run_pdfmd("a.md", "-t", "html")
+        text = (self.directory / "a.html").read_text(encoding="utf-8")
+        self.assertIn('class="line-block"', text)
+        self.assertNotIn("| The first", text)
 
     def test_what_gfm_cannot_read_switches_the_reader(self):
         self.write("a.md", "# Note\n\nText with a note^[the inline note].\n")
