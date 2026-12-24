@@ -17,6 +17,10 @@ Pre-edit state: commit `ba940ac6`.
 - Tests: `tests/test_picked_outputs.py` (a converted HTML file, one written file beside a
   source, two alone, a `never` document). Not covered: a source that only its file name
   (`x_ignore.md`) keeps out still counts as another document.
+- Fix before release: the special case for a folder without another document is gone. One
+  rule covers it and the folders of `-r`: an output is left out only beside something it
+  was made from (see 3.35.113), so `-r` over converted files alone builds too. The note
+  `input-written` comes with every written file that a bare `pdfmd` picks.
 
 ## v3.35.116 — 2026-12-25
 

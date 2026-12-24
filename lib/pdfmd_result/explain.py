@@ -85,7 +85,7 @@ def catalogue():
         "Batch selection excluded a generated file or output.",
         "Pass the intended source by name and keep outputs in a separate folder.")
     add("input-written",
-        "The folder's document was written by pdfmd, and there is no other to build.",
+        "The document that a bare pdfmd picked is itself an output of pdfmd, made from a file elsewhere.",
         "Copy or rename it before editing, or the next conversion to that name may overwrite it.")
     add("batch-open-ignored",
         "The open request does not apply to this batch.",

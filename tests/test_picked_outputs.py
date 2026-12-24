@@ -144,6 +144,7 @@ class PickedOutputs(unittest.TestCase):
         text = self.run_pdfmd("--to", "html")
         self.assertIn("AUTO MD    paper.md", text)
         self.assertIn("2 Markdown files have no priority set", text)
+        self.assertEqual(text.count("paper.md was written by pdfmd itself"), 1, text)
         self.assertIn("builds paper.md", self.run_pdfmd("--which"))
         self.assertNotIn("does nothing", self.run_pdfmd("--newest", "--to", "html"))
 
