@@ -54,6 +54,9 @@ Pre-edit state: commit `ccf4ab91`.
   that raw content needs, so the block was printed as a code listing, in PDF and Word,
   with no warning. gfm now gets `+raw_attribute` for it, as for the inline form; the file
   stays gfm, so its tables keep their widths.
+- Fix before release: this entry did not say what it means for HTML. A fenced `{=latex}`
+  block in a file without front matter, which HTML output used to print as a listing, is
+  now left out there: raw LaTeX is for LaTeX. Word gets it drawn as a picture, as with front matter.
 - An example does not count: a raw block shown inside a longer fence or in indented code
   changes nothing. A block in a quote or a list item counts.
 - `lib/pdfmd_reader/blocks.py` follows quotes, lists and fences for this.
