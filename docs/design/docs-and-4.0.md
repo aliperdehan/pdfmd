@@ -275,6 +275,13 @@ Not built. One test exists: every `table-*`, `column-*` and `cell-align` key, al
 with a test that fails when names collide or any documented alias is missing. Cases that are naturally ambiguous
 should be accepted and just work.
 
+### "Report" where any document is meant
+Not built. The README, the guides, `--help` and some messages say "report" for the whole that parts belong to, because
+the first documents in parts were reports. Parts work for any document (`thesis.md` with `sections/`), so the texts
+should say "document" and use more than one kind of example. Colophon says so since 0.4.33. The option `-r/--report`,
+which joins several documents into one output, is another thing and keeps its name here; whether it is well named is a
+separate question. Best done with the README and the pages of `docs/site/`, not before them.
+
 ### A check for the design files
 Not built in the repository (no script or test reads `docs/design/` for drift; `gen_reference` only counts words in it).
 It becomes a test or CI step:

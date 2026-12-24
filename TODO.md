@@ -121,6 +121,7 @@ is low priority.
 
 - [ ] Coloured links on by default in LaTeX and Typst, with the other default flips; the `colorlinks` setup row is the opt-in until then [docs-and-4.0.md: Coloured links by default; Defaults to review at 4.0]
 - [ ] The project site from `docs/site/`, published from `main` by Actions in two stages (pages, menu and sitemap, then search), with checked examples, a layered README, the agent pages and a test for names that collide [docs-and-4.0.md: Publishing the project site; Examples that are built and checked; Layered README; Surfaces for agents; Names that can be confused]
+- [ ] The README, the guides, `--help` and messages say "document", not "report", for what parts belong to, with examples of other kinds [docs-and-4.0.md: "Report" where any document is meant]
 - [ ] Write the pages of `docs/site/`; their order is in `docs/site/QUEUE.md` [docs-and-4.0.md: Writing the knowledge base in `docs/site/`]
 - [ ] **decide** The site checker, before any old document moves onto the site: it waits for the author's go [docs-and-4.0.md: The site checker, and moving the old documents onto the site]
 - [ ] A troubleshooting section in the recipes [docs-and-4.0.md: Troubleshooting in the recipes]
