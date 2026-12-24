@@ -556,20 +556,41 @@ def has_fancy_list(prose: str) -> bool:
 
 def reader_texts(text: str) -> dict[str, str]:
     """The views of a document the detectors of READER_NEEDS look at."""
-    without_fences, prose = _prose(text)
-    found = blocks.scan(text)
-    not_code = _prose("\n".join("" if number in found.code else line for number, line in enumerate(text.split("\n"))))[1] \
-        if found.code else prose
-    return {"text": text, "fences": without_fences, "prose": prose, "openers": "\n".join(found.openers), "not code": not_code}
+    without_fences = _FENCES.sub("", text)
+    prose = _without_inline(without_fences, lambda found: "")
+    not_code = prose
+    if ("    " in prose or "\t" in prose) and ("\\" in prose or "^[" in prose):
+        # Comments and math go first: one may end on a line that looks like indented code.
+        masked = _without_inline(_FENCES.sub(lambda found: "\n" * found[0].count("\n"), text), _dots)
+        if code := blocks.scan(masked).code:
+            not_code = "\n".join("" if number in code else line for number, line in enumerate(masked.split("\n")))
+    return {"text": text, "fences": without_fences, "prose": prose, "not code": not_code,
+            "openers": "\n".join(blocks.scan(text).openers) if "{=" in text else ""}
 
 
-def _prose(text: str) -> tuple[str, str]:
-    """(without fenced code, and without inline code, comments and math either)"""
-    without_fences = re.sub(r"(?ms)^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$", "", text)
-    prose = re.sub(r"`[^`\n]*`", "", without_fences)
-    prose = re.sub(r"(?s)<!--.*?-->", "", prose)
-    prose = re.sub(r"(?s)\$\$.*?\$\$", "", prose)
-    return without_fences, re.sub(r"(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d)", "", prose)
+_FENCES = re.compile(r"(?ms)^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$")
+_BAR_LINE = re.compile(r"(?m)^[^|\n]*\|(?: |[ \t\r]*$)(?:.*(?:[^|\s]|\\\|))?[ \t\r]*$")          # not a table's row, `| a | b |`
+
+
+def _without_inline(text: str, instead) -> str:
+    """The text with its inline code, comments and math replaced."""
+    text = re.sub(r"`[^`\n]*`", instead, text)
+    text = re.sub(r"(?s)<!--.*?-->", instead, text)
+    text = re.sub(r"(?s)\$\$.*?\$\$", instead, text)
+    return re.sub(r"(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d)", instead, text)
+
+
+def _dots(found) -> str:
+    return re.sub(r"[^\n]", ".", found[0])
+
+
+def has_line_block(text: str) -> bool:
+    """Whether a line block stands outside code, comments and math. The fences are followed through quotes and lists here:
+    `_FENCES` misses one in a quote, on a list marker, closed by a longer one or never closed."""
+    if not _BAR_LINE.search(text):
+        return False
+    unfenced = blocks.scan(text).unfenced if "```" in text or "~~~" in text else text
+    return bool(blocks.scan(_without_inline(unfenced, _dots), to_line_block=True).line_blocks)
 
 
 def reader_needs(text: str) -> list[tuple[str, str | None]]:
@@ -578,7 +599,7 @@ def reader_needs(text: str) -> list[tuple[str, str | None]]:
     found = [(name, extension) for name, pattern, extension, view in READER_NEEDS if pattern.search(views[view])]
     if has_fancy_list(views["prose"]):
         found.append(("lettered or Roman-numeral lists", "fancy_lists"))
-    if "|" in views["prose"] and blocks.scan(views["prose"]).line_blocks:
+    if has_line_block(text):
         found.append(("line blocks (| line)", None))
     return found
 

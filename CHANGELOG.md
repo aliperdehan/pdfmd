@@ -38,6 +38,12 @@ Pre-edit state: commit `1553568b`.
   something (a list item, a lettered item, a definition, a footnote, an admonition) is not
   taken for code. The rows that only add an extension to gfm look at indented code as
   before.
+- Fix before release: `|` lines inside a code fence are no line block, also when the fence
+  is in a quote, on a list marker, closed by a longer one or never closed.
+- Fix before release: a comment or a formula that ends on an indented line after a blank
+  one is still closed there, so raw LaTeX inside it does not switch the reader.
+- Fix before release: a long line of dashes was checked in quadratic time, and a text
+  without a possible line block is no longer read a second time.
 - Tests: `tests/test_reader.py` (nine line blocks, eighteen texts that are none; eight
   pieces of indented code, twelve that only look like it; one build). Built to PDF, HTML,
   LaTeX and Word; a document with pipe tables without outer bars and a single `| line`

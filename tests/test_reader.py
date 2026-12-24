@@ -96,6 +96,41 @@ class ReaderNeeds(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(self.needs(text), {})
 
+    def test_bars_inside_any_fence_are_no_line_block(self):
+        inside = "root\n\n| a\n| b\n\n"
+        quoted = "".join(f"> {line}".rstrip() + "\n" for line in inside.splitlines())
+        listed = "".join(f"  {line}".rstrip() + "\n" for line in inside.splitlines())
+        for name, text in (("quote", f"> ```\n{quoted}> ```\n"), ("quote, tildes", f"> ~~~ text\n{quoted}> ~~~\n"),
+                           ("list marker", f"- ```\n{listed}  ```\n"), ("number", "1. ~~~\n" + listed.replace("  ", "   ") + "   ~~~\n"),
+                           ("closed by four", f"```\n{inside}````\n"), ("tildes closed by five", f"~~~\n{inside}~~~~~\n"),
+                           ("three inside four", f"````\n```\n{inside}````\n"), ("never closed", f"```\n{inside}"),
+                           ("other fence inside", f"```\n~~~\n{inside}```\n"),
+                           ("quote in a list", "- > ```\n" + "".join("  " + line + "\n" for line in quoted.splitlines()) + "  > ```\n"),
+                           ("list in a quote", "> - ```\n" + "".join(f"> {line}".rstrip() + "\n" for line in listed.splitlines()) + ">   ```\n"),
+                           ("nested lists", "- a\n  - ```\n" + "".join(f"  {line}".rstrip() + "\n" for line in listed.splitlines()) + "    ```\n")):
+            for end in ("", "\ntext\n- y\n"):
+                with self.subTest(name, end=end):
+                    self.assertEqual(self.needs(text + end), {})
+            if name != "never closed":
+                with self.subTest(name + ", and a line block after it"):
+                    self.assertEqual(self.needs(text + "\nText.\n\n| a\n| b\n"), {"line blocks (| line)": None})
+
+    def test_an_end_that_looks_like_indented_code_still_ends_a_comment(self):
+        for text in ("<!-- \\ce{H} old\n\n    foo -->\n\ntext\n- y\n", "$$\n\\ce{H}\n\n    x $$\n\ntext\n",
+                     "<!--\n\n    \\ce{H}\n\n-->\n\ntext\n", "<!-- \\ce{H}\n\n\tfoo -->\n\n    ^[x]\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.needs(text), {})
+        self.assertIn(None, self.needs("<!-- a\n\n    b -->\n\n\\ce{H}\n\n    code\n").values())
+        self.assertIn(None, self.needs("`a`    \\ce{H}\n\n    code\n").values())
+
+    def test_a_long_line_of_dashes_is_read_in_linear_time(self):
+        from pdfmd_reader import blocks
+        from time import process_time
+
+        start = process_time()
+        self.assertEqual(blocks.scan("| a\n| " + "-" * 40_000 + "x\n").line_blocks, 1)
+        self.assertLess(process_time() - start, 5)
+
     def test_indented_code_does_not_switch_the_reader(self):
         for text in ("Text.\n\n    \\ce{H2O} ^[n]\n", "Text.\n\n\t\\ce{H2O}\n\n\tmore^[n]\n\nEnd.\n", "# T\n    \\ce{x}\n",
                      "> Text.\n>\n>     \\ce{x}\n", "- item\n\n      \\ce{x}\n", "- item\n\nText.\n\n    \\ce{x}\n",
