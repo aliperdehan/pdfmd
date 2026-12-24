@@ -449,14 +449,17 @@ once with inkmd and found without effect on the page. A key outside that list is
 but does not accuse one that was applied. `kit` is outside it, because the metadata of a kit is read.
 
 ### Written outputs outside batch runs
-Partly built. Wherever pdfmd picks its inputs by itself it leaves out a file that the retained build records say it wrote
-and nobody changed since: batch runs (with their own set of folders), a bare `pdfmd`, `pdfmd '#section'`, `--which` and
-the folders of `-r` (`written_outputs()` in lib/pdfmd_buildinfo/build.py, 3.35.113). `-r` names the files in a note; a
-folder that holds nothing else is an error that says so, as for batch runs. The other three leave a written file out only
-while another document remains that may be built (not `priority: never`); else they choose among the written ones by the
-usual rules and say so in a note (`input-written`, 3.35.117), so `pdfmd x.html --to gfm` and then `pdfmd` works. A file
-named on the command line always builds, and `--no-auto priority` lists every file as before. A record that is gone
-(`build-log: off`, or more than `build-log-keep` newer builds) proves nothing, so its output is a candidate again.
+Partly built. A bare `pdfmd`, `pdfmd '#section'`, `--newest`, `--which` and the folders of `-r` leave out a file that the
+retained build records say pdfmd wrote, nobody changed since, and that was made from another candidate of the same run
+(3.35.113): `report.md`'s own `--to gfm` copy, or the last output of `-r` over the same folder. A written file whose
+source is elsewhere (`ch1.md` made from `one.html`), or is `priority: never` or excluded, is a document like any other. A
+bare `pdfmd` that picks such a file says in a note that pdfmd wrote it (`input-written`, 3.35.117); `-r` names what it
+left out. A record holds the key of every input in its `source:` lines; an older one is judged by its `document:` alone
+(`written_outputs()` and `without_copies()` in lib/pdfmd_buildinfo/build.py).
+
+Batch runs leave out every written file, wherever its source is. A file named on the command line always builds, and
+`--no-auto priority` lists every file. A record that is gone (`build-log: off`, or more than `build-log-keep` newer
+builds) proves nothing, so its output is a candidate again.
 
 Not built: the document that Colophon proposes for a folder (lib/pdfmd_serve/commands.py) is ranked without the records.
 

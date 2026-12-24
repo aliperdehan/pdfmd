@@ -22,6 +22,7 @@ from unicodedata import normalize
 
 NAME = re.compile(r"^(\d{8}-\d{6})(?:-(\d+))?-(ok|failed)\.log$")
 WRITTEN = re.compile(r"written:   ([0-9a-f]{64}) ([0-9a-f]{64})\n")
+SOURCE = re.compile(r"source:    ([0-9a-f]{64})\n")
 
 
 def output_key(path: Path) -> str:
@@ -64,14 +65,18 @@ def output_fingerprint(path: Path) -> str | None:
 
 def matching_outputs(paths: list[Path], roots: set[Path]) -> set[Path]:
     """Look at retained build records only. Older records lack a fingerprint and prove no ownership."""
-    if not paths:
-        return set()
+    return set(output_sources(paths, roots))
+
+
+def output_sources(paths: list[Path], roots: set[Path]) -> dict[Path, frozenset[str]]:
+    """The outputs among ``paths``, each with the `output_key()` of every file it was made from. A record without `source:`
+    lines (before 3.35.113) names the document only."""
     candidates = {}
     for path in paths:
         candidates.setdefault(output_key(path), set()).add(path)
     fingerprints = {}
-    found = set()
-    for root in roots:
+    found = {}
+    for root in roots if candidates else ():
         try:
             entries = list(root.glob("*/*.log"))
         except OSError:
@@ -83,20 +88,29 @@ def matching_outputs(paths: list[Path], roots: set[Path]) -> set[Path]:
                 with entry.open(encoding="utf-8", errors="replace") as handle:
                     if handle.readline() != "pdfmd build record\n":
                         continue
-                    while match := WRITTEN.fullmatch(handle.readline()):
-                        key = match[1]
-                        if key not in candidates:
-                            continue
-                        for path in candidates[key] - found:
+                    line = handle.readline()
+                    matched = set()
+                    while match := WRITTEN.fullmatch(line):
+                        line = handle.readline()
+                        for path in candidates.get(match[1], set()) - found.keys():
                             if path not in fingerprints:
                                 fingerprints[path] = output_fingerprint(path)
                             if fingerprints[path] == match[2]:
-                                found.add(path)
-                        if candidates[key] <= found:
-                            del candidates[key]
-                        if not candidates:
-                            return found
-            except OSError:
+                                matched.add(path)
+                    if not matched:
+                        continue
+                    sources = set()
+                    while match := SOURCE.fullmatch(line):
+                        sources.add(match[1])
+                        line = handle.readline()
+                    while not sources and line.strip():
+                        if line.startswith("document:"):
+                            sources.add(output_key(Path(line.partition(":")[2].strip()).expanduser()))
+                        line = handle.readline()
+                    found.update(dict.fromkeys(matched, frozenset(sources)))
+                    if all(files <= found.keys() for files in candidates.values()):
+                        return found
+            except (OSError, RuntimeError):
                 continue
     return found
 

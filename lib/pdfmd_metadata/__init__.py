@@ -632,12 +632,6 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
     explicit = {path.resolve() for path in paths if path.is_file() and path.suffix.lower() == ".md"}
     discovered = {file.resolve() for path in paths if path.is_dir()
                   for file in (path.rglob("*.md") if recursive else path.glob("*.md"))}
-    written = core.load_package("pdfmd_buildinfo.build").written_outputs(sorted(discovered - explicit))
-    if written:
-        if not explicit and written == discovered:
-            raise UsageError(core.load_package("pdfmd_ranking.choice").only_outputs(sorted(written)))
-        emit("note", "batch-generated-skipped", "NOTE  skipped built outputs: " + ", ".join(core.display_path(file) for file in sorted(written)))
-        discovered -= written
     all_files = sorted(explicit.union(core.skip_never(sorted(discovered - explicit), include_never)))
     excluded = [file for file in all_files if chapter_value(file) is None and has_chapter_field(file)]
     excluded += [file for file in all_files if excluded_by_cli(file, exclusions) and file not in excluded]
@@ -645,4 +639,10 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
         excluded += [file for file in all_files
                      if file not in excluded and not has_chapter_field(file)]
     included = [file for file in all_files if file not in excluded]
+    records = core.load_package("pdfmd_buildinfo.build")
+    kept = records.without_copies(included, records.written_outputs([file for file in included if file not in explicit]), included)
+    if len(kept) < len(included):
+        copies = ", ".join(core.display_path(file) for file in included if file not in kept)
+        emit("note", "batch-generated-skipped", f"NOTE  skipped built outputs: {copies}")
+        included = kept
     return sorted(included, key=core.chapter_order), excluded

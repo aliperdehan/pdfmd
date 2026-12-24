@@ -1613,9 +1613,9 @@ identity match an output in a retained build record. It looks in the global buil
 the working folder and folders represented in the batch. Replacing a file or removing its record releases the path
 for use as an input. Keep build records enabled for rebuilds so each new output has a current fingerprint.
 Records made before output verification lack the file fingerprint.
-A bare `pdfmd`, `pdfmd '#section'`, `--which` and the folders of `-r` make the same check. A file named without `-b`
-always builds. A bare `pdfmd` with no other document to build takes the written file, with the note `input-written`;
-`-r` stops when its folders hold nothing else.
+A bare `pdfmd`, `pdfmd '#section'`, `--which` and the folders of `-r` leave such an output out only when a file it was
+made from is a candidate of the same run. A document converted from elsewhere is built like any other; a bare
+`pdfmd` that picks one says so in the note `input-written`. A file named without `-b` always builds.
 
 When inputs share any planned output destination, including a secondary picture export, the batch builds one.
 It prefers Markdown, other text markup, HTML,

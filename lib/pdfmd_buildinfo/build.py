@@ -243,15 +243,26 @@ def build_record_folders(md_path: Path, metadata_files: list[Path] | None = None
     return [document if where == "document" else machine]
 
 
-def written_outputs(files: list[Path], folders=()) -> set[Path]:
-    """Those of ``files`` that a retained build record says pdfmd wrote, unchanged since. The records looked at are the cache's
-    and those kept beside the files, in the current folder and in ``folders``."""
+def written_outputs(files: list[Path], folders=()) -> dict[Path, frozenset[str]]:
+    """Those of ``files`` that a retained build record says pdfmd wrote, unchanged since, with the keys of what each was made from.
+    The records looked at are the cache's and those kept beside the files, in the current folder and in ``folders``."""
     record = record_module()
     if record is None or not files:
-        return set()
+        return {}
     places = {Path.cwd(), *folders, *(file.parent for file in files)}
-    return record.matching_outputs(files, {core.cache_root() / "builds",
-                                           *(folder / core.LOCAL_CACHE_DIRNAME / "builds" for folder in places)})
+    return record.output_sources(files, {core.cache_root() / "builds",
+                                         *(folder / core.LOCAL_CACHE_DIRNAME / "builds" for folder in places)})
+
+
+def without_copies(files: list[Path], written: dict[Path, frozenset[str]], candidates: list[Path]) -> list[Path]:
+    """``files`` without the outputs (``written``, see `written_outputs`) made from one of ``candidates``, which would be built
+    twice or instead of their source. An output whose source is elsewhere is a document like any other."""
+    record = record_module()
+    if record is None or not written:
+        return files
+    keys = {file: record.output_key(file) for file in candidates}
+    kept = [file for file in files if not any(key in written.get(file, ()) for other, key in keys.items() if other != file)]
+    return kept or files
 
 
 def document_records(md_path: Path):
@@ -348,6 +359,9 @@ class BuildRecorder:
                 if fingerprint := record.output_fingerprint(output):
                     written.append(f"written:   {record.output_key(output)} {fingerprint}")
             header = self.header(built, failure)
+            if written:           # what the output was made from: the document, the parts, the other files of a report
+                sources = dict.fromkeys(record.output_key(Path(path)) for path in [self.md_path, *core.BUILD["sources"]])
+                written += [f"source:    {key}" for key in sources]
             header[1:1] = written
             steps = time_breakdown(built) if built is not None else []
             answer = built[2].strip() if built is not None and len(built) > 2 and isinstance(built[2], str) else ""

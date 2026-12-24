@@ -92,6 +92,14 @@ Pre-edit state: commit `025fa9d1`.
 - Tests: `tests/test_picked_outputs.py` (new). Not covered: an output whose record is gone
   or was never kept (`build-log: off`), and the document that Colophon proposes for a
   folder.
+- Fix before release: a file that pdfmd wrote is left out only when something it was made
+  from is itself a candidate of the run. A chapter converted from HTML into the folder of
+  a book was missing from `-r`, and a bare `pdfmd` passed over `paper.md`, made from
+  `Paper.html`, for a README. Build records name every input for this (`source:` lines);
+  an older record is judged by its document. No run stops any more because a folder holds
+  only written files. Batch runs are unchanged.
+- Fix before release: `--newest` no longer warns that it does nothing when leaving outputs
+  out leaves one file.
 
 ## v3.35.112 — 2026-12-25
 

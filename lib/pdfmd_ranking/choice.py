@@ -168,14 +168,8 @@ def priority_candidates(files: list[Path]):
     return candidates
 
 
-def only_outputs(files: list[Path]) -> str:
-    """What `-r` says when its folders hold nothing but files a build record says pdfmd wrote."""
-    return ("The only Markdown files here were written by pdfmd itself: "
-            f"{', '.join(core.display_path(file) for file in files)}. Name one to build it.")
-
-
-def note_written(chosen: Path, written: set[Path]) -> None:
-    """A bare `pdfmd` builds a file that pdfmd wrote only when the folder has no other document: say what it is."""
+def note_written(chosen: Path, written) -> None:
+    """Say so when the file a bare `pdfmd` picked was written by pdfmd: its source is elsewhere, and converting it again replaces it."""
     if chosen.resolve() in {file.resolve() for file in written}:
         with document_chatter(chosen):
             emit("note", "input-written", f"NOTE  {core.display_path(chosen)} was written by pdfmd itself, so the next conversion to that "
@@ -206,7 +200,7 @@ def which_command(names: list[str], args) -> bool:
         print(f"WHICH  no Markdown files in {core.display_path(folder)}")
         return False
     picking = len(files) > 1 and (args.newest or core.priority_enabled(folder))
-    written = core.load_package("pdfmd_buildinfo.build").written_outputs(files) if picking or len(files) == 1 else set()
+    written = core.load_package("pdfmd_buildinfo.build").written_outputs(files) if picking or len(files) == 1 else {}
     if len(files) == 1:
         print(f"WHICH  bare pdfmd builds {core.display_path(files[0])}, the only Markdown file in this folder")
         note_written(files[0], written)

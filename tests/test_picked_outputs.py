@@ -1,5 +1,5 @@
-"""Bare `pdfmd` and `-r` leave out a Markdown file that the build records say pdfmd wrote; a named file always builds,
-and so does a written file that is the only document of its folder (not with `-r`)."""
+"""Bare `pdfmd` and `-r` leave out a Markdown file that pdfmd made from another document of the
+same choice (by the build records). A named file always builds, and an output whose source is elsewhere is a document like any other."""
 from __future__ import annotations
 
 import os
@@ -111,15 +111,62 @@ class PickedOutputs(unittest.TestCase):
         self.assertIn(WRITTEN, text)
         self.assertIn("AUTO MD    source.md", self.run_pdfmd("--all", "--to", "html"))
 
-    def test_a_report_of_outputs_only_stops_and_a_named_one_builds(self):
+    def convert(self, name, output, text="Converted."):
+        """An HTML file outside the folders under test, converted into one of them."""
+        page = self.root / name
+        page.write_text(f"<h1>{page.stem}</h1><p>{text}</p>", encoding="utf-8")
+        self.run_pdfmd(str(page), "--to", "gfm", "-o", output)
+        return self.work / output
+
+    def test_a_report_keeps_chapters_converted_from_elsewhere(self):
+        (self.work / "book").mkdir()
+        self.convert("one.html", "book/ch1.md", "First chapter.")
+        for case in ("converted only", "beside a written one"):
+            with self.subTest(case=case):
+                text = self.run_pdfmd("-r", "book", "--to", "html", "-o", "r.html")
+                self.assertNotIn("skipped", text)
+                self.assertIn("First chapter.", (self.work / "r.html").read_text(encoding="utf-8"))
+            self.write("book/ch2.md", "# Two\n\nBy hand.\n")
+        self.assertIn("By hand.", (self.work / "r.html").read_text(encoding="utf-8"))
+
+    def test_a_copy_goes_only_with_its_source_in_the_report(self):
         self.export()
-        self.export("sub/deep.md")
-        self.source.rename(self.root / "source.md")
-        for arguments in (("-r", "--to", "html"), ("-r", ".", "--recursive", "--to", "html")):
-            with self.subTest(arguments=arguments):
-                self.assertIn("written by pdfmd itself: copy.md", self.run_pdfmd(*arguments, code=1))
-        self.run_pdfmd("-r", "copy.md", "--to", "html", "-o", "book.html")
+        self.write("second.md", "# Second\n\nMore.\n")
+        text = self.run_pdfmd("-r", ".", "-i", "source.md", "--to", "html", "-o", "book.html")
+        self.assertNotIn("skipped built outputs", text)
         self.assertIn("From the source.", (self.work / "book.html").read_text(encoding="utf-8"))
+
+    def test_a_bare_run_picks_a_converted_document_beside_a_readme(self):
+        self.source.rename(self.work / "README.md")
+        paper = self.convert("Paper.html", "paper.md")
+        later = (self.work / "README.md").stat().st_mtime + 60
+        os.utime(paper, (later, later))
+        text = self.run_pdfmd("--to", "html")
+        self.assertIn("AUTO MD    paper.md", text)
+        self.assertIn("2 Markdown files have no priority set", text)
+        self.assertIn("builds paper.md", self.run_pdfmd("--which"))
+        self.assertNotIn("does nothing", self.run_pdfmd("--newest", "--to", "html"))
+
+    def test_newest_is_not_called_useless_when_one_file_is_left(self):
+        self.export()
+        text = self.run_pdfmd("--newest", "--to", "html")
+        self.assertIn("AUTO MD    source.md", text)
+        self.assertNotIn("--newest", text)
+
+    def test_a_record_without_source_lines_names_its_document(self):
+        self.export()
+        for path in (self.root / "cache").rglob("*.log"):
+            lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+            self.assertTrue(any(line.startswith("source:") for line in lines))
+            path.write_text("".join(line for line in lines if not line.startswith("source:")), encoding="utf-8")
+        self.assertIn("AUTO MD    source.md", self.run_pdfmd("--to", "html"))
+
+    def test_the_output_of_a_report_goes_with_any_of_its_inputs(self):
+        self.write("second.md", "# Second\n\nMore.\n")
+        self.run_pdfmd("-r", "--to", "gfm", "-o", "book.md")
+        self.source.rename(self.root / "source.md")
+        text = self.run_pdfmd("-r", "--to", "html", "-o", "book.html")
+        self.assertIn("NOTE  skipped built outputs: book.md", text)
 
     def test_a_report_leaves_it_out_and_says_so(self):
         self.write("second.md", "# Second\n\nMore.\n")

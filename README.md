@@ -750,9 +750,9 @@ counts as nothing. An exact name is always the override: `pdfmd report` builds `
 `--no-auto priority` brings back the old list-and-stop; so does `no-auto: [priority]` (or `auto: {priority: off}`) under
 `options` in a folder's `.pdfmd/config.yaml` or `metadata.yaml` or in the config file. What pdfmd wrote itself is never a candidate:
 `report.assembled.md`, `report.gfm.md`, `report.ascii.md`, `report.ascii.gfm.md` beside `report.md`, any file that carries the
-`pdfmd-assembled` mark, hidden files, and any file that the build records say pdfmd wrote and nobody has changed since (a `--to gfm`
-output under another name), so a second bare `pdfmd` builds the same source as the first. When
-the folder has no other document (`x.md` made from `x.html`), the recorded file is built, with a note that pdfmd wrote it. `pdfmd -w` keeps the
+`pdfmd-assembled` mark, hidden files, and an unchanged output that the build records say was made from another document of the
+folder (a `--to gfm` copy under another name), so a second bare `pdfmd` builds the same source as the first. A document converted
+from elsewhere (`paper.md` made from `Paper.html`) is a candidate, and a note says that pdfmd wrote it. `pdfmd -w` keeps the
 document it chose: a rebuild never chooses again.
 
 **`--newest`, `--all`, and the lists.** `pdfmd --newest` builds the most recently changed file of the folder, whatever priorities
@@ -2291,7 +2291,7 @@ OK    REPORT  book.pdf
 
 `-r` (also spelled `--report` or `--book`) joins every `.md` in the folder
 into a single PDF, in the order of each file's `chapter:` front-matter
-field. A file that pdfmd wrote there itself (by the build records) is left out with a note; name it to include it.
+field. An output that pdfmd made from one of these files (the last `-o book.md`, say) is left out with a note; name it to include it.
 See [`examples/book/`](https://github.com/aliperdehan/pdfmd/tree/main/examples/book/). `-i FILE` leaves one file
 out, and `--exclude-unnumbered` skips files without a `chapter:`.
 

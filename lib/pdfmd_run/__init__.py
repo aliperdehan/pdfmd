@@ -899,10 +899,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             written = core.load_package("pdfmd_buildinfo.build").written_outputs(markdown_files)
             note_written = core.load_package("pdfmd_ranking.choice").note_written
         if picking:
+            newest_used.append(True)
             markdown_files = core.source_markdown(markdown_files, written=written, include_never=args.include_never)
         if len(markdown_files) > 1:
             if picking:
-                newest_used.append(True)
                 chosen = core.choose_markdown(markdown_files, args.newest, args.include_never)
                 note_written(chosen, written)
                 return chosen
