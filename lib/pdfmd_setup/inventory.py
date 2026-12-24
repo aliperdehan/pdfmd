@@ -136,7 +136,7 @@ FLAGS: dict[str, str | Omitted] = {
     "tesseract_path": "options.tesseract-path", "soffice_path": "options.soffice-path", "dot_path": "options.dot-path",
     "mmdc_path": "options.mmdc-path", "poppler_path": "options.poppler-path",
     "ghostscript_path": "options.ghostscript-path", "mutool_path": "options.mutool-path",
-    "jobs": RUN, "variable": RUN, "metadata_file": RUN, "ignore": RUN, "exclude_unnumbered": RUN, "section": RUN,
+    "jobs": RUN, "variable": RUN, "metadata_file": RUN, "ignore": RUN, "exclude_unnumbered": RUN, "section": RUN, "whole": RUN,
     "cache": "options.cache.aux", "cache_location": "options.cache.location", "cache_plots": "options.cache.plots",
     "seed_labels": "options.seed-labels", "seed_calc": "options.seed-calc", "clear_cache": CMD, "cache_info": CMD,
     "metadata_precedence": "options.metadata-precedence",

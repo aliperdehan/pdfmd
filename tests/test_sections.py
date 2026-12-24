@@ -517,6 +517,53 @@ class EndToEnd(unittest.TestCase):
                                 cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         self.assertIn("## Sampling  {#sec:sampling}", result.stdout)
 
+    def document_in_parts(self, name="report", folder="parts"):
+        """A document of two parts and a draft that builds leave out, beside whatever is there already."""
+        parts = self.root / folder
+        (parts / "20-methods").mkdir(parents=True)
+        (self.root / f"{name}.md").write_text(f"---\ntitle: {name}\npdfmd-options:\n  parts: {folder}\n---\n\nLead of {name}.\n",
+                                              encoding="utf-8")
+        (parts / "10-introduction.md").write_text(f"# Introduction of {name}\n\nI.\n", encoding="utf-8")
+        (parts / "20-methods" / "10-sampling.md").write_text(f"# Methods of {name}\n\nM.\n", encoding="utf-8")
+        (parts / "_draft.md").write_text(f"# Draft of {name}\n\nX.\n", encoding="utf-8")
+
+    def sections_in(self, name):
+        return re.findall(r"section\{([^}]*)\}", (self.root / name).read_text(encoding="utf-8"))
+
+    def test_whole_builds_the_document_that_a_part_belongs_to(self):
+        self.document_in_parts()
+        self.document_in_parts("thesis", "chapters")            # two documents in one folder: each part finds its own
+        for part, document in (("parts/10-introduction.md", "report"), ("parts/20-methods/10-sampling.md", "report"),
+                               ("parts/_draft.md", "report"), ("chapters/10-introduction.md", "thesis"),
+                               ("report.md", "report"), ("thesis", "thesis")):
+            with self.subTest(part=part):
+                output = self.root / f"{document}.tex"
+                output.unlink(missing_ok=True)
+                result = self.pdfmd("--whole", part)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(self.sections_in(output.name), [f"Introduction of {document}", f"Methods of {document}"])
+        self.assertEqual(sorted(path.name for path in self.root.rglob("*.tex")), ["report.tex", "thesis.tex"])      # nothing named after a part
+        self.assertEqual(self.pdfmd("parts/10-introduction.md").returncode, 0)                                     # without it: the part alone
+        self.assertEqual(self.sections_in("report.introduction.tex"), ["Introduction of report"])
+
+    def test_whole_says_nothing_new_about_a_file_that_is_no_part(self):
+        self.document_in_parts()
+        (self.root / "notes.md").write_text("---\npdfmd-options:\n  parts: false\n---\n\n# Notes\n\nN.\n", encoding="utf-8")
+        result = self.pdfmd("notes.md", "--whole")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.sections_in("notes.tex"), ["Notes"])
+        self.assertFalse((self.root / "report.tex").exists())
+
+    def test_whole_and_a_section_contradict_each_other(self):
+        self.document_in_parts()
+        for words in (("--whole", "report#introduction"), ("--whole", "report", "--section", "introduction"),
+                      ("--whole", "-b", "."), ("--whole", "-r", "report.md")):
+            with self.subTest(words=words):
+                result = self.pdfmd(*words)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("--whole", result.stderr)
+                self.assertEqual(list(self.root.rglob("*.tex")), [])
+
 
 @unittest.skipUnless(shutil.which("pandoc") and shutil.which("lualatex"), "needs Pandoc and LuaLaTeX")
 class SectionLabelSeeding(unittest.TestCase):

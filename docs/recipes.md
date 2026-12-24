@@ -392,6 +392,7 @@ pdfmd-options:
 pdfmd report                          # the whole document
 pdfmd report#methods                  # one part, report.methods.pdf
 pdfmd parts/20-methods.md             # the same
+pdfmd --whole parts/20-methods.md     # the whole document that this part belongs to
 pdfmd report#discussion+appendix      # several
 pdfmd report --list-parts
 ```

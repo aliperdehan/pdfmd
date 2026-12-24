@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.105 — 2026-12-24
+
+Pre-edit state: commit `29fdb2b8`.
+
+- **`--whole` builds the document that a part belongs to.** `pdfmd parts/20-methods.md`
+  builds that part alone; `pdfmd --whole parts/20-methods.md` builds all of `report.md`,
+  whichever document of the folder the part is of. An editor that has a part open needs
+  both, and only pdfmd knows which document names the parts folder: Colophon's page
+  guessed the folder's main file, which is the wrong one where a folder holds two
+  documents in parts, and the Mac's editor window could not do it at all (both follow in
+  commits of their own).
+- Any other file builds as it would without the option, so a program can always pass it.
+  `--section`, `name#section`, `-b` and `-r` contradict it and are refused before anything
+  is built. A draft that builds leave out (`_draft.md`) names its document too, and stays
+  left out.
+- `plan_scaffold()` takes `whole`; `--merge`, `--watch` and `--list-parts` use the same plan.
+- Tests: three in `tests/test_sections.py` (two documents in one folder, a folder as a
+  part, a draft, a file that is no part, the refusals), failing before. By hand on a
+  scratch document: Typst PDF, Word, HTML from inside `parts/`, `-o`, `--merge`,
+  `--list-parts` and `-w` with an edited part.
+
 ## v3.35.104c — 2026-12-24 — Colophon 0.4.33
 
 Pre-edit state: commit `c38ab980`. The studio offers "Build the whole document" where it said "the

@@ -931,6 +931,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             paths = [only_markdown_in(Path(base) if base else Path.cwd())]
         # `doc#name` asks for `name`; `doc##name` for `##name`, a level-2 heading.
         section_requests += core.split_section_requests(["#" + suffix.replace("@", "#", 1) if suffix.startswith(("#", "@")) else suffix])
+    if args.whole and (section_requests or args.batch or args.report):
+        raise UsageError("--whole builds one document in full: not with --section, 'name#section', -b/--batch or -r/--report")
     if args.newest and not newest_used:
         emit("warning", "newest-ignored", "WARN  --newest picks among the Markdown files of a folder for a bare `pdfmd` (or `pdfmd '#section'`); "
               "it does nothing with a named file, -b or -r", file=sys.stderr)
@@ -1068,7 +1070,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     single_document = single_input and not presentation
     if single_document and not agent:
         scaffold_plan = core.plan_scaffold(plan_source, section_requests, args.no_auto, args.metadata_file,
-                                          merge=args.merge, include_never=args.include_never)
+                                          merge=args.merge, include_never=args.include_never, whole=args.whole)
     if scaffold_plan is None and (section_requests or args.list_parts):
         if not single_document:
             raise UsageError("--section, --list-parts and 'name#section' take one document, "

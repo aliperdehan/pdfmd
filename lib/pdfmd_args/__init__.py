@@ -1228,6 +1228,11 @@ def build_parser() -> argparse.ArgumentParser:
                              "level-2 heading, `parent/name`; repeat the flag or join with + or , (a+b). "
                              "`pdfmd report#intro` is shorthand for `pdfmd report --section intro`, and "
                              "so is naming a part's own path. (No short flag: -s is Pandoc's --standalone.)")
+    parser.add_argument("--whole", action="store_true",
+                        help="with the path of a part, build the whole document it belongs to instead of the part alone: "
+                             "`pdfmd --whole parts/20-methods.md` is `pdfmd report`, whichever document of the folder the part "
+                             "is of. Any other file builds as it would without it. For an editor that has a part open; not "
+                             "with --section, -b or -r")
     parser.add_argument("--cache", dest="cache", action="store_true", default=None,
                         help="keep LaTeX's .aux files between builds in pdfmd's cache folder, so an "
                              "unchanged document settles in one engine pass and a part of a split "

@@ -2438,7 +2438,10 @@ Build part of it with --section NAME (a part's file name, with or
 without its numeric prefix, a folder, or its number, or a range of numbers `45-60`; several joined with
 `+` or `,`, or repeated), the `pdfmd report#NAME` shorthand
 (`report#discussion+appendix`), or by naming a part file:
-`pdfmd parts/20-methods.md`. Whatever the order typed, the parts build in
+`pdfmd parts/20-methods.md`. With --whole a part file stands for its document
+instead: `pdfmd --whole parts/20-methods.md` is `pdfmd report`, so an editor
+that has a part open can build either without knowing which document it is of
+(any other file builds as it would without it). Whatever the order typed, the parts build in
 report order and each at most once (`purpose+intro` is just the intro
 folder); the output is named in that order. A name that matches parts in
 two different top-level folders is an error (`discussion/yield` names it

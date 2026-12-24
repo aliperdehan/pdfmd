@@ -2340,6 +2340,7 @@ $ pdfmd report#methods          # just that part, report.methods.pdf
 $ pdfmd report#discussion+appendix      # several: always in report order
 $ pdfmd report#introduction     # 05-introduction.md and 10-introduction.md both, if both exist
 $ pdfmd parts/20-methods.md     # same as report#methods
+$ pdfmd --whole parts/20-methods.md     # the whole document that this part belongs to
 $ pdfmd report --list-parts
 $ pdfmd old-report.md --split new-folder   # cut an existing single file into parts
 $ pdfmd old-report.md --split new-folder --split-depth 2   # ...and subsections too

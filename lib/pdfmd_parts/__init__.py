@@ -359,13 +359,14 @@ def _probe_scaffold(
 
 def plan_scaffold(source: Path, sections: list[str], cli_no_auto: list[str] | None,
                   requested_metadata: list[str] | None, *, merge: bool = False,
-                  include_never: bool = False) -> ScaffoldPlan | None:
+                  include_never: bool = False, whole: bool = False) -> ScaffoldPlan | None:
     """Decide whether ``source`` is a scaffold, or a part of one, and what to
     build; None means an ordinary document. ``source`` may be the scaffold
     itself, or any file inside its parts folder -- found by walking up to a
     folder whose scaffold names this one, so a part builds with the same
     metadata, paths and bibliography as the full report. A part given by path
-    is built alone even if parts-mode skips it (an ``_underscore`` draft).
+    is built alone even if parts-mode skips it (an ``_underscore`` draft), and
+    with ``whole`` (`--whole`) it only names its document, which is built in full.
     """
     if source.suffix.lower() != ".md" or core.auto_disabled(core.effective_no_auto(source, cli_no_auto), "parts"):
         return None
@@ -390,6 +391,8 @@ def plan_scaffold(source: Path, sections: list[str], cli_no_auto: list[str] | No
             if probed is not None:
                 candidate_meta, candidate_setting, candidate_dir, parts = probed
                 warn_shared_parts_folder(candidate, candidate_dir, candidate_setting, include_never)
+                if whole:
+                    return ScaffoldPlan(candidate, candidate_dir, core.skip_never(parts, include_never) if merge else parts, None, candidate_meta)
                 more, cuts = select_parts_and_sections(parts, candidate_dir, sections, candidate_meta) if sections else ([], {})
                 chosen = {source, *more}
                 selected = sorted(chosen, key=lambda part: parts.index(part) if part in parts else len(parts))
