@@ -649,6 +649,23 @@ enum Smoke {
             let ok = controller.currentString() == "first\n" && (try? String(contentsOf: still, encoding: .utf8)) == "second\n"
             print("\(ok ? "ok  " : "FAIL") reloadOnDiskChange 0: the window keeps its text when the file is rewritten \(ok ? "" : controller.currentString().debugDescription)")
             if !ok { failures += 1 }
+            // View > Reload reads it all the same; with changes in the window it asks, and asks again after "Keep Mine"
+            controller.reloadFile(nil)
+            let read = controller.currentString() == "second\n" && !doc.isDocumentEdited
+            controller.parts.textView.insertText("mine ", replacementRange: NSRange(location: 0, length: 0))
+            spin(0.3)
+            controller.reloadFile(nil)
+            let same = controller.currentString() == "mine second\n"            // the file is the one that was read: nothing to ask
+            try? "third\n".write(to: still, atomically: false, encoding: .utf8)
+            EditorDocument.diskChoice = false
+            controller.reloadFile(nil)
+            let kept = controller.currentString() == "mine second\n" && doc.isDocumentEdited
+            EditorDocument.diskChoice = true
+            controller.reloadFile(nil)
+            let loaded = controller.currentString() == "third\n" && !doc.isDocumentEdited
+            EditorDocument.diskChoice = nil
+            print("\(read && same && kept && loaded ? "ok  " : "FAIL") View > Reload reads the file, asking when the window has changes \(read) \(same) \(kept) \(loaded)")
+            if !(read && same && kept && loaded) { failures += 1 }
             doc.close()
         }
         arguments["reloadOnDiskChange"] = before

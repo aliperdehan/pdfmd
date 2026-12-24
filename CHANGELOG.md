@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.106a — 2026-12-24 — Colophon 0.4.35
+
+Pre-edit state: commit `4264472a`.
+
+- **Build is ⌘↩ in every window, ⇧⌘↩ builds the whole document, and ⌘R reloads.** In the
+  Mac's editor window ⌘R built the PDF, in the studio it rendered the live view, and in a
+  PDF or HTML window it reloaded the file. Build has its own two commands now, in the File
+  menu and in the shared table (`file.build`, `file.buildWhole`), which the editor window
+  and the studio answer.
+- The editor window can build the whole document a part belongs to (`pdfmd FILE --whole`,
+  3.35.105). An older pdfmd is told apart by its version, and the strip says which one is
+  needed. A running `pdfmd --watch` keeps the plain Build from running twice, not this
+  one: the watcher may be of a part. Asked for during a build, the last kind asked for is
+  the next one.
+- Reload in an editor window reads the file from disk again, whatever `reloadOnDiskChange` says, and
+  asks when the window has changes, also after an earlier "Keep Mine"; then the preview beside it is
+  made anew. In the studio it looks at the disk, renders the live view, and reads the PDF again when
+  one is shown (another program may have built it). The command is called Reload everywhere; the
+  studio's "Render Preview" and the editor's "Build PDF" are gone.
+- Tests: `tests/test_web.py` (Reload), `--smoke-build` (what is asked of pdfmd, the queue,
+  saving first, the watcher), `--smoke-save` (Reload with the setting off, with changes,
+  after "Keep Mine"), `--smoke-web` (the studio answers the commands). `pdfmdedit --menus`
+  before and after differs by the two new items. Not verified by hand: the keys in a real
+  window.
+
 ## v3.35.106 — 2026-12-24 — Colophon 0.4.34
 
 Pre-edit state: commit `59e8f26e`.

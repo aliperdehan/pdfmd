@@ -140,7 +140,7 @@ final class PreviewPane: NSView {
     let status = NSTextField(labelWithString: "")
     let html = HTMLPageView(javaScript: false)
     let pdf = PDFView()
-    let noPDF = NSTextField(labelWithString: "No PDF yet. ⌘R builds it.")
+    let noPDF = NSTextField(labelWithString: "No PDF yet. ⌘↩ builds it.")
     private let bar = NSView()
     static let barHeight: CGFloat = 30
 
@@ -190,7 +190,7 @@ final class PreviewPane: NSView {
 }
 
 /// The studio, in its first form: the editor window with a preview pane beside the text. HTML (pandoc, fast, follows the typing after a
-/// pause and the scrolling of the text) or the PDF (the last build, ⌘R). A window without the pane is the plain editor; the setting
+/// pause and the scrolling of the text) or the PDF (the last build, ⌘↩). A window without the pane is the plain editor; the setting
 /// `startupWindow` says which one a new window is.
 final class StudioController: NSObject, NSSplitViewDelegate {
     weak var owner: EditorWindowController?
@@ -365,6 +365,9 @@ final class StudioController: NSObject, NSSplitViewDelegate {
             if self.again { self.again = false; self.render() }
         }
     }
+
+    /// View > Reload: the page is made again, or the PDF read again (another program may have built it).
+    func reload() { showsPDF ? (isShown ? loadPDF() : ()) : render() }
 
     // MARK: PDF
 

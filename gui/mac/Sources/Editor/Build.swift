@@ -35,6 +35,8 @@ enum PdfmdBuild {
 
     /// The first pdfmd whose `--json` describes a build.
     static let recordSince = "3.34.207"
+    /// `--whole FILE`: the document that a part belongs to.
+    static let wholeSince = "3.35.105"
 
     /// The record in what came on stdout, and what else was there (a login shell may print words of its own). Paths can be absolute, `~/...` or
     /// relative to the folder pdfmd ran in, whichever `json-paths` says.
@@ -257,12 +259,12 @@ final class BuildLogWindow {
     func show() { panel.orderFront(nil) }
 }
 
-/// What command R does in an editor window: save the file, run pdfmd on it, and show the PDF it made. One build at a time; a command R
-/// pressed while one runs is remembered and builds again when that one ends (the text may have changed since).
+/// What Build does in an editor window: save the file, run pdfmd on it, and show the PDF it made. One build at a time; a Build asked for
+/// while one runs is remembered and starts when that one ends (the text may have changed since).
 final class BuildController: NSObject {
     weak var owner: EditorWindowController?
     private(set) var running = false
-    private var queued = false
+    private var queued: Bool?       // the build asked for while one runs, and whether it is of the whole document
     private(set) var builds = 0
     private(set) var lastResult: PdfmdBuild.Result?
     private var process: Process?
@@ -289,7 +291,8 @@ final class BuildController: NSObject {
 
     // MARK: asking for a build
 
-    func request() {
+    /// Builds this file, a part of a longer document alone; with `whole` all of the document it is a part of. pdfmd knows which one that is.
+    func request(whole: Bool = false) {
         guard let doc = editorDocument else { return }
         if owner?.exporter.running == true {
             say("Exporting… build when it ends", status: false)
@@ -297,31 +300,35 @@ final class BuildController: NSObject {
             return
         }
         if running {
-            queued = true
+            queued = whole
             say("Building… (the next build is queued)")
             return
         }
         if doc.fileURL == nil || doc.isDocumentEdited {
-            doc.save(withDelegate: self, didSave: #selector(document(_:didSave:contextInfo:)), contextInfo: nil)   // asks where, if untitled
+            let after = whole ? #selector(wholeDocument(_:didSave:contextInfo:)) : #selector(document(_:didSave:contextInfo:))
+            doc.save(withDelegate: self, didSave: after, contextInfo: nil)   // asks where, if untitled
         } else {
-            start()
+            start(whole: whole)
         }
     }
 
     @objc func document(_ doc: NSDocument, didSave: Bool, contextInfo: UnsafeMutableRawPointer?) {
-        guard didSave else { return }
-        start()
+        if didSave { start(whole: false) }
     }
 
-    private func start() {
+    @objc func wholeDocument(_ doc: NSDocument, didSave: Bool, contextInfo: UnsafeMutableRawPointer?) {
+        if didSave { start(whole: true) }
+    }
+
+    private func start(whole: Bool) {
         guard let doc = editorDocument, let url = doc.fileURL else { return }
-        if !Settings.flag("buildWhenWatched"), let other = PdfmdBuild.watcher(for: url) {
+        if !whole, !Settings.flag("buildWhenWatched"), let other = PdfmdBuild.watcher(for: url) {
             say("Saved. pdfmd is watching this file and rebuilds it by itself")
             log.reset(title: "Build log: \(url.lastPathComponent)", header: "Saved. Not building: this pdfmd is already rebuilding the file on every save:\n\(other)\n(Settings > Build > Build although pdfmd is watching)\n")
             return
         }
         running = true
-        say("Building…")
+        say(whole ? "Building the whole document…" : "Building…")
         owner?.strip.hide()   // what it says is about the build before
         log.reset(title: "Build log: \(url.lastPathComponent)", header: "")
         let override = commandOverride
@@ -331,11 +338,18 @@ final class BuildController: NSObject {
             let command = override ?? found?.best?.command
             let failed = found?.failedCommand
             let asksRecord = found?.best.map { !PdfmdTool.newer(PdfmdBuild.recordSince, than: $0.version) } ?? true
-            DispatchQueue.main.async { self?.launch(command: command, asksRecord: asksRecord, failed: failed, file: url) }
+            let tooOld = whole ? found?.best.flatMap { PdfmdTool.newer(PdfmdBuild.wholeSince, than: $0.version) ? $0.version : nil } : nil
+            DispatchQueue.main.async { self?.launch(command: command, asksRecord: asksRecord, failed: failed, tooOld: tooOld, file: url, whole: whole) }
         }
     }
 
-    private func launch(command: String?, asksRecord: Bool, failed: String?, file: URL) {
+    private func launch(command: String?, asksRecord: Bool, failed: String?, tooOld: String?, file: URL, whole: Bool) {
+        if let tooOld {
+            var r = PdfmdBuild.Result(status: -1)
+            r.couldNotStart = "Building the whole document from here needs pdfmd \(PdfmdBuild.wholeSince) or newer (this one is \(tooOld))"
+            finish(r, file: file)
+            return
+        }
         guard let command else {
             var r = PdfmdBuild.Result(status: -1)
             r.couldNotStart = failed.map { "the pdfmd command in Settings does not answer: \($0)" }
@@ -344,8 +358,8 @@ final class BuildController: NSObject {
             return
         }
         let words = Settings.string("buildArguments").trimmingCharacters(in: .whitespacesAndNewlines)
-        log.append("$ \(command) \(asksRecord ? "--json " : "")\(words) \(file.lastPathComponent)\n")
-        process = PdfmdBuild.run(command: command, arguments: words, file: file, asksRecord: asksRecord, timeout: Settings.number("buildTimeout"),
+        log.append("$ \(command) \(asksRecord ? "--json " : "")\(words) \(file.lastPathComponent)\(whole ? " --whole" : "")\n")
+        process = PdfmdBuild.run(command: command, arguments: words, file: file, extra: whole ? ["--whole"] : [], asksRecord: asksRecord, timeout: Settings.number("buildTimeout"),
                                  output: { [weak self] in self?.log.append($0) }, done: { [weak self] in self?.finish($0, file: file) })
     }
 
@@ -369,9 +383,9 @@ final class BuildController: NSObject {
             showProblem(r, file: file)
         }
         onFinished?(r)
-        if queued {
-            queued = false
-            request()
+        if let whole = queued {
+            queued = nil
+            request(whole: whole)
         }
     }
 

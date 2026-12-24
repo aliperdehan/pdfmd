@@ -571,11 +571,17 @@
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   const COMMANDS = {
-    save, render: () => renderLive(false, true), build: () => runBuild(), buildWhole: () => runBuild(true), newTab: newFile, closeTab: () => S.cur && closeTab(S.cur),
+    save, reload, build: () => runBuild(), buildWhole: () => runBuild(true), newTab: newFile, closeTab: () => S.cur && closeTab(S.cur),
     find: () => setPanel("search"), undo: () => S.editor.undo(), redo: () => S.editor.redo(), settings: () => setPanel("settings"),
     layoutSplit: () => setLayout("split"), layoutEditor: () => setLayout("editor"), layoutPreview: () => setLayout("preview"), layoutFocus: () => setLayout("focus"),
     nextTab: () => cycleTab(1), previousTab: () => cycleTab(-1), toggleSide: () => setSide(!S.sideOpen),
   };
+  // Reload: what is on disk is read again (a file with changes that are not saved asks which to keep) and the result beside the text is made anew.
+  async function reload() {
+    if (await api.live()) await checkDisk();
+    if (S.view === "pdf" && $("#pdfFrame").src) $("#pdfFrame").src = api.pdfUrl() + "#toolbar=1&view=FitH";       // another program may have built it
+    await renderLive(false, true);
+  }
   function cycleTab(d) { if (S.tabs.length > 1) openFile(S.tabs[(S.tabs.indexOf(S.cur) + d + S.tabs.length) % S.tabs.length]); }
   // command-1 .. command-8 of the native window: the nth tab; a number past the last tab does nothing
   for (let n = 1; n <= 8; n++) COMMANDS["tab" + n] = () => { const p = S.tabs[n - 1]; if (p) openFile(p); };
@@ -729,7 +735,7 @@
       const k = e.key.toLowerCase();
       if (k === "s") { e.preventDefault(); save(); }
       else if (k === "enter") { e.preventDefault(); runBuild(e.shiftKey); }
-      else if (k === "r") { e.preventDefault(); renderLive(); }
+      else if (k === "r" && !e.shiftKey && !e.altKey) { e.preventDefault(); reload(); }
       else if (k === "w" && !e.shiftKey && S.cur && e.altKey) { e.preventDefault(); closeTab(S.cur); }
       else if (e.shiftKey && k === "f") { e.preventDefault(); setPanel("search"); }
       else if (e.altKey && altMap[e.code.replace("Key", "").toLowerCase()] && e.target.closest && e.target.closest("#editor")) { e.preventDefault(); e.stopPropagation(); insert(altMap[e.code.replace("Key", "").toLowerCase()]); }

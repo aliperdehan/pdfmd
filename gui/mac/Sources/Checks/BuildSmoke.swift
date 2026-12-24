@@ -1,11 +1,11 @@
 import Cocoa
 import PDFKit
 
-/// `pdfmdedit --smoke-build FILE.md`: command R in an editor window, against a stand-in for pdfmd (a small script that waits a
+/// `pdfmdedit --smoke-build FILE.md`: Build (command return) in an editor window, against a stand-in for pdfmd (a small script that waits a
 /// second, writes a PDF and prints the record of `pdfmd --json`), so that it takes seconds and not a TeX run.
 /// Checks that the text is saved before the build, that a path with a quote and spaces arrives whole, that the PDF the record names
 /// is found and shown (once: the automatic reload must not read it twice) and the one of the `OK  a.md > a.pdf` line where there is no
-/// record (an older pdfmd), that a command R during a build queues one more build, that a failed build shows its strip with the sentence,
+/// record (an older pdfmd), that a Build during a build queues one more, that Shift asks for the whole document, that a failed build shows its strip with the sentence,
 /// the way to the line (also in another file) and the log, that a build that runs too long is stopped with everything it started, and that a running
 /// `pdfmd --watch` on the same file keeps the build from running twice. `--real` also builds with the pdfmd that is installed; `--png DIR`
 /// draws the window's content with the strip, off screen, in the light and the dark appearance.
@@ -51,6 +51,7 @@ enum BuildSmoke {
         escaped() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
         sleep "${FAKE_SLEEP:-1}"
         stem="${1%.*}"
+        printf '%s\n' "$2" >> "$FAKE_FIXTURE.asked"
         if [ -n "$FAKE_ERROR_LINE" ]; then
           echo "WARN  the first engine failed" >&2
           printf '{"api": 1, "error": {"id": "build-failed", "message": "Error producing PDF.\\n! Undefined control sequence.", "fix": null, "summary": "Undefined control sequence: \\\\nosuch"}, "outputs": [], "warnings": [{"id": "tex-retry", "source": null, "line": null}, {"id": "tex-error-location", "source": "%s", "line": %s}]}\n' "$(escaped "${FAKE_ERROR_FILE:-$1}")" "$FAKE_ERROR_LINE"
@@ -131,7 +132,7 @@ enum BuildSmoke {
         spin(1.5)   // the automatic reload's pause, and then some
         check("the open PDF was read again exactly once", viewer?.reloads == before + 1, "\(before) -> \(viewer?.reloads ?? -1)")
 
-        // 3. command R during a build: one more build, however often it is pressed
+        // 3. Build during a build: one more build, however often it is pressed
         let n3 = b.builds
         b.request(); spin(0.3)
         b.request(); b.request(); b.request()
@@ -139,6 +140,22 @@ enum BuildSmoke {
         _ = wait(30) { b.builds >= n3 + 2 && !b.running }
         spin(0.5)
         check("three presses during a build make exactly one more build", b.builds == n3 + 2, "builds \(b.builds - n3)")
+
+        // 3b. the menu's two commands: this file, and with Shift the whole document it belongs to; the last one asked for during a build is the next
+        func asked() -> [String] { ((try? String(contentsOfFile: fixture.path + ".asked", encoding: .utf8)) ?? "").components(separatedBy: "\n").dropLast() }
+        check("a plain build asks for nothing more", asked().allSatisfy { $0.isEmpty } && !asked().isEmpty, "\(asked())")
+        let n3b = asked().count
+        c.buildWholeDocument(nil)
+        check("the subtitle says it is the whole document", wait(5) { c.window?.subtitle == "Building the whole document…" }, c.window?.subtitle ?? "")
+        c.buildDocument(nil); c.buildWholeDocument(nil)
+        _ = wait(30) { asked().count >= n3b + 2 && !b.running }
+        check("Shift builds the whole document, now and when it was asked for during a build", Array(asked().dropFirst(n3b)) == ["--whole", "--whole"], "\(asked())")
+        check("the log has the option", b.log.string.contains(".md --whole\n"), b.log.string)
+        tv.insertText("w", replacementRange: NSRange(location: 0, length: 0))
+        spin(0.3)
+        c.buildWholeDocument(nil)
+        check("edited text is saved before the whole document is built", finishBuild() && !doc.isDocumentEdited && asked().last == "--whole")
+        check("only a pdfmd from before --whole is too old for it", !PdfmdTool.newer(PdfmdBuild.wholeSince, than: "3.35.105") && PdfmdTool.newer(PdfmdBuild.wholeSince, than: "3.35.104"))
 
         // 4. a failing command shows its log and says so
         b.commandOverride = "false"
@@ -262,7 +279,7 @@ enum BuildSmoke {
         Settings.store.removeObject(forKey: "buildTimeout")
         setenv("FAKE_SLEEP", "1", 1)
 
-        // 6. a pdfmd --watch on the same file: command R only saves
+        // 6. a pdfmd --watch on the same file: Build only saves
         let watcher = Process()
         watcher.executableURL = URL(fileURLWithPath: "/bin/sh")
         watcher.arguments = ["-c", "sleep 60; :", "pdfmd", "--watch", md.lastPathComponent]
@@ -277,6 +294,9 @@ enum BuildSmoke {
         check("with a watcher running, no build starts", b.builds == n6 && !b.running)
         check("and the subtitle says the watcher does it", c.window?.subtitle.contains("watching") == true, c.window?.subtitle ?? "")
         check("the text was saved all the same", ((try? String(contentsOf: md, encoding: .utf8)) ?? "").hasPrefix("zy"), String(((try? String(contentsOf: md, encoding: .utf8)) ?? "").prefix(10)))
+        let watched = b.builds
+        b.request(whole: true)
+        check("the whole document is built: the watcher may be of a part", wait(30) { b.builds > watched && !b.running })
         Settings.store.set(1, forKey: "buildWhenWatched")
         b.request()
         check("the setting builds all the same", finishBuild())

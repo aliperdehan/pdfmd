@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.4.34"
+let appVersion = "0.4.35"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -65,7 +65,7 @@ enum Settings {
         Item(key: "htmlCoverMs", value: 150, label: "Keep the old page for (ms)", help: "after a reload the old picture of the page stays on the screen this long after the new one has loaded (0 = at once: the page may blink)", tab: "HTML"),
         Item(key: "htmlZoomStepPercent", value: 10, label: "Zoom step (%)", help: "each Zoom In or Zoom Out changes the size of the page by this many percent", tab: "HTML"),
         Item(key: "startupWindow", value: 0, label: "A new editor window starts as", help: "0 = the plain editor; 1 = the studio: the editor with the preview beside the text (slower to open and to type in: pandoc runs after every pause in the typing)", tab: "Studio", kind: .choice([0, 1])),
-        Item(key: "studioPaneMode", value: 0, label: "The preview shows", help: "0 = the HTML page (pandoc, fast, follows the typing); 1 = the PDF of the last build (command R). The pane's switch sets it", tab: "Studio", kind: .choice([0, 1])),
+        Item(key: "studioPaneMode", value: 0, label: "The preview shows", help: "0 = the HTML page (pandoc, fast, follows the typing); 1 = the PDF of the last build (command return). The pane's switch sets it", tab: "Studio", kind: .choice([0, 1])),
         Item(key: "studioPreviewDelayMs", value: 300, label: "Pause before the preview updates (ms)", help: "the HTML preview is made again after the typing has paused this long", tab: "Studio"),
         Item(key: "studioFollow", value: 1, label: "Preview follows the text", help: "1 = the preview scrolls to the same fraction of the page as the text (the heights differ, so it is near, not exact)", tab: "Studio", kind: .flag),
         Item(key: "studioScrollDelayMs", value: 80, label: "Pause before the preview follows a scroll (ms)", help: "the preview follows the text's scrolling after it has paused this long", tab: "Studio"),
@@ -78,10 +78,10 @@ enum Settings {
         Item(key: "studioRestartWindowSeconds", value: 60, label: "Studio restart window (s)", help: "seconds during which a previous server restart counts towards the limit", tab: "Studio"),
         Item(key: "reloadOnDiskChange", value: 1, label: "Follow a file that another program changes", help: "1 = an editor window shows a file again when another program rewrites it (at once when you have not edited it; when you have, it asks which version to keep); 0 = the window keeps what it has until you revert", tab: "Editor", kind: .flag),
         Item(key: "diskChangeDelayMs", value: 150, label: "Pause before a changed file is read again (ms)", help: "a program that writes a file in several steps is waited for this long, so that it is read once", tab: "Editor"),
-        Item(key: "buildTimeout", value: 600, label: "Stop a build after (s)", help: "a build (command R in an editor window) that has not ended after this many seconds is stopped, with everything it started; 0 = never", tab: "Build"),
+        Item(key: "buildTimeout", value: 600, label: "Stop a build after (s)", help: "a build (command return in an editor window) that has not ended after this many seconds is stopped, with everything it started; 0 = never", tab: "Build"),
         Item(key: "buildStopGrace", value: 3, label: "Build stop grace (s)", help: "positive seconds to wait before forcing a stopped build to end, and to drain its output after it ends; also used for tool discovery and SVG export; invalid values use the default", tab: "Build"),
         Item(key: "buildOpensPDF", value: 1, label: "Open the PDF after a build", help: "1 = a build whose PDF is not open yet opens it in a window (the editor keeps the keyboard); a PDF that is open is always shown again", tab: "Build", kind: .flag),
-        Item(key: "buildWhenWatched", value: 0, label: "Build although pdfmd is watching", help: "0 = when a pdfmd --watch (pdfmd -w, or the one that pdfmd --edit --editor starts) is already rebuilding this file on every save, command R only saves; 1 = build as well", tab: "Build", kind: .flag),
+        Item(key: "buildWhenWatched", value: 0, label: "Build although pdfmd is watching", help: "0 = when a pdfmd --watch (pdfmd -w, or the one that pdfmd --edit --editor starts) is already rebuilding this file on every save, command return only saves; 1 = build as well", tab: "Build", kind: .flag),
         Item(key: "exportReveal", value: 0, label: "Show the exported file in Finder", help: "1 = File > Export As shows the new file in Finder when it is done (Finder then takes the keyboard); 0 = only the window's subtitle says it", tab: "Build", kind: .flag),
         Item(key: "pdfAutoReload", value: 1, label: "Reload when the file changes", help: "1 = a PDF window shows a rewritten file by itself (same page and zoom); 0 = it only says \"file changed\" and waits for View > Reload (command R)", tab: "PDF", kind: .flag),
         Item(key: "pdfThumbnails", value: 1, label: "Show thumbnails", help: "1 = show the page thumbnails in a sidebar", tab: "PDF", kind: .flag),
@@ -151,7 +151,7 @@ enum Settings {
     static let texts: [Text] = [
         Text(key: "pdfmdCommand", value: "", label: "pdfmd command", help: "the command that runs pdfmd, as typed in a shell (for example python3 ~/dev/py/pdfmd/pdfmd.py); empty = the newest pdfmd that the shell knows (the terminal's alias and every pdfmd on its PATH). The About box shows which one is used", tab: "General"),
         Text(key: "keySwitchMode", value: "⌃⌘S", label: "Shortcut: plain text ⇄ studio", help: "the menu shortcut (Window > Switch to Studio / Switch to Plain Text) that goes from the editor windows to the web studio and back: symbols (⌃⌘S) or words (ctrl+cmd+s), with Control, Option or Command; none = no shortcut. A key that another menu item uses is refused", tab: "General", kind: .hotkey),
-        Text(key: "buildArguments", value: "", label: "pdfmd options for a build", help: "words added to the pdfmd command that command R runs, as typed in a shell (for example --engine typst, or -t html to build something else; the file is added last). File > Export As uses them too, without any -t or -o of yours (it writes its own). Empty = pdfmd's own defaults, including the folder's pdfmd --setup", tab: "Build"),
+        Text(key: "buildArguments", value: "", label: "pdfmd options for a build", help: "words added to the pdfmd command that command return runs, as typed in a shell (for example --engine typst, or -t html to build something else; the file is added last). File > Export As uses them too, without any -t or -o of yours (it writes its own). Empty = pdfmd's own defaults, including the folder's pdfmd --setup", tab: "Build"),
         Text(key: "pandocCommand", value: "", label: "pandoc for the preview", help: "the path of the pandoc that makes the HTML preview; empty = the first pandoc on the login shell's PATH", tab: "Studio"),
         Text(key: "htmlPreviewArguments", value: "", label: "pandoc options for the preview", help: "words added to the pandoc command of the preview, as typed in a shell (for example --citeproc --number-sections, or --lua-filter ~/x.lua); the page is made from the text of the window, in its folder", tab: "Studio"),
         Text(key: "htmlPreviewCSS", value: "", label: "Style sheet for the preview", help: "the path of a .css file that is added to the preview's own style (empty = none)", tab: "Studio"),

@@ -167,11 +167,12 @@ final class EditorDocument: NSDocument {
     override func presentedItemDidChange() {}
 
     /// For different bytes on disk, an unedited window loads the new text with its caret where it was; an edited one asks which version to keep.
-    func diskChanged() {
-        guard Settings.flag("reloadOnDiskChange"), let url = fileURL, !asking, let disk = try? Data(contentsOf: url) else { return }
+    /// With `asked` (View > Reload) it does so whatever the setting says, and asks again about a version that was turned down before.
+    func diskChanged(asked: Bool = false) {
+        guard asked || Settings.flag("reloadOnDiskChange"), let url = fileURL, !asking, let disk = try? Data(contentsOf: url) else { return }
         let version = DiskVersion(disk, at: url)
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        if acknowledgedDiskVersion != version { acknowledgedDiskVersion = nil }
+        if asked || acknowledgedDiskVersion != version { acknowledgedDiskVersion = nil }
         if version == diskBaseline || version == acknowledgedDiskVersion {
             fileModificationDate = modified ?? fileModificationDate
             return
@@ -513,8 +514,14 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         Settings.set("statusBar", Settings.flag("statusBar") ? 0 : 1)
     }
 
-    /// Command R in an editor window: save, run pdfmd, show the PDF (in a PDF window the same menu item reloads the file).
-    @objc func reloadFile(_ sender: Any?) { builder.request() }
+    /// Save, run pdfmd, show the PDF: of this file, a part of a longer document too, or with Shift of the whole document it belongs to.
+    @objc func buildDocument(_ sender: Any?) { builder.request() }
+    @objc func buildWholeDocument(_ sender: Any?) { builder.request(whole: true) }
+    /// Command R, as in every window: what is on disk is shown again (text that is not saved asks first), and the preview beside it too.
+    @objc func reloadFile(_ sender: Any?) {
+        (document as? EditorDocument)?.diskChanged(asked: true)
+        studio.reload()
+    }
     @objc func showBuildLog(_ sender: Any?) { builder.showLog() }
     /// File > Export As: the item carries the id of a row of `ExportTable`.
     @objc func exportAs(_ sender: Any?) {
@@ -526,7 +533,6 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     @objc func previewAsPDF(_ sender: Any?) { studio.setMode(pdf: true) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(reloadFile(_:)) { item.title = "Build PDF" }
         if item.action == #selector(showBuildLog(_:)) { return builder.hasLog }
         if item.action == #selector(exportAs(_:)) {
             ExportAvailability.ensureLoaded()

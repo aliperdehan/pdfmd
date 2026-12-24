@@ -33,6 +33,8 @@ struct CommandTable {
         "file.save": ("saveDocument:", 0),
         "file.saveAs": ("saveDocumentAs:", 0),
         "file.revert": ("revertDocumentToSaved:", 0),
+        "file.build": ("buildDocument:", 0),
+        "file.buildWhole": ("buildWholeDocument:", 0),
         "edit.undo": ("undo:", 0),
         "edit.redo": ("redo:", 0),
         "edit.cut": ("cut:", 0),

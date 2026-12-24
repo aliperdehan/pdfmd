@@ -25,11 +25,11 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.34; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.35; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
-  table; Cmd+R builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a preview pane
+  table; Cmd+Enter builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a preview pane
   beside the text (HTML by pandoc, or the last PDF); syntax colours from ONE JSON table shared with the web page and Swift
   (`gui/web/syntax/syntaxes.json`)); (2) the PDF VIEWER (PDFKit, sidebar pages/contents, auto-reload, as smooth as
   Skim on a 3,993-page file); (3) the HTML/SVG viewer; (4) the WEB STUDIO (WKWebView around `gui/web`, a project view
@@ -246,8 +246,9 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   exists: `pdfmd-options: {pdf-engine: typst}` in a document, the page's Build menu (until the page is closed), the Mac's
   setting "pdfmd options for a build". A first idea: the orange strip and the Build menu offer "Always use Typst for this
   document", which writes that key into the document's header.
-- Build makes the file that is open, in the studio (Colophon 0.4.32) as in the Mac's editor window (still to do there: Shift
-  for the whole document). For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
+- Build is Cmd-Enter (Ctrl+Enter) in every window, with Shift the whole document; Cmd-R (Ctrl+R) reloads in every window
+  (agreed; built on the Mac and in the page, Colophon 0.4.35). Every new key is chosen for both systems at once.
+- Build makes the file that is open, in the studio as in the Mac's editor window. For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
   a document full of figures, spectra and structures builds much longer than one part, and a part with something risky in
   it is tried alone. The Build key with Shift, and an entry in the menu beside the button, make the whole document from
   any file, so nobody goes back to its main file for it: the document the part belongs to (`pdfmd --whole`, and
@@ -530,7 +531,7 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
 - Render mode `auto` chosen by the MEASURED time of the last renders (instant while under a setting, else watch). Today it
   goes by line count (`renderAutoMaxLines`).
 - The wished modes: auto, instant, watch (on save), manual; the live view and the build may use different engines (live:
-  fast HTML; Cmd-R: a TeX build). The page already marks the block of a selection, and the lines of a pointed block.
+  fast HTML; Cmd-Enter: a TeX build). The page already marks the block of a selection, and the lines of a pointed block.
 - The source and preview mirror is the live view's reason to exist: do not trade it for a reader without positions.
 - The native preview pane runs plain Pandoc, not pdfmd's defaults or filters. Not built: a faithful `pdfmd -t html`
   engine for it as a setting (about 3 s), scroll following by heading instead of by fraction, more than one preview per

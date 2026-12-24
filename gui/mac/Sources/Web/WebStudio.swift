@@ -2,7 +2,7 @@ import Cocoa
 import WebKit
 
 /// The web studio window: the page of `gui/web` (the project UI that will also run in a browser, served by `pdfmd --serve`) in a WKWebView,
-/// with the Mac around it. The native side owns the menu bar and every shortcut, so command R renders instead of reloading the page, command T
+/// with the Mac around it. The native side owns the menu bar and every shortcut, so command R reads the files again instead of reloading the page, command T
 /// makes a tab of the project and command S saves by the page's logic: each menu action of this window is sent to the page as a command
 /// (`window.appCommand(name)`), and the page tells the window its state (title, unsaved dot) through the message handler `colophon`.
 /// With a folder the page runs on the real project: the app starts `pdfmd --serve FOLDER` (`StudioServer`) and loads the page from it. Without a
@@ -520,7 +520,9 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     // The menu bar's actions, found through the responder chain while this window is the key one. The same selectors belong to the document
     // windows; here they are the page's commands.
     @objc func saveDocument(_ sender: Any?) { command("save") }
-    @objc func reloadFile(_ sender: Any?) { command("render") }
+    @objc func reloadFile(_ sender: Any?) { command("reload") }
+    @objc func buildDocument(_ sender: Any?) { command("build") }
+    @objc func buildWholeDocument(_ sender: Any?) { command("buildWhole") }
     @objc func newTab(_ sender: Any?) { command("newTab") }
     @objc override func performTextFinderAction(_ sender: Any?) { if (sender as? NSMenuItem)?.tag ?? 1 == 1 { command("find") } }   // Find…; the page has no find next
     @objc func undo(_ sender: Any?) { command("undo") }
@@ -537,7 +539,6 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(reloadFile(_:)): item.title = "Render Preview"
         case #selector(saveDocument(_:)): item.title = "Save"
         case #selector(newTab(_:)): item.title = "New Tab"
         case #selector(fitPage(_:)): item.title = "Last Tab"

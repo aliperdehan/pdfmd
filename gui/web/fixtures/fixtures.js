@@ -2005,7 +2005,7 @@ window.FIXTURES = {
     "1"
    ],
    "default": "0",
-   "help": "0 = the HTML page (pandoc, fast, follows the typing); 1 = the PDF of the last build (command R). The pane's switch sets it",
+   "help": "0 = the HTML page (pandoc, fast, follows the typing); 1 = the PDF of the last build (command return). The pane's switch sets it",
    "key": "studioPaneMode",
    "kind": "choice",
    "tab": "Studio"
@@ -2065,7 +2065,7 @@ window.FIXTURES = {
   },
   {
    "default": "600",
-   "help": "a build (command R in an editor window) that has not ended after this many seconds is stopped, with everything it started; 0 = never",
+   "help": "a build (command return in an editor window) that has not ended after this many seconds is stopped, with everything it started; 0 = never",
    "key": "buildTimeout",
    "kind": "number",
    "tab": "Build"
@@ -2087,7 +2087,7 @@ window.FIXTURES = {
     "1"
    ],
    "default": "0",
-   "help": "0 = when a pdfmd --watch (pdfmd -w, or the one that pdfmd --edit --editor starts) is already rebuilding this file on every save, command R only saves; 1 = build as well",
+   "help": "0 = when a pdfmd --watch (pdfmd -w, or the one that pdfmd --edit --editor starts) is already rebuilding this file on every save, command return only saves; 1 = build as well",
    "key": "buildWhenWatched",
    "kind": "flag",
    "tab": "Build"
@@ -2494,7 +2494,7 @@ window.FIXTURES = {
   },
   {
    "default": "",
-   "help": "words added to the pdfmd command that command R runs, as typed in a shell (for example --engine typst, or -t html to build something else; the file is added last). File > Export As uses them too, without any -t or -o of yours (it writes its own). Empty = pdfmd's own defaults, including the folder's pdfmd --setup",
+   "help": "words added to the pdfmd command that command return runs, as typed in a shell (for example --engine typst, or -t html to build something else; the file is added last). File > Export As uses them too, without any -t or -o of yours (it writes its own). Empty = pdfmd's own defaults, including the folder's pdfmd --setup",
    "key": "buildArguments",
    "kind": "text",
    "tab": "Build"

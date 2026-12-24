@@ -207,6 +207,32 @@ class WebApp(unittest.TestCase):
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_reload_reads_the_disk_again_and_makes_the_result_anew(self):
+        self.run_js(r'''
+(async () => {
+  let text = "old", disk = "old", live = true; const rendered = [], frame = document.querySelector("#pdfFrame");
+  S.project = {main: null, tree: [{name: "a.md", kind: "markdown"}]};
+  S.cur = "a.md"; S.tabs = ["a.md"]; S.view = "html"; S.settings = {};
+  const f = S.files["a.md"] = {text, saved: text, original: text};
+  S.editor = {getText: () => text, setText: t => { text = t; }, forgetDocument() {}, selection: () => ({from: 0, to: 0}), setSelection() {}};
+  Object.assign(context.api, {live: async () => live, peekFile: async () => ({text: disk, mtime: "1", hash: disk}), restoreFileVersion() {}, lastRender: {live: true},
+    pdfUrl: () => "/api/raw?path=a.pdf&v=2", renderLive: async (p, t, unchanged, force) => { rendered.push([t, force]); return "<p>" + t + "</p>"; }});
+  await reload();
+  assert.deepEqual(rendered, [["old", true]], "rendered again although nothing changed");
+  assert.equal(frame.src, undefined, "no PDF was shown: none is loaded");
+  disk = "by an agent"; frame.src = "/api/raw?path=a.pdf&v=1"; S.view = "pdf";
+  await reload();
+  assert.equal(text, "by an agent");
+  assert.deepEqual([...rendered.at(-1)], ["by an agent", true]);
+  assert.match(frame.src, /v=2/, "a PDF that is shown is read again");
+  text = f.text = "mine"; disk = "theirs";
+  await reload();
+  assert.equal(text, "mine"); assert.equal(f.conflict.text, "theirs", "changes that are not saved: the choice is the person's");
+  live = false; delete f.conflict; disk = "unread"; const looks = rendered.length;
+  await reload(); assert.equal(f.conflict, undefined); assert.equal(rendered.length, looks + 1);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
     def test_a_cut_list_of_files_is_said_with_its_limit(self):
         self.run_js(r'''
 assert.equal(treeNote({tree: []}), "");

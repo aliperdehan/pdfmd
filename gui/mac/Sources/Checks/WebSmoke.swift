@@ -150,20 +150,17 @@ enum WebSmoke {
         check("command-1 in the studio picks the first tab", PDFSmoke.wait(5) { (c.state["cur"] as? String) == first }, "\(c.state["cur"] ?? "")")
         check("the studio answers the tab-number action before the app does", c.responds(to: Selector(("selectTabNumber:"))))
 
-        // render: the live view is made again, whatever the render mode
+        // Reload: the live view is made again, whatever the render mode
         _ = js(c, "window.api.lastRender = null; window.__app.editor.replaceSelection('\\n\\nA new paragraph.', false); 0")
         c.reloadFile(nil)
-        check("render: the live view is rendered at once", PDFSmoke.wait(5) { (js(c, "document.querySelector('#live').textContent.includes('A new paragraph') ") as? Bool) == true })
+        check("Reload: the live view is rendered at once", PDFSmoke.wait(5) { (js(c, "document.querySelector('#live').textContent.includes('A new paragraph') ") as? Bool) == true })
 
         // the responder chain from the page up: the menu's actions find the window controller before the application's own
-        for sel in ["newTab:", "reloadFile:", "saveDocument:"] {
+        for sel in ["newTab:", "reloadFile:", "saveDocument:", "buildDocument:", "buildWholeDocument:"] {
             var r: NSResponder? = c.web
             while let x = r, !x.responds(to: Selector(sel)) { r = x.nextResponder }
             check("the menu's \(sel) reaches the web window", (r as AnyObject?) === c, "\(String(describing: r))")
         }
-        let reload = NSMenuItem(title: "Reload", action: #selector(WebStudioController.reloadFile(_:)), keyEquivalent: "r")
-        _ = c.validateMenuItem(reload)
-        check("Reload is called Render Preview here", reload.title == "Render Preview", reload.title)
         let find = NSMenuItem(title: "Find Next", action: #selector(NSResponder.performTextFinderAction(_:)), keyEquivalent: "g"); find.tag = 2
         check("Find Next is off, Find… is on", c.validateMenuItem(find) == false)
         find.tag = 1

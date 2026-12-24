@@ -31,7 +31,7 @@ pdfmd's lines into the page's Log tab and, when pdfmd names a PDF inside the pro
 (read through the server's `/api/raw`, so the editor and the PDF sit side by side). A failed build, a timeout or a PDF
 outside the project is a failed result with the reason in the log. The PDF is the one named in pdfmd's
 `OK source > output in ... (engine)` line; a part of a project therefore shows its parent's PDF. The shell takes no key
-but the one that opens a folder: Ctrl+B is Bold and Ctrl+R is Render in the page, and they reach it.
+but the one that opens a folder: Ctrl+B is Bold and Ctrl+R is Reload in the page, and they reach it.
 
 Light and dark follow Windows and update live; the window's size and position are remembered between runs. Closing with
 unsaved changes asks first, using the page's own answer when it can answer, otherwise the last state it reported.
