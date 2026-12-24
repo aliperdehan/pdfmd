@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -131,6 +132,73 @@ class Build(unittest.TestCase):
         strict = subprocess.run([*args, "--strict"], cwd=self.directory, env=self.env, capture_output=True, encoding="utf-8")
         self.assertNotEqual(strict.returncode, 0)
         self.assertIn("wikilink note not found", strict.stderr)
+
+    def vault(self, text, *arguments, **files):
+        """(the HTML of `vault/n.md` with this text, [(id, message)] of its warnings, exit code); the vault has these files."""
+        root = self.directory / "vault"
+        (root / ".obsidian").mkdir(parents=True, exist_ok=True)
+        for name, content in {"n.md": text, **files.pop("files", {})}.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(content, encoding="utf-8")
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "n.md", "-t", "html", "--json", "--rewrite",
+                               "--no-stamp", "--no-backup", *arguments],
+                              cwd=root, env=self.env, capture_output=True, encoding="utf-8")
+        warnings = [(entry["id"], entry["message"]) for entry in json.loads(done.stdout)["warnings"]
+                    if entry["id"].startswith("wikilink-")]
+        output = root / "n.html"
+        return " ".join(output.read_text(encoding="utf-8").split()) if output.is_file() else "", warnings, done.returncode
+
+    def test_a_name_that_notes_share_is_told_with_the_candidates(self):
+        files = {"a/Note.md": "A.\n", "b/note.md": "B.\n", "c/d/Only.md": "C.\n"}
+        html, warnings, _ = self.vault("[[Note]], [[Note|again]], [[note#H]], [[a/Note|chosen]] and [[Only]].\n", files=files)
+        self.assertEqual([identifier for identifier, _ in warnings], ["wikilink-note-ambiguous"], warnings)
+        self.assertIn("a/Note.md, b/note.md", warnings[0][1])
+        self.assertIn("<p>Note, again, note &gt; H, ", html)
+        self.assertIn('<a href="a/Note.html">chosen</a>', html)
+        self.assertIn('<a href="c/d/Only.html">Only</a>', html)
+        _, warnings, code = self.vault("[[Note]]\n", "--strict", files=files)
+        self.assertNotEqual(code, 0)
+
+    def test_a_heading_or_block_that_is_not_there_is_told(self):
+        files = {"Other.md": "# Title\n\n## Real *one*\n\nText. ^here\n"}
+        html, warnings, _ = self.vault("[[Other#Gone]], [[Other#gone|twice]], [[#Nowhere]], [[Other#^none]], [[#^no]].\n\n## Here\n",
+                                       files=files)
+        self.assertEqual([identifier for identifier, _ in warnings], ["wikilink-heading-missing"] * 4, warnings)
+        self.assertIn("heading not found in Other.md: 'Gone'", warnings[0][1])
+        self.assertIn("block not found in Other.md: ^none", warnings[2][1])
+        self.assertIn("<p>Other &gt; Gone, twice, Nowhere,", html)
+        # `Title` is there: it became the note's title, which has no anchor
+        html, warnings, _ = self.vault("[[Other#Real one]], [[Other#^here]], [[#Here]], [[Other#Title]].\n\n## Here\n", files=files)
+        self.assertEqual(warnings, [])
+        self.assertEqual(html.count("<a href="), 3, html)
+
+    def test_a_heading_left_out_of_a_partial_build_is_not_missing(self):
+        html, warnings, code = self.vault("---\ntitle: T\n---\n\n## One\n\n[[#Two]]\n\n## Two\n\nText.\n", files={})
+        self.assertEqual((warnings, html.count('href="#two"')), ([], 1))
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "n.md#one", "-t", "html", "--no-stamp"],
+                              cwd=self.directory / "vault", env=self.env, capture_output=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("wikilink", done.stderr)
+
+    def test_a_file_that_is_no_note_is_linked(self):
+        files = {"paper.pdf": "x", "files/My data (1).CSV": "x", "files/deep/plot.png": "x", "a/two.pdf": "x", "b/two.pdf": "x",
+                 "paper.md": "A note.\n", ".hidden/secret.pdf": "x"}
+        (self.directory / "outside.pdf").write_text("x", encoding="utf-8")
+        text = ("[[paper.pdf]], [[paper.pdf#page=3|page 3]], [[my data (1).csv]], [[files/deep/plot.png|plot]], [[plot.png|by name]], "
+                "[[paper]], [[two.pdf]], [[gone.pdf]], [[secret.pdf]], [[../outside.pdf]], [[files]].\n")
+        html, warnings, _ = self.vault(text, files=files)
+        for link in ('<a href="paper.pdf">paper.pdf</a>', '<a href="paper.pdf#page=3">page 3</a>',
+                     '<a href="files/My%20data%20%281%29.CSV">my data (1).csv</a>', '<a href="files/deep/plot.png">plot</a>',
+                     '<a href="files/deep/plot.png">by name</a>', '<a href="paper.html">paper</a>'):
+            self.assertIn(link, html)
+        self.assertEqual(html.count("<a href="), 6, html)
+        self.assertEqual([identifier for identifier, _ in warnings],
+                         ["wikilink-note-ambiguous"] + ["wikilink-note-missing"] * 4, warnings)
+        self.assertIn("a/two.pdf, b/two.pdf", warnings[0][1])
+        (self.directory / "out").mkdir()
+        (self.directory / "vault" / "n.html").unlink()       # beside the note it would be this build's HTML template
+        self.vault(text, "-o", "../out/n.html", files=files)
+        self.assertIn('href="../vault/paper.pdf"', (self.directory / "out" / "n.html").read_text(encoding="utf-8"))
 
     def test_notes_that_are_parts_become_internal_links(self):
         (self.directory / "Later.md").write_text(

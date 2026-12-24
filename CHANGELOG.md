@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.111 — 2026-12-25 — a wikilink that leads nowhere says why, and one to a file works
+
+Pre-edit state: commit `5f7b7764`.
+
+In the `obsidian` flavour:
+
+- **A name that several notes share is told.** `[[Note]]` with `a/Note.md` and `b/Note.md`
+  in the vault turned into plain text without a word. It is still text, with one warning,
+  `wikilink-note-ambiguous`, that lists the notes and says how to write the path.
+- **So is a heading or a block that the note does not have**: `wikilink-heading-missing`,
+  once per note and heading. No warning for a heading that is there but has no anchor in
+  this build: the one that became the note's title, or one that a partial build leaves
+  out; nor where a note already says that it was not looked for (`wikilink-embed-depth`,
+  `note-embed-selector-unverified`).
+- **`[[paper.pdf]]` is a link to the file**, and no longer a missing note. Any file that
+  is not a note, found as a note is (beside the note, beside the first input, at the
+  vault's top, then by its name below the vault), with a fragment as written
+  (`[[paper.pdf#page=3]]`). A note of that name comes first. In a vault no file outside it
+  is linked, and hidden folders are not searched.
+- Both warnings fail a `--strict` build, as the one for a missing note does, and can be muted.
+- Tests: `tests/test_wikilinks.py` (shared names in another case and by path; headings and
+  blocks in the same note and in another one; a partial build; eleven spellings of a file,
+  a shared file name, another output folder).
+
 ## v3.35.110 — 2026-12-25 — line blocks pick Pandoc's reader, indented code does not
 
 Pre-edit state: commit `1553568b`.

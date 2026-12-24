@@ -573,8 +573,10 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `weasyprint-mathjax-failed` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
 | `weasyprint-mathjax-text` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
 | `wikilink-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
+| `wikilink-heading-missing` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-metadata-discovery-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-metadata-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
+| `wikilink-note-ambiguous` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-note-missing` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-target-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wordcraft-alpha` | [lib/pdfmd_kits/engine.py](../../lib/pdfmd_kits/engine.py) |

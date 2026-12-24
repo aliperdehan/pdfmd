@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.111 (2026-12-25, wikilinks to shared names, missing headings and files).
 True as of pdfmd 3.35.110 (2026-12-25, line blocks and indented code in the reader detector).
 True as of pdfmd 3.35.109 (2026-12-25, raw blocks and the reader).
 True as of pdfmd 3.35.108 (2026-12-25, one front-matter rule for every setting lookup).
@@ -255,14 +256,15 @@ Order asked for: inter-note link cases, properties and community plugins come be
 Obsidian plugin ([install.md](install.md)). Probes named below were run at pdfmd 3.35.92 on scratch files.
 
 ### Inter-note link cases
-Not built. Resolution of `[[Note]]`, `[[Note#Heading]]`, `[[#^block]]` and `[[Note|text]]` is built for the `obsidian`
+Partly built. Resolution of `[[Note]]`, `[[Note#Heading]]`, `[[#^block]]` and `[[Note|text]]` is built for the `obsidian`
 flavour (lib/pdfmd_obsidian/links.py). A note is looked for as written beside the linking note, beside the first input
-and at the vault root, then by a unique file name anywhere below the vault (`.md` and `.markdown` only). What is left:
-- A name that two notes share stays plain text with no warning. Add a warning with an id, or pick the nearest one as
-  picture embeds do.
-- A heading that the target note does not have stays plain text (`Note > Heading`) with no warning.
+and at the vault root, then by a unique file name anywhere below the vault (`.md` and `.markdown` only). Since 3.35.111:
+a name that several notes share stays text with the warning `wikilink-note-ambiguous`, which names them; a heading or a
+block that the note does not have stays text with `wikilink-heading-missing`; a name that is no note but a file
+(`[[paper.pdf#page=3]]`), looked for in the same places, is a link to that file, and in a vault never to one outside it.
+A link to the heading that became the note's title, or to one that a partial build leaves out, stays text without a
+warning, since the note has it. What is left:
 - `aliases:` in a note's front matter are not looked up: `[[Alias]]` is reported as a missing note.
-- A link to a file that is not a note (`[[paper.pdf]]`) is reported as a missing note although the file exists.
 - A Markdown link to a note (`[t](Note.md#x)`, which Obsidian writes when `useMarkdownLinks` is on) is not rewritten.
 - A note outside the build is linked as its built file beside its source (`Note.html`), also when `-o` writes this build
   into another folder. The link is dead if that note was never built.

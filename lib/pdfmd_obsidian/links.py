@@ -139,6 +139,7 @@ class _LinkedNote:
     root: Path
     base_headings: list | None = None
     identifiers: dict = field(default_factory=dict)
+    verifiable: dict = field(default_factory=dict)      # false for blocks where the reader has no anchors for them
 
 
 class Links:
@@ -162,9 +163,10 @@ class Links:
         self.metadata_refusals = set()
 
     def find(self, path, name):
+        """(the note a name stands for or None, the notes that share the name)."""
         note = Path(name)
         if not note.name or note.is_absolute() or note.drive:
-            return None, False
+            return None, []
         names = (note,) if note.suffix.casefold() in _SUFFIXES else tuple(note.with_name(note.name + s) for s in _SUFFIXES)
         vault = core.vault_root(path)
         for folder in dict.fromkeys((path.parent, self.sources[0].parent, vault)):
@@ -173,21 +175,72 @@ class Links:
             for candidate in names:
                 found = folder / candidate
                 if found.is_file():
-                    return found.resolve(), False
+                    return found.resolve(), []
         if len(note.parts) > 1:
-            return None, False
-        folder = vault or self.sources[0].parent
+            return None, []
+        index = self.index(vault or self.sources[0].parent)
+        matches = {found.resolve() for candidate in names for found in index.get(candidate.name.casefold(), ())}
+        matches.update(source for source in self.sources if source.name.casefold() in {n.name.casefold() for n in names})
+        return (matches.pop(), []) if len(matches) == 1 else (None, sorted(matches))
+
+    def index(self, folder):
+        """The files below a folder by their names, without those in hidden folders."""
         if folder not in self.indexes:
             index = {}
             for root, directories, files in os.walk(folder):
                 directories[:] = [directory for directory in directories if not directory.startswith(".")]
                 for file in files:
-                    if Path(file).suffix.casefold() in _SUFFIXES:
-                        index.setdefault(file.casefold(), set()).add((Path(root) / file).resolve())
+                    index.setdefault(file.casefold(), []).append(Path(root) / file)
             self.indexes[folder] = index
-        matches = set().union(*(self.indexes[folder].get(candidate.name.casefold(), set()) for candidate in names))
-        matches.update(source for source in self.sources if source.name.casefold() in {n.name.casefold() for n in names})
-        return (matches.pop(), False) if len(matches) == 1 else (None, bool(matches))
+        return self.indexes[folder]
+
+    def find_file(self, path, name):
+        """(the file that is no note a name stands for, or None, the files that share the name), looked for as a note is.
+        In a vault it stays inside it; a symbolic link there is linked as it stands, not as what it points to."""
+        file = Path(name)
+        if not file.name or file.is_absolute() or file.drive or file.suffix.casefold() in _SUFFIXES:
+            return None, []
+        vault = core.vault_root(path)
+        for folder in dict.fromkeys((path.parent, self.sources[0].parent, vault)):
+            if folder is None:
+                continue
+            found = Path(os.path.abspath(folder / file))
+            if found.is_file() and (vault is None or found.is_relative_to(vault)):
+                return found, []
+        if len(file.parts) > 1:
+            return None, []
+        matches = {found.resolve(): found for found in self.index(vault or self.sources[0].parent).get(file.name.casefold(), ())
+                   if found.is_file()}
+        return (matches.popitem()[1], []) if len(matches) == 1 else (None, sorted(matches.values()))
+
+    def tell_shared(self, path, name, candidates):
+        if name.casefold() in self.told:
+            return
+        self.told.add(name.casefold())
+        folder = core.vault_root(path) or self.sources[0].parent
+        places = [found.relative_to(folder).as_posix() if found.is_relative_to(folder) else core.display_path(found)
+                  for found in candidates]
+        emit("warning", "wikilink-note-ambiguous",
+             f"WARN  {core.display_path(path)}: wikilink [[{name}]] fits {len(places)} files: {', '.join(places)}. "
+             f"It stays text; write the path to choose one, as in [[{places[0].removesuffix('.md')}]]",
+             file=sys.stderr, source=path)
+
+    def tell_heading(self, path, note, heading, text):
+        """Say that a note has no such heading or block. One that its own text has (it became the title, or a partial build left
+        it out) is not missing."""
+        from .notes import UNCHECKED, Unresolved, _block, _section
+
+        key = note, heading.casefold()
+        if key in self.told or key in UNCHECKED:
+            return
+        try:
+            _block(text, heading[1:]) if heading.startswith("^") else _section(text, heading)
+        except Unresolved:
+            kind, shown = ("block", heading) if heading.startswith("^") else ("heading", repr(heading))
+            self.told.add(key)
+            emit("warning", "wikilink-heading-missing",
+                 f"WARN  {core.display_path(path)}: wikilink {kind} not found in {core.display_path(note)}: {shown}",
+                 file=sys.stderr, source=path)
 
     def read_linked_note(self, path, note):
         api = core.load_package("pdfmd_serve.core")
@@ -251,10 +304,14 @@ class Links:
         if note in self.sources:
             index = self.sources.index(note)
             if is_block:
-                return self.blocks[index].get(key)
-            if self.headings is None:
-                self.headings = _read_headings(self.texts, self.reader)
-            return self.headings[index].get(key)
+                identifier = self.blocks[index].get(key)
+            else:
+                if self.headings is None:
+                    self.headings = _read_headings(self.texts, self.reader)
+                identifier = self.headings[index].get(key)
+            if identifier is None and (not is_block or _allows_spans(self.reader)):
+                self.tell_heading(path, note, heading, core.read_text_best_effort(note))
+            return identifier
         scan = (path, note)
         if scan not in self.external:
             self.external[scan] = self.read_linked_note(path, note)
@@ -290,6 +347,7 @@ class Links:
                 _, blocks = _block_syntax([text], [matches], headings)
                 identifiers = blocks[0]
             linked.identifiers[is_block] = identifiers, skipped_embeds, target_depth, total_limited
+            linked.verifiable[is_block] = not is_block or _allows_spans(reader)
         identifiers, skipped_embeds, target_depth, total_limited = linked.identifiers[is_block]
         identifier = identifiers.get(key)
         if identifier is None and total_limited:
@@ -307,13 +365,22 @@ class Links:
             emit("note", "wikilink-embed-depth",
                  f"NOTE  {core.display_path(note)}: wikilink heading {heading!r} may be in an embedded note. "
                  "Use --wikilink-embed-depth 1 and remove any project cap of 0.", file=sys.stderr, source=path)
+        if identifier is None and not skipped_embeds and linked.verifiable[is_block]:
+            self.tell_heading(path, note, heading, linked.text)
         return identifier
 
     def destination(self, path, name, heading):
         if name:
-            note, ambiguous = self.find(path, name)
+            note, shared = self.find(path, name)
+            if not note and not shared:
+                file, shared = self.find_file(path, name)
+                if file:
+                    return self.address(file, "#" + heading if heading else "", safe="#=&,")       # paper.pdf#page=3
+            if shared:
+                self.tell_shared(path, name, shared)
+                return None
             if not note:
-                if not ambiguous and name.casefold() not in self.told:
+                if name.casefold() not in self.told:
                     self.told.add(name.casefold())
                     emit("warning", "wikilink-note-missing",
                          f"WARN  {core.display_path(path)}: wikilink note not found: {name}", file=sys.stderr)
@@ -328,12 +395,7 @@ class Links:
         else:
             fragment = ""
         if note not in self.sources:
-            built = note.with_suffix(core.output_extension_for(self.target, note))
-            try:
-                relative = Path(os.path.relpath(built, self.output.resolve().parent)).as_posix()
-            except ValueError:                 # another drive on Windows
-                return built.as_uri() + quote(fragment, safe="#")
-            return quote(relative) + quote(fragment, safe="#")
+            return self.address(note.with_suffix(core.output_extension_for(self.target, note)), fragment)
         if fragment:
             return fragment
         if not _allows_spans(self.reader):
@@ -344,6 +406,15 @@ class Links:
                 identifier += "x"
             self.anchors[note] = identifier
         return "#" + self.anchors[note]
+
+
+    def address(self, path, fragment, safe="#"):
+        """A file as a link from the output."""
+        try:
+            relative = Path(os.path.relpath(path, self.output.resolve().parent)).as_posix()
+        except ValueError:                 # another drive on Windows
+            return path.as_uri() + quote(fragment, safe=safe)
+        return quote(relative) + quote(fragment, safe=safe)
 
 
 def obsidian_input(path, metadata_files, first_obsidian):

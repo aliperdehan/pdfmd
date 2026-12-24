@@ -40,6 +40,9 @@ _PUNCTUATION = re.compile(f"[{re.escape(string.punctuation)}]")
 _YAML_BLOCK = re.compile(r"(?ms)^---[ \t]*\n(?=[ \t]*\S).*?\n^(?:---|\.\.\.)[ \t]*(?=\n|\Z)")
 
 
+# (note, heading or ^block) of the embeds that became links before their selector was looked for. A note has said so, so
+# links.py does not call the heading missing.
+UNCHECKED: set[tuple[Path, str]] = set()
 _TRANSCLUDE = ContextVar("obsidian_transclude_notes", default=True)
 
 
@@ -336,6 +339,7 @@ class NoteEmbeds:
         if self.remaining == 0:
             raise TotalLimit(target)
         text = self._read(target)
+        UNCHECKED.discard((target.resolve(), selector.casefold()))
         if selector.startswith("^"):
             text = _block(text, selector[1:])
         elif selector:
@@ -363,6 +367,8 @@ class NoteEmbeds:
                      + limits.read_cap_advice(TOTAL_BYTES, self.budget_owner, None),
                      file=sys.stderr, source=origin, line=line)
         key = target, selector
+        if unchecked:
+            UNCHECKED.add((target.resolve(), selector.casefold()))
         if unchecked and key not in self.unverified_selectors:
             self.unverified_selectors.add(key)
             line = text.count("\n", 0, start) + 1

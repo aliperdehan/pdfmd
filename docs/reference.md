@@ -2026,7 +2026,10 @@ level to match.
 In the Obsidian flavour, `[[#Heading]]` links to a heading in the note. `[[Note]]`, `[[Note#Heading]]` and
 `[[Note|text]]` link to a part of the same build or the same-format output beside the note's Markdown source.
 A missing note leaves the display text and produces one `wikilink-note-missing` warning,
-which fails a `--strict` build unless muted.
+which fails a `--strict` build unless muted. So does a name that several notes share
+(`wikilink-note-ambiguous`, which lists them; write the path to choose one) and a heading or
+block that the note does not have (`wikilink-heading-missing`).
+A name that is no note but a file, such as `[[paper.pdf]]` or `[[paper.pdf#page=3|page 3]]`, links to that file.
 An external heading scan uses `wikilink-embed-depth`, which defaults to 0 (read the linked note alone).
 Use `--wikilink-embed-depth 1` to include its direct note embeds, or 2 to include their embeds as well.
 The scan uses the linking document's `embed-max-bytes` limit for each embedded note and keeps note reads inside

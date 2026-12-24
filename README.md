@@ -3544,7 +3544,7 @@ What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, a
   `--flavour gfm+hard_line_breaks` does it.
 
 - **Links between notes: `[[Note]]`** (v3.32.26, in `obsidian` and `pdfmd`). In `obsidian`, wikilinks target the heading or part in the current build, or the note’s built file beside its source
-  in the same output format. A missing note shows its text and produces one warning. In `pdfmd`, the link is shown as text: `[[Note|an alias]]` is `an alias`, `[[Note]]` is `Note`, `[[Note#Heading]]` is `Note > Heading`
+  in the same output format. A missing note or heading, or a name that several notes share, shows its text and produces one warning. `[[paper.pdf]]` links to the file. In `pdfmd`, the link is shown as text: `[[Note|an alias]]` is `an alias`, `[[Note]]` is `Note`, `[[Note#Heading]]` is `Note > Heading`
   and `[[#Heading]]`, a link inside the note, is `Heading`; `[[Note\|alias]]` works in a table. A name with `_` or `*` in it is kept as text.
   A target containing `:` (before any `|` alias or `#`/`^` anchor), such as `[[name:key]]`, is kept exactly as text in every
   flavour (`[[fullcite:key]]` is read by the built-in `fullcite`, below, in the flavours that have it); the same rule applies to `![[...]]` embeds. An alias may contain `:`, so `[[Note|Time: 10]]` still shows `Time: 10`.

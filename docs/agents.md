@@ -342,7 +342,8 @@ list for specific keys. Slides read this setting from their own front matter.
 ## When a build fails
 
 In the Obsidian flavour, wikilinks can target local headings, other parts of the build or a note's same-format output.
-A missing note produces a warning and leaves the display text.
+A missing note or heading, or a name that several notes share, produces a warning and leaves the display text.
+A file that is not a note, such as `[[paper.pdf]]`, is linked as it is.
 Use `--wikilink-embed-depth 1` to search the linked note's direct embeds when resolving a heading.
 The default is 0. A project can lower the ceiling under `pdfmd-options`. See [Document limits](reference.md#document-limits).
 Use `[[#^id]]` or `[[Note#^id]]` to link to a paragraph ending in `^id`. Inline tags stay visible and Obsidian's YAML
