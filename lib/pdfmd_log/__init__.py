@@ -258,7 +258,8 @@ def lua_warnings(result, command=(), *, cwd=None, prepass=False) -> None:
         emit(level, validated_id(name), clean.rstrip(), file=sys.stderr if stream is None else stream, **location)
         if name in {"diagram-tool-missing", "diagram-draw", "diagram-timeout", "diagram-timeout-skip"}:
             result_event("degrade", "diagram-failed", clean.removeprefix("WARN  ").strip())
-        core.load_package("pdfmd_log.relayed").note_math(name, clean.strip())
+        from .relayed import note_math
+        note_math(name, clean.strip())
     result.stderr = result.stderr[:0].join(pending)
 
 

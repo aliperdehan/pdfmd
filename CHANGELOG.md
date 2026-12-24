@@ -42,6 +42,9 @@ Pre-edit state: commit `71f2b0d9`.
   Tried by hand with Typst, LuaLaTeX, WeasyPrint, inkmd, LibreOffice, Word, HTML, EPUB,
   MOBI, text, a document in parts and `-r`. Not covered: an image that HTML, `.tex` or
   `.typ` only links, and md2pdf or Calibre without Pandoc.
+- Fix before release: the warnings of pdfmd's own Lua filters are read without pdfmd's
+  loader again (`from .relayed import note_math`); a program that used `pdfmd_base` alone,
+  as one of the tests does, stopped with "not bound yet".
 
 ## v3.35.115 — 2026-12-25
 
