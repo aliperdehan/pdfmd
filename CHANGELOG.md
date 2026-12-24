@@ -81,6 +81,9 @@ Pre-edit state: commit `fa3ea1e3`.
   were missed there.
 - A metadata file is YAML from its first line, so a blank line after its `---` still
   changes nothing.
+- Fix before release: `chapter:` counts again when blank lines come before the opening
+  `---`, as Pandoc allows. Such a part was taken out of a report and was built as an
+  unnumbered one instead. The other lookups still expect the `---` on the first line.
 - Tests: `OneFrontMatterRule` in `tests/test_reader.py` (thirteen lookups; two rules,
   spaces after the dashes, a line of spaces, an empty block first, `...` as the end; LF,
   CRLF and a BOM; every shape of a metadata file). Built and read with LuaLaTeX and the

@@ -536,6 +536,20 @@ class OneFrontMatterRule(unittest.TestCase):
             included, excluded = pdfmd.report_sources([Path(folder)], [])
             self.assertEqual(([path.name for path in included], [path.name for path in excluded]), (["a.md", "b.md"], ["c.md"]))
 
+    def test_chapter_after_leading_blank_lines_is_a_field(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "a.md")
+            for start in ("\n", "\n  \n\n", ""):
+                for value in ("", " 3"):
+                    for end in ("---", "..."):
+                        with self.subTest(start=start, value=value, end=end):
+                            path.write_text(f"{start}---\nchapter:{value}\n{end}\n\nText.\n", encoding="utf-8")
+                            self.assertTrue(pdfmd.has_chapter_field(path))
+            path.write_text("\n---\nchapter:\n---\n\nText.\n", encoding="utf-8")
+            self.assertEqual(pdfmd.report_sources([Path(folder)], []), ([], [path.resolve()]))
+            path.write_text("\n---\n\nchapter: x\n\n---\n\nText.\n", encoding="utf-8")
+            self.assertFalse(pdfmd.has_chapter_field(path))
+
     def test_a_metadata_file_may_have_a_blank_line_after_its_dashes(self):
         """Pandoc reads a metadata file as YAML from its first line."""
         from pdfmd_page import frontmatter_margin_geometry_options

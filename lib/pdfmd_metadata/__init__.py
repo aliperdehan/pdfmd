@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from pdfmd_base import UsageError, core
-from pdfmd_base.markdown import FRONT_MATTER_RE
+from pdfmd_base.markdown import FRONT_MATTER_RE, front_block_end
 from pdfmd_log import emit
 from decimal import Decimal
 import hashlib
@@ -610,8 +610,8 @@ def chapter_value(md_path: Path):
 
 
 def has_chapter_field(md_path: Path) -> bool:
-    front_matter = FRONT_MATTER_RE.match(md_path.read_text(encoding="utf-8-sig"))
-    return bool(front_matter and re.search(r"^chapter\s*:", front_matter["yaml"], re.MULTILINE))
+    text = md_path.read_text(encoding="utf-8-sig")
+    return bool(re.search(r"^chapter\s*:", text[:front_block_end(text)], re.MULTILINE))        # blank lines may come first
 
 
 def excluded_by_cli(md_path: Path, exclusions: list[str]) -> bool:
