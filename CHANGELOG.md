@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.113 — 2026-12-25
+
+Pre-edit state: commit `025fa9d1`.
+
+- **A bare `pdfmd` and `-r` no longer take a Markdown file that pdfmd wrote itself.**
+  After `pdfmd paper.md --to gfm -o copy.md` a bare `pdfmd` built `copy.md`, the newest
+  file, instead of `paper.md`; `-r` joined both, and a report written to `book.md` took
+  its own last output in at the next run. Both now ask the build records, as batch runs
+  do: a file that a record names and nobody has changed since is not a candidate. The same
+  holds for `pdfmd '#section'`, `--newest` and `--which`.
+- `-r` names what it left out ("skipped built outputs", the note batch runs give). In a
+  folder that holds nothing but such files the run stops and says that pdfmd wrote them. A
+  file named on the command line always builds, an output edited by hand is a source
+  again, and `--no-auto priority` still lists every file.
+- Tests: `tests/test_picked_outputs.py` (new). Not covered: an output whose record is gone
+  or was never kept (`build-log: off`), and the document that Colophon proposes for a
+  folder.
+
 ## v3.35.112 — 2026-12-25
 
 Pre-edit state: commit `4703081a`.

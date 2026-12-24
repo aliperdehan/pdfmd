@@ -168,6 +168,12 @@ def priority_candidates(files: list[Path]):
     return candidates
 
 
+def only_outputs(files: list[Path]) -> str:
+    """What a run says that picks its own input and finds nothing but files a build record says pdfmd wrote."""
+    return ("The only Markdown files here were written by pdfmd itself: "
+            f"{', '.join(core.display_path(file) for file in files)}. Name one to build it.")
+
+
 def which_command(names: list[str], args) -> bool:
     """`pdfmd --which [NAME ...]`: say what a bare `pdfmd` would build and why, or which file each NAME finds, and build nothing.
     Every Markdown file of the folder gets a row (built, left out and why, tied), then the rules in force and where they came from."""
@@ -191,6 +197,11 @@ def which_command(names: list[str], args) -> bool:
     if not files:
         print(f"WHICH  no Markdown files in {core.display_path(folder)}")
         return False
+    picking = len(files) > 1 and (args.newest or core.priority_enabled(folder))
+    written = core.load_package("pdfmd_buildinfo.build").written_outputs(files) if picking or len(files) == 1 else set()
+    if len(written) == len(files):
+        print(f"WHICH  bare pdfmd in {core.display_path(folder)} would stop: {only_outputs(files)}")
+        return False
     if len(files) == 1:
         print(f"WHICH  bare pdfmd builds {core.display_path(files[0])}, the only Markdown file in this folder")
         return True
@@ -204,7 +215,7 @@ def which_command(names: list[str], args) -> bool:
     ranking.warnings += ranking_clashes(layers, own)
     newest, include_never = args.newest, args.include_never
     if core.priority_enabled(folder) or newest:
-        sources = core.source_markdown(files)
+        sources = core.source_markdown(files, written=written)
         if len(sources) != len(files):
             emit("note", "ranking-generated", f"NOTE  not candidates (pdfmd's own output): {', '.join(core.display_path(file) for file in files if file not in sources)}")
             files = sources

@@ -895,8 +895,12 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                 pass
             raise UsageError("No Markdown files found in the current directory." + hint)
         picking = len(markdown_files) > 1 and (args.newest or core.priority_enabled(directory))
+        if picking or len(markdown_files) == 1:
+            written = core.load_package("pdfmd_buildinfo.build").written_outputs(markdown_files)
+            if len(written) == len(markdown_files):
+                raise UsageError(core.load_package("pdfmd_ranking.choice").only_outputs(markdown_files))
         if picking:
-            markdown_files = core.source_markdown(markdown_files)
+            markdown_files = core.source_markdown(markdown_files, written=written)
         if len(markdown_files) > 1:
             if picking:
                 newest_used.append(True)

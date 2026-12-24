@@ -750,7 +750,8 @@ counts as nothing. An exact name is always the override: `pdfmd report` builds `
 `--no-auto priority` brings back the old list-and-stop; so does `no-auto: [priority]` (or `auto: {priority: off}`) under
 `options` in a folder's `.pdfmd/config.yaml` or `metadata.yaml` or in the config file. What pdfmd wrote itself is never a candidate:
 `report.assembled.md`, `report.gfm.md`, `report.ascii.md`, `report.ascii.gfm.md` beside `report.md`, any file that carries the
-`pdfmd-assembled` mark, and hidden files, so a second bare `pdfmd` builds the same source as the first. `pdfmd -w` keeps the
+`pdfmd-assembled` mark, hidden files, and any file that the build records say pdfmd wrote and nobody has changed since (a `--to gfm`
+output under another name), so a second bare `pdfmd` builds the same source as the first. `pdfmd -w` keeps the
 document it chose: a rebuild never chooses again.
 
 **`--newest`, `--all`, and the lists.** `pdfmd --newest` builds the most recently changed file of the folder, whatever priorities
@@ -2289,7 +2290,8 @@ OK    REPORT  book.pdf
 
 `-r` (also spelled `--report` or `--book`) joins every `.md` in the folder
 into a single PDF, in the order of each file's `chapter:` front-matter
-field. See [`examples/book/`](https://github.com/aliperdehan/pdfmd/tree/main/examples/book/). `-i FILE` leaves one file
+field. A file that pdfmd wrote there itself (by the build records) is left out with a note; name it to include it.
+See [`examples/book/`](https://github.com/aliperdehan/pdfmd/tree/main/examples/book/). `-i FILE` leaves one file
 out, and `--exclude-unnumbered` skips files without a `chapter:`.
 
 **How it is built.** A report is built by the build of one document: the first file is the document and the others are

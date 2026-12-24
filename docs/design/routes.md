@@ -446,11 +446,14 @@ Not fixed. `-e native` warns "front-matter keys not used: pdfmd-options" even wh
 `default-output`, was applied (probed).
 
 ### Written outputs outside batch runs
-Not built. Batch runs, cropped Word and ODT outputs and style discovery consult the build records; picking an input
-does not. Bare `pdfmd` takes a Markdown file that pdfmd wrote itself (a `--to gfm` output) as a candidate, and as the
-newest it was built instead of its source, with only the warning that neither has a priority. `-r` included it too
-(both probed). Wanted: the same record check wherever pdfmd picks inputs by itself. A file named on the command line
-always builds. Assembled files are already filtered (`is_assembled_document`).
+Partly built. Wherever pdfmd picks its inputs by itself it leaves out a file that the retained build records say it wrote
+and nobody changed since: batch runs (with their own set of folders), a bare `pdfmd`, `pdfmd '#section'`, `--which` and
+the folders of `-r` (`written_outputs()` in lib/pdfmd_buildinfo/build.py, 3.35.113). `-r` names the files in a note; a
+folder that holds nothing else is an error that says so. A file named on the command line always builds, and
+`--no-auto priority` lists every file as before. A record that is gone (`build-log: off`, or more than `build-log-keep`
+newer builds) proves nothing, so its output is a candidate again.
+
+Not built: the document that Colophon proposes for a folder (lib/pdfmd_serve/commands.py) is ranked without the records.
 
 ### `tex-resources` in `--check`
 Not built: `--check` does not report a file named by the author's own macro that no search folder reaches.

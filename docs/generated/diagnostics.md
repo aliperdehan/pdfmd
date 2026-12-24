@@ -29,7 +29,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `backup-pdf-failed` | [lib/pdfmd_history/backups.py](../../lib/pdfmd_history/backups.py) |
 | `backup-retention-pruned` | [lib/pdfmd_history/backups.py](../../lib/pdfmd_history/backups.py) |
 | `backup-source-failed` | [lib/pdfmd_history/backups.py](../../lib/pdfmd_history/backups.py) |
-| `batch-generated-skipped` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py) |
+| `batch-generated-skipped` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py), [lib/pdfmd_metadata/__init__.py](../../lib/pdfmd_metadata/__init__.py) |
 | `batch-open-ignored` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py) |
 | `batch-output-collision` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py) |
 | `batch-output-skipped` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py) |
