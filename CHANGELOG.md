@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.107 — 2026-12-25
+
+Pre-edit state: commit `ba30987f`.
+
+- Fix: **an old HTML page beside the document is no longer taken for its template.** pdfmd
+  looks for a template named after the document, so `notes.html` beside `notes.md` was
+  one. Its own export was left out by the build records, but only while the record was
+  kept (the last five builds) and only when pdfmd had made it. Otherwise a build into
+  another folder (`-t html -o out/notes.html`) wrote the old page once more, without a
+  word, and a PDF or e-book through HTML could fail with "Error compiling template".
+- A file that pdfmd finds by itself now counts as a template only if it, or a partial it
+  calls (Pandoc's own included, for its JATS template), says `$body$`, `${body}`,
+  `$if(body)$` or the like: the place where Pandoc puts the text. The next candidate is
+  tried otherwise. This holds for every writer.
+- `--verbose` names a page that is passed over (`template-finished-page`). A file called
+  `template.html` (or `template.latex` ...) is meant as a template, so there a warning
+  says what is missing (`template-without-body`). A template that is named, with
+  `--template`, in a defaults file or in `pdfmd-options`, is used as it is.
+- Tests: tests/test_project_styles.py: the old page beside the document, in `templates/`,
+  with script text such as `${render()}` and dollar amounts around the word "body"; eight
+  spellings of the variable; the warning; every default template of Pandoc. The neighbours
+  that touch templates (test_installed_styles, test_eisvogel, test_title_note,
+  test_engine_filters, test_install_dirs, test_top_level_options) pass. Not covered: a
+  finished page that itself shows `$body$` as text.
+
 ## v3.35.106l — 2026-12-25 — Colophon 0.5.0
 
 Pre-edit state: commit `f59bbfe0`.

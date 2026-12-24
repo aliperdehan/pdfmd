@@ -527,6 +527,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `table-tabularray-unavailable` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-unparsed` | [lib/pdfmd_tables/prepass.py](../../lib/pdfmd_tables/prepass.py) |
 | `tables-package` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `template-finished-page` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
+| `template-without-body` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
 | `tex-aux-kept` | [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `tex-bibliography-cache-copy` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `tex-cache-child-fallback` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |

@@ -45,6 +45,14 @@ def line_spacing_mode(md_path: Path, metadata_files: list[Path]) -> str:
     return mode
 
 
+_VARIABLE = re.compile(r"\s*(?:if\(|for\(|elseif\()?\s*([A-Za-z][\w.-]*)(?!\()")
+
+
+def template_variables(text):
+    """The variables a Pandoc template prints, tests or loops over."""
+    return {name[1] for token in _TEMPLATE_TOKEN.finditer(text) if (name := _VARIABLE.match(token[1] or token[2] or ""))}
+
+
 def partial_names(text):
     for token in _TEMPLATE_TOKEN.finditer(text):
         content = token[1] or token[2]

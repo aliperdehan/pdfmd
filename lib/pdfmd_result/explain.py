@@ -432,6 +432,9 @@ def catalogue():
     add("ms-template-link-outside project-template-symlink",
         "A template link resolves outside the project.",
         "Use a local template copy or a reviewed installed template.")
+    add("template-finished-page template-without-body",
+        "A file named like a template has no $body$, the place where Pandoc puts the text, so it was not used as one.",
+        "Leave a finished page as it is; in a template write $body$ where the text goes, or name the file with --template.")
     add("native-info native-selected native-warning feature-lost",
         "The built-in renderer handles only a subset of document features.",
         "Check the named feature and choose a compatible Pandoc engine if needed.")

@@ -199,6 +199,48 @@ class ProjectStyles(unittest.TestCase):
         output, _ = self.build("html")
         self.assertIn("<main>Template ", output)
 
+    def test_a_finished_page_beside_the_document_is_no_template(self):
+        # an older export whose build record is gone (or one that another program made) was taken for the template: the output was the old page
+        old = "<html><body><p>Old page, $5 body $6, ${render()}, $x$ body $y$.</p></body></html>\n"
+        for name in ("sample.html", "sample.html5", "templates/sample.html"):
+            with self.subTest(name=name):
+                page = self.write(name, old)
+                output, log = self.build("html")
+                self.assertIn("<p>Sample body.</p>", output)
+                self.assertNotIn("Old page", output)
+                self.assertNotIn("AUTO TEMPLATE", log)
+                self.assertIn("is not used as the template", log)
+                self.assertEqual(page.read_text(encoding="utf-8"), old)
+                page.unlink()
+        self.write("sample.html", old)
+        self.write("template.html5", "<main>Template $body$</main>\n")
+        self.assertIn("<main>Template ", self.build("html")[0], "the next candidate is taken")
+
+    def test_what_counts_as_a_template(self):
+        self.write("text.html", "<i>$body$</i>\n")
+        for source in ("$body$", "${body}", "${ body }", "$body/nowrap$", "$if(body)$x$endif$", "$text()$", "${text.html()}", "a $$ b ${ text() }"):
+            with self.subTest(source=source):
+                self.write("sample.html", f"<main>Mine {source}</main>\n")
+                self.assertIn("<main>Mine ", self.build("html")[0])
+
+    def test_a_template_by_name_without_the_text_is_said(self):
+        self.write("template.html", "<main>No place for the text</main>\n")
+        output, log = self.build("html")
+        self.assertIn("<p>Sample body.</p>", output)
+        self.assertIn("nothing in it says $body$", log)
+        self.assertIn("No place for the text", self.build("html", "--template", "template.html")[0], "named, it is used as it is")
+
+    @unittest.skipUnless(PANDOC, "needs pandoc")
+    def test_every_template_of_pandoc_counts(self):
+        import pdfmd
+        takes = pdfmd.load_package("pdfmd_config.project_styles").takes_the_text
+        for writer in ("html5", "latex", "beamer", "typst", "context", "ms", "man", "epub3", "revealjs", "slidy", "docbook5", "jats", "markdown",
+                       "plain", "rst", "org", "texinfo", "opendocument", "rtf", "asciidoc", "mediawiki"):
+            done = subprocess.run([PANDOC, "-D", writer], capture_output=True, text=True, encoding="utf-8")
+            if done.returncode == 0 and done.stdout.strip():
+                with self.subTest(writer=writer):
+                    self.assertTrue(takes(self.write(f"default.{writer}", done.stdout), []))
+
     def test_recorded_styles_are_skipped_beyond_the_document_directory(self):
         for name in ("templates/template.html5", "config/pdfmd/sample.html5", "config/pdfmd/templates/template.html5"):
             with self.subTest(name=name):

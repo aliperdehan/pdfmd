@@ -3700,6 +3700,10 @@ For a Pandoc build, use `--template SOURCE`, a Pandoc defaults file with a templ
 `<name>.<writer>` and `template.<writer>`, where `<name>` is the document stem
 and `<writer>` is the Pandoc output writer. HTML5 also accepts `.html`.
 Use `<name>.html5` when exporting to `<name>.html`, so the template and output have different paths.
+A file found this way is a template only if it, or a partial it calls, says `$body$`, the place where Pandoc
+puts the text. An older export of the document (`<name>.html`) does not, and is passed over (`--verbose` says so:
+`template-finished-page`); for a file called `template.<writer>` a warning says it (`template-without-body`). A template
+that you name is used as it is.
 For a PDF, the engine determines the writer, for example `.latex`, `.beamer`,
 `.context`, `.typst` or `.html5`. Groff and pdfroff use `.ms`. Office formats use reference documents.
 

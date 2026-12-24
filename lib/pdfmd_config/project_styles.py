@@ -272,6 +272,31 @@ def template_path_allowed(document: Path, candidate: Path, *, explicit=False) ->
     return _refuse_template(candidate, explicit, "template symlink leaves the project and was refused")
 
 
+def takes_the_text(path: Path, options: list[str]) -> bool:
+    """Whether a file found beside the document is a Pandoc template: it, or a local partial it calls, names `body`, where Pandoc
+    puts the text. A finished page (an older export of the document, say) does not, and as a template it would be the output itself."""
+    from pdfmd_lua.typst import partial_names, template_variables
+
+    # Pandoc's own partials too (its JATS template has the text in one), but not for HTML: it has none with the text there, and a page's
+    # scripts are full of `${name()}`.
+    local_only = path.suffix.lower() in (".html", ".html5")
+    origin = path.resolve()
+    left, seen = [(origin, origin.read_text(encoding="utf-8", errors="replace"))], {origin}
+    while left:
+        file, text = left.pop()
+        if "body" in template_variables(text):
+            return True
+        for name in dict.fromkeys(partial_names(text)):
+            try:
+                source, partial = template_source(name, file.parent, options, path.suffix, local_only=local_only)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                continue
+            if partial not in seen:
+                seen.add(partial)
+                left.append((partial, source))
+    return False
+
+
 def template_args(document: Path, metadata_files: list[Path], writer: str, output: Path,
                   options: list[str], cwd: Path, no_auto: list[str] | None, verbose: bool, *,
                   engine: str | None = None) -> list[str]:
@@ -288,6 +313,18 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
 
     def eligible(path, *, selected=False, bundle_on_read_error=False):
         if not template_path_allowed(document, path, explicit=selected):
+            return False
+        try:
+            finished = not selected and not takes_the_text(path, options)
+        except OSError:
+            finished = False  # The checks below, or Pandoc, report a file that cannot be read.
+        if finished:
+            message = f"{core.display_path(path)} is not used as the template: nothing in it says $body$, where the text goes"
+            if path.stem == "template":
+                if _first_report(document, "template-without-body", str(path)):
+                    emit("warning", "template-without-body", f"WARN  {message}.", file=sys.stderr, source=path)
+            elif verbose:
+                emit("note", "template-finished-page", f"NOTE  {message}: it looks like a finished page.", file=sys.stderr, source=path)
             return False
         if not refuse:
             if not selected and extensions == ("ms",):
