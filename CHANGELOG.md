@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.200b — 2026-12-26
+
+Pre-edit state: commit `e44f1f00`.
+
+- `--smoke` of the Mac app counts the coloured pixels only when two counts agree. On GitHub's Mac
+  the first count came before all colours were drawn (498 against 596 after Undo). Not proved yet:
+  the next run there shows it.
+
 ## v3.35.200a — 2026-12-26 — Colophon 0.5.54
 
 Pre-edit state: commit `54b1f1d0`.

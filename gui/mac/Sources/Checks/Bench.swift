@@ -564,7 +564,8 @@ enum Smoke {
         }
 
         let original = try! Data(contentsOf: url)
-        let first = colouredPixels(parts.scroll)
+        var first = colouredPixels(parts.scroll), before = -1
+        for _ in 0..<20 where first != before { spin(0.1); (before, first) = (first, colouredPixels(parts.scroll)) }      // a slow machine still draws: until two counts agree
         check("colours on screen after load", first > 0, "(\(first) px)")
         check("round trip identical", (try! doc.data(ofType: "Markdown and text")) == original)
 
