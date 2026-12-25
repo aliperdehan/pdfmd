@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.172a — 2026-12-25 — Colophon 0.5.32
+
+Pre-edit state: commit `26f1032d`.
+
+- Fixed, on Windows: **what was typed after opening a file went nowhere until a click** (or a few
+  Tabs), also after switching to another window and back. The page's cursor stood in the text,
+  but Windows' keyboard focus stayed on the empty frame around the page: WebView2 does not take
+  it by itself. The window now hands the keyboard to the page when a page has loaded and when it
+  comes to the front while nothing in it has the keys. A window that is not in front only
+  remembers it, so it does not come forward by itself; the button of the bottom bar keeps the
+  keys it has.
+- Written and checked on Windows (commit `9c8b31a0`): `--smoke` 34 of 34, its new check failed
+  before; `--selftest` 31 of 31; real key presses in the real window, 0 of 5 cases arrived before
+  and 5 of 5 now.
+- Still open: after a lone press of Alt had brought the window forward, 1 or 2 of 5 cases lost the
+  text although the page had the focus. Alt+Tab is not tested.
+
 ## v3.35.172 — 2026-12-25
 
 Pre-edit state: commit `3a78fc69`.

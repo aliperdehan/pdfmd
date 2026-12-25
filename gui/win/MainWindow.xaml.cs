@@ -53,6 +53,10 @@ public partial class MainWindow : Window
 
         Theme.Apply(Theme.IsDark());
         _theme.Changed += OnThemeChanged;
+        Activated += (_, _) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+        {
+            if (IsActive && Keyboard.FocusedElement is (null or Window)) FocusPage();      // the button of the bar keeps the keys it has
+        });
         OpenButton.ToolTip = "Open a folder (" + _settings.OpenFolderChord.Label + ")";
     }
 
@@ -60,6 +64,7 @@ public partial class MainWindow : Window
     internal PageStorage PageSettings => _pageStorage;
     internal void FlushPageSettings() { _pageStorageTimer.Stop(); _pageStorage.Save(); }
     internal bool WebReady => _webReady;
+    internal bool PageHasFocus => ReferenceEquals(FocusManager.GetFocusedElement(this), Web);
     internal string? CurrentFile => _currentFile;
     internal string? ProjectName => _project;
     internal string? PdfShown => _lastPdf;
@@ -101,11 +106,21 @@ public partial class MainWindow : Window
         await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeScript(_settings, _settings.KeepPageSettings ? _pageStorage.ToJson() : "{}", _settings.KeepPageSettings));
         core.WebMessageReceived += OnWebMessage;
         core.NavigationStarting += OnNavigationStarting;
+        core.NavigationCompleted += (_, _) => FocusPage();
         core.NewWindowRequested += OnNewWindow;
         core.ProcessFailed += OnProcessFailed;
         core.PermissionRequested += (_, e) => { e.State = CoreWebView2PermissionState.Deny; e.Handled = true; };
         ApplyWebTheme();
         _webReady = true;
+    }
+
+    /// <summary>Hands the keyboard to the page. WebView2 does not take it by itself: until a click, what is typed would go to the
+    /// empty frame. A window that is not in front only remembers it, so that it does not come forward by itself.</summary>
+    private void FocusPage()
+    {
+        if (_closed || !_webReady) return;
+        if (IsActive) Web.Focus();
+        else FocusManager.SetFocusedElement(this, Web);
     }
 
     private void ApplyWebTheme()
