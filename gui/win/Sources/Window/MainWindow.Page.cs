@@ -55,6 +55,7 @@ public partial class MainWindow
             _main = root.TryGetProperty("main", out var main) && main.ValueKind == JsonValueKind.String ? main.GetString() : _main;
             UpdateTitle();
             if (OpenFiles(root) is { } open) ShowTabs(open, _currentFile);
+            ShowLook(PageLook.From(root));
         }
         catch (JsonException)
         {
@@ -78,6 +79,15 @@ public partial class MainWindow
         Tabs.Show(files, current);
         Tabs.Visibility = files.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         TitleText.Visibility = files.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>The bar in the colours of the page under it, which go by the text's theme; in the system's while there is no such page.</summary>
+    private void ShowLook(PageLook? look)
+    {
+        if (look == _look) return;
+        _look = look;
+        Theme.Apply(TitleBar, look);
+        Theme.ApplyTitleBar(this, look?.Dark ?? Theme.IsDark());
     }
 
     /// <summary>Asks the page for something about its tabs. Its new state says what came of it; where nothing came of it no state follows, so the

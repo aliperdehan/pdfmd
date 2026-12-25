@@ -59,6 +59,14 @@ public partial class TabStrip : UserControl
     internal IReadOnlyList<FileTab> Tabs => _tabs;
     internal string? Current => (List.SelectedItem as FileTab)?.Path;
 
+    /// <summary>Stands in for the mouse under <c>--smoke</c>.</summary>
+    internal void AskForSmoke(string what, string path, int place = 0)
+    {
+        if (what == "choose") List.SelectedItem = _tabs.First(t => t.Path == path);
+        else if (what == "close") CloseAsked?.Invoke(path);
+        else Moved?.Invoke(path, place);
+    }
+
     /// <summary>The files' own names, and the whole path where two open files have the same name.</summary>
     internal static IReadOnlyList<string> Labels(IReadOnlyList<string> paths)
     {

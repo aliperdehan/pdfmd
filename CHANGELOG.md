@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.199d — 2026-12-26 — Colophon 0.5.52
+
+Pre-edit state: commit `4244fcdf`.
+
+- New (Windows): the title bar has the colours of the page's top row, so a dark theme of the text
+  no longer sits under a light bar. Without them, or with some it cannot read, the system's stay.
+- Fixed (Windows): the dot of an unsaved file pushed the cross of its tab aside, so a click on it
+  just after typing missed. The dot now stands in the place of the cross until the mouse is over
+  the tab.
+- Tests, on a Windows 10 PC with the page of 3.35.199a: `--selftest` 42 of 42, `--smoke` 41 of 41
+  (new, between the window and the page: the list, moving, choosing, closing, both looks), and by
+  hand in dark colours.
+
 ## v3.35.199c — 2026-12-26 — Colophon 0.5.51
 
 Pre-edit state: commit `58e54983`.

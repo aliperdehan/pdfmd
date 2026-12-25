@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private string? _project;
     private string? _main;
     private string? _lastPdf;
+    private PageLook? _look;
 
     public MainWindow(CommandLineTarget target)
     {
@@ -77,6 +78,9 @@ public partial class MainWindow : Window
         return "top " + top + "; " + string.Join(" ", parts.Select(p => ((WindowFrame.Part)Ask(p)).ToString())) +
             "; left " + Ask(new Point(window.Left + 2, bar.Y + 200));
     }
+
+    internal TabStrip TabsForSmoke => Tabs;
+    internal string BarForSmoke => TitleBar.Background + " " + (TitleBar.TryFindResource("PanelBrush") ?? "none");
 
     internal bool IsSmoke { get; set; }
     internal PageStorage PageSettings => _pageStorage;
@@ -150,7 +154,7 @@ public partial class MainWindow : Window
     private void OnThemeChanged(bool dark)
     {
         Theme.Apply(dark);
-        Theme.ApplyTitleBar(this, dark);
+        Theme.ApplyTitleBar(this, _look?.Dark ?? dark);
         ApplyWebTheme();
     }
 
@@ -221,6 +225,7 @@ public partial class MainWindow : Window
         _project = new DirectoryInfo(full).Name;
         _main = null;
         ShowTabs([], null);
+        ShowLook(null);
         _dirty = false;
         Status("Starting pdfmd --serve …");
 
