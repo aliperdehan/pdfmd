@@ -499,6 +499,24 @@
       $("#stPos").click(); answer("-1"); await sleep(20);
       check("the place in the status bar asks too; -1 is the last line", S.editor.selection().line === 93, S.editor.selection().line);
       S.editor.setText(keep, S.cur); check("(the text is back)", S.editor.lineCount() === last); }
+    // a press on a line number, a drag, Shift, and the other button
+    { const keep = S.editor.getText(), sel = () => { const s = S.editor.selection(); return s.from + "-" + s.to; };
+      S.editor.setText("one\ntwo\nthree\n\nfive\nsix", S.cur); await sleep(60);
+      const number = n => $$("#editor .cm-lineNumbers .cm-gutterElement").find(x => x.textContent === String(n) && x.style.visibility !== "hidden");
+      const middle = n => { const r = number(n).getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      const press = (n, more) => number(n).dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, buttons: 1, clientY: middle(n), ...more }));
+      const drag = n => document.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, buttons: 1, clientY: middle(n) })), up = () => document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      press(2); check("a press on a line number selects its line", sel() === "4-8", sel());
+      drag(3); check("a drag goes on over the lines", sel() === "4-14", sel());
+      drag(1); check("... and to those above, with the line it began at", sel() === "0-8", sel());
+      drag(4); check("... and back", sel() === "4-15", sel());
+      up(); drag(6); check("the button let go, the pointer moves nothing", sel() === "4-15", sel());
+      press(6, { shiftKey: true }); up(); check("with Shift the selection goes on to the last line, which has no end", sel() === "4-23", sel());
+      press(1, { shiftKey: true }); up(); check("... or the other way, from where it began", sel() === "0-8", sel());
+      press(5, { button: 2, buttons: 2 }); up(); check("the other button selects nothing", sel() === "0-8", sel());
+      S.editor.setSelection(9, 11); press(5, { shiftKey: true }); up(); check("a selection made in the text goes on as whole lines", sel() === "8-20", sel());
+      press(3); S.editor.replaceRange(0, 0, "x"); drag(1); drag(5); up(); check("a change of the text ends the drag", S.editor.selection().from === 1 && S.editor.selection().to === 1, sel());
+      S.editor.setText(keep, S.cur); await sleep(30); }
     // own shortcuts: the rows of the settings panel, a key pressed into one, what is refused
     window.appCommand("settings"); await sleep(20);
     const tab = $$(".stabs button").find(b => b.textContent === "Shortcuts");

@@ -50,7 +50,8 @@ this is **not tested yet** in this alpha.
 - Line numbers in the margin (View > Hide/Show Line Numbers, ⌥⌘N; setting `lineNumbers`): only the visible lines are numbered, a wrapped line once,
   the caret's line at full strength. The number of the first visible line is counted from an anchor kept between draws, so
   scrolling and typing never count from the top again. CRLF and stray CR each advance
-  the ruler by one line. Width, size, opacity and padding are settings (`lineNumber*`).
+  the ruler by one line. Width, size, opacity and padding are settings (`lineNumber*`). A press on a number selects its line, a
+  drag goes on over the lines, a press with Shift takes the selection on to that line.
 
 - A PDF viewer (0.2.0), opened by File > Open, by `pdfmdedit FILE.pdf` and by Open With (the app is only an "Alternate" handler of
   PDFs, so Preview keeps its place): PDFKit, pages one below the other, a sidebar (⌥⌘T shows or hides it) with the page thumbnails (⌥⌘2) or the table of contents (⌥⌘3, the PDF's outline as a tree that follows the page being read; a segmented control at its top does the same), a divider that is easy to catch (`pdfDividerGrabPt`), that resizes the thumbnails with it and that a double click (or View > Reset Sidebar Width) sets back to the default width, a file that changes on disk is shown again by itself (View > Reload Automatically turns that off: the window then says "file changed" and View > Reload, ⌘R, does it), zoom (⌘= ⌘- ⌘0, ⌘9 fit page,

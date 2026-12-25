@@ -29,6 +29,7 @@ enum TypingSmoke {
             counts(dir)
             changedEnds(dir)
             encodings(dir)
+            numbers(dir)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -62,6 +63,38 @@ enum TypingSmoke {
         doc.controller!.window!.layoutIfNeeded()
         turn()
         return Window(doc: doc, c: doc.controller!)
+    }
+
+    /// A press on a line number, a drag and Shift; the last ones through the window's own events.
+    private static func numbers(_ dir: URL) {
+        set([:])
+        let long = String(repeating: "word ", count: 60)
+        let w = open(dir, "numbers-\(engine).md", "one\ntwo\n\(long)\n\nfive\r\nsix\n"), tv = w.tv, ruler = w.c.parts.scroll.verticalRulerView as! LineNumberRuler, ns = w.text as NSString
+        func y(_ s: String) -> CGFloat { w.caret(w.at(s)).midY }
+        func sel() -> String { tv.selectedRanges.count == 1 ? ns.substring(with: tv.selectedRange()) : "\(tv.selectedRanges)" }
+        ruler.press(at: y("two")); check("a press on a line number selects its line, with its end", sel() == "two\n", sel())
+        ruler.press(at: w.caret(NSMaxRange(ns.range(of: long)) - 2).midY); check("beside a later row of a wrapped line: the whole line", sel() == long + "\n", sel())
+        ruler.drag(to: y("five")); check("a drag goes on over the lines, CRLF is one end", sel() == long + "\n\nfive\r\n", sel())
+        ruler.drag(to: y("one")); check("... and to those above, with the line it began at", sel() == "one\ntwo\n" + long + "\n", sel())
+        ruler.press(at: y("six"), extending: true); check("with Shift the selection goes on, from where it began", sel() == long + "\n\nfive\r\nsix\n", sel())
+        ruler.press(at: -50); check("above the text it is the first line", sel() == "one\n", sel())
+        ruler.press(at: tv.bounds.maxY + 50); check("below it the last, which is empty here", tv.selectedRange() == NSRange(location: ns.length, length: 0), "\(tv.selectedRange())")
+        ruler.drag(to: y("six")); check("... and a drag up from it", sel() == "six\n", sel())
+        tv.setSelectedRange(NSRange(location: w.at("wo\n"), length: 1))
+        ruler.press(at: y("five"), extending: true); check("a selection made in the text goes on as whole lines", sel().hasPrefix("two\n") && sel().hasSuffix("five\r\n"), sel())
+        ruler.press(at: y("five")); tv.insertText("x", replacementRange: NSRange(location: 0, length: 0)); let was = tv.selectedRange()
+        ruler.drag(to: y("six")); check("a change of the text ends the drag", tv.selectedRange() == was, "\(tv.selectedRange())")
+        // the real thing: down on "two", dragged to "five", let go; the window reads the events that wait
+        let window = tv.window!
+        func event(_ kind: NSEvent.EventType, _ height: CGFloat, _ flags: NSEvent.ModifierFlags = []) -> NSEvent {
+            let at = NSPoint(x: ruler.convert(NSPoint(x: 4, y: 0), to: nil).x, y: tv.convert(NSPoint(x: 0, y: height), to: nil).y)
+            return NSEvent.mouseEvent(with: kind, location: at, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        NSApp.postEvent(event(.leftMouseDragged, y("five")), atStart: false); NSApp.postEvent(event(.leftMouseUp, y("five")), atStart: false)
+        ruler.mouseDown(with: event(.leftMouseDown, y("two")))
+        check("press, drag and release as the window sends them", tv.selectedRange() == NSRange(location: w.at("two"), length: w.at("six") - w.at("two")), "\(tv.selectedRange())")
+        check("the keys go to the text then", window.firstResponder === tv)
+        w.close()
     }
 
     /// Zoom In and Out in one window: the size of its text, and that the place one looks at stays.

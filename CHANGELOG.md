@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.194f — 2026-12-25 — Colophon 0.5.44
+
+Pre-edit state: commit `d3b570c9`.
+
+- New, on the Mac and in the page: a press on a line number selects its line, with the
+  line's end; a drag goes on over the lines above or below; a press with Shift takes the
+  selection on to that line, from where it was begun. Held above or below the text, the
+  pointer goes on scrolling it. In the page a folded place counts as the one line it is
+  shown as, and a change of the text by another program ends the drag.
+- Constants, not settings: the text scrolls every 0.05 seconds on the Mac, and in the page
+  by the pointer's distance from the edge in 100 ms, about what the text's own selection
+  does.
+- Tests: ten checks in the page's self-test (Edge and WebKit) and twelve in
+  `--smoke-typing` with both text engines, the last ones there through the window's own
+  press, drag and release; in Edge also a real mouse, dragged past the edge of the text
+  and back. Not verified by hand: the scrolling past the window's edge on the Mac.
+
 ## v3.35.194e — 2026-12-25 — Colophon 0.5.43
 
 Pre-edit state: commit `1593100b`.

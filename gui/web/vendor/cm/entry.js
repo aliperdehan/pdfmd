@@ -7,6 +7,7 @@ import {searchKeymap} from "@codemirror/search"
 import {foldGutter, foldKeymap, indentUnit} from "@codemirror/language"
 import Engine from "../../syntax/engine.js"
 import {outside, places, marks as outsideMarks, taking, next, keep, keeping, putAllBack} from "./outside.js"
+import {pressLine} from "./lines.js"
 
 // colours come from the page's CSS variables, so one theme (light and dark) serves the whole window
 const look = EditorView.theme({
@@ -147,7 +148,7 @@ window.AppEditorCM = function (parent, initial) {
     return EditorState.create({
       doc: text || "",
       extensions: [
-        lineNumbers(), foldGutter(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
+        lineNumbers({domEventHandlers: {mousedown: pressLine}}), foldGutter(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
         tabs.of(tabLook()), tabKeys, hangLimit, hang, markdown(), syntaxState, regions, colours, look, marks, outside,
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap]),
         EditorView.updateListener.of(u => {

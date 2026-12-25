@@ -5,7 +5,7 @@ import Cocoa
 /// number) that is kept between draws, so scrolling by a screen or typing never counts from the top again; a jump far
 /// away counts the distance once (about a millisecond per megabyte). A wrapped line is numbered once, on its first row.
 /// Every number that changes the look is a setting (`lineNumbers`, `lineNumberMinDigits`, `lineNumberSizeDelta`,
-/// `lineNumberOpacity`, `lineNumberPadding`).
+/// `lineNumberOpacity`, `lineNumberPadding`). A press on a number selects its line, a drag goes on over the lines.
 final class LineNumberRuler: NSRulerView {
     /// One numbered row: the line number, where its text's baseline is (text view coordinates) and where its paragraph starts.
     struct Row: Equatable {
@@ -48,6 +48,7 @@ final class LineNumberRuler: NSRulerView {
 
     @objc private func edited(_ note: Notification) {
         guard let storage = note.object as? NSTextStorage, storage.editedMask.contains(.editedCharacters) else { return }
+        held = nil
         if storage.editedRange.location < anchor.loc { anchor = (0, 1) }
         fitLater()
         needsDisplay = true
@@ -65,6 +66,7 @@ final class LineNumberRuler: NSRulerView {
     /// The text was replaced: nothing of the old anchor is valid.
     func reset() {
         anchor = (0, 1)
+        held = nil
         fit()
         needsDisplay = true
     }
@@ -168,6 +170,58 @@ final class LineNumberRuler: NSRulerView {
         // the anchor stays at the first row, so the next scroll by a little counts a little
         if let first = rows.first { anchor = (first.location, first.line) }
         return rows
+    }
+
+    // MARK: a press selects a line
+
+    /// The line a selection was begun at, while it stands: a drag, or a press with Shift, goes on from it.
+    private var held: NSRange?
+
+    /// The line beside a height in the text view, with its line end; above the text it is the first, below it the last.
+    private func line(at height: CGFloat, of tv: EditorTextView, _ ns: NSString) -> NSRange {
+        let origin = tv.textContainerOrigin, at = tv.characterIndexForInsertion(at: NSPoint(x: origin.x, y: max(origin.y, height)))    // TextKit 2 knows no place above the text
+        return ns.paragraphRange(for: NSRange(location: min(at, ns.length), length: 0))
+    }
+
+    /// The button went down beside `height`. With `extending` the selection goes on to that line: from where it was begun, or,
+    /// when it was made in the text, from its end that is farther away.
+    func press(at height: CGFloat, extending: Bool = false) {
+        guard let tv, let ns = tv.textStorage?.mutableString else { return }
+        let line = line(at: height, of: tv, ns), was = tv.selectedRange()
+        if !extending { held = line } else {
+            let stands = held.map { NSUnionRange(was, $0) == was && (was.location == $0.location || NSMaxRange(was) == NSMaxRange($0)) } ?? false
+            if !stands { held = ns.paragraphRange(for: NSRange(location: line.location < was.location ? max(was.location, NSMaxRange(was) - 1) : was.location, length: 0)) }
+        }
+        drag(to: height)
+    }
+
+    /// The selection reaches from the line that is held to the one beside `height`.
+    func drag(to height: CGFloat) {
+        guard let tv, let ns = tv.textStorage?.mutableString, let held else { return }
+        let all = NSUnionRange(held, line(at: height, of: tv, ns))
+        if tv.selectedRanges != [NSValue(range: all)] { tv.setSelectedRange(all) }
+    }
+
+    /// How often the text goes on scrolling while the pointer is held above or below it, in seconds.
+    private static let scrollEvery = 0.05
+
+    override func mouseDown(with event: NSEvent) {
+        guard let tv, let window else { return }
+        window.makeFirstResponder(tv)
+        func height(_ e: NSEvent) -> CGFloat { tv.convert(e.locationInWindow, from: nil).y }
+        press(at: height(event), extending: event.modifierFlags.contains(.shift))
+        NSEvent.startPeriodicEvents(afterDelay: Self.scrollEvery, withPeriod: Self.scrollEvery)
+        defer { NSEvent.stopPeriodicEvents() }
+        var last = event
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp, .periodic]), next.type != .leftMouseUp {
+            if next.type == .leftMouseDragged { last = next } else {
+                // the pointer is left of the text, which must not scroll it sideways: only its height counts
+                let seen = tv.convert(tv.visibleRect, to: nil), at = NSPoint(x: seen.midX, y: last.locationInWindow.y)
+                guard !seen.contains(at), let e = NSEvent.mouseEvent(with: .leftMouseDragged, location: at, modifierFlags: [], timestamp: last.timestamp, windowNumber: last.windowNumber,
+                                                                      context: nil, eventNumber: 0, clickCount: 1, pressure: 1), tv.autoscroll(with: e) else { continue }
+            }
+            drag(to: height(last))
+        }
     }
 
     // MARK: drawing
