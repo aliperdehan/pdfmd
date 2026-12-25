@@ -181,8 +181,11 @@ def _run(core, *, records, unread,
 
         records.enter_context(office_defaults_preflights(files[0]))
     place, output = route.output_paths(core, args, target_format, export)
+    planned = route.destinations(core, place, export, target_format, writer_targets())
+    own_folders = route.output_folders(planned, args.out, files[0], metadata_files)
+    empty = [folder for folder in empty if not any(route.same_place(folder.absolute(), own) for own in own_folders)]
     if args.out is None or place.parent == args.out:                            # pdfmd chose the file name (book.EXT)
-        own = route.with_pages(core, route.destinations(core, place, export, target_format, writer_targets()), files[0], metadata_files)
+        own = route.with_pages(core, planned, files[0], metadata_files)
         listed = [file for file, _ in unread
                   if not route.is_chapter_name(file) and any(route.same_place(file, path) for _, path in own)]
         unread[:] = [(file, error) for file, error in unread if file not in listed]

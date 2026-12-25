@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.162 — 2026-12-25 — the folder of the output is no missing chapter
+
+Pre-edit state: commit `25f4bddc`.
+
+- Fix: **the folder a report is written to counted as a folder without a chapter.** With
+  `out/` in the current folder, `pdfmd -r * --to html -o out --strict` stopped, and so did
+  the second `pdfmd -r * --to png --strict`, because of the `book/` that holds the pages
+  of the first. Without `--strict` they gave the warning of 3.35.158.
+- The folder that `-o` names, or that holds the file it names, and the page folders of the
+  picture formats of this run are passed over, by the place rule of 3.35.161. Any other
+  folder without a chapter is named as before, also `book/` in a run that makes no
+  pictures, and the current folder.
+- Tests: `tests/test_undecodable_input.py`: `-o` with a folder and with a file in it, two
+  formats, `book/` for png and for html, another folder beside it, each with and without
+  `--strict`. By hand: two builds of a document of two pages with `--to png`.
+
 ## v3.35.161 — 2026-12-25 — a report never writes through a link over a file given to it
 
 Pre-edit state: commit `b0683ee8`.

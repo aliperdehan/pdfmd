@@ -393,6 +393,20 @@ class Undecodable(unittest.TestCase):
         self.assertIn("No Markdown files found", self.run_pdfmd("-r", "pictures", "--to", "html"))
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_the_folder_of_the_output_is_no_missing_chapter(self):
+        self.write("a.md", b"Alpha.\n")
+        for name in ("out", "figures", "book"):
+            (self.folder / name).mkdir()
+        for paths, arguments, warned in ((("a.md", "out"), ("--to", "html", "-o", "out"), 0), (("a.md", "./out"), ("--to", "html", "-o", "out/all.html"), 0),
+                                         (("a.md", "out"), ("--to", "docx,html", "-o", "out"), 0), (("a.md", "out", "figures"), ("--to", "html", "-o", "out"), 1),
+                                         (("a.md", "book"), ("--to", "png", "--json", "--dry-run"), 0), (("a.md", "book"), ("--to", "html"), 1),
+                                         (("a.md", "out"), ("--to", "html", "-o", "all.html"), 1)):
+            for strict in ((), ("--strict",)):
+                with self.subTest(paths=paths, arguments=arguments, strict=strict):
+                    said = self.run_pdfmd("-r", *paths, *arguments, *strict, code=warned if strict else 0)
+                    self.assertEqual(said.count("no Markdown (.md) file in this folder"), warned, said)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "permissions do not stop this user")
     def test_a_folder_without_permission(self):
         self.write("z.md", b"Zed.\n")

@@ -87,6 +87,20 @@ def with_pages(core, planned, document: Path, metadata) -> list[tuple[str, Path]
     return [*planned, *((kind, page) for kind, target in planned for page in written_pages(target, kind, folder))]
 
 
+def output_folders(planned, out: Path | None, document: Path, metadata) -> list[Path]:
+    """The folders this run writes in: the one ``-o`` names, and those that take the pages of a picture format."""
+    from pdfmd_crop.build import page_folder
+    from pdfmd_crop.images import KINDS, ONE_FILE
+
+    folders = []
+    if out is not None and planned:
+        folder = planned[0][1].parent.absolute()
+        if os.path.realpath(folder) != os.path.realpath(Path.cwd()):            # the current folder is no folder for outputs
+            folders.append(folder)
+    pages = [target.with_suffix("").absolute() for kind, target in planned if kind in KINDS and kind not in ONE_FILE]
+    return [*folders, *(pages if pages and page_folder(document, metadata) else ())]
+
+
 def same_place(left: Path, right: Path) -> bool:
     """Whether two paths are one name in one folder, in any letter case where the disk makes no difference. A link in the last
     place is itself and not what it leads to, so another name of the same file is another place."""
