@@ -12,6 +12,8 @@ lines that say which files went in.
 
 from __future__ import annotations
 
+import os
+import sys
 from pathlib import Path
 
 from pdfmd_base import UsageError, result_event
@@ -60,8 +62,43 @@ def output_path(core, args, target_format: str, export=None) -> Path:
     return output.resolve()
 
 
+def is_chapter_name(file: Path) -> bool:
+    return file.suffix.lower() == ".md"
+
+
+def own_outputs(core, output: Path, export=None) -> list[Path]:
+    """What this run writes when pdfmd chose the names: the output, its companions, and with a list of targets, which is
+    built one writer at a time, the files of the others."""
+    targets = [name for name in os.environ.get(core.load_package("pdfmd_crop.targets").WRITER_TARGETS, "").split(",") if name]
+    return [output, *(export.destinations(output).values() if export else ()),
+            *(output.with_name("book" + core.output_extension_for(name)) for name in targets)]
+
+
+def is_one_of(file: Path, outputs: list[Path]) -> bool:
+    for output in outputs:
+        try:
+            if output.samefile(file):
+                return True
+        except (OSError, RuntimeError):                    # one of them does not exist
+            if os.path.realpath(file) == os.path.realpath(output):
+                return True
+    return False
+
+
+def name_missing(core, missing: list) -> None:
+    """Say which files the document should have had and why each is not in it."""
+    from pdfmd_run.undecodable import message
+
+    for file, error in missing:
+        if isinstance(error, UnicodeDecodeError):
+            emit("error", "input-not-text", message(error) or str(error), file=sys.stderr)
+        else:
+            emit("error", "report-file-unusable", f"{core.display_path(file)}: {error}", file=sys.stderr)
+
+
 def keep_unread(core, unread: list[Path], output: Path, target_format: str) -> None:
-    """Refuse an output that is a file named for the document but left out as unreadable: the build no longer knows it."""
+    """Refuse an output that is a file the build no longer knows: one left out as unreadable, or one named for the document and
+    with -o as well."""
     for file in unread:
         try:
             clash = output.samefile(file)

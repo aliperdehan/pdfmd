@@ -112,20 +112,14 @@ def _run(core, *, records, unread,
                 raise UsageError(f"{path}: no such file or directory")
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
                                      unread)
-    for file, error in missing(unread):
-        from pdfmd_run.undecodable import message
-
-        if isinstance(error, UnicodeDecodeError):
-            emit("error", "input-not-text", message(error) or str(error), file=sys.stderr)
-        else:
-            emit("error", "report-file-unusable", f"{display_path(file)}: {error}", file=sys.stderr)
     if target_format == ASSEMBLED_FORMAT:
         files = [file for file in files if not is_assembled_document(file)]
     if not files and missing(unread):
+        route.name_missing(core, missing(unread))
         raise SystemExit(1)
     if not files:
         raise UsageError("No Markdown files found for the report")
-    unread_files = [file for file, _ in unread if os.path.exists(file)]
+    unread_files = [file for file, _ in unread if os.path.exists(file)]        # not to be written over
     records.enter_context(input_scope([*files, *unread_files]))
     # --no-auto and its pdfmd-options counterpart are decided from
     # files[0] only, same as the reader/documentclass/pdf-engine
@@ -183,6 +177,11 @@ def _run(core, *, records, unread,
 
         records.enter_context(office_defaults_preflights(files[0]))
     output = route.output_path(core, args, target_format, export)
+    if args.out is None or output.parent == args.out.resolve():                 # pdfmd chose the file name (book.EXT)
+        own = route.own_outputs(core, output, export)
+        unread[:] = [(file, error) for file, error in unread if route.is_chapter_name(file) or not route.is_one_of(file, own)]
+        unread_files = [file for file in unread_files if route.is_chapter_name(file)]
+    route.name_missing(core, missing(unread))
     report_build = route.resolve_build(core, files[0], metadata_files)
     result_event("route", f"report-{report_build}")
     if report_build == "patch" and target_format != "pdf":

@@ -252,6 +252,37 @@ class Undecodable(unittest.TestCase):
         self.assertIn("Inside", (self.folder / "all.html").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_the_earlier_output_among_the_paths_is_replaced(self):
+        self.write("a.md", b"Alpha.\n")
+        self.write("c.rst", b"C\n")
+        (self.folder / "out").mkdir()
+        for output, arguments in (("book.html", ("--to", "html")), ("./book.html", ("--to", "html", "--json")), ("book.docx", ("--to", "docx")),
+                                  ("out/book.html", ("--to", "html", "-o", "out")), ("book.html", ("--to", "html,docx"))):
+            path = self.folder / output
+            for strict in ((), ("--strict",)):
+                with self.subTest(output=output, arguments=arguments, strict=strict):
+                    path.write_bytes(b"an earlier build")
+                    said = self.run_pdfmd("-r", "a.md", output, *arguments, *strict, code=0)
+                    self.assertNotEqual(path.read_bytes(), b"an earlier build")
+                    self.assertNotIn("a chapter of a report", said + self.stdout)
+        path = self.folder / "book.html"
+        path.write_bytes(b"an earlier build")
+        self.run_pdfmd("-r", "a.md", "book.html", "--to", "html", "--dry-run", "--json", code=0)
+        self.assertEqual(path.read_bytes(), b"an earlier build")
+        said = self.run_pdfmd("-r", "a.md", "book.html", "c.rst", "--to", "html")                  # another file is still named
+        self.assertIn("c.rst: a chapter of a report", said)
+        self.assertNotIn("book.html:", said)
+        self.assertIn("Alpha", path.read_text(encoding="utf-8"))
+        for named in ("c.rst", "book.html"):                                                       # the author named the output
+            with self.subTest(named=named):
+                before = (self.folder / named).read_bytes()
+                self.assertIn("is the source itself", self.run_pdfmd("-r", "a.md", named, "--to", "html", "-o", named))
+                self.assertEqual((self.folder / named).read_bytes(), before)
+        self.write("book.md", LATIN)                                                               # cannot be read: never replaced
+        self.assertIn("is the source itself", self.run_pdfmd("-r", "a.md", "book.md", "--to", "gfm"))
+        self.assertEqual((self.folder / "book.md").read_bytes(), LATIN)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_the_record_of_a_report_with_a_missing_chapter(self):
         self.write("z.md", b"Zed.\n")
         self.write("c.rst", b"C\n")

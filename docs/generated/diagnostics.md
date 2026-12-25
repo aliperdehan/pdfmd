@@ -251,7 +251,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `indent-div-invalid` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
 | `indent-invalid` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
 | `indent-unsupported` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
-| `input-not-text` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py), [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py), [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
+| `input-not-text` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py), [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py), [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `input-written` | [lib/pdfmd_ranking/choice.py](../../lib/pdfmd_ranking/choice.py) |
 | `install-d2-checksum` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `install-dir-fallback` | [lib/pdfmd_config/destinations.py](../../lib/pdfmd_config/destinations.py) |
@@ -434,7 +434,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `remote-images-off` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `report-chapter-unnumbered` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
 | `report-failed` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
-| `report-file-unusable` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
+| `report-file-unusable` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
 | `report-filter` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `report-log` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `report-note` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |

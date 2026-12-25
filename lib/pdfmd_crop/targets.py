@@ -17,6 +17,8 @@ from pdfmd_crop.build import CROPPED_OFFICE, Export, crop_settings, draw_targets
 from pdfmd_log import document_chatter, emit, summary
 from pdfmd_output import stale
 
+WRITER_TARGETS = "PDFMD_WRITER_TARGETS"                    # for each writer's process: all targets of the list
+
 
 def picture_target(args) -> str | None:
     """An explicit target or the format implied by an output file's suffix."""
@@ -213,9 +215,9 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
                 options = {**options, **_DESTINATION_OPTIONS}
             command = [*argv, "--to", ",".join(targets),
                        *kept_arguments(sys.argv[1:] if original is None else original, options, paths)]
-            writer_env = environment
+            writer_env = {**environment, WRITER_TARGETS: ",".join(formats)}
             if destination is not None:
-                writer_env = {**environment, _WRITER_DESTINATION: str(destination)}
+                writer_env = {**writer_env, _WRITER_DESTINATION: str(destination)}
             if source is not None:
                 command.extend(("--", str(source)))
             sys.stdout.flush()

@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.155 — 2026-12-25 — a report replaces its own earlier output again
+
+Pre-edit state: commit `3e9b2a7e`.
+
+- Fix: **`pdfmd -r * --to html` worked once and then refused its own output.** The shell
+  puts `book.html` among the paths, and since 3.35.152 a named file that cannot be a
+  chapter was kept from every output: "book.html is the source itself", exit status 1.
+- Such a file is now kept only from the output named with `-o` (`-r a.md c.rst --to rst
+  -o c.rst` stays refused). The name pdfmd picks itself, `book.html` here or in the
+  folder given with `-o`, is replaced as before 3.35.152.
+- When that output is among the paths it is no missing chapter: nothing is said about it
+  and the exit status is 0, with `--strict` too. With `--to html,docx` this holds for the
+  file of each format. Any other file that is not `.md` is named as before.
+- A `.md` file that is there but cannot be read is never replaced, whoever chose the name.
+- The files left out of a report are now named after the settings are read, not before.
+- Tests: `tests/test_undecodable_input.py`: html, docx, `./book.html`, a folder with `-o`,
+  `--json`, `--dry-run`, two formats, each with `--strict` where it applies, and the
+  refusals that stay. By hand: other letter case, `book.html` as a link and as a link
+  that leads nowhere.
+
 ## v3.35.154 — 2026-12-25 — a missing path with --json is a usage error again
 
 Pre-edit state: commit `bb35ab4e`.

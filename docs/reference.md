@@ -169,6 +169,8 @@ the file, says what it is and what to do (rename it, or save it as UTF-8), also 
 In a batch only the document concerned fails: the others are built and the exit status is 1. A report is written
 without the file, which is named, and the exit status is 1 too; `-i FILE` leaves it out on purpose.
 The unread file is still a source: no output of that run replaces it.
+A file that is no `.md` is kept from `-o FILE` only. `book.html`, the name pdfmd picks itself, is replaced, so
+`pdfmd -r * --to html` can run again; its own output among the paths is passed over without a word.
 With `--strict` (or `strict: true` in the settings) a report is not written without the file: nothing is
 written, an existing output stays as it was, and the exit status is 1. `-b --strict` still builds the others.
 Both hold for any path given to `-r` that cannot be a chapter (`report-file-unusable`): one that does not exist, a
