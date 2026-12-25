@@ -43,8 +43,8 @@ All that was found is repaired; the first five could lose lines.
   edit still gives it line feeds.
 - The plain text box saved half-composed characters (Japanese, Chinese). It waits now.
 - Windows shell: a second click on Close while the page was being saved asked twice, and a
-  build and a closing window shared one answer. **Not compiled here; GitHub's Windows job
-  does that.**
+  build and a closing window shared one answer. **Not compiled anywhere yet:** WebView2 is not on
+  the Mac, and GitHub's job for the shell cannot be started before it is on `main` there.
 - The random test of the marks repeated the same 10,466 numbers, because its generator lost
   digits in JavaScript. Repaired; with really different texts it found the edge cases of
   3.35.166b in the page too.
