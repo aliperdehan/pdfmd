@@ -57,11 +57,11 @@ enum OutsideSmoke {
         }
         /// The line numbers that do not stand on the baseline of their line.
         var strayNumbers: [String] {
-            let font = tv.font ?? editorFont(), length = (text as NSString).length
+            let letters = tv.look?.baseline ?? (tv.font ?? editorFont()).ascender, length = (text as NSString).length      // a line is higher than its font
             return c.ruler.visibleRows().compactMap { r in
                 guard r.location < length else { return nil }
                 let line = tv.convert(tv.window!.convertFromScreen(tv.firstRect(forCharacterRange: NSRange(location: r.location, length: 0), actualRange: nil)), from: nil)
-                return abs(line.minY + font.ascender - r.baseline) < 3 ? nil : "\(r.line): \(r.baseline) in \(line.minY)"
+                return abs(line.minY + letters - r.baseline) < 2 ? nil : "\(r.line): \(r.baseline) in \(line.minY)"
             }
         }
         /// What a click at this place of the text view goes to, asked of the window as AppKit does.

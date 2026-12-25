@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.198a — 2026-12-26
+
+Pre-edit state: commit `fc957492`.
+
+- Tests only, three checks that failed on GitHub and not here. The Mac's line numbers were compared
+  with the height of the font instead of the line, which only fits JetBrains Mono; now also run
+  with a font that is not installed. Two tests expected what Pandoc 3.1.3 does not print: quotes
+  around the name of a missing file, and a warning about an open `:::`.
+
 ## v3.35.198 — 2026-12-26
 
 Pre-edit state: commit `0d7b1c7d`.
