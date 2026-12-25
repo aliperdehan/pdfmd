@@ -928,6 +928,19 @@ enum PrefsSmoke {
         Settings.set("statusLines", 0); Settings.set("statusEncoding", 0)
         check("status elements switch off one by one", !bar.texts.left.contains("Lines:") && !bar.texts.right.contains("UTF-8") && bar.texts.left.contains("Characters:"))
         Settings.remove(["statusLines", "statusEncoding"])
+        let room = bar.frame
+        var cut: [String] = [], narrower = Int.max
+        for width in stride(from: 900.0, through: 60, by: -40) {
+            bar.setFrameSize(NSSize(width: width, height: room.height)); bar.needsLayout = true; bar.layoutSubtreeIfNeeded()
+            let items = (bar.shown.left + "   " + bar.shown.right).components(separatedBy: "   ").filter { !$0.isEmpty }
+            if width == 900, bar.shown != bar.texts { cut.append("not all at 900: \(bar.shown)") }
+            if items.count > narrower { cut.append("more at \(width)") }
+            narrower = items.count
+            let whole = (bar.texts.left + "   " + bar.texts.right).components(separatedBy: "   ")
+            if let part = items.first(where: { !whole.contains($0) }) { cut.append("\(part) at \(width)") }
+        }
+        check("a narrow status bar leaves items out, whole ones", cut.isEmpty && narrower <= 1, "\(cut)")
+        bar.setFrameSize(room.size); bar.needsLayout = true
         check("two spaces stay two spaces", !NSSpellChecker.isAutomaticPeriodSubstitutionEnabled)          // what macOS would do, not what was set
 
         // the line numbers: the margin's rows, worked out independently from the text, on both text engines

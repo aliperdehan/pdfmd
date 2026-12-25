@@ -147,21 +147,39 @@ final class StatusBar: NSView {
         refresh()
     }
 
+    /// What the bar says when there is room for all of it, in its order.
+    private var parts: [(key: String, text: String, right: Bool)] = []
+    /// What goes first in a narrow window: whole items, never half a word.
+    private static let givesWay = ["statusLocation", "statusEncoding", "statusLineEnding", "statusCharacters", "statusSize", "statusLines", "statusLine"]
+
+    private static func joined(_ parts: [(key: String, text: String, right: Bool)], right: Bool) -> String { parts.filter { $0.right == right }.map(\.text).joined(separator: "   ") }
+
     override func layout() {
         super.layout()
+        func width(_ s: String) -> CGFloat { s.isEmpty ? 0 : ceil((s as NSString).size(withAttributes: [.font: left.font!]).width) + 4 }
+        var shown = parts
+        for key in Self.givesWay {
+            if width(Self.joined(shown, right: false)) + width(Self.joined(shown, right: true)) + 36 <= bounds.width { break }
+            shown.removeAll { $0.key == key }
+        }
+        for (label, side) in [(left, false), (right, true)] {
+            let said = Self.joined(shown, right: side)
+            if label.stringValue != said { label.stringValue = said }
+        }
         let h = bounds.height
         rule.frame = NSRect(x: 0, y: h - 1, width: bounds.width, height: 1)
         let text: CGFloat = 15
         let y = (h - 1 - text) / 2
-        let rightWidth = min(bounds.width / 2, max(right.attributedStringValue.size().width + 4, 0))
+        let rightWidth = width(right.stringValue)
         right.frame = NSRect(x: bounds.width - rightWidth - 12, y: y, width: rightWidth, height: text)
         left.frame = NSRect(x: 12, y: y, width: max(0, bounds.width - rightWidth - 36), height: text)
     }
 
     static var height: CGFloat { 22 }
 
-    /// What the two labels say (the smoke test reads it).
-    var texts: (left: String, right: String) { (left.stringValue, right.stringValue) }
+    /// What there is to say, and what the two labels show of it (the checks read both).
+    var texts: (left: String, right: String) { (Self.joined(parts, right: false), Self.joined(parts, right: true)) }
+    var shown: (left: String, right: String) { (left.stringValue, right.stringValue) }
 
     func applyColours() {
         let ink = Palette.text.withAlphaComponent(0.6)
@@ -180,20 +198,18 @@ final class StatusBar: NSView {
 
     func refresh() {
         guard let stats else { return }
-        var leftParts: [String] = []
-        if Settings.flag("statusLines") { leftParts.append("Lines: " + number(stats.lines)) }
-        if Settings.flag("statusCharacters") { leftParts.append("Characters: " + number(stats.length)) }
-        if Settings.flag("statusLocation") { leftParts.append("Location: " + number(stats.location)) }
-        if Settings.flag("statusLine") { leftParts.append("Line: " + number(stats.caretLine)) }
-        var rightParts: [String] = []
+        parts = []
+        func say(_ key: String, _ text: @autoclosure () -> String, right: Bool = false) { if Settings.flag(key) { parts.append((key, text(), right)) } }
+        say("statusLines", "Lines: " + number(stats.lines))
+        say("statusCharacters", "Characters: " + number(stats.length))
+        say("statusLocation", "Location: " + number(stats.location))
+        say("statusLine", "Line: " + number(stats.caretLine))
         if Settings.flag("statusSize"), let url = fileURL,
            let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int64 {
-            rightParts.append(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
+            say("statusSize", ByteCountFormatter.string(fromByteCount: size, countStyle: .file), right: true)
         }
-        if Settings.flag("statusEncoding") { rightParts.append(encodingName) }
-        if Settings.flag("statusLineEnding") { rightParts.append(lineEndingName) }
-        left.stringValue = leftParts.joined(separator: "   ")
-        right.stringValue = rightParts.joined(separator: "   ")
+        say("statusEncoding", encodingName, right: true)
+        say("statusLineEnding", lineEndingName, right: true)
         needsLayout = true
     }
 }

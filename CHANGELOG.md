@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.123f — 2026-12-25 — Colophon 0.5.9
+
+Pre-edit state: commit `6c79d53d`.
+
+- **A narrow status bar leaves whole items out** instead of cutting words ("Location:…",
+  "Characters:…"). First to go is the location, then encoding, line ending, characters,
+  size and lines; the caret's line stays longest. With room again they come back.
+- The order is a constant in the code; which items there are at all is a setting each, as
+  before.
+- Tests: `--smoke-prefs` (every width from 900 to 60 points: only whole items, never more
+  in a narrower bar).
+
 ## v3.35.123e — 2026-12-25 — Colophon 0.5.8
 
 Pre-edit state: commit `6f3e53fb`.
