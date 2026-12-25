@@ -62,6 +62,17 @@ class CommandTable(unittest.TestCase):
         done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "insert-cases.json")], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_the_places_of_go_to_line_in_the_page(self):
+        """The Mac editor runs the same cases (`--smoke-insert`)."""
+        script = """
+        require(process.argv[1] + '/js/places.js'); const assert = require('assert'), cases = require(process.argv[2]);
+        for (const [text, lines, want] of cases.read) { const p = AppPlaces.read(text, lines); assert.deepEqual(p && [p.line, p.column], want, text); }
+        for (const [column, line, want] of cases.offset) assert.equal(AppPlaces.offset(column, line), want, column + ' ' + line);
+        """
+        done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "place-cases.json")], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_the_mac_asks_every_window_about_its_menu_items(self):
         """AppKit calls `validateMenuItem` only of a class that says it has one: without the protocol's name it is dead code (no ticks, no titles)."""
         found = 0

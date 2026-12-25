@@ -38,6 +38,11 @@ enum InsertSmoke {
             }
         }
         check("the \(list.count) shared cases", !list.isEmpty && wrong.isEmpty, wrong.first ?? "")
+        let beside = URL(fileURLWithPath: cases).deletingLastPathComponent().appendingPathComponent("place-cases.json")
+        let places = (try? JSONSerialization.jsonObject(with: Data(contentsOf: beside))) as? [String: Any], reads = places?["read"] as? [[Any]] ?? [], offsets = places?["offset"] as? [[Any]] ?? []
+        wrong = reads.filter { c in Places.read(c[0] as! String, lines: c[1] as! Int).map { [$0.line, $0.column] } != c[2] as? [Int] }.map { "\($0)" }
+            + offsets.filter { c in Places.offset(ofColumn: c[0] as! Int, in: c[1] as! String) != c[2] as! Int }.map { "\($0) \(Places.offset(ofColumn: $0[0] as! Int, in: $0[1] as! String))" }
+        check("the \(reads.count + offsets.count) shared cases of a place", reads.count * offsets.count > 0 && wrong.isEmpty, wrong.first ?? "")
 
         let fm = FileManager.default, dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("colophon-smoke-insert-\(getpid())")
         try! fm.createDirectory(at: dir, withIntermediateDirectories: true)

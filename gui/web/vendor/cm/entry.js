@@ -194,7 +194,10 @@ window.AppEditorCM = function (parent, initial) {
     onSelection(fn) { selectionFn = fn },
     selection,
     setSelection(from, to) { view.dispatch({selection: {anchor: from, head: to == null ? from : to}, scrollIntoView: true}) },
-    scrollTo(line) { const l = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines))); view.dispatch({selection: {anchor: l.from}, effects: EditorView.scrollIntoView(l.from, {y: "start", yMargin: 20})}) },
+    scrollTo(line, column = 1) {
+      const l = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines))), at = l.from + (column > 1 ? window.AppPlaces.offset(column, l.text) : 0)
+      view.dispatch({selection: {anchor: at}, effects: EditorView.scrollIntoView(at, {y: "start", yMargin: 20})})
+    },
     setSyntax(table, name) { view.dispatch({effects: setSyntax.of({compiled: table ? Engine.compile(table) : null, name: name || "markdown"})}) },
     decorate(ranges, cls) { view.dispatch({effects: setMarks.of({ranges, cls: cls || "cm-mirror"})}) },
     replaceSelection(text, selectInserted) {

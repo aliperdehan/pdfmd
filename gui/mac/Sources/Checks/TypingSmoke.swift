@@ -70,6 +70,12 @@ enum TypingSmoke {
             board.clearContents(); board.setString("a\nb\r\nc", forType: .string)
             _ = tv.readSelection(from: board, type: .string); turn()
             check("\(name): pasted lines", w.text == "one\(end)a\(end)b\(end)c\(end)two\(end)", w.text.debugDescription)
+            let two = 3 + end.utf16.count                                  // where the second line starts, which is "a"
+            for (answer, want) in [("2", two), ("2:2", two + 1), ("2:9", two + 1), ("-1", tv.string.utf16.count)] {
+                guard let place = Places.read(answer, lines: w.c.stats.lines ?? 0) else { check("\(name): Go to Line \(answer)", false, "not read"); continue }
+                w.c.goTo(line: place.line, column: place.column)
+                check("\(name): Go to Line \(answer)", tv.selectedRange() == NSRange(location: want, length: 0), "\(tv.selectedRange()), wanted \(want)")
+            }
             tv.undoManager?.undo(); turn()
             check("\(name): one undo takes the paste back", w.text == "one\(end)\(end)two\(end)" || w.text == "one\(end)two\(end)", w.text.debugDescription)
             w.close()

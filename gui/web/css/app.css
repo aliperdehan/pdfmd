@@ -130,7 +130,7 @@ body.result #previewHead { display: none; }
 .cm-card > div:not(:last-child) { border-bottom: 0; border-radius: 6px 6px 0 0; } .cm-card span { flex: 1; color: var(--ed-fg); font-weight: 500; opacity: .8; }
 .cm-card pre { margin: 0; padding: 0 8px 7px 6px; max-height: calc(var(--card-lines, 12) * 1.55em); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--ed-size)/1.55 var(--mono); color: var(--ed-fg); user-select: text;
   border: 1px solid color-mix(in srgb, var(--mark) 38%, transparent); border-top: 0; border-radius: 0 0 6px 6px; background: color-mix(in srgb, var(--mark) 8%, var(--ed-bg)); }
-#stOutside { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
+#stOutside, #stPos { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; } #stOutside { font-weight: 600; color: var(--accent); }
 
 /* side panels */
 .panel { padding: 8px 0; } .panel h3 { margin: 10px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); font-weight: 600; }
@@ -161,6 +161,6 @@ body.result #previewHead { display: none; }
 #toast { position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%); z-index: 30; background: var(--fg); color: var(--bg); padding: 7px 14px; border-radius: 8px; font-size: 12.5px; }
 dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); padding: 16px 18px; min-width: 420px; max-width: 760px; box-shadow: 0 12px 40px rgba(0,0,0,.3); } dialog::backdrop { background: rgba(0,0,0,.35); }
 dialog h2 { margin: 0 0 8px; font-size: 15px; } dialog pre.cmd { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre-wrap; }
-dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+dialog input[aria-invalid=true] { border-color: var(--bad); } dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 pre.diff { margin: 0; font: 12px/1.5 var(--mono); max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); } pre.diff div { padding: 0 8px; white-space: pre-wrap; } pre.diff .a { background: var(--add); } pre.diff .d { background: var(--del); } pre.diff .h { color: var(--accent); }
 .native [data-layout=tab] { display: none; }

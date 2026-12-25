@@ -103,7 +103,7 @@
       const words = "that goes on ".repeat(30), row2 = word => {
         const line = $$("#editor .cm-line").find(l => l.textContent.trim().startsWith(word)), range = document.createRange(), nodes = []; let at = null;
         for (const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT); walk.nextNode();) nodes.push(walk.currentNode);
-        const last = nodes[nodes.length - 1], box = i => { range.setStart(last, i); range.setEnd(last, i + 1); return range.getBoundingClientRect(); }, top = box(1).top;
+        const last = nodes[nodes.length - 1], box = i => { range.setStart(last, i); range.setEnd(last, i + 1); return [...range.getClientRects()].pop() || range.getBoundingClientRect(); }, top = box(1).top;      // in WebKit the first letter of a row touches the end of the row before
         for (let i = 1; i < last.length && at === null; i++) if (box(i).top > top + 5) at = box(i).left;
         const plain = $$("#editor .cm-line").find(l => l.textContent.startsWith("plain")), ch = document.createElement("span"); ch.textContent = "0".repeat(100); ch.style.cssText = "position:absolute;white-space:pre"; plain.append(ch); const one = ch.getBoundingClientRect().width / 100; ch.remove();
         return at === null ? null : Math.round((at - plain.getBoundingClientRect().left - 6) / one * 10) / 10;
@@ -438,6 +438,18 @@
       pick.value = dark ? "Anura (Dark)" : "Anura"; pick.onchange(); await sleep(40);
       check("and the first theme brings the first look back", ground() === asHex(dark ? "#1e1f22" : "#ffffff"), ground());
     }
+    // Go to Line: the key, an answer that is no place, a column with an emoji before it; the text comes back as it was
+    { const keep = S.editor.getText(), last = S.editor.lineCount();
+      S.editor.setText("one\ntwo \u{1F600} x\n" + "more\n".repeat(90) + "end", S.cur);
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "l", ...MOD, bubbles: true })); await sleep(20);
+      const d = $("#dialog"), answer = text => { $("#goLine").value = text; $("form", d).requestSubmit(); };
+      check("Go to Line asks, with the lines there are", d.open && /1 to 93/.test(d.textContent) && document.activeElement === $("#goLine"), d.textContent);
+      answer("here"); check("an answer that is no line stays to be corrected", d.open && $("#goLine").getAttribute("aria-invalid") === "true");
+      answer("2:6"); await sleep(20); const at = S.editor.selection();
+      check("and a line with a column goes there", !d.open && at.from === 10 && at.line === 2, JSON.stringify(at));
+      $("#stPos").click(); answer("-1"); await sleep(20);
+      check("the place in the status bar asks too; -1 is the last line", S.editor.selection().line === 93, S.editor.selection().line);
+      S.editor.setText(keep, S.cur); check("(the text is back)", S.editor.lineCount() === last); }
     // own shortcuts: the rows of the settings panel, a key pressed into one, what is refused
     window.appCommand("settings"); await sleep(20);
     const tab = $$(".stabs button").find(b => b.textContent === "Shortcuts");

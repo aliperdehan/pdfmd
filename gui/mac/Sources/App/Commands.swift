@@ -50,6 +50,7 @@ struct CommandTable {
         "edit.findPrevious": ("performTextFinderAction:", 3),
         "edit.findSelection": ("performTextFinderAction:", 7),
         "edit.jumpToSelection": ("centerSelectionInVisibleArea:", 0),
+        "edit.goToLine": ("goToLine:", 0),
         "edit.nextChange": ("nextOutsideChange:", 0),
         "edit.keepChanges": ("keepOutsideChanges:", 0),
         "edit.putBackChanges": ("putBackOutsideChanges:", 0),

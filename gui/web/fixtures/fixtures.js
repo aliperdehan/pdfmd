@@ -3506,6 +3506,7 @@ window.FIXTURES = {
      "edit.findPrevious",
      "edit.findSelection",
      "edit.jumpToSelection",
+     "edit.goToLine",
      "edit.findAll",
      "-",
      "edit.nextChange",
@@ -3772,6 +3773,14 @@ window.FIXTURES = {
     "mac": "⌘J",
     "in": [
      "text"
+    ]
+   },
+   "edit.goToLine": {
+    "title": "Go to Line…",
+    "mac": "⌘L",
+    "in": [
+     "text",
+     "studio"
     ]
    },
    "edit.findAll": {

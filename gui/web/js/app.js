@@ -701,6 +701,19 @@
       : c === "file.export" ? { label: titleOf(c), sub: exportTree() }
       : { label: titleOf(c), keys: c === "file.openFolder" ? window.__colophonHost.openFolderLabel : keyLabel(c), check: !!(CHECKED[c] && CHECKED[c]()), run: COMMANDS[c] }));
   }
+  // Asks for a line of the open file: its number, `line:column`, or `-1` for the last one.
+  function goToLine() {
+    if (!file() || file().view) return;
+    const d = $("#dialog"), ed = S.editor, input = el("input", { type: "text", id: "goLine", autocomplete: "off", value: ed.selection().line });
+    input.setAttribute("aria-label", "Line");
+    const form = el("form", { onsubmit: e => {
+      e.preventDefault(); const place = AppPlaces.read(input.value, ed.lineCount());
+      if (!place) { input.setAttribute("aria-invalid", "true"); input.select(); return; }
+      d.close(); ed.scrollTo(place.line, place.column); ed.focus();
+    } }, el("h2", {}, "Go to Line"), input, el("span", { className: "dim" }, " 1 to " + ed.lineCount()),
+      el("div", { className: "buttons" }, el("button", { type: "button", className: "btn", textContent: "Cancel", onclick: () => d.close() }), el("button", { className: "btn primary", textContent: "Go" })));
+    d.textContent = ""; d.append(form); d.showModal(); input.select();
+  }
   function about() {
     const d = $("#dialog"); d.textContent = "";
     d.append(el("h2", {}, "Colophon " + $("meta[name=colophon-version]").content), el("div", {}, "Your files, the text and the PDF side by side. What it builds, pdfmd builds."),
@@ -720,7 +733,7 @@
     "app.about": about, "app.settings": () => setPanel("settings"),
     "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
     "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true),
-    "edit.undo": () => S.editor.undo(), "edit.redo": () => S.editor.redo(), "edit.findAll": () => setPanel("search"),
+    "edit.undo": () => S.editor.undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": goToLine, "edit.findAll": () => setPanel("search"),
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
@@ -907,6 +920,7 @@
     box.firstChild.setAttribute("role", "status");
   }
   function withOutside(run) { const n = outsideOf(S.cur); if (n.taken + n.both) run(S.editor.outside); else toast("No changes from outside in this file"); }
+  $("#stPos").addEventListener("click", goToLine);
   $("#stOutside").addEventListener("click", e => showAt(e.currentTarget, ["edit.nextChange", "edit.keepChanges", "edit.putBackChanges"].map(id => ({ label: titleOf(id), keys: keyLabel(id), run: COMMANDS[id] }))));
   async function checkDisk() {
     if (S.checkingDisk || document.body.inert) return;

@@ -5,7 +5,7 @@
 //   outside {take(key, edits, marks, text), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
 //   setIndent(width, spaces, wrapped)  (how wide a tab is, whether Tab puts in spaces, and how far in the rows of a wrapped line go at most, in per cent of the width;
 //   in a plain textarea Tab goes on to the next control and rows start at the left edge)
-//   scrollTo(line)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
+//   scrollTo(line, column?)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
 (function () {
   "use strict";
   function plain(parent, initial) {
@@ -24,7 +24,7 @@
       onChange(fn) { changeFn = fn; }, onSelection(fn) { selFn = fn; },
       selection: sel,
       setSelection(a, b) { ta.focus(); ta.setSelectionRange(a, b == null ? a : b); selFn(sel()); },
-      scrollTo(line) { const at = ta.value.split("\n").slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0); ta.setSelectionRange(at, at); ta.blur(); ta.focus(); ta.scrollTop = (line - 3) * 21; },
+      scrollTo(line, column = 1) { const all = ta.value.split("\n"), at = all.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0) + AppPlaces.offset(column, all[line - 1] || ""); ta.setSelectionRange(at, at); ta.blur(); ta.focus(); ta.scrollTop = (line - 3) * 21; },
       setSyntax() { /* a textarea cannot colour */ },
       setIndent(width) { ta.style.tabSize = width; },
       outside: null,

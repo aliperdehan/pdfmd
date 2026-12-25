@@ -565,18 +565,10 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
 
     @objc func goToPage(_ sender: Any?) {
         guard let window, let doc = pdfView.document else { return }
-        let alert = NSAlert()
-        alert.messageText = "Go to Page"
-        alert.informativeText = "1 to \(doc.pageCount)"
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 120, height: 22))
-        if let page = pdfView.currentPage { field.stringValue = String(doc.index(for: page) + 1) }
-        alert.accessoryView = field
-        alert.addButton(withTitle: "Go")
-        alert.addButton(withTitle: "Cancel")
-        alert.window.initialFirstResponder = field
-        alert.beginSheetModal(for: window) { [weak self] response in
-            guard response == .alertFirstButtonReturn, let n = Int(field.stringValue.trimmingCharacters(in: .whitespaces)) else { return }
+        window.ask("Go to Page", hint: "1 to \(doc.pageCount)", value: pdfView.currentPage.map { String(doc.index(for: $0) + 1) } ?? "") { [weak self] answer in
+            guard let n = Int(answer.trimmingCharacters(in: .whitespaces)) else { return false }
             self?.go(toPage: n)
+            return true
         }
     }
 

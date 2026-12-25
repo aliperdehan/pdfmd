@@ -815,7 +815,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
 
     /// The caret goes to the start of a line (1 = the first, one past the end = the last), in the middle of the view, and the line flashes
     /// once. Lines are counted as the status bar and the line numbers count them.
-    func goTo(line: Int) {
+    func goTo(line: Int, column: Int = 1) {
         let tv = parts.textView
         guard let text = tv.textStorage?.mutableString else { return }
         let end = String(utf16CodeUnits: [stats.lineBreak], count: 1)
@@ -825,13 +825,26 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         }
         var start = 0
         for _ in 1..<max(1, line) { if let n = next(from: start) { start = n } else { break } }
-        go(to: NSRange(location: start, length: (next(from: start).map { $0 - 1 } ?? text.length) - start))
+        var whole = NSRange(location: start, length: (next(from: start).map { $0 - 1 } ?? text.length) - start)
+        if whole.length > 0, stats.lineBreak == 10, text.character(at: NSMaxRange(whole) - 1) == 13 { whole.length -= 1 }      // CRLF
+        go(to: whole, caret: column > 1 ? Places.offset(ofColumn: column, in: text.substring(with: whole)) : 0)
     }
 
-    /// The caret goes to the start of some characters, in the middle of the view, and they flash once.
-    private func go(to whole: NSRange) {
+    /// Asks for a line: its number, `line:column`, or `-1` for the last one.
+    @objc func goToLine(_ sender: Any?) {
+        window?.ask("Go to Line", hint: stats.lines.map { "1 to \($0)" } ?? "", value: stats.caretLine.map(String.init) ?? "") { [weak self] answer in
+            guard let self else { return true }
+            let lines = self.stats.lines ?? self.currentString().utf16.reduce(1) { $0 + ($1 == self.stats.lineBreak ? 1 : 0) }      // a big file just opened
+            guard let place = Places.read(answer, lines: lines) else { return false }
+            self.goTo(line: place.line, column: place.column)
+            return true
+        }
+    }
+
+    /// The caret goes to the start of some characters, or as far into them as `caret` says, in the middle of the view, and they flash once.
+    private func go(to whole: NSRange, caret: Int = 0) {
         let tv = parts.textView
-        tv.setSelectedRange(NSRange(location: whole.location, length: 0))
+        tv.setSelectedRange(NSRange(location: whole.location + caret, length: 0))
         tv.scrollRangeToVisible(tv.selectedRange())
         tv.centerSelectionInVisibleArea(nil)
         window?.makeFirstResponder(tv)

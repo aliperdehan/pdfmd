@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.173a — 2026-12-25 — Colophon 0.5.33
+
+Pre-edit state: commit `9b50b838`.
+
+- New: **Go to Line** (Cmd-L on the Mac, Ctrl+L elsewhere; in the page also a click on the place in
+  the status bar), in the Mac's editor, in its studio window and in the page. It takes a line's
+  number, `120:5` for its fifth character (as pdfmd's messages write a place) or `-1` for the last
+  line; a number past the end is the last line. An answer that is none of these is a beep on the
+  Mac; in the page it stays to be corrected.
+- In a browser tab Ctrl+L no longer goes to the address bar while the page has the keys.
+- The rules stand in js/places.js and Places.swift and run the same 41 cases
+  (tests/fixtures/place-cases.json; the Mac's in `--smoke-insert`). Go to Page asks through the
+  same small question now (Ask.swift).
+- Tests: tests/test_command_table.py; the page's self-test, 145 checks in Edge and in WebKit;
+  `--smoke-typing` jumps in files with three kinds of line ends, in both text engines; all other
+  headless checks of the Mac app. Two checks of 0.5.30 measured wrapped rows one character too far
+  in WebKit and are corrected; the rows themselves were right.
+- Not verified by hand: the question on the Mac's screen.
+
 ## v3.35.173 — 2026-12-25
 
 Pre-edit state: commit `2d8a37e6`.

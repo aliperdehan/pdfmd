@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.32"
+let appVersion = "0.5.33"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
