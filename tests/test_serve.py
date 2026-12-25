@@ -212,7 +212,8 @@ class Handlers(Folder):
         with mock.patch.object(Path, "read_bytes", side_effect=PermissionError("denied")):
             status, answer = self.get("/api/file?path=report.md")
             self.assertEqual((status, answer["api"], answer["code"]), (403, API_VERSION, "permission"))
-            (self.root / "pic.png").touch()
+        (self.root / "pic.png").touch()
+        with mock.patch.object(Path, "open", side_effect=PermissionError("denied")):
             with self.assertRaises(ApiError) as error:
                 self.core.raw({"path": "pic.png"})
             self.assertEqual((error.exception.status, error.exception.code), (403, "permission"))
@@ -807,7 +808,9 @@ class Render(Folder):
         self.assertEqual(status, 200, answer)
         self.assertIn('/api/raw?path=figs%2Fbird+plot.png', answer["html"])
         self.assertIn('https://example.org/a.png', answer["html"])
-        self.assertEqual(self.core.raw({"path": "figs/bird plot.png"})[0], b"image bytes")
+        picture, _ = self.core.raw({"path": "figs/bird plot.png"})
+        with picture.file:
+            self.assertEqual(picture.file.read(), b"image bytes")
         status, answer = self.core.handle("POST", "/api/render", {"path": "sub/n.md", "text": '![plot](figs/bird%20plot.png)'})
         self.assertEqual(status, 200, answer)
         self.assertIn('/api/raw?path=figs%2Fbird+plot.png', answer["html"])
@@ -1501,6 +1504,74 @@ class Http(Folder):
             self.assertEqual((status, json.loads(body)["code"]), (code, why), path)
         status, _, _ = self.ask("GET", "/api/raw?path=sub/p.png")
         self.assertEqual(status, 403)                                            # no token, no picture
+
+    def test_raw_sends_a_large_file_in_pieces_and_never_reads_it_whole(self):
+        data = os.urandom(1024) * 3000 + b"end"                                  # many pieces and a rest
+        (self.root / "big.pdf").write_bytes(data)
+        (self.root / "empty.png").write_bytes(b"")
+        with mock.patch.object(Path, "read_bytes", side_effect=AssertionError("read whole")):
+            status, headers, body = self.ask("GET", "/api/raw?path=big.pdf", headers=self.bearer())
+            self.assertEqual((status, headers["Content-Length"], body == data), (200, str(len(data)), True))
+            self.assertNotIn("Accept-Ranges", headers)
+            status, headers, body = self.ask("GET", "/api/raw?path=big.pdf", headers={**self.bearer(), "Range": "bytes=0-9"})
+            self.assertEqual((status, len(body)), (200, len(data)), "this route has no ranges")
+            status, headers, body = self.ask("HEAD", "/api/raw?path=big.pdf", headers=self.bearer())
+            self.assertEqual((status, headers["Content-Length"], body), (200, str(len(data)), b""))
+            status, headers, body = self.ask("GET", "/api/raw?path=empty.png", headers=self.bearer())
+            self.assertEqual((status, headers["Content-Length"], body), (200, "0", b""))
+
+    def test_a_file_that_becomes_shorter_while_it_is_sent_ends_the_answer(self):
+        from pdfmd_serve.stream import PIECE_BYTES, FilePart
+
+        path = self.root / "big.pdf"
+        send = FilePart.write_to
+
+        def shorten(part, destination):
+            os.truncate(path, PIECE_BYTES)
+            return send(part, destination)
+
+        class Broken(io.BytesIO):
+            def read(self, size=-1):
+                raise OSError("the disk went away")
+
+        def unreadable(part, destination):
+            part.file.close()
+            part.file = Broken()
+            return send(part, destination)
+
+        for fault, arrived in ((shorten, PIECE_BYTES), (unreadable, 0)):
+            path.write_bytes(b"x" * (3 * PIECE_BYTES))
+            with self.subTest(fault=fault.__name__), mock.patch.object(FilePart, "write_to", fault):
+                with self.assertRaises(http.client.IncompleteRead) as error:     # and not a wait for the rest
+                    self.ask("GET", "/api/raw?path=big.pdf", headers=self.bearer())
+                self.assertEqual(len(error.exception.partial), arrived)
+        self.assertEqual(self.ask("GET", "/api/project", headers=self.bearer())[0], 200, "the server goes on")
+
+    @unittest.skipUnless(os.name == "posix", "Windows does not delete an open file")
+    def test_a_file_deleted_while_it_is_sent_still_arrives_whole(self):
+        from pdfmd_serve.stream import FilePart
+
+        path = self.root / "gone.png"
+        path.write_bytes(b"y" * 200000)
+        send = FilePart.write_to
+
+        def delete(part, destination):
+            path.unlink()
+            return send(part, destination)
+
+        with mock.patch.object(FilePart, "write_to", delete):
+            self.assertEqual(self.ask("GET", "/api/raw?path=gone.png", headers=self.bearer())[2], b"y" * 200000)
+
+    def test_a_page_that_leaves_while_a_picture_is_sent_is_no_error(self):
+        from pdfmd_serve.stream import FilePart
+
+        (self.root / "p.png").write_bytes(b"z" * 1000)
+        with mock.patch.object(FilePart, "write_to", side_effect=BrokenPipeError), \
+                mock.patch.object(self.server, "handle_error") as complaint:
+            with self.assertRaises(http.client.IncompleteRead):
+                self.ask("GET", "/api/raw?path=p.png", headers=self.bearer())
+        complaint.assert_not_called()
+        self.assertEqual(self.ask("GET", "/api/raw?path=p.png", headers=self.bearer())[2], b"z" * 1000)
 
     def test_the_api_over_http(self):
         status, _, body = self.ask("GET", "/api/project", headers=self.bearer())

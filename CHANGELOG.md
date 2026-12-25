@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.126 — 2026-12-25 — `pdfmd --serve` sends pictures and PDFs in pieces
+
+Pre-edit state: commit `2294ea8f`.
+
+- Fix: **`GET /api/raw` read a picture or a PDF whole into memory**, whatever its size.
+  The file is now sent in pieces of 64 KB, as the source PDF of an excerpt already was.
+  With a PDF of 400 MB the server's peak memory grew by 393 MB before and by nothing
+  measurable now. The bytes and the headers are the same; the route has no range requests,
+  as before.
+- Fix: a file that became shorter while it was sent left the page waiting for the rest, on
+  the excerpts' route too. The connection is now closed, so the page sees a broken answer,
+  and the server goes on. The same holds for a file that can no longer be read. A file
+  deleted on the way still arrives whole on macOS and Linux.
+- A page that goes away while a file is sent no longer leaves a traceback on stderr.
+- The class that sends the pieces moved from lib/pdfmd_excerpts/api.py to
+  lib/pdfmd_serve/stream.py and is used by both routes.
+- Not checked: Windows, where a file that is being sent cannot be replaced until it is sent.
+- Tests: tests/test_serve.py (`test_raw_...`, `test_a_file_that_becomes_shorter...`,
+  `test_a_file_deleted...`, `test_a_page_that_leaves...`).
+
 ## v3.35.125f — 2026-12-25 — Colophon 0.5.19
 
 Pre-edit state: commit `6bc0be58`.

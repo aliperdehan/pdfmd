@@ -34,7 +34,7 @@ from pdfmd_base import LIVE_CITATION_PATH, LIVE_PROJECT, pandoc_run
 from pdfmd_log import emit
 
 if TYPE_CHECKING:
-    from pdfmd_excerpts.api import SourcePDF
+    from .stream import FilePart
 
 API_VERSION = 1
 
@@ -282,7 +282,7 @@ class Core:
 
     # ---- dispatch ---------------------------------------------------------------------------------------------------------------
 
-    def handle(self, method: str, target: str, body: object = None, *, range_header: str | None = None) -> tuple[int, dict | SourcePDF]:
+    def handle(self, method: str, target: str, body: object = None, *, range_header: str | None = None) -> tuple[int, dict | FilePart]:
         try:
             parts = urlsplit(target)
         except ValueError:
@@ -412,9 +412,10 @@ class Core:
         return 200, {"path": name, "text": text.replace("\r\n", "\n"), "encoding": "utf-8-sig" if bom else "utf-8",
                      "lineEnding": "crlf" if crlf else "lf", "mtime": str(version), "hash": content_hash(data)}
 
-    def raw(self, query: dict) -> tuple[bytes, str]:
-        """`GET /api/raw?path=NAME`: a picture or a PDF of the project, byte for byte, and its type. The one answer that is not JSON (the HTTP
-        shell sends it); an error is an `ApiError` as everywhere."""
+    def raw(self, query: dict) -> tuple[FilePart, str]:
+        """`GET /api/raw?path=NAME`: a picture or a PDF of the project, byte for byte, and its type. The answer is the open file, not JSON: the
+        HTTP shell sends it in pieces and closes it. An error is an `ApiError` as everywhere."""
+        from .stream import FilePart
         try:
             path, name = self.resolve(query.get("path"))
             mime = RAW_TYPES.get(path.suffix.lower())
@@ -422,7 +423,13 @@ class Core:
                 raise ApiError(415, "not_viewable", f"{name} is not a picture or a PDF")
             if not path.is_file():
                 raise ApiError(404, "no_file", f"{name} is not a file of this project")
-            return path.read_bytes(), mime
+            file = path.open("rb")
+            try:
+                size = os.fstat(file.fileno()).st_size
+            except BaseException:
+                file.close()
+                raise
+            return FilePart(file, 0, size, size, False), mime
         except OSError as error:
             raise filesystem_error(error) from error
 

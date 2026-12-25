@@ -1,45 +1,18 @@
 """Local API adapter for the excerpt commands and their source PDFs."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
 from pathlib import Path
 import re
-from typing import BinaryIO
 
 from pdfmd_serve.core import ApiError
+from pdfmd_serve.stream import FilePart
 
 from .cli import UsageError, add_source, problem_answers, remove_record, save_record
 from .discovery import bibliography, context, discover
 from .markers import locations, prefix_setting
 from .record import (RECORD, RecordConflict, RecordError, RecordMissing, check_source_paths,
                      page_map, positive, read)
-
-
-@dataclass
-class SourcePDF:
-    file: BinaryIO
-    start: int
-    length: int
-    size: int
-    partial: bool
-
-    @property
-    def headers(self):
-        headers = {"Accept-Ranges": "bytes"}
-        if self.partial:
-            headers["Content-Range"] = f"bytes {self.start}-{self.start + self.length - 1}/{self.size}"
-        return headers
-
-    def write_to(self, destination):
-        self.file.seek(self.start)
-        remaining = self.length
-        while remaining:
-            chunk = self.file.read(min(remaining, 64 * 1024))
-            if not chunk:
-                break
-            destination.write(chunk)
-            remaining -= len(chunk)
 
 
 def open_source(file, range_header):
@@ -53,7 +26,7 @@ def open_source(file, range_header):
         # The source viewer needs single byte ranges. Ignore unsupported units and multipart ranges.
         range_header = range_header or ""
         if not range_header.lower().startswith("bytes=") or "," in range_header:
-            return SourcePDF(handle, 0, size, size, False)
+            return FilePart(handle, 0, size, size, False)
         match = re.fullmatch(r"bytes=([0-9]*)-([0-9]*)", range_header, re.I)
         if match is not None:
             first, last = match.groups()
@@ -63,7 +36,7 @@ def open_source(file, range_header):
                 else:
                     start, end = max(size - int(last), 0), size - 1
                 if start <= end:
-                    return SourcePDF(handle, start, end - start + 1, size, True)
+                    return FilePart(handle, start, end - start + 1, size, True)
             except ValueError:
                 pass
         raise ApiError(416, "range", "the requested byte range cannot be served", size=size)

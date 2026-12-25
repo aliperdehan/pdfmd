@@ -134,6 +134,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(data)
 
+    def send_file(self, status: int, part, mime: str, headers: dict | None = None) -> None:
+        """Send an open file (a `stream.FilePart`) in pieces and close it. The length is announced first, so when the file turns out shorter
+        the connection is closed: the page then sees a broken answer instead of waiting for the rest."""
+        with part.file:
+            try:
+                self.send_head(status, part.length, mime, headers)
+                if self.command != "HEAD" and part.write_to(self.wfile):
+                    self.close_connection = True
+            except OSError:          # the page went away while the file was sent
+                self.close_connection = True
+
     def send_json(self, status: int, answer: dict, headers: dict | None = None) -> None:
         self.send(status, json.dumps(answer, ensure_ascii=False).encode("utf-8"), MIME[".json"], headers)
 
@@ -244,10 +255,10 @@ class Handler(BaseHTTPRequestHandler):
                 "Set-Cookie": f"{self.cookie_name}={self.server.token}; HttpOnly; SameSite=Strict; Path=/"})
         if parts.path == "/api/raw" and self.command in ("GET", "HEAD"):       # a picture or a PDF as it is, not JSON
             try:
-                data, mime = self.server.core.raw(query)
+                answer, mime = self.server.core.raw(query)
             except ApiError as error:
                 return self.refuse(error.status, error.code, error.message)
-            return self.send(200, data, mime)
+            return self.send_file(200, answer, mime)
         stream = re.fullmatch(r"/api/job/([0-9a-f]+)/events", parts.path)
         if stream and self.command == "GET":
             return self.events(stream[1])
@@ -267,10 +278,7 @@ class Handler(BaseHTTPRequestHandler):
         if isinstance(answer, dict):
             headers = {"Content-Range": f"bytes */{answer['size']}", "Accept-Ranges": "bytes"} if status == 416 else None
             return self.send_json(status, answer, headers)
-        with answer.file:
-            self.send_head(status, answer.length, MIME[".pdf"], answer.headers)
-            if self.command != "HEAD":
-                answer.write_to(self.wfile)
+        self.send_file(status, answer, MIME[".pdf"], answer.headers)
 
     def events(self, ident: str) -> None:
         """`GET /api/job/ID/events`: the build's lines as server-sent events, then its answer. The length is not known, so the connection

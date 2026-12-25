@@ -294,6 +294,8 @@ the lines, and asks for one of the versions where both changed the same lines.
   any file, so nobody goes back to its main file for it: the document the part belongs to (`pdfmd --whole`, and
   `GET /api/document` for the page, 3.35.105 and 3.35.106; a folder can hold two), else the folder's main file. A file that is no document (a bibliography, `metadata.yaml`)
   makes the whole document with both. The button says "Build" and nothing more; its hover text names the file it will make.
+- `GET /api/raw` (pictures and PDFs, no size limit, no ranges) and the excerpts' source PDF are sent in pieces
+  (`FilePart` in lib/pdfmd_serve/stream.py, 3.35.126). A file that becomes shorter on the way ends the connection.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
   the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build
   at a time, no time limit: Stop ends it, and so does the end of the server. Stop interrupts pdfmd first, so that it
@@ -778,8 +780,6 @@ Read from the code; not run unless said.
 - The line-number column of the Mac editor looks wider than CotEditor's: measure gutter, digit size and text start on the
   same file and font (today at least 3 digits, `lineNumberMinDigits`, and `lineNumberPadding` 8 on each side).
 - The dark background looks about 10 grey levels lighter than CotEditor's (unexplained).
-- `/api/raw` reads a picture or a PDF whole into memory, with no size limit (texts have one, `serve-max-file-mb`, and the
-  listing has `serve-max-files`, both since 3.35.97). Stream it, as the excerpts' source PDF is.
 
 ### Test cases from CotEditor's history
 For features Colophon does not have yet (or has only from AppKit), these are the places where CotEditor had bugs:
