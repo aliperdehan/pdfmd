@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.192b — 2026-12-25 — Colophon 0.5.39
+
+Pre-edit state: commit `cb7fbb19`.
+
+- Fix (Windows): Alt pressed alone stopped the page and lost the next key. The window has
+  no menu bar, so Windows opened its hidden system menu and waited in it. The window
+  ignores that one request now; Alt+Space opens the system menu as before.
+- Tests, on the Windows PC with real keys: a text typed after a lone Alt arrived whole 0 of 5 times
+  before and 5 of 5 after; 10 of 10 after Alt+Tab; Go to Line 7 of 7 in the English and in the
+  Russian layout. `--selftest` 36 of 36 (one new, failing before), `--smoke` 34 of 34.
+
 ## v3.35.192a — 2026-12-25 — Colophon 0.5.38
 
 Pre-edit state: commit `41c9a7e6`.

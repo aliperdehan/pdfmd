@@ -353,6 +353,15 @@ internal static class SelfTest
             Near(SystemParameters.WorkArea.Height, window.Height, "height");
         });
 
+        Check("keys: Alt alone opens no hidden menu, Alt+Space and the other commands go on", () =>
+        {
+            True(MainWindow.IsLoneAlt(0x0112, 0xF100, 0), "Alt alone");
+            True(MainWindow.IsLoneAlt(0x0112, 0xF103, 0), "Alt alone, with the bits Windows keeps for itself");
+            True(!MainWindow.IsLoneAlt(0x0112, 0xF100, ' '), "Alt+Space");
+            True(!MainWindow.IsLoneAlt(0x0112, 0xF060, 0), "close");
+            True(!MainWindow.IsLoneAlt(0x0111, 0xF100, 0), "another message");
+        });
+
         Check("settings: the defaults allow a build and a server", () =>
         {
             var settings = new AppSettings();

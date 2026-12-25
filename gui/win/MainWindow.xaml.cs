@@ -61,6 +61,10 @@ public partial class MainWindow : Window
         OpenButton.ToolTip = "Open a folder (" + _settings.OpenFolderChord.Label + ")";
     }
 
+    /// <summary>Whether this is Windows asking for the window's menu because Alt was pressed alone. The window has no menu bar: Windows would wait in the hidden system menu, and the page would stand still and lose the next key. Alt+Space sends the space with it.</summary>
+    internal static bool IsLoneAlt(int message, nint command, nint key) =>
+        message == 0x0112 && (command & 0xFFF0) == 0xF100 && key == 0;      // WM_SYSCOMMAND, SC_KEYMENU
+
     internal bool IsSmoke { get; set; }
     internal PageStorage PageSettings => _pageStorage;
     internal void FlushPageSettings() { _pageStorageTimer.Stop(); _pageStorage.Save(); }
@@ -139,6 +143,8 @@ public partial class MainWindow : Window
 
     private void Window_SourceInitialized(object? sender, EventArgs e)
     {
+        System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)?.AddHook(
+            (nint _, int message, nint command, nint key, ref bool handled) => { handled |= IsLoneAlt(message, command, key); return 0; });
         Theme.ApplyTitleBar(this, Theme.IsDark());
     }
 
