@@ -74,11 +74,11 @@ the selection in memory for its session. Bare pdfmd uses its ranking as usual.
 The placeholder `APP` stands for the product name (undecided).
 
 ## What is in it
-- **Overleaf's layout, free**: a rail (Files and outline, Search, Checks, History, Settings), tabs of open files, a toolbar (undo, heading level, **B**, *I*, code,
-  link, list, table, **Ω** symbols, an Insert menu with the extra syntax: comment, code block, `:::` div, `::: calc`, image, math, footnote, citation),
-  a Live / PDF / Log pane, Build with an engine dropdown, Export As with the nested menu (the same table as the Mac app, from `colophon export --list --json`),
-  five layouts (split, editor only, preview only, preview in a browser tab, focus), a resizable splitter, light and dark from the system.
-- **The live view** (render modes auto / instant / watch / manual, their numbers are settings): headings, text, lists and tables render while you type, and an
+- **Overleaf's layout, free**: one row with the menus, Build (its menu has the engines, the log and Export As, the same table as the Mac app's, from
+  `colophon export --list --json`) and a button each for the sidebar and the result; the sidebar (Files and outline, Search, Settings); tabs of open files; the
+  result (Live, PDF, Log); five layouts in View (both, editor only, result only, in a browser tab, focus), a resizable splitter, light and dark from the system.
+  The menus work by the keys too. Up to 700 px of width the result stands under the text.
+- **The live view** (setting `renderMode`: auto, instant, watch or manual; their numbers are settings): headings, text, lists and tables render while you type, and an
   unfinished `**bold` is closed for display (dimmed). A selection in the source marks its block in the preview; a block under the pointer marks its lines in the source.
   On a served project Pandoc uses the build’s metadata order for the title, authors and
   date, with a title block only when a title exists. Its metadata sources stay inside
@@ -87,7 +87,7 @@ The placeholder `APP` stands for the product name (undecided).
 - **Settings** drawn from the schema (126 rows from the Mac app's table, plus the live view's), validated by a schema-driven validator; rows whose `platforms`
   lack `browser` are hidden (the stored value is kept). **History**: two lanes (git edits with a coloured diff, builds). **Checks**: sample.
 - **Toggles, not repeats**: a template pressed again takes itself out (B, I, code, link, comment, math, footnote, citation, code block wrap and unwrap the selection; a table,
-  div, calc block or image inserted twice at one place is inserted once). The Ω picker inserts the LaTeX equivalent (`$\alpha$`, plain ASCII, the default) or the Unicode
+  div, calc block or image inserted twice at one place is inserted once). Symbol… in the Insert menu inserts the LaTeX equivalent (`$\alpha$`, plain ASCII, the default) or the Unicode
   character: a switch in the picker and the setting `symbolInsert`.
 - **A render costs what changed**: the live view keeps every block that an edit did not touch (pandoc's own HTML, found again by the source text of the block) and renders
   only the edited ones; an unfinished `**bold`, `*italic`, `` `code ``, `$math` or `<!-- comment` is closed for display.
@@ -99,12 +99,12 @@ Real: the export table, the settings schema, the pandoc render of the demo, `fix
 the checks, the live render of an edited text. Not here: files on disk, git, click in the PDF to the source (later), math and citations in the live view of an edited text.
 
 ## Files
-- `index.html`, `css/app.css` (one theme from CSS variables, hairlines drawn once), `commands.json` (the menus and keys of every Colophon window; after an edit run `python3 gui/web/tools/sync_syntax_fixture.py`), `themes/` (CotEditor's colour themes, Apache 2.0; the same script after a change), `js/colours.js` (the text's colours from a theme, as the Mac's `Palette.swift` works them out), `js/insert.js` (what an Insert or Format command does to the text; cases in `tests/fixtures/insert-cases.json`), `js/outline.js` (the headings of a text; cases in `tests/fixtures/outline-cases.json`), `js/look.js` (whether the window is light or dark: with the theme), `js/keys.js` (how a key is written, shown and recognised on each system), `js/app.js` (`COMMANDS`: what each command does here), `js/api.js`, `js/editor.js`
+- `index.html`, `css/app.css` (one theme from CSS variables, hairlines drawn once), `css/icons.css` (the icons, drawn for the page), `commands.json` (the menus and keys of every Colophon window; after an edit run `python3 gui/web/tools/sync_syntax_fixture.py`), `themes/` (CotEditor's colour themes, Apache 2.0; the same script after a change), `js/colours.js` (the text's colours from a theme, as the Mac's `Palette.swift` works them out), `js/insert.js` (what an Insert or Format command does to the text; cases in `tests/fixtures/insert-cases.json`), `js/outline.js` (the headings of a text; cases in `tests/fixtures/outline-cases.json`), `js/look.js` (whether the window is light or dark: with the theme), `js/keys.js` (how a key is written, shown and recognised on each system), `js/app.js` (`COMMANDS`: what each command does here), `js/api.js`, `js/editor.js`
 - `demo/`: the demo project (nobody's own documents). `tools/make_fixtures.py` writes `fixtures/fixtures.js` from it and from `colophon` and `pandoc`
   (`python3 tools/make_fixtures.py`); `fixtures/report.pdf` is `pdfmd report.md -t pdf -e typst -o ../fixtures/report.pdf` run in `demo/`.
 - `syntax/`: the table, its engine and its cases (see above); after editing the table run `python3 tools/sync_syntax_fixture.py` (a page opened from disk reads the table from `fixtures.js`, and a test fails until it is current). `vendor/cm/`: `entry.js` (the CodeMirror implementation of the editor contract), `outside.js` (the marks and cards of what another program changed), `package.json` (exact versions), `build.sh` (needs node, only to rebuild
   `codemirror.js`), `LICENSES.txt`.
-- The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{build, openFolder, keys, openFolderLabel, answerSeconds, tabs, line(), done()}`. `tabs: true` says that the window draws the tabs: the page hides its own row, its state message also carries `open: [{path, dirty, conflict}]` in the order of the tabs and `look: {dark, back, text, dim, line, accent}`, and the window calls `appOpen(path)`, `appCloseTab(path)` and `appMoveTab(path, index)`. With it, `api.build` asks the window to run pdfmd (`NATIVE.post({type:"command", command:"build", file, engine})`), prints the lines the window sends back and ends with `{ok, seconds, output}`; `api.pdfUrl()` is then the built PDF (`/api/raw`), and File gets an Open Folder entry. Without it the page behaves as before. The server's own build job (`POST /api/build`) is to replace this call.
+- The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{build, openFolder, keys, openFolderLabel, answerSeconds, tabs, line(), done()}`. `tabs: true` says that the window draws the tabs: the page hides its own row, its state message also carries `open: [{path, dirty, conflict}]` in the order of the tabs and `look: {dark, back, text, dim, line, accent}`, and the window calls `appOpen(path)`, `appCloseTab(path)` and `appMoveTab(path, index)`. With it, `api.build` asks the window to run pdfmd (`NATIVE.post({type:"command", command:"build", file, engine})`), prints the lines the window sends back and ends with `{ok, seconds, output}`; `api.pdfUrl()` is then the built PDF (`/api/raw`), and File gets an Open Folder entry. A window that draws its own title bar calls `appCloseMenus()` on a press there. Without `__colophonHost` the page behaves as before. The server's own build job (`POST /api/build`) is to replace this call.
 - `js/selftest.js`: open `index.html#selftest`; it drives the page like a person and writes `ok` / `FAIL` lines into `#selftest`. Headless:
   `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'` (114 checks).
 

@@ -38,7 +38,7 @@
     S.editor.setText("```tex\n\\cmd % c\n```\nA [@k] {#a}\n"); await sleep(80);
     check("a fenced tex block takes TeX's rules; a citation and an attribute are roles", said("tex") === "\\cmd" && said("comment") === "% c" && said("cite") === "[@k]".slice(1, 3) && said("attribute") === "{#a}", ["tex", "comment", "cite", "attribute"].map(r => r + "=" + said(r)).join(" "));
     S.editor.setText(original); await sleep(60);
-    const outline = $$("#side .row").filter(r => r.firstChild.textContent === "§").map(r => r.textContent.slice(1));
+    const outline = $$("#side .row").filter(r => !r.querySelector(".i")).map(r => r.textContent);
     check("the outline lists the 7 headings once", outline.join("|") === "Introduction|Method|Reagents|Procedure|Results|Discussion|References", outline.join("|"));
 
     // the source <-> preview mirror
@@ -53,33 +53,33 @@
     check("the pointer on a preview block marks its source lines (a list as one block: pandoc gives no position to an item, and its end is cut before the next heading)", marked === "- ethyl acetate, 0.50 M|- hydrochloric acid, 1.0 M|- sodium hydroxide, 0.100 M (standardised)", marked);
 
     // toolbar and templates
-    S.editor.setSelection(from, from + 7); $("#toolbar [data-do='format.bold']").click(); await sleep(30);
+    S.editor.setSelection(from, from + 7); window.appCommand("format.bold"); await sleep(30);
     check("B wraps the selection", S.editor.getText().includes("**Samples** were titrated"));
-    $("#toolbar [data-do='format.italic']").click(); await sleep(30);
+    window.appCommand("format.italic"); await sleep(30);
     check("I with no selection puts the cursor between the stars", /\*\*Samples\*\* were titrated|\*\*\*/.test(S.editor.getText()) && S.editor.selection().from > 0);
     S.editor.setSelection(S.editor.getText().length); S.editor.replaceSelection("\n\n::: calc\n", false);
-    $("#toolbar [data-do=insertMenu]").click(); check("the Insert menu lists the templates", menuTexts().includes("Calculation") && menuTexts().includes("Comment")); clickMenu("Comment"); await sleep(30);
+    $("#menus [data-menu=insert]").click(); check("the Insert menu lists the templates", menuTexts().includes("Calculation") && menuTexts().includes("Comment")); clickMenu("Comment"); await sleep(30);
     check("a template puts the cursor inside it", S.editor.getText().endsWith("<!--  -->") && S.editor.getText().slice(S.editor.selection().from - 5, S.editor.selection().from + 5) === "<!-- " + " -->".slice(0, 5) || S.editor.getText().slice(S.editor.selection().from - 5, S.editor.selection().from) === "<!-- ", S.editor.getText().slice(-30));
-    $("#headingSel").value = "2"; on($("#headingSel"), "change"); await sleep(30);
+    window.appCommand("format.heading2"); await sleep(30);
     check("the heading menu changes the level of the line", /^## /m.test(S.editor.getText().split("\n").slice(-1)[0]) || S.editor.getText().includes("## "), S.editor.getText().slice(-40));
-    $("#toolbar [data-do=symbols]").click(); const sym = $$(".symgrid button"); check("the symbols picker offers Greek, math and chemistry", sym.length > 60 && $$(".popover .head").map(h => h.textContent).join() === "Greek,Math,Chemistry"); sym[0].click(); await sleep(30);
+    window.appCommand("edit.symbol"); const sym = $$(".symgrid button"); check("the symbols picker offers Greek, math and chemistry", sym.length > 60 && $$(".popover .head").map(h => h.textContent).join() === "Greek,Math,Chemistry"); sym[0].click(); await sleep(30);
     check("a symbol is inserted as its LaTeX equivalent (ASCII preferred)", S.editor.getText().includes("$\\alpha$") && !S.editor.getText().includes("α"), S.editor.getText().slice(-30));
-    S.editor.replaceSelection(" $x = ", false); $("#toolbar [data-do=symbols]").click(); $$(".symgrid button")[1].click(); await sleep(30);
+    S.editor.replaceSelection(" $x = ", false); window.appCommand("edit.symbol"); $$(".symgrid button")[1].click(); await sleep(30);
     check("inside math it inserts the bare macro", S.editor.getText().endsWith("$x = \\beta"), S.editor.getText().slice(-20));
-    S.editor.replaceSelection("$", false); $("#toolbar [data-do=symbols]").click(); $$(".popover .seg button")[1].click(); $$(".symgrid button")[2].click(); await sleep(30);
+    S.editor.replaceSelection("$", false); window.appCommand("edit.symbol"); $$(".popover .seg button")[1].click(); $$(".symgrid button")[2].click(); await sleep(30);
     check("the toggle switches to the Unicode character", S.editor.getText().endsWith("γ") && setting("symbolInsert") === "unicode", S.editor.getText().slice(-8));
-    $("#toolbar [data-do=symbols]").click(); $$(".popover .seg button")[0].click(); closeAll(); await sleep(10);
+    window.appCommand("edit.symbol"); $$(".popover .seg button")[0].click(); closeAll(); await sleep(10);
 
     // a template pressed twice toggles
     const t0 = S.editor.getText(); S.editor.setSelection(t0.length);
-    $("#toolbar [data-do='insert.table']").click(); await sleep(20); const t1 = S.editor.getText();
-    $("#toolbar [data-do='insert.table']").click(); await sleep(20);
+    window.appCommand("insert.table"); await sleep(20); const t1 = S.editor.getText();
+    window.appCommand("insert.table"); await sleep(20);
     check("a table template pressed twice at the same place is inserted once and taken out again", t1.length > t0.length && S.editor.getText() === t0, S.editor.getText().slice(-40));
-    S.editor.setSelection(t0.length); $("#toolbar [data-do='format.bold']").click(); await sleep(20);
+    S.editor.setSelection(t0.length); window.appCommand("format.bold"); await sleep(20);
     check("bold with no selection puts the marks around the cursor", S.editor.getText() === t0 + "****" && S.editor.selection().from === t0.length + 2);
-    $("#toolbar [data-do='format.bold']").click(); await sleep(20);
+    window.appCommand("format.bold"); await sleep(20);
     check("and a second press takes them off", S.editor.getText() === t0, S.editor.getText().slice(-10));
-    const w = t0.indexOf("Samples"); S.editor.setSelection(w, w + 7); $("#toolbar [data-do='format.italic']").click(); $("#toolbar [data-do='format.italic']").click(); await sleep(20);
+    const w = t0.indexOf("Samples"); S.editor.setSelection(w, w + 7); window.appCommand("format.italic"); window.appCommand("format.italic"); await sleep(20);
     check("a wrapped selection unwraps with the second press", S.editor.getText() === t0 && S.editor.selection().from === w && S.editor.selection().to === w + 7);
 
     // the keys that know of tabs, pressed in the text itself (what each does: tests/fixtures/insert-cases.json)
@@ -142,7 +142,8 @@
     S.editor.setSelection(0, S.editor.getText().length); S.editor.replaceSelection(t0); await sleep(20);
 
     // the keys and the words of the menus come from commands.json
-    const tip = id => $(`#toolbar [data-do='${id}']`).title;
+    const tip = id => { const [label, keys] = [S.commands.commands[id].title, () => ($$(".popover .mi").find(m => m.firstChild.textContent === label)?.querySelector(".keys") || {}).textContent];
+      $(`#menus [data-menu=${id.split(".")[0]}]`).click(); const k = keys(); closeAll(); return label + (k ? " (" + k + ")" : ""); };
     check("a button's tooltip has its name and its key", tip("format.bold") === (MAC ? "Bold (⌘B)" : "Bold (Ctrl+B)") && tip("insert.table") === (MAC ? "Table (⌥⌘T)" : "Table (Ctrl+Alt+T)") && tip("format.list") === "Bullet List", tip("insert.table"));
     const inText = (key, code, more = {}) => { const e = new KeyboardEvent("keydown", { key, code, ...MOD, ...more, bubbles: true, cancelable: true }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };
     const plain = t0.indexOf(" were ") + 1;
@@ -174,14 +175,14 @@
     check("an edit re-renders its block only: the rest keeps pandoc's own HTML (MathML is still there), and the banner counts", /stand-in/i.test($("#liveBanner").textContent) && !$("#liveBanner").hidden && $$("#live math").length >= 3 && api.lastRender.kept > 5, JSON.stringify(api.lastRender) + " math:" + $$("#live math").length);
     S.editor.setText(S.editor.getText().replace("# Results", "<!-- note to self\n\n# Results")); await renderNow();
     check("an unfinished <!-- comment does not hide the rest of the page", $$("#live .cmt").length >= 1 && $("#live").textContent.includes("Discussion"), $("#live").textContent.slice(-60));
-    $("#renderMode").value = "watch"; on($("#renderMode"), "change");
+    S.settings.renderMode = "watch";
     S.editor.replaceSelection(" more", false); await sleep(400);
     check("watch: the preview waits for a save", /Save to update/.test($("#liveBanner").textContent) && !$("#live").textContent.includes("not finished more"));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ...MOD, bubbles: true })); await sleep(300);
     check("save renders it, the dot goes", $("#live").textContent.includes("not finished more") && !$(".tab .dot"), $(".tab").textContent);
-    $("#renderMode").value = "manual"; on($("#renderMode"), "change"); S.editor.replaceSelection("!", false); await sleep(400);
+    S.settings.renderMode = "manual"; S.editor.replaceSelection("!", false); await sleep(400);
     check("manual: the banner names the shortcut", /manual/.test($("#liveBanner").textContent));
-    $("#renderMode").value = "auto"; on($("#renderMode"), "change");
+    S.settings.renderMode = "auto";
 
     // the editor is switchable
     const before = S.editor.getText();
@@ -388,11 +389,11 @@
     check("a git edit opens a coloured diff", !!$("dialog[open] pre.diff .a") && !!$("dialog[open] pre.diff .d")); $("dialog[open] .btn.primary").click();
 
     // export and build menus
-    $("#exportBtn").click();
+    $("#buildMore").click(); check("the menu beside Build has no row that does nothing", !$$(".popover .mi").some(m => /sample|prototype|pick:/.test(m.textContent)) && clickMenuHas("Show Build Log")); clickMenu("Export As");
     const top = $$(".popover:last-child > .mi").map(m => m.firstChild.textContent);
     check("Export: Markdown, PDF, Word, HTML, Cropped, Others", top.join("|") === "Markdown (standalone)|PDF|Word (.docx)|HTML (.html)|Cropped|Others", top.join("|"));
     const pdf = $$(".popover .mi").find(m => m.firstChild.textContent === "PDF"); pdf.dispatchEvent(new MouseEvent("mouseenter")); await sleep(30);
-    check("PDF has a dropdown in a dropdown", $$(".popover").length === 2 && $$(".popover")[1].textContent.includes("Typst") && $$(".popover")[1].textContent.includes("LaTeX"), $$(".popover")[1] && $$(".popover")[1].textContent.slice(0, 80));
+    check("PDF has a dropdown in a dropdown", $$(".popover").length === 3 && $$(".popover")[2].textContent.includes("Typst") && $$(".popover")[2].textContent.includes("LaTeX"), $$(".popover")[2] && $$(".popover")[2].textContent.slice(0, 80));
     const docx = $$(".popover .mi").find(m => m.firstChild.textContent === "Word (.docx)"); docx.click(); await sleep(50);
     check("a format opens a dialog with the exact pdfmd command (of the file in front)", $("dialog[open] pre.cmd").textContent === "pdfmd " + S.cur + " -t docx -o " + S.cur.replace(/\.md$/, ".docx"), $("dialog[open] pre.cmd") && $("dialog[open] pre.cmd").textContent);
     check("... and says that the page does not run it", /cannot export yet/.test($("dialog[open]").textContent) && $$("dialog[open] .btn").map(b => b.textContent).join() === "Copy command,Close"); $$("dialog[open] .btn")[1].click();
@@ -505,22 +506,40 @@
     check("the status bar says how it went", /built report\.pdf in/.test($("#stBuild").textContent), $("#stBuild").textContent);
     await window.appOpen(front); await sleep(20);
 
+    // the PDF's age, and what a view says while it has nothing
+    { await window.appOpen("report.md"); window.appCommand("view.log"); $("#viewSeg [data-view=pdf]").click(); const fresh = $("#pdfAge").hidden; S.editor.setSelection(0); S.editor.replaceSelection(" ", false); await sleep(30); const old = !$("#pdfAge").hidden;
+      S.editor.undo(); await sleep(30); check("a PDF that is older than the text says so", fresh && old && $("#pdfEmpty").hidden, fresh + " " + old); $("#viewSeg [data-view=html]").click(); await window.appOpen(front); await sleep(20); }
+    // the menus by the keys, and the ways to close one
+    { const press = (key, more) => document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more })), at = () => ($(".popover:last-child .mi.at") || { firstChild: {} }).firstChild.textContent, open = () => $$(".popover").length;
+      const view = $("#menus [data-menu=view]"), hit = b => { b.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); b.click(); };
+      hit(view); const first = open(); hit(view); const second = open(); hit(view); const third = open(); press("Escape"); check("a second press on a menu's title closes it, a third opens it, Esc closes it", first === 1 && second === 0 && third === 1 && open() === 0, [first, second, third, open()].join());
+      hit(view); press("ArrowDown"); const one = at(); press("ArrowDown"); const two = at(); press("ArrowUp"); press("ArrowUp"); const last = at(); press("ArrowRight"); const next = at(); press("ArrowLeft"); press("ArrowDown"); press("ArrowDown"); const said = at(); press("Enter"); await sleep(20);
+      check("the arrows and Return work in a menu, Left and Right go to its neighbours", /Editor and Result$/.test(one) && two === "Editor Only" && last === "Editor: Plain Text Box" && next === "Bold" && open() === 0 && S.layout === "preview", [one, two, last, next, said, S.layout].join());
+      window.appCommand("view.split"); hit($("#buildMore")); press("ArrowUp"); press("ArrowRight"); const sub = open(); press("ArrowLeft"); const back = open(); window.appCloseMenus(); check("a menu in a menu opens and closes by the keys, and a window can close them all", sub === 2 && back === 1 && open() === 0, [sub, back, open()].join()); }
+    // the bar's buttons
+    { const result = $("#resultBtn"), side = $("#sideBtn"), pressed = b => b.getAttribute("aria-pressed"); result.click(); const off = S.layout + pressed(result); result.click(); side.click(); const closed = document.body.dataset.side + pressed(side); side.click();
+      check("the result and the sidebar have one button each", off === "editorfalse" && S.layout + pressed(result) === "splittrue" && closed === "offfalse" && document.body.dataset.side + pressed(side) === "ontrue", off + closed); }
+    // selecting a file or a tab moves nothing
+    { const places = () => ["#topbar", "#rail", "#side", "#tabs", "#editorPane", "#previewHead", "#previewBody", "#status"].map(q => { const r = $(q).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }).join(" "), before = places(), seen = new Set();
+      for (const v of ["pdf", "html"]) { $(`#viewSeg [data-view=${v}]`).click(); seen.add(places()); } for (const p of ["files", "search", "settings", "files"]) { $(`#rail [data-panel=${p}]`).click(); await sleep(30); seen.add(places()); }
+      check("choosing a view or a panel moves no part of the window", seen.size === 1 && seen.has(before), [...seen].join(" | ")); }
+
     // layouts
     const wide = q => Math.round($(q).getBoundingClientRect().width), room = {};
-    for (const l of ["editor", "preview", "split"]) { $(`#layoutSeg [data-layout=${l}]`).click(); await sleep(20); room[l] = [wide("#editorPane"), wide("#previewPane"), wide("#work")]; }
+    for (const l of ["editor", "preview", "split"]) { window.appCommand({ editor: "view.editorOnly", preview: "view.previewOnly", split: "view.split" }[l]); await sleep(20); room[l] = [wide("#editorPane"), wide("#previewPane"), wide("#work")]; }
     check("layouts switch", document.body.dataset.layout === "split");
     check("alone, the editor or the preview has the whole width; beside each other both have some", room.editor[0] === room.editor[2] && room.preview[1] === room.preview[2] && room.split[0] > 100 && room.split[1] > 100, JSON.stringify(room));
-    $("#layoutSeg [data-layout=focus]").click(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(20);
+    window.appCommand("view.focus"); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(20);
     check("focus mode ends with Esc", document.body.dataset.layout === "split");
-    $("#layoutSeg [data-layout=focus]").click(); await sleep(20);
+    window.appCommand("view.focus"); await sleep(20);
     check("focus mode draws nothing over the text by default, and says how to leave", getComputedStyle($("#leaveFocus")).display === "none" && !$("#toast").hidden && /Esc/.test($("#toast").textContent) && $("#topbar").offsetParent === null);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(20);
-    S.settings.focusLeaveButton = "1"; document.body.dataset.focusButton = "on"; $("#layoutSeg [data-layout=focus]").click(); await sleep(20);
+    S.settings.focusLeaveButton = "1"; document.body.dataset.focusButton = "on"; window.appCommand("view.focus"); await sleep(20);
     check("with the setting on, focus mode shows a button that leaves it", getComputedStyle($("#leaveFocus")).display !== "none");
     $("#leaveFocus").click(); await sleep(20);
     check("that button brings the layout back", document.body.dataset.layout === "split" && $("#leaveFocus").offsetParent === null);
     S.settings.focusLeaveButton = "0"; document.body.dataset.focusButton = "off";
-    S.settings.focusHint = "0"; $("#toast").hidden = true; $("#layoutSeg [data-layout=focus]").click(); await sleep(20);
+    S.settings.focusHint = "0"; $("#toast").hidden = true; window.appCommand("view.focus"); await sleep(20);
     check("with the notice setting off, entering focus mode says nothing", $("#toast").hidden);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); S.settings.focusHint = "1"; await sleep(20);
     $$(".menu").find(b => b.dataset.menu === "help").click(); clickMenu("About Colophon"); await sleep(20);
@@ -543,10 +562,10 @@
       pick.value = "Lakritz"; pick.onchange(); await sleep(40);
       check("another theme in the settings changes it at once", pick.options.length > 10 && drawn() === wanted("Lakritz"), drawn());
       const ground = () => getComputedStyle(document.body).backgroundColor, tick = on => { const box = $$("#side .field").find(f => f.querySelector("label").textContent.startsWith("themeWindow")).querySelector("input"); box.checked = on; box.onchange(); };
-      check("a dark theme makes the whole window dark", ground() === asHex("#1e1f22") && getComputedStyle(document.documentElement).colorScheme === "dark", ground());
+      check("a dark theme makes the whole window dark", ground() === asHex("#2a2a2a") && getComputedStyle(document.documentElement).colorScheme === "dark", ground());
       if (!dark) { tick(false); await sleep(40); check("... unless the setting leaves the window with the system", ground() === asHex("#ffffff") && drawn() === wanted("Lakritz"), ground()); tick(true); await sleep(40); }
       pick.value = dark ? "Anura (Dark)" : "Anura"; pick.onchange(); await sleep(40);
-      check("and the first theme brings the first look back", ground() === asHex(dark ? "#1e1f22" : "#ffffff"), ground());
+      check("and the first theme brings the first look back", ground() === asHex(dark ? "#2a2a2a" : "#ffffff"), ground());
     }
     // Zoom In and Out: the size of the text while the cursor is in it, the browser's own zoom elsewhere
     { const size = () => parseFloat(getComputedStyle($("#editor .cm-scroller")).fontSize), press = (key, from, more) => { const e = new KeyboardEvent("keydown", { key, ...MOD, ...more, bubbles: true, cancelable: true }); from.dispatchEvent(e); return e.defaultPrevented; };
@@ -641,8 +660,8 @@
     await pressInto("format.bold", "s", { [main]: true });
     check("a shortcut that another command has is refused, with its name", /already the shortcut of “Save”/.test($("#side .err")?.textContent) && keyOfRow("format.bold").textContent === bold, $("#side .err")?.textContent);
     await pressInto("format.bold", "j", { [main]: true, altKey: true });
-    const changed = keyOfRow("format.bold").textContent, toolbarSays = $('#toolbar [data-do="format.bold"]').title;
-    check("a new shortcut is stored, shown, and in the tooltip", changed === (mac ? "⌥⌘J" : "Ctrl+Alt+J") && toolbarSays === "Bold (" + changed + ")" && api.store.get("shortcuts", {})["format.bold"] === changed, toolbarSays);
+    const changed = keyOfRow("format.bold").textContent, menuSays = ($("#menus [data-menu=format]").click(), $$(".popover .mi")[0].textContent); closeAll();
+    check("a new shortcut is stored, shown, and in the menu", changed === (mac ? "⌥⌘J" : "Ctrl+Alt+J") && menuSays === "Bold" + changed && api.store.get("shortcuts", {})["format.bold"] === changed, menuSays);
     await pressInto("format.italic", "Delete", {});
     check("the Delete key takes a shortcut away", keyOfRow("format.italic").textContent === "–" && S.force.keys["format.italic"] === "");
     keyOfRow("file.save").click(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(20);

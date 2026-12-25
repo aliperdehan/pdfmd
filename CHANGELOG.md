@@ -1,5 +1,36 @@
 # Changelog — pdfmd.py
 
+## v3.35.200d — 2026-12-26 — Colophon 0.5.56
+
+Pre-edit state: commit `50dea511`.
+
+- The page (the studio in a browser, in the Mac's window and on Windows) is redrawn after
+  the design of 24 December. One row at the top holds the sidebar button, the menus, Build
+  with its menu and a button for the result; the title, the rail at the edge, the
+  formatting toolbar, the five layout signs and the Export button are gone. What they did
+  is in the menus: the layouts in View, Export As and the log beside Build, the symbols as
+  Symbol... in Insert, which is new. In the Mac's window an Insert button stands before
+  Build, because the menus are in the menu bar there.
+- The sidebar has a head with Files, Search and Settings; the selected row has a small bar. One icon
+  set, drawn for the page (`css/icons.css`), in place of emoji and text signs.
+- Show Result (⌥⌘P) and Show Build Log (⌥⌘R) work in the page too, on Windows with Ctrl+Alt.
+- When the live view follows the text is a setting now (`renderMode`, tab Live view); a choice made
+  before in the box over the live view starts again at auto.
+- "Older than the text" stands over a PDF when the text was changed after its build. A view with
+  nothing to show says why, and says that something is being made while it is. Without a file the
+  text box is not shown; Build is off where there is nothing to build.
+- The menus work by the keys (arrows, Return, Esc), a second press on a title closes its menu, and
+  the pointer goes from one open menu to the next. `appCloseMenus()` closes them for a window with a
+  title bar of its own. The Build menu lost two samples that did nothing, "Stop on first error" and
+  "Clear cache", and the row of the main file.
+- Up to 700 px of width the result stands under the text. In a narrow find bar the count has a line
+  of its own (it was cut to "3 ..."). Constants, for looks only: that width, and half a second
+  before the wait for the live view is said.
+- Dark: the text and the result have one ground, the bars a neutral one.
+- Export As still shows the command instead of running it (TODO). Checks: the self-test clicks the
+  new controls and has seven checks more (menus, the two buttons, the PDF's age, a layout that does
+  not move). Not looked at by hand yet, in the Windows window not at all.
+
 ## v3.35.200c — 2026-12-26 — Colophon 0.5.55
 
 Pre-edit state: commit `6ccf2950`.

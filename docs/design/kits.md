@@ -286,15 +286,12 @@ variable fonts without bold, abstract placement).
 Not built. The graphical editor (colophon.md) offers a new project made from a kit.
 
 ### Room for themes in the kits repository
-Not in the public repository yet: the move is made and tried, and waits for the author's word (26 December 2026). The kits lie in the root of
-`pdfmd-kits` today. Wanted: the kits under `templates/`, so that `themes/` has room
-beside them ([container.md](container.md), "Picture themes"); this comes before the first theme.
-- Installing goes on working: pdfmd looks for a kit in the folders of a repository down to `kit-search-depth` (3) levels.
-  Tried on a copy with the kits moved: pdfmd 3.34.643 found all ten, and `apa7` by its name.
-- Kits that are installed stay, and installing one again replaces it. What stops working is a clone named in `kits:` of the
-  config, because pdfmd looks one level deep there: it has to be the clone's `templates/` folder.
-- To change with it: `scripts/check-examples.sh` there looks for `*/example/*.md`, and the paths in its README and
-  THIRD_PARTY.md.
+Built on 26 December 2026: the ten kits of `pdfmd-kits` lie under `templates/`, so that `themes/` has room beside them
+([container.md](container.md), "Picture themes").
+- Installing goes on working, because pdfmd looks for a kit in the folders of a repository down to `kit-search-depth` (3) levels.
+  Tried after the move with pdfmd 3.34.643 from PyPI: all kits, and `apa7` alone, and a build with it.
+- Kits that are installed stay, and installing one again replaces it. A clone named in `kits:` of the config has to be named with
+  its `templates/` folder, because pdfmd looks one level deep there.
 
 ### Follow-ups in the kits repository
 Not built.

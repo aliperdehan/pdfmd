@@ -137,7 +137,8 @@ is low priority.
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]
 - [ ] Add searchable Help and fill the remaining Mac command gaps [colophon.md: Menus and Help]
 - [ ] PDF viewer: add Back and Forward after links, menu commands for page layouts and Print [colophon.md: PDF viewer: links, layouts and Print]
-- [ ] Web studio polish: no second menu row in the Mac window, the toolbar’s wrap and one icon set [colophon.md: Web studio polish]
+- [ ] The page's Export As runs the export instead of showing the command [colophon.md: The page redrawn]
+- [ ] Web studio polish: the page's own settings last in the Mac window, where the native result pane goes [colophon.md: Web studio polish]
 - [ ] Window checks: the result pane’s width on a small screen, Save As forcing an extension and the scroll place after a reload [colophon.md: Checks by hand]
 - [ ] Colophon beside CotEditor on a real screen: the same file in both windows at one size, a picture of each state (and the PDF window beside Skim); with it the Settings tabs [colophon.md: Checks by hand]
 - [ ] PDF viewer: Skim's background (the system under-page colour, resolved once per appearance), a colour setting; the sidebar collapses when dragged past its minimum; Horizontal Continuous [colophon.md: PDF viewer: background, sidebar and horizontal scrolling]
@@ -226,5 +227,4 @@ is low priority.
 ## In other repositories
 
 - [ ] inkmd: a quote right after a list is read as a paragraph; fix upstream, re-vendor [routes.md: A quote after a list in the built-in parser]
-- [ ] kits: the kits move under `templates/`, now, not with the themes [kits.md: Room for themes in the kits repository]
 - [ ] kits: follow-ups for apa7, mla, moderncv and the class kits [kits.md: Follow-ups in the kits repository]

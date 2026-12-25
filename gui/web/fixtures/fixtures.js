@@ -3575,7 +3575,8 @@ window.FIXTURES = {
      "insert.footnote",
      "insert.citation",
      "-",
-     "insert.pageBreak"
+     "insert.pageBreak",
+     "edit.symbol"
     ]
    },
    {
@@ -3922,14 +3923,16 @@ window.FIXTURES = {
     "title": "Show Build Log",
     "mac": "⌥⌘R",
     "in": [
-     "text"
+     "text",
+     "studio"
     ]
    },
    "view.preview": {
     "title": "Show Result",
     "mac": "⌥⌘P",
     "in": [
-     "text"
+     "text",
+     "studio"
     ]
    },
    "view.previewHTML": {
@@ -4117,6 +4120,12 @@ window.FIXTURES = {
     ],
     "text": "[@¦]",
     "wraps": true
+   },
+   "edit.symbol": {
+    "title": "Symbol…",
+    "in": [
+     "studio"
+    ]
    },
    "insert.pageBreak": {
     "title": "Page Break",
