@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.196 — 2026-12-25
+
+Pre-edit state: commit `eba711a2`.
+
+- Fixed: `pdfmd --serve` could take half a minute to start, or give Colophon's windows
+  "did not say where it listens within 30 s", on a computer whose network does not answer
+  when it is asked for the computer's own name. Python's `HTTPServer` asks that at every
+  start and pdfmd never used the answer; it no longer asks. Found on GitHub's Mac, where
+  the sidebar's check failed that way.
+- Tests: `test_serve` (a start with the name lookup forbidden). With a lookup made to take
+  4 seconds the start took 4.1 seconds before and 0.1 now.
+
 ## v3.35.195a — 2026-12-25
 
 Pre-edit state: commit `19d5f170`.

@@ -24,6 +24,7 @@ import time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from .core import API_VERSION, ApiError, Core
@@ -95,6 +96,11 @@ class Server(ThreadingHTTPServer):
         self.max_body = max_body if max_body is None or max_body >= 0 else None      # None: no limit; 0: no body at all
         # the process whose end ends the server: only the one PDFMD_SERVE_PARENT names (the app that started it), never the shell's
         self.parent = watched_parent()
+
+    def server_bind(self) -> None:
+        """Without HTTPServer's own step, which asks the network for this computer's name: where nothing answers, that takes half a minute."""
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def service_actions(self) -> None:
         """Called by serve_forever at every turn of its loop (its poll interval), so the parent is looked at without a clock of its own."""
