@@ -69,11 +69,57 @@ local function copy(contents, extension)
   return path
 end
 
--- an SVG as a PDF, as Pandoc does it for a PDF of its own; nil without rsvg-convert or when it fails
-local function svg_to_pdf(contents)
+local function absolute(path)
+  if not pandoc.path.is_absolute(path) then path = pandoc.path.join({pandoc.system.get_working_directory(), path}) end
+  return path
+end
+
+-- an SVG as a PDF, with Pandoc's options for a PDF of its own; nil without rsvg-convert or when it fails. A file is given by its
+-- absolute path: pictures that it links to are looked for beside it, and no name is taken for an option or an address
+local function svg_to_pdf(contents, file)
   local dpi = tostring(math.floor(PANDOC_WRITER_OPTIONS.dpi or 96))
-  local done, pdf = pcall(pandoc.pipe, "rsvg-convert", {"-f", "pdf", "-a", "--dpi-x", dpi, "--dpi-y", dpi}, contents)
+  local arguments = {"-f", "pdf", "-a", "--dpi-x", dpi, "--dpi-y", dpi}
+  if file then
+    arguments[#arguments + 1] = absolute(file)
+    contents = ""
+  end
+  local done, pdf = pcall(pandoc.pipe, "rsvg-convert", arguments, contents)
   return done and pdf ~= "" and pdf or nil
+end
+
+-- the pictures that an SVG links to, as it names them
+local function linked_pictures(contents)
+  local found = {}
+  for tag, attributes in contents:gsub("<!%-%-.-%-%->", ""):gmatch("<([%w:]+)(%s[^>]*)>") do
+    if tag:match("image$") or tag:match("feImage$") then
+      local link = attributes:match("href%s*=%s*\"([^\"]*)\"") or attributes:match("href%s*=%s*'([^']*)'")
+      if link and link ~= "" and not link:match("^#") and not link:match("^%s*[Dd][Aa][Tt][Aa]:") then
+        found[#found + 1] = (link:gsub("&amp;", "&"))
+      end
+    end
+  end
+  return found
+end
+
+local function collapsed(path)
+  local parts = {}
+  for part in path:gsub("\\", "/"):gmatch("[^/]+") do
+    if part == ".." then parts[#parts] = nil elseif part ~= "." then parts[#parts + 1] = part end
+  end
+  return "/" .. table.concat(parts, "/")
+end
+
+-- the first linked picture that rsvg-convert leaves out without a word: not there, or not below the SVG's folder
+local function left_out(contents, file)
+  local folder = collapsed(pandoc.path.directory(absolute(file)))
+  for _, link in ipairs(linked_pictures(contents)) do
+    local path = decoded(link):gsub("^[Ff][Ii][Ll][Ee]://", "")
+    if path:match("^%a[%w+.-]+:") then return link end
+    if not pandoc.path.is_absolute(path) then path = folder .. "/" .. path end
+    path = collapsed(path)
+    if path:sub(1, #folder + 1) ~= folder .. "/" and folder ~= "/" then return link end
+    if pandoc.path.separator == "/" and not is_file(path) then return link end
+  end
 end
 
 local types = {["image/png"] = ".png", ["image/jpeg"] = ".jpg", ["image/jpg"] = ".jpg", ["application/pdf"] = ".pdf"}
@@ -151,8 +197,15 @@ local replaced = false      -- an SVG file became a PDF, so Pandoc's writer no l
 local function drawing(file)
   if drawn[file] == nil then
     local handle = io.open(file, "rb")
-    local pdf = handle and svg_to_pdf(handle:read("a"))
+    local contents = handle and handle:read("a")
     if handle then handle:close() end
+    local pdf = contents and svg_to_pdf(contents, file)
+    local link = pdf and left_out(contents, file)
+    if link then
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:cache_images.lua:svg-inner-picture] " or "",
+                      "WARN  svg-inner-picture: " .. file:gsub("%c", " ") .. " is shown without its picture " .. link:gsub("%c", " "):sub(1, 200) ..
+                      ": rsvg-convert takes only a file that is there, in the SVG's folder or below it\n")
+    end
     drawn[file] = {path = pdf and (copy(pdf, ".pdf") or false)}
   end
   return drawn[file].path

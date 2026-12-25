@@ -439,6 +439,10 @@ An SVG file goes the same way as an SVG in a `data:` address below (3.35.135): t
 needs Inkscape and a shell escape. Drawings that Inkscape left in `svg-inkscape/` stay in use, also for an SVG that the resource path finds (3.35.138). Without `rsvg-convert` the
 other converters of lib/pdfmd_images have already replaced an SVG beside the document; one found only through the resource
 path stops the engine, as it does without the cache.
+`rsvg-convert` gets the file itself (3.35.139), so that it finds the pictures an SVG links to. It leaves one out without a
+word when it is missing or outside the SVG's folder; the filter looks at the links and warns (`svg-inner-picture`). Not seen:
+a link that leaves the folder through a symbolic link, and links in the style sheet.
+
 Pandoc's template loads the svg package only when the writer sees an SVG. So when the filter has drawn one and the
 document's own TeX (raw pieces, `header-includes`, header files) uses `\includesvg` or `\svgsetup` without loading the package,
 the filter sets the template's variable `svg` (3.35.137). Not seen: a file that such TeX reads itself (`\input`, a package).

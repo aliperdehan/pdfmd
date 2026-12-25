@@ -140,6 +140,7 @@ LUA_WARNING_FILTERS.update({
     "raw-text": "raw.lua",
     "raw-typst-cache": "raw.lua",
     "raw-typst-failed": "raw.lua",
+    "svg-inner-picture": "cache_images.lua",
     "smiles-draw": "smiles.lua",
     "smiles-file": "smiles.lua",
     "smiles-helper": "smiles.lua",

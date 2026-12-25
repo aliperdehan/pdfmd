@@ -505,6 +505,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `stamp-write` | [lib/pdfmd_stamp/__init__.py](../../lib/pdfmd_stamp/__init__.py) |
 | `style-install-error` | [lib/pdfmd_install/styles.py](../../lib/pdfmd_install/styles.py) |
 | `svg-conversion` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
+| `svg-inner-picture` | [lib/pdfmd_lua/cache_images.lua](../../lib/pdfmd_lua/cache_images.lua) |
 | `table-ascii` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-ascii-mixed-box` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-backup` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |

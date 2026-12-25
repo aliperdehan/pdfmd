@@ -354,6 +354,52 @@ class Builds(unittest.TestCase):
         self.build("![One](there.svg)\n", "pdflatex", "--resource-path=../r%1")
         self.assertEqual(self.forms(), [15], "TeX cannot read the folder, so the SVG is drawn")
 
+    def linking(self, name, link):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="20">'
+                        f'<image xlink:href="{link}" width="14" height="10"/></svg>', encoding="utf-8")
+
+    def inner(self):
+        """The widths of the pictures inside the drawings of the PDF."""
+        if pdfmd.pypdf is None:
+            self.skipTest("needs pypdf")
+        found = []
+
+        def look(resources):
+            for item in resources.get("/XObject", {}).values():
+                item = item.get_object()
+                if item["/Subtype"] == "/Image":
+                    found.append(item["/Width"])
+                else:
+                    look(item.get("/Resources", {}))
+        for page in pdfmd.pypdf.PdfReader(str(self.work / "doc.pdf")).pages:
+            look(page["/Resources"])
+        return sorted(set(found))
+
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
+    def test_a_picture_inside_an_svg_file(self):
+        self.picture("work/b.png", 21)
+        self.picture("img/sub/c d.png", 22)
+        self.linking("work/a.svg", "b.png")
+        odd = "-x-y" if os.name == "nt" else "-x:y"          # neither an option nor an address
+        self.linking(f"img/{odd}.svg", "sub/../sub/c%20d.png")
+        self.build(f"![One](a.svg)\n\n![Two]({odd}.svg)\n", "pdflatex", "--strict", "--resource-path=" + os.pathsep.join((".", "../img")))
+        self.assertEqual(len(self.inner()), 2, "each a little wider than its file, which depends on the converter")
+
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
+    def test_a_picture_that_the_converter_leaves_out_is_said(self):
+        self.picture("img/b.png", 21)
+        for link in ("../img/b.png", "gone.png", "http://example.org/b.png"):
+            with self.subTest(link=link):
+                self.linking("work/a.svg", link)
+                said = self.build("![One](a.svg)\n\n![Two](a.svg)\n", "pdflatex").stdout
+                self.assertEqual(said.count("svg-inner-picture"), 1, said)
+                self.assertIn(link, said)
+        for link in ("#part", "data:image/png;base64," + base64.b64encode(png(23)).decode()):
+            self.linking("work/a.svg", link)
+            self.assertNotIn("svg-inner-picture", self.build("![One](a.svg)\n", "pdflatex").stdout)
+
     def test_the_svg_package_is_loaded_only_for_a_document_that_uses_it(self):
         self.drawing("work/a.svg", 20)
         for text, wanted in (("![A](a.svg)\n", False), ("![A](a.svg)\n\n```{=latex}\n% \\includesvg{b}\n```\n", False),

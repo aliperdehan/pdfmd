@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.139 — 2026-12-25 — the pictures inside an SVG file are shown with the cache
+
+Pre-edit state: commit `295d6935`.
+
+- Fix: **with `--cache`, a picture file that an SVG links to
+  (`<image xlink:href="b.png">`) was missing from the PDF without a word** since 3.35.135:
+  `rsvg-convert` got the SVG's text without its folder. It now gets the file.
+- New warning `svg-inner-picture`: `rsvg-convert` leaves out, without saying so, a linked
+  picture that is not there, on the network, or outside the SVG's folder. The SVG is shown
+  without it and the warning names it.
+- Unchanged: an SVG in a `data:` address, which has no folder; the build without the
+  cache, where Pandoc converts a copy in another folder.
+- Not covered by the warning: a link through a symbolic link that leaves the folder, links
+  in a style sheet or in `<use>`, and on Windows a file that is not there.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.138 — 2026-12-25 — Inkscape's finished drawing is used for an SVG of the resource path too
 
 Pre-edit state: commit `5c4bc28e`.
