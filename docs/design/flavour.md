@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.179 (2026-12-25, `\md{}` in code).
 True as of pdfmd 3.35.175 (2026-12-25, note embeds in parts).
 True as of pdfmd 3.35.153 (2026-12-25, a block between two rules that does not parse).
 True as of pdfmd 3.35.110 (2026-12-25, line blocks and indented code in the reader detector).
@@ -353,7 +354,6 @@ any change of name add an alias for the old one. Duplicate IDs typed by the auth
 
 ### Known faults of reading
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
-- `\md{}` in an indented code block counts as the macro and switches the reader (`md_macro_in`).
 - `s.md#P6` in a message names the wrong lines when a note of several lines is embedded above it.
 - Front matter after a no-break space at the start of the file is read as text.
 - An empty key inside braces (`a: {: x}`) still warns wrongly.

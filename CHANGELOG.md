@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.179 — 2026-12-25 — \md{} shown as code is no macro
+
+Pre-edit state: commit `227a4d55`.
+
+- Fix: **a document without front matter that shows `\md{x}` in an indented code block was
+  read with Pandoc's Markdown instead of gfm**, because the text was taken for the macro.
+  So was one that shows it in a fence of `~~~~` or four backticks, in a fence inside a
+  quote, between double backticks, or in a code span over two lines.
+- What is no code still counts: an indented line that goes on a paragraph, a list item or
+  a footnote, one inside an open LaTeX environment or an open brace of a command, the
+  front matter, a fence or a backtick that is never closed.
+- To know: such a document is read as gfm now, which is what it gets without the example.
+- Not covered: indented code on the very line that opens a quote (`>     \md{x}`).
+- Tests: `tests/test_md_macro.py`: 15 kinds of code, each also with a real macro after it,
+  and 11 texts that are no code.
+
 ## v3.35.178 — 2026-12-25 — a Pandoc option's value after a space is no file
 
 Pre-edit state: commit `92b054b3`.

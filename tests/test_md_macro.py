@@ -31,6 +31,22 @@ class Detect(unittest.TestCase):
                      "\\newcommand{\\md}[1]{#1} \\md{x}", "\\def\\md#1{#1} \\md{x}", "\\newenvironment{md}{}{}\n\\begin{md}\\end{md}"):
             self.assertFalse(pdfmd.md_macro_in(text), text)
 
+    def test_every_kind_of_code_is_left_alone(self):
+        for text in ("    \\md{x}", "a\n\n    \\md{x}\n\n    \\begin{md}\n", "\t\\md{x}", "- a\n\n      \\md{x}", "- a\n\n        \\md{x}",
+                     "> a\n>\n>     \\md{x}", "~~~~\n\\md{x}\n~~~~", "````\n```\n\\md{x}\n````", "> ```\n> \\md{x}\n> ```",
+                     "- a\n\n  ```\n  \\md{x}\n  ```", "`` ` \\md{x} ``", "``\\md{x}``", "`a\n\\md{x}`",
+                     "---\ntitle: T\n---\n\n    \\md{x}\n", "Use `\\begin{md}`:\n\n    \\md{x}\n"):
+            with self.subTest(text=text):
+                self.assertFalse(pdfmd.md_macro_in(text))
+                self.assertTrue(pdfmd.md_macro_in(text + "\n\nThen \\md{y}.\n"))
+
+    def test_an_indented_macro_that_is_no_code(self):
+        for text in ("a\n    \\md{x}", "- a\n\n    \\md{x}", "1. a\n\n    \\md{x}", "[^1]: a\n\n    \\md{x}", "   \\md{x}",
+                     "\\begin{tabular}{l}\n\n    \\md{x}\n\\end{tabular}", "\\parbox{3cm}{\n\n    \\md{x}}",
+                     "---\nabstract: |\n  a\n\n    \\md{x}\n---\n\nb", "```\nopen \\md{x}", "`` open \\md{x}", "`a\n\n\\md{x}`"):
+            with self.subTest(text=text):
+                self.assertTrue(pdfmd.md_macro_in(text))
+
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Build(unittest.TestCase):

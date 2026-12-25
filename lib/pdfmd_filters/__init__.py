@@ -484,11 +484,40 @@ MD_MACRO_OWN_RE = re.compile(
 
 
 MD_MACRO_CODE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$|`[^`\n]*`", re.MULTILINE | re.DOTALL)
+CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.DOTALL)
+
+
+def without_code(text: str) -> str:
+    """``text`` without fenced, inline and indented code. An indented line inside an open LaTeX environment or an open brace of a
+    command is LaTeX, not code; nothing of the front matter is code; a fence that is never closed is left as it is."""
+    from pdfmd_base.markdown import front_block_end
+    from pdfmd_reader import blocks
+
+    top = front_block_end(text)
+    front, body = text[:top], text[top:]
+    end = "\n\npdfmd-end"
+    scanned = blocks.scan(body + end)
+    lines = body.split("\n")
+    if scanned.unfenced.endswith(end):
+        lines = scanned.unfenced.split("\n")[:len(lines)]
+    kept, environments, braces = [], 0, 0
+    for number, line in enumerate(lines):
+        if number in scanned.code and not environments and not braces:
+            continue
+        kept.append(line)
+        line = CODE_SPAN_RE.sub("", line)
+        environments = max(0, environments + line.count("\\begin{") - line.count("\\end{"))
+        if braces or re.search(r"\\[A-Za-z]+.*\{", line):
+            bare = re.sub(r"\\[{}]", "", line)
+            braces = max(0, braces + bare.count("{") - bare.count("}"))
+    return MD_MACRO_CODE_RE.sub("", CODE_SPAN_RE.sub("", front + "\n".join(kept)))
 
 
 def md_macro_in(text: str) -> bool:
     """Whether the text uses `\\md{...}` or `\\begin{md}` outside code, and does not define `\\md` itself."""
-    bare = MD_MACRO_CODE_RE.sub("", text)
+    if not MD_MACRO_RE.search(text):
+        return False
+    bare = without_code(text)
     return bool(MD_MACRO_RE.search(bare)) and not MD_MACRO_OWN_RE.search(bare)
 
 
@@ -508,8 +537,6 @@ def md_macro_args(sources: Path | list[Path], metadata_files: list[Path]) -> lis
     defines `\\md` itself (then its own definition stands)."""
     files = sources if isinstance(sources, list) else [sources]
     if not files or not md_macro_on(files[0], metadata_files):
-        return []
-    if not any(MD_MACRO_RE.search(MD_MACRO_CODE_RE.sub("", core.read_text_best_effort(file))) for file in files):
         return []
     if not any(md_macro_in(core.read_text_best_effort(file)) for file in files):
         emit("note", "md-macro-defined", f"NOTE  {files[0]}: \\md is defined by the document itself, so pdfmd does not read Markdown inside it "
