@@ -204,6 +204,22 @@ class Builds(unittest.TestCase):
         self.build("![C](a%25b.png)\n", "lualatex", "--strict")
         self.assertEqual(self.sides(), [21])
 
+    def test_absolute_paths_that_tex_cannot_read(self):
+        self.picture("work/a%b.png", 21)
+        self.picture("work/a%b.x.png", 22)
+        self.picture("work/q%#/in.png", 23)
+        here = quote(self.work.as_posix())
+        for name, side in (("a%b", 21), ("a%b.x", 22), ("q%#/in", 23), ("q%#/in.png", 23)):
+            with self.subTest(name=name):
+                self.build(f"![C]({here}/{quote(name)})\n", "pdflatex", "--strict")
+                self.assertEqual(self.sides(), [side])
+        for name in ("zz%b.png", "zz%b", "q%#/none.png"):
+            with self.subTest(missing=name):
+                said = self.build(f"![C]({here}/{quote(name)})\n\n![Here](pic.png)\n", "pdflatex").stdout
+                self.assertEqual(said.count("Could not fetch resource"), 1, said)
+                self.assertEqual(self.sides(), [10])
+                self.build(f"![C]({here}/{quote(name)})\n", "pdflatex", "--strict", code=1)
+
     def test_other_names_stay_as_written(self):
         names = ("a b", "a~b", "a&b", "a_b", "a\u00e9b", "a$b")
         for name in names:

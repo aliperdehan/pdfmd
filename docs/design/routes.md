@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.189 (2026-12-25, absolute picture paths that TeX cannot read, with the build cache).
 True as of pdfmd 3.35.187 (2026-12-25, a space in the value of a Pandoc option).
 True as of pdfmd 3.35.186 (2026-12-25, `-r --recursive` and closed folders).
 True as of pdfmd 3.35.185 (2026-12-25, an assembled file among the files of an assembly).

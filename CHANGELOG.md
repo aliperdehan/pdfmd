@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.189 — 2026-12-25 — an absolute picture path that TeX cannot read, with the build cache
+
+Pre-edit state: commit `9d8316f1`.
+
+- Fix: **with `--cache` an absolute picture path with `%`, `#`, `{` or the like stopped
+  LaTeX ("Missing endcsname inserted") when it had no extension or named no file.** The
+  extension is looked for as it is for other paths, and a missing picture gives way to its
+  description, with Pandoc's warning (`asset-skipped`).
+- An SVG with such an absolute path becomes a PDF as others do; it stopped LaTeX before.
+- An absolute path that TeX can read is written as before.
+- Tried with pdflatex, with and without the cache: eleven absolute paths with and without
+  such characters, two of them to an SVG (not in the tests).
+- Left: without the cache Pandoc does not find an SVG that is named without its extension;
+  with the cache it is shown.
+- Tests: `tests/test_cache_missing_images.py`: four paths to a picture and three to none,
+  with `--strict`.
+
 ## v3.35.188 — 2026-12-25 — a real \md{} near backticks is not taken for code
 
 Pre-edit state: commit `d155e4eb`.
@@ -17,8 +34,9 @@ Pre-edit state: commit `d155e4eb`.
   or a lone backtick.
 - `\md{x}` in a raw block or a raw span for LaTeX (`{=latex}`) counts as the macro in a
   document without front matter as well.
-- Compared with Pandoc 3.13 on some 6000 random texts that hold the macro: none that
-  Pandoc keeps as raw TeX is called code. Before 3.35.179 it was about one in eighty.
+- Compared with Pandoc 3.13 on some 12000 random texts that hold the macro: one that
+  Pandoc keeps as raw TeX is called code (a fence inside a `<pre>` that is never closed).
+  Before 3.35.179 it was about one in eighty.
 - To know, unchanged: a `\md{...}` alone in a paragraph or a list item is a raw block,
   which only the LaTeX formats print.
 - Tests: `tests/test_md_macro.py`: 21 texts near code, with and without front matter;
@@ -230,7 +248,8 @@ Pre-edit state: commit `4de29ce2`.
 - Fix: **with `--cache` a picture called `a%b.png`, `a#b.png` or `a{b.png` stopped LaTeX**
   (also `}`, `^`, `"`, a backslash). It is copied into the cache folder under a name of
   its own now, as a picture from such a folder already was. This holds for absolute paths
-  and for names without an extension too.
+  and for names without an extension too (the two together, and a missing picture with an
+  absolute path, only since 3.35.189).
 - Fix: a missing picture with such a name stopped LaTeX as well. Its description takes its
   place, with Pandoc's warning.
 - Fix: **with `--cache` a document called `100%.md` or `a~b.md` could not be built**,

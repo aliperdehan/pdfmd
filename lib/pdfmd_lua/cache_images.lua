@@ -272,19 +272,40 @@ local function copied(image, path, extension)
   return image
 end
 
+-- a picture that is not there, under a name that would stop the engine: what Pandoc does when it makes the PDF itself
+local function described(image)
+  io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:cache_images.lua:asset-skipped] " or "",
+                  "[WARNING] Could not fetch resource " .. image.src .. ": replacing image with description\n")
+  return pandoc.Span(image.caption, pandoc.Attr(image.identifier, {"image"}))
+end
+
+-- an absolute path with such a name: a copy, or the drawing of an SVG
+local function from_absolute(image, name)
+  if not stops_tex(name) then return nil end
+  local folder, extension = by_pandoc({"."}, name)
+  if not folder then return described(image) end
+  local path = name .. extension
+  if path:lower():match("%.svg$") then
+    local pdf = drawing(path)
+    if not pdf then return nil end
+    replaced = true
+    image.src = pdf
+    return image
+  end
+  return copied(image, path, path:match("%.%w+$") or "")
+end
+
 local function with_folder(image)
   if image.src:match("^[Dd][Aa][Tt][Aa]:") then return embedded(image) end
   local name = decoded(image.src)
   if name == "" or name:match("^%a[%w+.-]+:") or name:match("^//") then return nil end
   if pandoc.path.is_absolute(name) then
-    return stops_tex(name) and is_file(name) and not name:lower():match("%.svg$") and copied(image, name, name:match("%.%w+$") or "") or nil
+    return from_absolute(image, name)
   end
   local folder, extension = by_pandoc(PANDOC_STATE.resource_path or {"."}, name)
   if not folder then
     if not stops_tex(name) then return nil end      -- LaTeX may find it, in its own tree
-    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:cache_images.lua:asset-skipped] " or "",
-                    "[WARNING] Could not fetch resource " .. image.src .. ": replacing image with description\n")
-    return pandoc.Span(image.caption, pandoc.Attr(image.identifier, {"image"}))
+    return described(image)
   end
   local place, suffix = by_latex(settings.latex, name)
   local same = folder == place and extension == suffix
