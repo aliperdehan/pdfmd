@@ -30,6 +30,7 @@ enum TypingSmoke {
             changedEnds(dir)
             encodings(dir)
             numbers(dir)
+            margins(dir)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -94,6 +95,32 @@ enum TypingSmoke {
         ruler.mouseDown(with: event(.leftMouseDown, y("two")))
         check("press, drag and release as the window sends them", tv.selectedRange() == NSRange(location: w.at("two"), length: w.at("six") - w.at("two")), "\(tv.selectedRange())")
         check("the keys go to the text then", window.firstResponder === tv)
+        w.close()
+    }
+
+    /// The space beside the text, the line beside the numbers and their colour, all changed in an open window.
+    private static func margins(_ dir: URL) {
+        set([:])
+        let w = open(dir, "margins-\(engine).md", "one\n" + String(repeating: "word ", count: 80) + "\nthree\n"), tv = w.tv, ruler = w.c.parts.scroll.verticalRulerView!
+        func edge() -> NSColor {
+            let rep = ruler.bitmapImageRepForCachingDisplay(in: ruler.bounds)!
+            ruler.cacheDisplay(in: ruler.bounds, to: rep)
+            return rep.colorAt(x: rep.pixelsWide - 1, y: rep.pixelsHigh / 2)!.usingColorSpace(.sRGB)!
+        }
+        /// Whether a number is drawn in pure red: no other colour here has red without green.
+        func red() -> Bool {
+            let rep = ruler.bitmapImageRepForCachingDisplay(in: ruler.bounds)!
+            ruler.cacheDisplay(in: ruler.bounds, to: rep)
+            for y in 0..<min(rep.pixelsHigh, 200) { for x in 0..<rep.pixelsWide { if let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB), c.redComponent > 0.7, c.greenComponent < 0.4 { return true } } }
+            return false
+        }
+        let left = w.caret(0).minX, wide = tv.textContainer!.size.width, bare = edge(), plain = red()
+        set(["textInset": 25, "lineNumberSeparator": 1, "color.lineNumbers": "#FF0000,#FF0000"]); w.c.settingsChanged(); turn()
+        check("the space beside the text follows its setting", w.caret(0).minX == left + 15 && tv.textContainer!.size.width == wide - 30, "\(left) \(w.caret(0).minX), \(wide) \(tv.textContainer!.size.width)")
+        check("a line stands beside the numbers", edge() != bare, "\(bare) \(edge())")
+        check("the numbers take a colour of their own", !plain && red())
+        set([:]); w.c.settingsChanged(); turn()
+        check("... and all of it back", w.caret(0).minX == left && tv.textContainer!.size.width == wide && edge() == bare && !red())
         w.close()
     }
 

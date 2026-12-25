@@ -110,6 +110,8 @@ enum Palette {
         let parts = (Settings.store.string(forKey: "color." + key) ?? "").split(separator: ",").compactMap { parse(String($0)) }
         return parts.first.map { dynamic($0, parts.last!) } ?? system
     }
+    /// The line numbers: `color.lineNumbers` in the same form; nil = the text's colour, as strong as `lineNumberOpacity` says.
+    static var lineNumbers: NSColor? { Settings.store.string(forKey: "color.lineNumbers").flatMap { $0.isEmpty ? nil : own("lineNumbers", text) } }
     static var outside: NSColor { own("outside", .controlAccentColor) }
     static var bothChanged: NSColor { own("bothChanged", .systemOrange) }
 
@@ -140,7 +142,7 @@ enum Palette {
                 let theme = dark ? darkTheme : lightTheme
                 func mine(_ c: NSColor?) -> Any { canvas && theme != nil ? c.map(hex) as Any? ?? NSNull() : NSNull() }
                 out = ["roles": Dictionary(uniqueKeysWithValues: roles.map { r in (r.key, category(of: r) == "text" && Settings.store.string(forKey: "color." + r.key) == nil ? mine(text) : hex(color(r.key))) }),
-                       "text": mine(theme?.text), "background": mine(theme?.background), "caret": mine(theme?.insertionPoint), "selection": mine(theme?.selection), "dark": windowIsDark(dark: dark)]
+                       "text": mine(theme?.text), "background": mine(theme?.background), "caret": mine(theme?.insertionPoint), "selection": mine(theme?.selection), "numbers": lineNumbers.map(hex) as Any? ?? NSNull(), "dark": windowIsDark(dark: dark)]
             }
             return out
         }

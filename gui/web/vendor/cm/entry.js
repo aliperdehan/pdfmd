@@ -14,7 +14,8 @@ const look = EditorView.theme({
   "&": {height: "100%", color: "var(--ed-fg)", backgroundColor: "var(--ed-bg)"},
   ".cm-scroller": {fontFamily: "var(--mono)", fontSize: "var(--ed-size)", lineHeight: "1.55"},
   ".cm-content": {caretColor: "var(--ed-fg)", padding: "10px 0"},
-  ".cm-gutters": {backgroundColor: "var(--ed-bg)", color: "var(--ed-dim)", border: "none"},
+  ".cm-line": {padding: "0 var(--ed-inset, 6px)"},
+  ".cm-gutters": {backgroundColor: "var(--ed-bg)", color: "var(--ed-numbers, var(--ed-dim))", border: "none", borderRight: "var(--ed-numbers-edge, none)"},
   ".cm-activeLine": {backgroundColor: "var(--ed-line)"},
   ".cm-activeLineGutter": {backgroundColor: "var(--ed-line)", color: "var(--ed-fg)"},
   "&.cm-focused": {outline: "none"},
@@ -103,7 +104,7 @@ function hangMarks(view) {
       let n = 0
       for (const c of white[0]) n = c === "\t" ? n - n % tab + tab : n + 1
       if (white[0].includes("\t")) n -= n % tab                  // the browser counts tab stops from where the other rows start
-      if (n) out.push(Decoration.line({attributes: {style: `--in:min(${n}ch,${limit}%);padding-left:calc(6px + var(--in));text-indent:calc(-1*var(--in))`}}).range(line.from))
+      if (n) out.push(Decoration.line({attributes: {style: `--in:min(${n}ch,${limit}%);padding-left:calc(var(--ed-inset, 6px) + var(--in));text-indent:calc(-1*var(--in))`}}).range(line.from))
     }
     at = line.to + 1
   }

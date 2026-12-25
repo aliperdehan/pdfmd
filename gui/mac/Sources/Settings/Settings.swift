@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.46"
+let appVersion = "0.5.47"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -37,6 +37,8 @@ enum Settings {
         Item(key: "lineNumberSizeDelta", value: 2, label: "Line numbers: points smaller", help: "how many points smaller than the text the line numbers are", tab: "Editor"),
         Item(key: "lineNumberOpacity", value: 45, label: "Line numbers: opacity (%)", help: "how strongly the line numbers show (the caret's line is always at full strength)", tab: "Editor"),
         Item(key: "lineNumberPadding", value: 8, label: "Line numbers: padding (pt)", help: "space left and right of the line numbers", tab: "Editor"),
+        Item(key: "lineNumberSeparator", value: 0, label: "Line numbers: a line beside them", help: "1 = a thin line between the line numbers and the text", tab: "Editor", kind: .flag),
+        Item(key: "textInset", value: 10, label: "Space beside the text (pt)", help: "space left and right of the text in the window", tab: "Editor"),
         Item(key: "sidebarShown", value: 0, label: "Show sidebar", help: "1 = a new window opens with the sidebar (the files of the folder, through pdfmd, and the outline); showing or hiding it sets this", tab: "Editor", kind: .flag),
         Item(key: "sidebarWidth", value: 220, label: "Sidebar width (pt)", help: "the width of the sidebar; dragging its edge sets it", tab: "Editor"),
         Item(key: "sidebarMinWidth", value: 150, label: "Least sidebar width (pt)", help: "the edge of the sidebar cannot be dragged to make it narrower; dragged further, it closes", tab: "Editor"),

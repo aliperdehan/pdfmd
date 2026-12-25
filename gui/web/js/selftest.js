@@ -114,6 +114,17 @@
       await choose("wrapIndent", "0");
       check("0: every row starts at the left edge", rows().every(r => r === 0), JSON.stringify(rows()));
       await choose("wrapIndent", "50");
+      const edge = () => getComputedStyle($("#editor .cm-gutters")).borderRightWidth, inset = () => getComputedStyle($("#editor .cm-line")).paddingLeft + " " + getComputedStyle($("#editor .cm-line")).paddingRight, before = edge() + " " + inset();
+      await choose("textInset", "20"); await choose("lineNumberSeparator", true);
+      check("the space beside the text, and a line beside its numbers", before === "0px 6px 6px" && inset() === "20px 20px" && edge() === "1px", before + " -> " + edge() + " " + inset());
+      const moved = $$("#editor .cm-line").find(l => l.textContent.trim().startsWith("four"));
+      check("... a wrapped line keeps its indent on top of it", parseFloat(getComputedStyle(moved).paddingLeft) > 40, getComputedStyle(moved).paddingLeft);
+      await choose("textInset", "6"); await choose("lineNumberSeparator", false);
+      const paint = () => getComputedStyle($("#editor .cm-gutters")).color, usual = paint();
+      if (!window.__colophonColours) {      // the Mac's window hands its own colours over
+      S.settings["color.lineNumbers"] = "#102030,#405060"; window.appColours(null); await sleep(20);
+      const own = paint(); S.settings["color.lineNumbers"] = ""; window.appColours(null); await sleep(20);
+      check("the line numbers have a colour of their own", /rgb\((16, 32, 48|64, 80, 96)\)/.test(own) && paint() === usual, own + " " + usual); }
     }
     typeKey("Escape"); check("after Esc, Tab is left to the browser: it leaves the text", !typeKey("Tab"));
     $("#rail [data-panel=" + panel + "]").click(); await sleep(30);

@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.46; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.47; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -448,8 +448,11 @@ has not left CotEditor.
   lines above or below (past the window's edge the text scrolls), and a press with Shift takes the selection on to that
   line from where it was begun. A folded place in the page counts as the one line it is shown as. Command-click for
   several separate lines, as in CotEditor, is left out.
-- Smaller gaps: text inset, matching-brace highlight, highlight of the other instances of the selection, a separator line
-  and a theme role for the number column's colour.
+- Built, on the Mac and in the page: the space beside the text (`textInset`), a thin line beside the line numbers
+  (`lineNumberSeparator`, off) and a colour of their own for the numbers (`color.lineNumbers`, "#RRGGBB" or
+  "#LIGHT,#DARK"; it has no row in the Settings yet, that comes with the Settings window). It is a setting and not a
+  part of the theme files, whose format has no place for it.
+- Smaller gaps: matching-brace highlight, highlight of the other instances of the selection.
 - Traps. CotEditor's editor is TextKit 1 with its own `NSLayoutManager` to this day (invisibles, rounded selection,
   current-line highlight, hanging indent and non-contiguous layout hang on it, by inference). In TextKit 2 the hanging
   indent is a `headIndent` per paragraph, given when the paragraph is laid out; AppKit's `firstRect(forCharacterRange:)`

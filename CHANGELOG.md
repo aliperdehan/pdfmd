@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.196a — 2026-12-25 — Colophon 0.5.47
+
+Pre-edit state: commit `d17ce9bf`.
+
+- New, on the Mac and in the page: the space beside the text is a setting (`textInset`, 10
+  points on the Mac and 6 pixels in the page, as before; in the page now also at the
+  right, where it was 2), so is a thin line between the line numbers and the text
+  (`lineNumberSeparator`, off) and a colour for the numbers (`color.lineNumbers`, no row
+  in the Settings yet). Open windows follow at once.
+- Constant, not a setting: the space above and below the text (8 points, 10 pixels).
+- Tests: four checks each in the page's self-test and in `--smoke-typing` with both text
+  engines, on what is drawn. Not verified by hand.
+
 ## v3.35.196 — 2026-12-25
 
 Pre-edit state: commit `eba711a2`.

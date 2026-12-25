@@ -5,7 +5,7 @@ import Cocoa
 /// number) that is kept between draws, so scrolling by a screen or typing never counts from the top again; a jump far
 /// away counts the distance once (about a millisecond per megabyte). A wrapped line is numbered once, on its first row.
 /// Every number that changes the look is a setting (`lineNumbers`, `lineNumberMinDigits`, `lineNumberSizeDelta`,
-/// `lineNumberOpacity`, `lineNumberPadding`). A press on a number selects its line, a drag goes on over the lines.
+/// `lineNumberOpacity`, `lineNumberPadding`, `lineNumberSeparator`, `color.lineNumbers`). A press on a number selects its line, a drag goes on over the lines.
 final class LineNumberRuler: NSRulerView {
     /// One numbered row: the line number, where its text's baseline is (text view coordinates) and where its paragraph starts.
     struct Row: Equatable {
@@ -232,9 +232,14 @@ final class LineNumberRuler: NSRulerView {
         guard let tv, let ns = tv.textStorage?.mutableString else { return }
         let rows = visibleRows()
         let caret = ns.paragraphRange(for: NSRange(location: min(tv.selectedRange().location, ns.length), length: 0)).location
-        let opacity = CGFloat(min(100, max(0, Settings.number("lineNumberOpacity")))) / 100
+        let dim = Palette.lineNumbers ?? Palette.text.withAlphaComponent(CGFloat(min(100, max(0, Settings.number("lineNumberOpacity")))) / 100)
+        if Settings.flag("lineNumberSeparator") {
+            let one = 1 / max(1, window?.backingScaleFactor ?? 1)
+            NSColor.separatorColor.setFill()
+            NSRect(x: bounds.maxX - one, y: bounds.minY, width: one, height: bounds.height).fill()
+        }
         for row in rows {
-            let ink = Palette.text.withAlphaComponent(row.location == caret ? 1 : opacity)
+            let ink = row.location == caret ? Palette.text : dim
             let text = NSAttributedString(string: String(row.line), attributes: [.font: label, .foregroundColor: ink])
             let baseline = convert(NSPoint(x: 0, y: row.baseline), from: tv).y
             let y = isFlipped ? baseline - label.ascender : baseline + label.descender

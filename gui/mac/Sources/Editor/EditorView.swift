@@ -60,7 +60,7 @@ func makeEditor(frame: NSRect, highlight: Bool, textKit2: Bool = Settings.int("t
     tv.font = font
     applyCanvas(tv, scroll)
     tv.look = LineLook(tv)
-    tv.textContainerInset = NSSize(width: 10, height: 8)
+    tv.textContainerInset = textInset()
     tv.isAutomaticQuoteSubstitutionEnabled = false
     tv.isAutomaticDashSubstitutionEnabled = false
     tv.isAutomaticTextReplacementEnabled = false
@@ -80,6 +80,9 @@ func makeEditor(frame: NSRect, highlight: Bool, textKit2: Bool = Settings.int("t
     let highlighter = highlight ? Highlighter(tv) : nil
     return EditorParts(scroll: scroll, textView: tv, highlighter: highlighter)
 }
+
+/// The space round the text: beside it what `textInset` says, above and below it 8 points.
+func textInset() -> NSSize { NSSize(width: max(0, Settings.number("textInset")), height: 8) }
 
 /// The theme's text, background, caret and selection colours (the system's when `themeCanvas` is 0 or no theme is found).
 func applyCanvas(_ tv: NSTextView, _ scroll: NSScrollView) {
@@ -706,6 +709,10 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         tv.look?.apply()
         applyCanvas(tv, parts.scroll)
         setWrap(Settings.flag("wrapLines"), tv, parts.scroll)
+        if tv.textContainerInset != textInset() {
+            tv.textContainerInset = textInset()
+            tv.look?.widthChanged()
+        }
         tv.isContinuousSpellCheckingEnabled = Settings.flag("spellCheck")
         statusBar.applyColours()
         strip.applyColours()

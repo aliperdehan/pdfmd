@@ -50,7 +50,8 @@ this is **not tested yet** in this alpha.
 - Line numbers in the margin (View > Hide/Show Line Numbers, ⌥⌘N; setting `lineNumbers`): only the visible lines are numbered, a wrapped line once,
   the caret's line at full strength. The number of the first visible line is counted from an anchor kept between draws, so
   scrolling and typing never count from the top again. CRLF and stray CR each advance
-  the ruler by one line. Width, size, opacity and padding are settings (`lineNumber*`). A press on a number selects its line, a
+  the ruler by one line. Width, size, opacity, padding, a line beside them and
+  their colour are settings (`lineNumber*`, `color.lineNumbers`). A press on a number selects its line, a
   drag goes on over the lines, a press with Shift takes the selection on to that line.
 
 - A PDF viewer (0.2.0), opened by File > Open, by `pdfmdedit FILE.pdf` and by Open With (the app is only an "Alternate" handler of

@@ -26,13 +26,14 @@
     }
     const of = key => (canvas && theme[key]) || null;
     const text = of("text"), background = of("background"), follows = setting("themeWindow") !== "0" && text && background;
-    return { roles, text, background, caret: of("insertionPoint"), selection: of("selection"), dark: follows ? light(background) < light(text) : !!dark };
+    const own = (setting("color.lineNumbers") || "").split(","), numbers = rgb(own[0]) && hex((dark && rgb(own[1])) || rgb(own[0]));
+    return { roles, text, background, numbers: numbers || null, caret: of("insertionPoint"), selection: of("selection"), dark: follows ? light(background) < light(text) : !!dark };
   }
 
   // the style sheet for both appearances; `look` = {light, dark} as `resolve` makes them, or as the Mac's window hands them over
   function css(table, look) {
     const vars = c => table.roles.map(r => `--syn-${r.key}: ${c.roles[r.key] || "var(--ed-fg)"};`).join(" ")
-      + (c.text ? ` --ed-fg: ${c.text};` : "") + (c.background ? ` --ed-bg: ${c.background};` : "") + (c.selection ? ` --ed-sel: ${c.selection};` : "") + (c.caret ? ` --ed-caret: ${c.caret};` : "")
+      + (c.text ? ` --ed-fg: ${c.text};` : "") + (c.background ? ` --ed-bg: ${c.background};` : "") + (c.selection ? ` --ed-sel: ${c.selection};` : "") + (c.caret ? ` --ed-caret: ${c.caret};` : "") + (c.numbers ? ` --ed-numbers: ${c.numbers};` : "")
       + (c.text && c.background ? ` --ed-dim: ${mix(c.text, c.background, .45)}; --ed-line: ${mix(c.text, c.background, .06)};` : "");      // line numbers and the caret's line stay readable on any canvas
     return `:root[data-look] { ${vars(look.light)} } @media (prefers-color-scheme: dark) { :root[data-look] { ${vars(look.dark)} } } #editor .cm-content, #editor textarea { caret-color: var(--ed-caret, var(--ed-fg)); } #editor .cm-cursor { border-left-color: var(--ed-caret, var(--ed-fg)); } `
       + table.roles.map(r => `.syn-${r.key} { color: var(--syn-${r.key}); ${(r.style || "").includes("bold") ? "font-weight: 700; " : ""}${(r.style || "").includes("italic") ? "font-style: italic; " : ""}}`).join(" ");
