@@ -268,13 +268,19 @@ Built in Colophon 0.5.56, its Export As in 0.5.58.
 #### The main document stays
 Partly built (3.35.202, Colophon 0.5.59); the first-time hint is left, and how it looks is open.
 - Colophon keeps the main document it opened the folder with, until the person chooses another one. A new file or a save changes nothing.
-  A bare `pdfmd` in a folder goes on taking the newest of equals, which is right there. Open: should it pass over an empty file?
+  A bare `pdfmd` in a folder without a pin goes on taking the newest of equals. Open: should it pass over an empty file?
 - The setting `mainDocument`: `keep` (default), or `newest` (pdfmd's rule is asked again each time, as before).
 - Any readable Markdown file of the folder can be pinned: with the pin at its row in Files, or "Pin as the Main Document" in File and beside Build
   for the open file. A second time takes the pin away, and pdfmd's rule chooses anew. The pin stands above the setting and is remembered
   after Colophon is closed, in pdfmd's data folder (`studio/main/`, one file for each folder), never in the folder itself. When the pinned file is
   gone, the page says so once and the next one holds; when it comes back, it is the main document again.
 - `GET /api/project` says `mainPinned`, `mainByRule` (what pdfmd's rule takes now) and `mainPinLost`; `PUT` with `main` pins, with null it unpins.
+- A bare `pdfmd` follows the pin too. Not built; agreed on 2026-12-26 as the default, with a way to turn it off, so that a document written
+  in Colophon and then built from the terminal is the same one. Today the command does not know the pin. Open: its place in the ranking.
+  Proposed: a pin is the person's own word about this folder, so it comes before the whole ranking (`priority`, names, newest) and after
+  everything typed (`pdfmd NAME`, `--newest`, `--all`); it counts only in the very folder it was made for; the build says "pinned in Colophon", and
+  `--which` too; a pinned file that is gone is passed over with a note. Only a pin is shared: "the one the folder was opened with" ends with the
+  window. Naming the file (`pdfmd report`) stays the recommended way in any case.
 - What is not obvious is explained once to each person, the first time it matters; this holds for every such feature, not for this one alone.
   Not built. Proposed, not agreed: one line above the text with what happened and a button to change it, no window over the work; a
   feature's hint is remembered as seen, and Settings can show them all again. For the main document: when another file would have taken its

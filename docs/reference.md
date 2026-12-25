@@ -802,7 +802,8 @@ A file name says the same when its siblings are there: `report.final.md`,
 `report.old.md` lose to it; names settle which VERSION of a document, `priority`
 which DOCUMENT, and a `priority` written in any member of such a family switches the
 names off for it. Equal tops: the newest file is built, with a WARN naming them all.
-An exact name (`pdfmd report`) always wins; `--no-auto priority` brings the old list
+An exact name (`pdfmd report`) always wins and is the way to be sure (a main document
+pinned in Colophon is not followed by a bare `pdfmd` yet); `--no-auto priority` brings the old list
 back. The rules are pdfmd_ranking (pure). The words and their order are settings
 (v3.32.10): classes of words on a ladder, `names: family|folder|off`, `by: [priority,
 newest]`, in a `ranking.yaml` (`.pdfmd/` of the folder or any folder above it, or
