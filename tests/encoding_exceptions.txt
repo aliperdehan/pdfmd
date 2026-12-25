@@ -3,3 +3,5 @@
 lib/pdfmd_yaml/__init__.py dumper.open
 # Workers inherit the runner's locale for their own stdout and stderr.
 scripts/test_parallel.py subprocess.Popen
+# A member of a zip archive: always bytes.
+lib/pdfmd_view/piped.py archive.open

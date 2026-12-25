@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.117b — 2026-12-25
+
+Pre-edit state: commit `47456ed4`.
+
+- Tests only. Two new test modules (`test_picked_outputs.py`, `test_parts_leftovers.py`)
+  took the run's own folders after their first constant, where `test_isolation.py` does not
+  look; the import is first now. `encoding_exceptions.txt` names the one `open()` in
+  `lib/pdfmd_view/piped.py`, which reads a member of a zip archive as bytes. These were the
+  only failures of GitHub's run of 3.35.117, the same three in every test job that ended.
+
 ## v3.35.117a — 2026-12-25 — Colophon 0.5.3
 
 Pre-edit state: commit `14b6b615`.
