@@ -60,6 +60,22 @@ def output_path(core, args, target_format: str, export=None) -> Path:
     return output.resolve()
 
 
+def keep_unread(core, unread: list[Path], output: Path, target_format: str) -> None:
+    """Refuse an output that is a file named for the document but left out as unreadable: the build no longer knows it."""
+    for file in unread:
+        try:
+            clash = output.samefile(file)
+        except OSError:                                    # no such output yet
+            continue
+        if not clash:
+            continue
+        if target_format == core.ASSEMBLED_FORMAT:
+            raise UsageError(f"{core.display_path(output)} is one of the files being assembled; "
+                             f"pick another name (the default is NAME{core.ASSEMBLED_SUFFIX})")
+        raise UsageError(f"{core.display_path(output)} is the source itself; the {target_format} output would replace it. "
+                         "Give another name with -o, or another folder.")
+
+
 def build(core, *, args, files: list[Path], excluded: list[Path], metadata, metadata_files: list[Path], target_format: str,
           engines: list[str], variables: list[str], pandoc_options: list[str], stamp_overrides: dict, embed_request,
           no_auto: list[str] | None, chapters: dict, notes: list[str], output: Path, export=None) -> None:

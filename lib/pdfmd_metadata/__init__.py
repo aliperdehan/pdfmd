@@ -636,25 +636,28 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
     discovered = {file.resolve() for path in paths if path.is_dir()
                   for file in (path.rglob("*.md") if recursive else path.glob("*.md"))}
     all_files = sorted(explicit.union(core.skip_never(sorted(discovered - explicit), include_never)))
+    unreadable = []
     if unread is not None:
         readable = []
         for file in all_files:
             try:
                 has_chapter_field(file)
             except UnicodeDecodeError as error:
+                unreadable.append(file)
                 if not excluded_by_cli(file, exclusions):
                     unread.append((file, error))
                 continue
             readable.append(file)
         all_files = readable
     excluded = [file for file in all_files if chapter_value(file) is None and has_chapter_field(file)]
-    excluded += [file for file in all_files if excluded_by_cli(file, exclusions) and file not in excluded]
+    excluded += [file for file in sorted([*all_files, *unreadable]) if excluded_by_cli(file, exclusions) and file not in excluded]
     if exclude_unnumbered:
         excluded += [file for file in all_files
                      if file not in excluded and not has_chapter_field(file)]
     included = [file for file in all_files if file not in excluded]
     records = core.load_package("pdfmd_buildinfo.build")
-    kept = records.without_copies(included, records.written_outputs([file for file in included if file not in explicit]), included)
+    kept = records.without_copies(included, records.written_outputs([file for file in included if file not in explicit]),
+                                   [*included, *(file for file in unreadable if file not in excluded)])
     if len(kept) < len(included):
         copies = ", ".join(core.display_path(file) for file in included if file not in kept)
         emit("note", "batch-generated-skipped", f"NOTE  skipped built outputs: {copies}")

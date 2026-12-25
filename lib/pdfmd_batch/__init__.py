@@ -309,13 +309,14 @@ def _run(core, *, unread,
                 raise
             unread[file] = failed
     order = {file: index for index, file in enumerate(files)}
+    # Of all the files, the unread ones too: no output may replace a source, whether or not it could be read.
+    sources = frozenset(files)
+    source_ids = {key for file in files if (key := identity(file)) is not None}
     files = [file for file in files if file not in unread]
     if not files:
         selection_note(core, args.batch_original_paths, files, args.batch_skipped, outputs)
         return list(unread.values())
 
-    sources = frozenset(files)
-    source_ids = {key for file in files if (key := identity(file)) is not None}
     collisions = []
     epubs = {file for file in files if file.suffix.lower() == ".epub"}
     if epubs and target_explicit:

@@ -116,7 +116,8 @@ def _run(core, *, records, unread,
         raise SystemExit(1)
     if not files:
         raise UsageError("No Markdown files found for the report")
-    records.enter_context(input_scope(files))
+    unread_files = [file for file, _ in unread]
+    records.enter_context(input_scope([*files, *unread_files]))
     # --no-auto and its pdfmd-options counterpart are decided from
     # files[0] only, same as the reader/documentclass/pdf-engine
     # front matter below -- a report can't mix per-chapter overrides
@@ -186,7 +187,8 @@ def _run(core, *, records, unread,
 
     preview = args.json and args.dry_run
     if not preview:
-        stale.remember_build(output, export, sources=files)
+        stale.remember_build(output, export, sources=[*files, *unread_files])
+        route.keep_unread(core, unread_files, output, target_format)
     if not core.which("pandoc"):
         raise SystemExit(core.PANDOC_MISSING)
     log_path = None if preview else transcript.destination(args.log, files[0], metadata_files)

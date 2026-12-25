@@ -105,7 +105,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Typst PDF builds probe `typst fonts` once per executable and search configuration for the automatic main font (D270). If STIX Two Text is unavailable, select bundled Libertinus Serif and emit `typst-font-fallback` once as a note. Other engines keep their system checks and warnings.
 - An input is an Office file, a PDF or an ebook by its extension only. Another file whose bytes are not UTF-8 stops with
   `input-not-text` (lib/pdfmd_run/undecodable.py, 3.35.123), which names the file and what it is. In a batch (`-j`
-  included) that input alone fails, and a report is written without it, both with exit status 1 (3.35.146). `--from docx` does not build
+  included) that input alone fails, and a report is written without it, both with exit status 1 (3.35.146). It stays
+  a source in every check that keeps an output from replacing one (3.35.147). `--from docx` does not build
   such a file: Office files have no route through Pandoc, under their own extension either.
 - Windows PATH lookup skips unlaunchable bare files with `tool-path-unusable`, checking the same folder for an executable before moving on.
 - Pandoc template and partial text uses LF before editing, so the Typst page-number override also matches Windows CRLF output.

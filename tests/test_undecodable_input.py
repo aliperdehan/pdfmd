@@ -161,6 +161,50 @@ class Undecodable(unittest.TestCase):
         said = self.run_pdfmd("-r", "a.md", "b.md", "-i", "b.md", "--to", "html", "-o", "all.html", code=0)      # left out by name
         self.assertNotIn("UTF-8", said)
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_no_output_of_a_batch_replaces_the_unread_file(self):
+        for arguments in (("--to", "gfm", "-j", "3"), ("--to", "gfm", "-j", "1"), ("--to", "markdown", "-j", "1"), ("--to", "markdown,html")):
+            with self.subTest(arguments=arguments):
+                self.write("a.rst", b"Alpha\n=====\n")
+                self.write("a.md", LATIN)
+                self.write("z.txt", b"# Zed\n")
+                self.run_pdfmd("-b", "a.rst", "a.md", "z.txt", *arguments)
+                self.assertEqual((self.folder / "a.md").read_bytes(), LATIN)
+                self.assertIn("Alpha", (self.folder / "a (1).md").read_text(encoding="utf-8"))
+                (self.folder / "a (1).md").unlink()
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_no_output_of_a_report_replaces_the_unread_file(self):
+        self.write("a.md", LATIN)
+        self.write("z.md", b"# Zed\n")
+        os.link(self.folder / "a.md", self.folder / "same.txt")
+        self.write("patch/a.md", LATIN)
+        self.write("patch/z.md", b"---\npdfmd-options: {report-build: patch}\n---\n\n# Zed\n")
+        assembled, itself = "is one of the files being assembled", "is the source itself"
+        for arguments, output, reason in ((("z.md", "a.md", "--stop-at", "markdown"), "a.md", assembled),
+                                          (("z.md", "a.md", "--to", "gfm"), "a.md", itself),
+                                          (("z.md", "a.md", "--to", "gfm"), "same.txt", itself),
+                                          ((".", "--to", "markdown"), "a.md", itself),
+                                          (("patch", "--to", "gfm"), "patch/a.md", itself)):
+            with self.subTest(arguments=arguments, output=output):
+                said = self.run_pdfmd("-r", *arguments, "-o", output)
+                self.assertIn(reason, said)
+                self.assertNotIn("earlier build", said)
+                self.assertEqual((self.folder / output).read_bytes(), LATIN)
+        self.assertIn("build input", self.run_pdfmd("-r", "z.md", "a.md", "--to", "gfm", "-o", "all.txt", "--log", "a.md"))
+        self.assertEqual((self.folder / "a.md").read_bytes(), LATIN)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_report_still_knows_what_the_unread_file_is(self):
+        self.write("a.md", b"# Alpha\n")
+        self.write("z.md", b"# Zed\n")
+        self.run_pdfmd("a.md", "--to", "gfm", "-o", "b.md", code=0)
+        self.write("a.md", LATIN)
+        self.run_pdfmd("-r", ".", "--to", "html", "-o", "all.html")                 # b.md is an output of a.md, no chapter
+        self.assertNotIn("Alpha", (self.folder / "all.html").read_text(encoding="utf-8"))
+        self.run_pdfmd("-r", "z.md", "a.md", "-i", "a.md", "--to", "html", "-o", "all.html", code=0)
+        self.assertIn("SKIP  a.md", self.stdout)
+
     def test_each_kind_of_file(self):
         for data, what in ((container("ppt/presentation.xml"), "a PowerPoint file, not text. pdfmd goes by the extension: rename it to x.pptx"),
                            (container("xl/workbook.xml"), "an Excel file"),

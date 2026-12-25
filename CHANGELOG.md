@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.147 — 2026-12-25 — an output never replaces an input that could not be read
+
+Pre-edit state: commit `37ef6b48`.
+
+- Fix: **a file that is not UTF-8 text could be replaced by an output of the same run.**
+  Since 3.35.146 such a file is left out and the other files are built, but it was left
+  out before the list of sources was made, so nothing protected it. `pdfmd -b a.rst a.md
+  z.md --to gfm` wrote the text of `a.rst` over an unreadable `a.md`, and `pdfmd -r z.md
+  a.md --to gfm -o a.md` wrote the document over it. Both did the same with
+  `--to markdown`, and the second with `--stop-at markdown`. The text of `a.md` was lost.
+- **The unread file is a source again in every such check.** A batch writes `a (1).md`, as
+  it does beside a readable `a.md`; a report refuses the name with the message a readable
+  file gets, also through a hard link and with `report-build: patch`; `--log` refuses it.
+- Two more places worked from the shortened list. An earlier output of the unread file, in
+  the folder of a report, was taken for a chapter; and `-i a.md` left out the line
+  `SKIP  a.md` when `a.md` was not text.
+- Tests: `tests/test_undecodable_input.py`: batches with one and three workers, one format
+  and two; reports with four commands, a hard link, `patch` and `--log`; an earlier output;
+  `-i`. All failed before. A `metadata.yaml` that is not text stops the build before
+  anything is written, also when it is named as the output.
+- Not changed: an output named like a readable `metadata.yaml`, preamble or bibliography
+  of the document, or like a file left out with `-i`, replaces it, as before 3.35.146.
+
 ## v3.35.146 — 2026-12-25 — one file that is not UTF-8 text no longer stops a batch or a report
 
 Pre-edit state: commit `0d4e9450`.
