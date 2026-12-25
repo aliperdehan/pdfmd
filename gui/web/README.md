@@ -114,7 +114,7 @@ the checks, the live render of an edited text. Not here: files on disk, git, cli
   `codemirror.js`), `LICENSES.txt`.
 - The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{openFolder, keys, openFolderLabel, tabs}`. `tabs: true` says that the window draws the tabs: the page hides its own row, its state message also carries `open: [{path, dirty, conflict}]` in the order of the tabs and `look: {dark, back, text, dim, line, accent}`, and the window calls `appOpen(path)`, `appCloseTab(path)` and `appMoveTab(path, index)`. With `openFolder`, File gets an Open Folder entry. Builds are the server's in every window (`POST /api/build`). A window that draws its own title bar calls `appCloseMenus()` on a press there. Without `__colophonHost` the page behaves as before.
 - `js/selftest.js`: open `index.html#selftest`; it drives the page like a person and writes `ok` / `FAIL` lines into `#selftest`. Headless:
-  `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'`.
+  `Edge --headless=new --window-size=1400,900 --remote-debugging-port=0 'file://.../index.html#selftest'`, read through the port: the PDF part needs the real clock, so not with `--virtual-time-budget`.
 
 ## Findings that the core (S1) must answer
 - Pandoc's source positions exist only for the `commonmark` and `gfm` readers, **not** for pdfmd's own `markdown` reader, and then without citations: the live view

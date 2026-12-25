@@ -62,14 +62,18 @@
     }
     function size(p) { const v = p.view || first; p.box.style.width = v.width * scale + "px"; p.box.style.height = v.height * scale + "px"; p.box.style.setProperty("--total-scale-factor", scale); p.box.style.setProperty("--scale-factor", scale); }
     function widest() { return Math.max(first.width, ...pages.map(p => (p.view ? p.view.width : 0))); }
-    function resize() {
+    // `hold` = a point of the window that stays over the same place of its page (the pointer, while a wheel zooms); without it the page's own place stays.
+    function resize(hold) {
       if (!doc || !list.clientWidth) return;
-      if (fit) { const s = getComputedStyle(list); scale = Math.max(.1, (list.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) / widest()); }
+      if (fit) { const s = getComputedStyle(list); scale = Math.max(.1, (list.clientWidth - 1 - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) / widest()); }      // clientWidth is rounded, up as well: a part of a pixel too much would bring a scroll bar
       const at = pages[current()], was = at ? (list.scrollTop - at.box.offsetTop) / (at.box.offsetHeight || 1) : 0;
-      pages.forEach(size); if (at) list.scrollTop = at.box.offsetTop + was * at.box.offsetHeight;
+      const under = hold && (pages.find(p => p.box.getBoundingClientRect().bottom >= hold.y) || at), r = under?.box.getBoundingClientRect(), x = r && (hold.x - r.left) / r.width, y = r && (hold.y - r.top) / r.height;
+      pages.forEach(size);
+      if (r) { const n = under.box.getBoundingClientRect(); list.scrollTop += n.top + y * n.height - hold.y; list.scrollLeft += n.left + x * n.width - hold.x; }
+      else if (at) list.scrollTop = at.box.offsetTop + was * at.box.offsetHeight;
       showBar(); clearTimeout(resize.t); resize.t = setTimeout(nearby, 120);
     }
-    function step(by) { if (!by) { fit = false; scale = UNIT; resize(); return; } const now = scale / UNIT, next = by > 0 ? ZOOMS.find(z => z > now * 1.01) : [...ZOOMS].reverse().find(z => z < now * .99); if (next) { fit = false; scale = next * UNIT; resize(); } }
+    function step(by, hold) { if (!by) { fit = false; scale = UNIT; resize(); return; } const now = scale / UNIT, next = by > 0 ? ZOOMS.find(z => z > now * 1.01) : [...ZOOMS].reverse().find(z => z < now * .99); if (next) { fit = false; scale = next * UNIT; resize(hold); } }
     function current() { const mid = list.scrollTop + list.clientHeight / 2; let a = 0, b = pages.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (pages[m].box.offsetTop <= mid) a = m; else b = m - 1; } return a; }
     const showPage = () => { pageSays.textContent = pages.length ? `${current() + 1} / ${pages.length}` : ""; };
     function drop(p) { p.task?.cancel(); p.task = null; p.drawn = 0; p.canvas?.remove(); p.canvas = null; p.words?.cancel(); p.words = null; p.text.replaceChildren(); p.links.replaceChildren(); }
@@ -184,7 +188,7 @@
     }
     list.addEventListener("keydown", e => { if (e.key === "Escape" && tool !== "select") { e.stopPropagation(); setTool("select"); } });
     list.addEventListener("scroll", () => { showPage(); nearby(); }, { passive: true });
-    list.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 30) { step(-wheel); wheel = 0; } } }, { passive: false }); let wheel = 0;
+    list.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 30) { step(-wheel, { x: e.clientX, y: e.clientY }); wheel = 0; } } }, { passive: false }); let wheel = 0;
 
     // ---- saving ----
     function soon(ms = num("autosaveDelayMs")) { clearTimeout(timer); if (num("autosaveDelayMs") > 0 && ms > 0 && dirty()) timer = setTimeout(save, ms); }

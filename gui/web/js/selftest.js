@@ -748,7 +748,13 @@
       check("and one Undo brings them back", pdf.marks.length === 3); check("no tool moved the page", Math.abs(top() - page.top) < .5, top() + " / " + page.top);
       await pdf.save(); const s = sent[0] || { tail: "" };
       check("a save sends what follows the PDF's own bytes, and nothing of them", s.keep === file.length && s.hash === "h" && /\/Subtype *\/Highlight/.test(s.tail) && (s.tail.match(/\/Subtype *\/Ink/g) || []).length === 2 && /%%EOF\s*$/.test(s.tail) && !s.tail.includes("%PDF-") && !pdf.dirty(), s.tail.slice(0, 200));
-      const wide = pdf.scale; pdf.zoom(1); check("Larger is larger", pdf.scale > wide); pdf.close(); room.remove();
+      const pane = $(".pdfPages", pdf.box); check("at the width of the window no page needs a bar below it", pane.scrollWidth <= pane.clientWidth, pane.scrollWidth + " / " + pane.clientWidth);
+      const stray = $$("body > canvas").filter(c => c.getClientRects().length); check("what pdf.js measures letters in takes no room in the page", !stray.length, stray.length);
+      const wide = pdf.scale; pdf.zoom(1); check("Larger is larger", pdf.scale > wide); pdf.zoom(1); pdf.zoom(1); pane.scrollLeft = 60; pane.scrollTop = 60;
+      { const b = $(".pdfPage", pdf.box), v = pane.getBoundingClientRect(), x = v.left + v.width * .6, y = v.top + v.height * .6, place = () => { const r = b.getBoundingClientRect(); return [(x - r.left) / r.width, (y - r.top) / r.height]; }, was = place(), old = pdf.scale;
+        pane.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -40, clientX: x, clientY: y })); const now = place();
+        check("Ctrl and the wheel zoom at the pointer", pdf.scale > old && Math.abs(now[0] - was[0]) < .004 && Math.abs(now[1] - was[1]) < .004, JSON.stringify([was, now, old, pdf.scale])); }
+      pdf.close(); room.remove();
     }
     window.requestAnimationFrame = frames;
   } catch (e) { check("no exception", false, e && e.stack || String(e)); }

@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.208b — 2026-12-26 — Colophon 0.5.69
+
+Pre-edit state: commit `2f37217f`.
+
+- Four faults of the PDF viewer, found by a look at the Windows window. (1) Every open PDF
+  gave the whole page a scroll bar at its right edge and moved everything by its width:
+  pdf.js adds a canvas to the end of the page to measure letters in, and nothing hid it.
+  (2) At the width of the window a bar could stay below the pages; at some widths the page
+  even went to and fro between two sizes without end, because its bar at the side made it
+  small enough to need none. The bar at the side is now always there, and the width leaves
+  out the part of a pixel by which browsers round up. (3) A window that starts on a PDF
+  said "Making the live view…" for ever; it now says that the live view shows a document.
+  (4) The pen's black could not be seen on the dark bar; the colours have a ring in the
+  colour of the text.
+- Ctrl and the wheel zoom at the pointer, no longer at the left edge.
+- Tests: six checks in the page's self-test (280 ok in Edge). A sweep over 40 widths at
+  100, 125 and 150 % with wide scroll bars: before 9 sizes with a stray bar and 18 that
+  went to and fro, after it none. The README's command for the self-test names a window
+  size and the real clock now; without them the PDF part cannot run. Not verified by hand
+  in the Windows window yet.
+
 ## v3.35.208a — 2026-12-26 — Colophon 0.5.68
 
 Pre-edit state: commit `6c5545bd`.
