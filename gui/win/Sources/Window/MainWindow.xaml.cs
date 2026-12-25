@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Web.WebView2.Core;
@@ -32,7 +33,6 @@ public partial class MainWindow : Window
     private string? _project;
     private string? _main;
     private string? _lastPdf;
-    private int _tabs;
 
     public MainWindow(CommandLineTarget target)
     {
@@ -53,6 +53,10 @@ public partial class MainWindow : Window
         {
             if (IsActive && Keyboard.FocusedElement is (null or Window)) FocusPage();      // the button of the bar keeps the keys it has
         });
+        Tabs.Chosen += path => AskPage("window.appOpen(" + JsonSerializer.Serialize(path) + ")");
+        Tabs.CloseAsked += path => AskPage("window.appCloseTab(" + JsonSerializer.Serialize(path) + ")");
+        Tabs.Moved += (path, place) => AskPage("window.appMoveTab(" + JsonSerializer.Serialize(path) + "," + place + ")");
+        Tabs.NewAsked += () => AskPage("window.appCommand('file.newTab')");
         OpenButton.ToolTip = "Open a folder (" + _settings.OpenFolderChord.Label + ")";
     }
 
@@ -156,9 +160,12 @@ public partial class MainWindow : Window
             (nint _, int message, nint command, nint key, ref bool handled) => { handled |= IsLoneAlt(message, command, key); return 0; });
         Theme.ApplyTitleBar(this, Theme.IsDark());
         new WindowFrame(this, TitleBar, MaximiseButton).Attach();
+        ShowState();      // a window that opens maximised sends no change of its state
     }
 
-    private void Window_StateChanged(object? sender, EventArgs e)
+    private void Window_StateChanged(object? sender, EventArgs e) => ShowState();
+
+    private void ShowState()
     {
         var maximised = WindowState == WindowState.Maximized;
         TitleBar.BorderThickness = new Thickness(0, maximised ? 0 : 1, 0, 0);      // at the edge of the screen there is nothing to set it off from
@@ -213,7 +220,7 @@ public partial class MainWindow : Window
         _currentFile = null;
         _project = new DirectoryInfo(full).Name;
         _main = null;
-        _tabs = 0;
+        ShowTabs([], null);
         _dirty = false;
         Status("Starting pdfmd --serve …");
 
