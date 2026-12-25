@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.171 — 2026-12-25
+
+Pre-edit state: commit `514a6826`.
+
+- Fixed: **a document with several `# ` headings lost all but the first**. pdfmd makes the leading
+  `# Title` of a file without front matter its title and moves the other headings up one level;
+  a second `# ` has no level above it, and Pandoc made it a plain paragraph. A link to it led
+  nowhere, and Typst refused the build ("label does not exist"). Now the first heading becomes
+  the title only when it is the document's one top-level heading (the author's decision). With
+  several they all stay headings, and the document has no title until `title:` gives it one.
+- What counts: `# ` and `===` headings outside code and comments, those of embedded notes
+  included. Not: one in a quote or a list item. The build, `doc#section`, the live view and the
+  search for link targets use the same function.
+- Changed by this: such a document no longer has a title page or an HTML title from its first
+  heading, and its `## ` headings are one level deeper than before.
+- Tests: 25 texts in tests/test_reader.py (fences of every kind, in lists too, comments,
+  Windows line ends, setext headings, tags) and a build to HTML. Tried by hand: the live view's
+  `/api/render`, Typst, an embedded note.
+- Not covered: a `# ` in a quote still becomes a paragraph when the title is promoted; a section
+  build reads the document before its notes are embedded.
+
 ## v3.35.170h — 2026-12-25 — Colophon 0.5.31
 
 Pre-edit state: commit `20d2b5ec`.

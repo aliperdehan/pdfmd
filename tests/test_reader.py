@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -966,6 +967,40 @@ class GlobalMetadataAndTheReader(unittest.TestCase):
         tex, _ = self.tex()
         self.assertIn("\\title{Global title}", tex)
         self.assertIn("\\section{Water}", tex)                                   # the heading was not promoted to the title
+
+
+
+class OnlyHeading(unittest.TestCase):
+    """The first `# ` becomes the title only when no other level-1 heading stands in the document (the author, 2026-12-25)."""
+
+    ALONE = ("# T\n", "# T\n\ntext\n\n## A\n\n### B\n", "\n\n# T #\n\n## A\n", "# T\n\n```sh\n# a comment\n```\n", "# T\n\n~~~\n# in\n~~~\n\n## A\n",
+             "# T\n\n````\n```\n# in\n```\n````\n", "# T\n\n- ```sh\n  # in a list\n  ```\n\n## A\n", "# T\n\n<!--\n# hidden\n-->\n", "# T\n\n    # indented\n",
+             "# T\n\n> # quoted\n", "# T\n\n#tag and #5\n", "# T\n\na | b\n--|--\n1 | 2\n", "# T\n\nSub\n---\n", "# T\r\n\r\n## A\r\n")
+    SEVERAL = ("# T\n\n# U\n", "# T\n\ntext\n\n## A\n\n# U\n\ntext\n", "# T\n\nU\n===\n", "# T\r\n\r\nU\r\n===\r\n", "# T\r\n\r\n# U\r\n", "# T\n\n   # U\n",
+               "# T\n\n```\n# in\n```\n\n# U\n", "# T\n\n- ```sh\n  # in\n  ```\n\n# U\n", "# T\n\n<!-- a -->\n\n#\tU\n", "# T\n# U\n", "# T\n\n# T\n")
+
+    def test_one_heading_is_the_title_and_several_stay_headings(self):
+        for text in self.ALONE:
+            with self.subTest(text):
+                made, shifted = pdfmd.promote_bare_title(text)
+                self.assertTrue(shifted)
+                self.assertIn("title: 'T'", made)
+        for text in self.SEVERAL:
+            with self.subTest(text):
+                self.assertEqual(pdfmd.promote_bare_title(text), (text, False))
+
+    @needs_pandoc(3, 1, 3)
+    def test_every_heading_of_a_document_with_several_is_printed_as_one(self):
+        with tempfile.TemporaryDirectory(prefix="pdfmd-several-") as folder:
+            document = Path(folder, "doc.md")
+            for text, wanted in (("# One\n\n# Two\n\n[to it](#two)\n\n## Under\n", ["h1", "h1", "h2"]), ("# One\n\n## Two\n\n[to it](#two)\n\n### Under\n", ["h1", "h2"])):
+                document.write_text(text, encoding="utf-8")
+                done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "--to", "html", "-o", "doc.html", "--no-stamp"], cwd=folder, check=False,
+                                      env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                page = Path(folder, "doc.html").read_text(encoding="utf-8")
+                self.assertEqual(re.findall(r'<(h\d)[^>]* id="', page), wanted, page[-900:])
+                self.assertRegex(page, r'<h1[^>]* id="two"')
 
 
 @needs_pandoc(3, 1, 3)

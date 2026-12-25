@@ -605,6 +605,16 @@ def reader_needs(text: str) -> list[tuple[str, str | None]]:
 
 
 ATX_H1_RE = re.compile(r"^#[ \t]+(?P<title>.+?)[ \t]*#*[ \t]*$")
+_MAY_BE_H1 = re.compile(r"(?m)^ {0,3}(?:#[ \t]|=+[ \t\r]*$)")
+
+
+def has_top_heading(text: str) -> bool:
+    """Whether a level-1 heading (``# `` or underlined with ``===``) stands in the text, outside code and comments. One in a
+    quote or a list item does not count."""
+    if not _MAY_BE_H1.search(text):
+        return False
+    unfenced = blocks.scan(text).unfenced if "```" in text or "~~~" in text else text
+    return any(heading.level == 1 for heading in core.scan_headings(unfenced.splitlines()))
 
 
 def promote_bare_title(text: str, has_external_metadata: bool = False) -> tuple[str, bool]:
@@ -614,7 +624,9 @@ def promote_bare_title(text: str, has_external_metadata: bool = False) -> tuple[
 
     Only fires when the document has no YAML front matter at all (an
     existing ``title:`` is left alone), has no linked --metadata-file
-    either, and its very first non-blank line is a single ATX H1 -- exactly
+    either, and its very first non-blank line is an ATX H1, the only level-1
+    heading of the document (with several, they are its chapters, and the
+    shift below would turn the others into paragraphs) -- exactly
     what a GFM document whose editor rendered ``# Title`` as a page heading
     looks like, as opposed to one already written with Pandoc's own
     ``%``/YAML title-block conventions in mind. The metadata-file check
@@ -649,6 +661,8 @@ def promote_bare_title(text: str, has_external_metadata: bool = False) -> tuple[
     while remainder_start < len(lines) and not lines[remainder_start].strip():
         remainder_start += 1
     remainder = "".join(lines[remainder_start:])
+    if has_top_heading(remainder):
+        return text, False
     escaped_title = title.replace("'", "''")
     front_matter = f"---{newline}title: '{escaped_title}'{newline}---{newline}{newline}"
     return front_matter + remainder, True

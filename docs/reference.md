@@ -2071,7 +2071,11 @@ A document with no front matter whose very first line is a bare `#
 Title` also gets that heading promoted into real Pandoc title metadata
 (rendered as an actual title page/`<title>`, instead of an extra,
 numbered top-level section), with the rest of its headings shifted up a
-level to match.
+level to match. This happens only when it is the document's one top-level
+heading: with several (`# ` or underlined with `===`, outside code and
+comments, those of embedded notes included) they all stay headings and the
+document has no title until it is given one (`title:` in front matter). A
+`# ` inside a quote or a list item does not count.
 
 In the Obsidian flavour, `[[#Heading]]` links to a heading in the note. `[[Note]]`, `[[Note#Heading]]` and
 `[[Note|text]]` link to a part of the same build or the same-format output beside the note's Markdown source.
@@ -2553,7 +2557,7 @@ and `--section NAME` is the same as `#NAME`. The build is a partial one, as
 in parts mode: the document's front matter, settings and the text before
 its first heading are kept, the output is `doc.NAME.pdf` (never over
 `doc.pdf`), no BUILD NOTES stamp is written and `pdfmd-partial: true` is set.
-A leading `# Title` that pdfmd promotes to the document title is not a
+A leading `# Title` that pdfmd promotes to the document title (the only `# ` of the document) is not a
 section. Heading, figure and table numbers restart and references to other
 sections print as ??, unless the cache is on (below) and the document was
 built whole before: then they are filled in from that build. Needs Pandoc (not the built-in renderers or the

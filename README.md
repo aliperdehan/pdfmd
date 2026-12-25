@@ -93,7 +93,7 @@ OK    lecture.md > lecture.pdf  (lualatex)
 ```
 
 `FOUND` is what pdfmd picked up from the folder, `DEFAULTS` what it applied because nothing said otherwise
-(the global metadata of `pdfmd --setup`, the title taken from a leading `# ` heading, a wide table whose columns it
+(the global metadata of `pdfmd --setup`, the title taken from a leading `# ` heading when it is the only one, a wide table whose columns it
 balanced), and the `AUTO:` line the other decisions it made. Files of one folder are listed under it once
 (`metadata: metadata.yaml + preamble.tex`; `--setup` can list each with its path instead). Each line is cut at the
 width of the terminal (110 characters when the output is piped): `+3 more (--verbose)`. `--verbose` prints every
