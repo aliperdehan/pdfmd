@@ -33,29 +33,38 @@
               <ControlTemplate TargetType="ListBoxItem">
                 <Border Background="{TemplateBinding Background}" CornerRadius="4,4,0,0" Margin="0,4,1,0" Padding="12,0,4,0" MaxWidth="240">
                   <DockPanel>
-                    <Button x:Name="Cross" DockPanel.Dock="Right" Style="{StaticResource TabButton}" Content="&#xE8BB;"
-                            AutomationProperties.Name="Close" ToolTip="Close" Click="Cross_Click" Visibility="Hidden" />
-                    <TextBlock x:Name="Dot" DockPanel.Dock="Right" Text="&#x25CF;" Margin="6,0,0,0" VerticalAlignment="Center"
-                               Foreground="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                    <!-- The mark stands where the cross appears under the mouse, so that nothing moves when a file is edited or saved. -->
+                    <Grid DockPanel.Dock="Right">
+                      <Button x:Name="Cross" Style="{StaticResource TabButton}" Content="&#xE8BB;"
+                              AutomationProperties.Name="Close" ToolTip="Close" Click="Cross_Click" Visibility="Hidden" />
+                      <TextBlock x:Name="Dot" Text="&#x25CF;" Margin="6,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource AccentBrush}" Visibility="Hidden" />
+                    </Grid>
                     <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
                 </Border>
                 <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource CaptionHoverBrush}" />
+                  </Trigger>
+                  <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+                    <Setter TargetName="Cross" Property="Visibility" Value="Visible" />
+                  </Trigger>
                   <DataTrigger Binding="{Binding Dirty}" Value="True">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Cross" Property="Visibility" Value="Hidden" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Conflict}" Value="True">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                     <Setter TargetName="Dot" Property="Text" Value="!" />
                     <Setter TargetName="Dot" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="Cross" Property="Visibility" Value="Hidden" />
                   </DataTrigger>
+                  <!-- last, because the last one wins -->
                   <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource CaptionHoverBrush}" />
-                    <Setter TargetName="Cross" Property="Visibility" Value="Visible" />
-                  </Trigger>
-                  <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
-                    <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+                    <Setter TargetName="Dot" Property="Visibility" Value="Hidden" />
                     <Setter TargetName="Cross" Property="Visibility" Value="Visible" />
                   </Trigger>
                 </ControlTemplate.Triggers>

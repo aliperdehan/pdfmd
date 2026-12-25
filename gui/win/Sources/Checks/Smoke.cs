@@ -97,6 +97,41 @@ internal static class Smoke
                 await EvalBool(window, "window.appCommand && window.appCommand('layoutEditor')") == true,
                 "appCommand('layoutEditor') was refused");
 
+            // The tabs in the title bar: the page's list, asked for and answered over the real bridge.
+            string Bar() => string.Join(" ", window.TabsForSmoke.Tabs.Select(t => t.Path + (t.Dirty ? "*" : ""))) + " > " + window.TabsForSmoke.Current;
+            foreach (var name in new[] { "second.md", "third.md" })
+            {
+                File.WriteAllText(Path.Combine(folder, name), "# " + name + "\n", new UTF8Encoding(false));
+                await window.EvalAsync("window.appOpen('" + name + "')");
+                await WaitUntil(() => window.CurrentFile == name, 10);
+            }
+            checks.Check("the title bar shows the files the page has open, and the page hides its own tabs",
+                Bar() == "sample.md second.md third.md > third.md" &&
+                await EvalBool(window, "getComputedStyle(document.getElementById('tabs')).display === 'none'") == true, Bar());
+            var width = window.TabsForSmoke.ActualWidth;
+            await window.EvalAsync("window.__app.settings.autosaveDelayMs='0';window.__app.editor.replaceSelection('x',false)");
+            var marked = await WaitUntil(() => Bar() == "sample.md second.md third.md* > third.md", 5);
+            window.UpdateLayout();
+            checks.Check("the mark of an unsaved file moves nothing in the bar", marked && window.TabsForSmoke.ActualWidth == width,
+                Bar() + ", " + width + " wide, then " + window.TabsForSmoke.ActualWidth);
+            await window.EvalAsync("window.appSave();window.__app.settings.autosaveDelayMs='1000'");
+            await WaitUntil(() => Bar() == "sample.md second.md third.md > third.md", 5);
+            window.TabsForSmoke.AskForSmoke("move", "third.md", 0);
+            checks.Check("a tab that is moved in the bar is moved in the page",
+                await WaitUntil(() => Bar() == "third.md sample.md second.md > third.md", 5) &&
+                await EvalString(window, "window.__app.tabs.join(' ')") == "third.md sample.md second.md", Bar());
+            window.TabsForSmoke.AskForSmoke("choose", "second.md");
+            checks.Check("a tab that is chosen in the bar opens in the page", await WaitUntil(() => window.CurrentFile == "second.md", 5), Bar());
+            window.TabsForSmoke.AskForSmoke("close", "third.md");
+            window.TabsForSmoke.AskForSmoke("close", "second.md");
+            checks.Check("tabs that are closed in the bar are closed in the page",
+                await WaitUntil(() => Bar() == "sample.md > sample.md" && window.CurrentFile == "sample.md", 5), Bar());
+            var other = await EvalString(window, "(function(){var r=document.documentElement,now=r.dataset.look;r.dataset.look=now==='dark'?'light':'dark';return now})()");
+            var wanted = other == "dark" ? "#FFE7E7E8 #FFF6F6F7" : "#FF1C1D20 #FF26272B";
+            checks.Check("the title bar takes the colours of the page's other look", await WaitUntil(() => window.BarForSmoke == wanted, 5),
+                window.BarForSmoke + ", expected " + wanted);
+            await window.EvalAsync("document.documentElement.dataset.look='" + other + "'");
+
             // Ctrl+O by position, on layouts whose letters are not Latin (Russian 'щ', Greek 'ο'); Ctrl+B is Bold in the page and is not taken
             var keys = await EvalString(window,
                 "[{ctrlKey:true,key:'щ',code:'KeyO'},{ctrlKey:true,key:'и',code:'KeyB'},{ctrlKey:true,key:'o',code:'KeyO'}," +

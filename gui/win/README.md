@@ -28,14 +28,14 @@ Needs the .NET 10 SDK (the long-term-support release; .NET 8 went out of support
 `COLOPHON_PDFMD` may name its executable instead. Startup data (WebView2 profile, window rectangle, settings) lives
 in `%LOCALAPPDATA%\Colophon`; `COLOPHON_DATA_DIR` moves it.
 
-The window is a title bar of its own (`WindowFrame.cs`) and the page: no toolbar, no bottom pane. Only the top of Windows' frame is
-replaced; the other three edges, dragging, snapping and the window's menu are Windows' own. The bar holds the tabs of the open files (`TabStrip`): the page owns the list
-and says it in its state (`open`), the window draws it and asks the page to open, close or move a file. A page that does not send the list
-keeps its own tabs, and the bar shows the window's title.
+The window is a title bar of its own (`WindowFrame.cs`) and the page: no toolbar, no bottom pane. Only the top of Windows'
+frame is replaced; the other three edges, dragging, snapping and the window's menu are Windows' own. The bar holds the tabs of
+the open files (`TabStrip`): the page owns the list and says it in its state (`open`), the window draws it and asks the page to
+open, close or move a file. A page that does not send the list keeps its own tabs, and the bar shows the window's title. The
+bar has the colours of the page's top row (`look` in the same state), so it goes by the text's theme.
 
-A thin bar under the page appears only when the page
-cannot speak (no folder yet, the server did not start, the server stopped, a job warning) and then carries an Open
-Folder button.
+A thin bar under the page appears only when the page cannot speak (no folder yet, the server did not start, the server
+stopped, a job warning) and then carries an Open Folder button.
 
 Opening a folder: File, Open Folder… in the page, or the key in `OpenFolderKey` (Ctrl+O by default). The shell starts
 `pdfmd --serve FOLDER` and loads the URL the server prints; the server chooses a free localhost port and its own token. A

@@ -397,6 +397,18 @@ internal static class SelfTest
             Equal(2, files.Count, "how many");
         });
 
+        Check("title bar: the page's colours are read whole or not at all", () =>
+        {
+            static PageLook? Read(string look) => PageLook.From(System.Text.Json.JsonDocument.Parse("{\"look\":" + look + "}").RootElement);
+            const string rest = "\"text\":\"#e6e6e8\",\"dim\":\"#9a9aa2\",\"line\":\"#38393e\",\"accent\":\"#4c9aff\"}";
+            var look = Read("{\"dark\":true,\"back\":\"#26272b\"," + rest);
+            True(look is { Dark: true, Back: { R: 0x26, G: 0x27, B: 0x2B } }, "a dark look");
+            True(Read("{\"back\":\"\"," + rest) is null, "an empty colour");
+            True(Read("{\"back\":\"color-mix(in srgb, red, blue)\"," + rest) is null, "a colour only a browser can read");
+            True(Read("{\"back\":\"transparent\"," + rest) is null, "a colour to see through");
+            True(Read("null") is null, "no look");
+        });
+
         Check("tabs: the list on screen follows the page's order, marks and choice", () =>
         {
             var strip = new TabStrip();
