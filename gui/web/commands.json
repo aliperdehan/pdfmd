@@ -23,7 +23,7 @@
       "-", "view.codeMirror", "view.plainBox"]},
     {"id": "insert", "title": "Insert", "items": [
       "insert.comment", "insert.codeBlock", "insert.div", "insert.calculation", "-", "insert.image", "insert.link", "insert.table",
-      "-", "insert.math", "insert.displayMath", "insert.footnote", "insert.citation", "-", "insert.pageBreak"]},
+      "-", "insert.math", "insert.displayMath", "insert.footnote", "insert.citation", "-", "insert.pageBreak", "edit.symbol"]},
     {"id": "format", "title": "Format", "items": [
       "format.bold", "format.italic", "format.code", "-", "format.heading1", "format.heading2", "format.heading3", "format.text",
       "-", "format.list", "-", "format.shiftRight", "format.shiftLeft"]},
@@ -86,8 +86,8 @@
     "view.resetPdfSidebar": {"title": "Reset Sidebar Width", "in": ["pdf"]},
     "view.source": {"title": "Show Source", "mac": "⌥⌘U", "in": ["html"]},
     "view.reload": {"title": "Reload", "mac": "⌘R"},
-    "view.log": {"title": "Show Build Log", "mac": "⌥⌘R", "in": ["text"]},
-    "view.preview": {"title": "Show Result", "mac": "⌥⌘P", "in": ["text"]},
+    "view.log": {"title": "Show Build Log", "mac": "⌥⌘R", "in": ["text", "studio"]},
+    "view.preview": {"title": "Show Result", "mac": "⌥⌘P", "in": ["text", "studio"]},
     "view.previewHTML": {"title": "Result as Live View", "in": ["text"]},
     "view.previewPDF": {"title": "Result as PDF", "in": ["text"]},
     "view.autoReload": {"title": "Reload Automatically", "in": ["pdf", "html"]},
@@ -112,6 +112,7 @@
     "insert.displayMath": {"title": "Display Math", "mac": "⌥⌘M", "in": ["text", "studio"], "text": "$$\n¦\n$$", "wraps": true, "block": true},
     "insert.footnote": {"title": "Footnote", "mac": "⌥⌘F", "in": ["text", "studio"], "text": "[^¦]", "wraps": true},
     "insert.citation": {"title": "Citation", "mac": "⇧⌘K", "in": ["text", "studio"], "text": "[@¦]", "wraps": true},
+    "edit.symbol": {"title": "Symbol…", "in": ["studio"]},
     "insert.pageBreak": {"title": "Page Break", "in": ["text", "studio"], "text": "<!-- pagebreak -->\n¦", "block": true},
     "format.bold": {"title": "Bold", "mac": "⌘B", "in": ["text", "studio"], "text": "**¦**", "wraps": true},
     "format.italic": {"title": "Italic", "mac": "⌘I", "in": ["text", "studio"], "text": "*¦*", "wraps": true},

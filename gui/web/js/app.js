@@ -21,7 +21,7 @@
 
   const S = { project: null, files: {}, tabs: [], cur: null, panel: "files", layout: "split", view: "html", settings: {}, schema: [], exports: [],
               engine: "", editor: null, renderTimer: 0, renderedFor: "", building: false, historyLane: "edits", sideTab: "General", searchQ: "",
-              left: Object.create(null) };      // where the caret was in the files that were closed
+              left: Object.create(null), edits: 0, builtAt: null };      // where the caret was in the files that were closed
 
   // ---------- small helpers ----------------------------------------------------------------------------------------------------
   function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
@@ -35,17 +35,21 @@
   const lineStarts = text => { const a = [0]; for (let i = 0; i < text.length; i++) if (text[i] === "\n") a.push(i + 1); return a; };
 
   // ---------- menus: one component for every dropdown, nested ones included ("a dropdown in a dropdown") -------------------------
-  let pops = [];
-  function closePops(from = 0) { pops.splice(from).forEach(p => p.remove()); }
+  // By the keys too: the arrows, Return, Esc. `opener` is the button the menu hangs on: pressed again it closes it, and in the row of menus Left and Right (and the pointer) go to the next one.
+  let pops = [], opener = null, closedBy = null;
+  const icon = name => el("i", { className: "i i-" + name });
+  function closePops(from = 0) { pops.splice(from).forEach(p => p.remove()); if (!from && opener) { opener.setAttribute("aria-expanded", "false"); opener = null; } }
   function showMenu(items, x, y, level = 0) {
     closePops(level);
-    const box = el("div", { className: "popover" });
+    const box = el("div", { className: "popover" }); box.setAttribute("role", "menu");
     for (const it of items) {
       if (it === "-") { box.append(el("hr")); continue; }
       if (it.head) { box.append(el("div", { className: "head" }, it.head)); continue; }
-      const row = el("div", { className: "mi" + (it.sub ? " sub" : "") + (it.off ? " off" : "") }, el("span", {}, (it.check ? "✓ " : "") + it.label), it.keys ? el("span", { className: "keys" }, it.keys) : "");
-      row.addEventListener("mouseenter", () => { closePops(level + 1); if (it.sub) { const r = row.getBoundingClientRect(); showMenu(it.sub, r.right - 2, r.top - 4, level + 1); } });
-      if (!it.sub) row.addEventListener("click", e => { e.stopPropagation(); closePops(); it.run && it.run(); });
+      const row = el("div", { className: "mi" + (it.sub ? " sub" : "") + (it.off ? " off" : "") }, el("span", {}, (it.check ? "✓ " : "") + it.label), it.sub ? icon("right") : it.keys ? el("span", { className: "keys" }, it.keys) : "");
+      row.setAttribute("role", "menuitem");
+      const open = () => { const r = row.getBoundingClientRect(); return showMenu(it.sub, r.right - 2, r.top - 4, level + 1); };
+      row.addEventListener("mouseenter", () => { closePops(level + 1); mark(box, row); if (it.sub) open(); });
+      row.addEventListener("click", e => { e.stopPropagation(); if (it.sub) { mark(open()); return; } closePops(); it.run && it.run(); });
       box.append(row);
     }
     document.body.append(box); pops[level] = box;
@@ -54,8 +58,33 @@
     box.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + "px";
     return box;
   }
-  function showAt(anchor, items) { const r = anchor.getBoundingClientRect(); return showMenu(items, r.left, r.bottom + 2); }
-  document.addEventListener("mousedown", e => { if (pops.length && !(e.target.closest && e.target.closest(".popover"))) closePops(); });
+  // the row the keys are on: the given one, else the first
+  function mark(box, row) { const rows = $$(".mi:not(.off)", box); rows.forEach(r => r.classList.remove("at")); row = row || rows[0]; if (row) { row.classList.add("at"); row.scrollIntoView({ block: "nearest" }); } }
+  function menuKey(e) {
+    const level = pops.length - 1, box = pops[level], rows = $$(".mi:not(.off)", box), at = rows.findIndex(r => r.classList.contains("at")), bar = opener && opener.dataset.menu ? $$("#menus .menu") : [];
+    const beside = d => { if (bar.length) { bar[(bar.indexOf(opener) + d + bar.length) % bar.length].click(); mark(pops[0]); } };
+    if (e.key === "Escape") { const b = opener; closePops(level); if (!level) (b && b.isConnected && b === document.activeElement ? b : S.editor).focus(); }
+    else if (!rows.length) return false;
+    else if (e.key === "ArrowDown") mark(box, rows[(at + 1) % rows.length]);
+    else if (e.key === "ArrowUp") mark(box, rows[at < 1 ? rows.length - 1 : at - 1]);
+    else if (e.key === "ArrowRight") { if (at >= 0 && rows[at].classList.contains("sub")) rows[at].click(); else beside(1); }
+    else if (e.key === "ArrowLeft") { if (level) closePops(level); else beside(-1); }
+    else if (e.key === "Enter" || e.key === " ") { if (at >= 0) rows[at].click(); }
+    else return false;
+    return true;
+  }
+  function showAt(anchor, items) {
+    if (closedBy === anchor) { closedBy = null; return null; }              // the press that closed it was on its own button
+    const r = anchor.getBoundingClientRect(), box = showMenu(items, r.left, r.bottom + 2);
+    opener = anchor; anchor.setAttribute("aria-expanded", "true");
+    return box;
+  }
+  document.addEventListener("mousedown", e => {
+    closedBy = null;
+    if (pops.length && !(e.target.closest && e.target.closest(".popover"))) { if (opener && opener.contains(e.target)) closedBy = opener; closePops(); }
+  });
+  window.addEventListener("blur", () => closePops());
+  window.appCloseMenus = () => closePops();          // for a window that draws a bar of its own: the page gets no press from there
 
   // ---------- the editor, switchable ------------------------------------------------------------------------------------------
   function mountEditor(initial) {
@@ -67,7 +96,6 @@
     if (!S.find) S.find = AppFindBar($("#find"), { editor: () => S.editor, readable: () => !!file() && !file().view, num, label: keyLabel });
     S.editor.outside?.onChange(() => { renderNotice(); reportState(); saveSoon(); });
     applySyntax(S.cur);
-    $("#stEditor").textContent = S.editor.kind === "codemirror" ? "editor: CodeMirror 6" : "editor: plain text box";
   }
   // The syntax of a file: the table's `extensions` decide (a file no syntax claims is Markdown); the engine is the editor component's (syntax/engine.js).
   function applySyntax(path) {
@@ -101,8 +129,8 @@
   const kindOf = path => (S.project.tree.find(n => n.name === path) || {}).kind || (/\.(png|jpe?g|gif|svg|webp)$/i.test(path) ? "image" : /\.pdf$/i.test(path) ? "pdf" : "text");
   // A picture or a PDF is shown, not edited: the viewer takes the editor's place (the editor keeps the text of the tab it was on).
   async function showViewer(path, kind) {
-    const v = $("#viewer"), editor = $("#editor"), bar = $("#toolbar");
-    v.hidden = !path; editor.hidden = !!path; bar.hidden = !!path;
+    const v = $("#viewer"), editor = $("#editor");
+    v.hidden = !path; editor.hidden = !!path;
     if (!path) return;
     v.textContent = "";
     if (kind === "foreign") { await showForeign(path, v); return; }
@@ -165,6 +193,7 @@
   }
 
   function showProjectStart() {
+    $("#noFile").hidden = !!S.cur || !S.project.tree.length;
     $("#projectEmpty").hidden = S.project.tree.length !== 0;
     const candidates = S.project.main ? [] : (S.project.mainCandidates || []);
     $("#projectTie").hidden = !candidates.length;
@@ -196,7 +225,7 @@
     S.editor.forgetDocument(path);
     delete S.files[path];                         // the next open reads it again
     S.tabs = S.tabs.filter(p => p !== path);
-    if (S.cur === path) { S.cur = null; if (S.tabs.length) openFile(S.tabs[S.tabs.length - 1]); else { S.editor.setText("", null); renderTabs(); } }
+    if (S.cur === path) { S.cur = null; if (S.tabs.length) openFile(S.tabs[S.tabs.length - 1]); else { S.editor.setText("", null); renderTabs(); refreshAll(); renderSide(); $("#live").textContent = ""; banner(""); } }
     else renderTabs();
   }
   // What the pause in the typing would save is saved, and what is left is asked about. Nothing is dropped before the last answer: until then the tab may stay.
@@ -219,8 +248,8 @@
     const box = $("#tabs"); box.textContent = ""; box.hidden = hostTabs();
     for (const p of S.tabs) {
       const f = S.files[p], on = p === S.cur;
-      const tab = el("div", { className: "tab" + (on ? " on" : ""), title: f.conflict ? p + " changed on disk" : p }, p, !f.view && isDirty(f) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", textContent: "✕", title: "Close" }));
-      tab.addEventListener("click", e => { if (e.target.classList.contains("x")) closeTab(p); else if (!on) openFile(p); });
+      const tab = el("div", { className: "tab" + (on ? " on" : ""), title: f.conflict ? p + " changed on disk" : p }, p, !f.view && isDirty(f) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", title: "Close" }, icon("close")));
+      tab.addEventListener("click", e => { if (e.target.closest(".x")) closeTab(p); else if (!on) openFile(p); });
       box.append(tab);
     }
     renderNotice();
@@ -315,12 +344,13 @@
 
   // ---------- the live view: render modes, stale banner, the source <-> preview mirror ------------------------------------------
   function effectiveMode() {
-    const m = $("#renderMode").value;
+    const m = setting("renderMode");
     if (m !== "auto") return m;
     return S.editor.lineCount() <= num("renderAutoMaxLines") ? "instant" : "watch";
   }
   function onEdit() {
     const f = file(); if (!f) return; f.ahead = true;
+    S.edits++; showAge();
     f.anew = null;                                // the offer to put back a file that was written anew: it would take this edit out too
     renderTabs(); saveSoon(); S.find?.edited();
     countText();
@@ -408,9 +438,9 @@
     const unchanged = text === f.original, path = S.cur, turn = ++asked;
     const late = () => S.cur !== path || turn < drawn;      // another file is in front meanwhile, or a newer text of this one was quicker
     let html;
-    try { html = await api.renderLive(path, text, unchanged, force); } catch (e) { if (!late()) banner("The live view could not render: " + e.message + " (it shows the last render)"); return; }
+    try { html = await api.renderLive(path, text, unchanged, force); } catch (e) { if (!late()) { $("#liveWait").hidden = true; banner("The live view could not render: " + e.message + " (it shows the last render)"); } return; }
     if (late()) return;
-    drawn = turn;
+    drawn = turn; $("#liveWait").hidden = true;
     const live = $("#live"), top = $("#liveView").scrollTop;
     live.innerHTML = html; $("#liveView").scrollTop = top;
     const st = api.lastRender; banner(unchanged || st.live ? "" : `${st.kept} blocks are pandoc's own, ${st.rendered} edited block${st.rendered === 1 ? "" : "s"} from the stand-in renderer (the core renders those through pandoc too; math and citations show as typed here)`);
@@ -488,7 +518,7 @@
   const decoded = s => { try { return decodeURIComponent(s); } catch { return s; } };
   document.addEventListener("click", followLink);
 
-  // ---------- toolbar and insert templates --------------------------------------------------------------------------------------
+  // ---------- insert templates and symbols --------------------------------------------------------------------------------------
   // What Insert and Format put in stands in the command table, what they do to the text in js/insert.js.
   const setIndent = () => S.editor.setIndent(indent().width, indent().spaces, Math.min(100, Math.max(0, num("wrapIndent"))));
   // Zoom In, Zoom Out and Actual Size: how many pixels larger than the setting the text is, until the page is closed.
@@ -509,7 +539,6 @@
     ed.replaceRange(e.from, e.to, e.put, e.selFrom, e.selTo);
     S.last = e.last && { ...e.last, id, file: S.cur };
   }
-  const heading = level => insert(level ? "format.heading" + level : "format.text");
   // [character, LaTeX]: the document stays ASCII-only by default (setting symbolInsert = ascii: `$\\alpha$`, or `\\alpha` when the cursor is already in math)
   const SYMBOLS = {
     Greek: [["\u03B1","\\alpha"],["\u03B2","\\beta"],["\u03B3","\\gamma"],["\u03B4","\\delta"],["\u03B5","\\varepsilon"],["\u03B6","\\zeta"],["\u03B7","\\eta"],["\u03B8","\\theta"],["\u03BB","\\lambda"],["\u03BC","\\mu"],["\u03BD","\\nu"],["\u03BE","\\xi"],["\u03C0","\\pi"],["\u03C1","\\rho"],["\u03C3","\\sigma"],["\u03C4","\\tau"],["\u03C6","\\varphi"],["\u03C7","\\chi"],["\u03C8","\\psi"],["\u03C9","\\omega"],["\u0394","\\Delta"],["\u0398","\\Theta"],["\u039B","\\Lambda"],["\u03A0","\\Pi"],["\u03A3","\\Sigma"],["\u03A6","\\Phi"],["\u03A8","\\Psi"],["\u03A9","\\Omega"]],
@@ -529,6 +558,7 @@
     S.editor.replaceRange(sel.from, sel.to, put, sel.from + put.length - (tex.endsWith("{}") && !put.endsWith("$") ? 1 : tex.endsWith("{}") ? 2 : 0));
   }
   function symbolsPicker(anchor) {
+    if (!S.cur || file().view) return;
     closePops();
     const box = el("div", { className: "popover" });
     const mode = el("div", { className: "seg", style: "margin:2px 2px 4px" });
@@ -538,7 +568,7 @@
     for (const [name, pairs] of Object.entries(SYMBOLS)) {
       box.append(el("div", { className: "head" }, name));
       const grid = el("div", { className: "symgrid" });
-      for (const pair of pairs) grid.append(el("button", { textContent: pair[0], title: pair[1] + "   U+" + pair[0].codePointAt(0).toString(16).toUpperCase(), onclick: () => { putSymbol(pair); closePops(); } }));
+      for (const pair of pairs) grid.append(el("button", { textContent: pair[0], title: pair[1] + "   U+" + pair[0].codePointAt(0).toString(16).toUpperCase(), onclick: () => { putSymbol(pair); closePops(); S.editor.focus(); } }));
       box.append(grid);
     }
     document.body.append(box); pops[0] = box;
@@ -576,6 +606,7 @@
   const buildTarget = whole => ((whole || !isDocument(S.cur)) && ((S.files[S.cur] || {}).whole || S.project.main)) || (isDocument(S.cur) ? S.cur : null);
   function buildHint() {
     const one = buildTarget(false), all = buildTarget(true);
+    $("#buildBtn").disabled = $("#buildFirst").disabled = !S.building && !one;
     $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
   }
   async function runBuild(whole = false) {
@@ -588,9 +619,9 @@
       S.building = false; toast("Not built: " + left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict || S.files[p].lost || outsideOf(p).both) ? " (changed on disk: choose a version first)" : "")); return;
     }
     S.stoppable = await api.stoppable();
-    setView("log"); const log = $("#log"); log.textContent = ""; $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
-    const r = await api.build({ file: target, engine: S.engine }, line => { log.append(el("div", { className: /^OK/.test(line) ? "ok" : "" }, line)); log.scrollTop = log.scrollHeight; });
-    S.building = S.stoppable = false; $("#buildBtn").textContent = "Build"; buildHint();
+    const log = $("#log"), edits = S.edits; log.textContent = ""; setView("log"); if (S.layout === "editor") setLayout("split"); $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
+    const r = await api.build({ file: target, engine: S.engine }, line => { $("#logEmpty").hidden = true; log.append(el("div", { className: /^OK/.test(line) ? "ok" : "" }, line)); log.scrollTop = log.scrollHeight; });
+    S.building = S.stoppable = false; $("#buildBtn").textContent = "Build"; buildHint(); showEmpty();
     if (!r.ok) {
       $("#stBuild").textContent = r.stopped ? "build stopped" : r.failed ? "build failed" : "no build here yet";
       // what went wrong and what to do come first, above pdfmd's own lines; its whole message only when they do not hold it already
@@ -605,7 +636,7 @@
     const note = $("#pdfNote"); note.replaceChildren(); note.hidden = !r.summary;
     if (r.summary) { note.append(el("b", {}, r.summary)); if (r.place) note.append(goButton(r.place)); }
     if (r.shown === false) return;          // a PDF outside the project cannot be shown here
-    $("#pdfFrame").src = api.pdfUrl() + "#toolbar=1&view=FitH"; setView("pdf");
+    $("#pdfFrame").src = api.pdfUrl() + "#toolbar=1&view=FitH"; S.builtAt = edits; setView("pdf");
   }
   function buildMenu() {
     const engines = S.exports.filter(f => /^pdf(:|$)/.test(f.id) && !/-cropped/.test(f.id));
@@ -615,8 +646,7 @@
     const make = [one && { label: "Build " + one, keys: keyLabel("file.build"), run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: keyLabel("file.buildWhole"), run: () => runBuild(true) }].filter(Boolean);
     showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
       { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: S.engine === f.id.replace("pdf:", ""), run: () => { S.engine = f.id.replace("pdf:", ""); toast("Build engine: " + f.title); } })) },
-      "-", { label: "Stop on first error", check: true, run: () => toast("Stop on first error (sample)") }, { label: "Clear cache", run: () => toast("pdfmd cache cleared (prototype)") },
-      "-", { head: "Main file" }, { label: S.project.main + "  (pdfmd's pick: " + S.project.mainWhy + ")", run: () => {} }]);
+      "-", { label: titleOf("view.log"), keys: keyLabel("view.log"), run: COMMANDS["view.log"] }, ...(S.cur ? [{ label: titleOf("file.export"), sub: exportTree() }] : [])]);
     void known;
   }
 
@@ -625,7 +655,8 @@
   // The side panel can be closed: the rail button of the open panel closes it, View, Side panel toggles it, and the choice is kept.
   function setSide(on) {
     S.sideOpen = on; document.body.dataset.side = on ? "on" : "off"; api.store.set("side", on);
-    $$("#rail button[data-panel]").forEach(b => b.classList.toggle("on", on && b.dataset.panel === S.panel));
+    $$("#rail button[data-panel]").forEach(b => { const now = on && b.dataset.panel === S.panel; b.classList.toggle("on", now); b.setAttribute("aria-pressed", String(now)); });
+    $("#sideBtn").setAttribute("aria-pressed", String(on));
     reportState();
   }
   const searchable = n => !["bib", "pdf", "image", "other"].includes(n.kind);      // the files whose text the search reads
@@ -638,9 +669,9 @@
       if (treeNote(S.project)) panel.append(el("div", { className: "dim small", style: "padding:6px 12px" }, treeNote(S.project)));
       const outline = S.cur ? await api.outline(S.cur).catch(() => []) : [];      // a file that is gone has none
       const live = S.cur ? headings(file().text) : outline;
-      panel.append(el("h3", {}, "Outline"));
-      if (!live.length) panel.append(el("div", { className: "row dim" }, "no headings"));
-      for (const h of live) panel.append(row(h.title, "§", false, () => S.editor.scrollTo(h.line), "", (h.level - 1) * 12));
+      if (S.cur) panel.append(el("h3", {}, "Outline"));
+      if (S.cur && !live.length) panel.append(el("div", { className: "row dim" }, "no headings"));
+      for (const h of live) panel.append(row(h.title, "", false, () => S.editor.scrollTo(h.line), "", (h.level - 1) * 12));
     } else if (S.panel === "search") {
       const q = el("input", { type: "search", placeholder: "Search all files", value: S.searchQ }); panel.append(q, el("div", { id: "hits" }));
       const go = async () => { S.searchQ = q.value; const texts = Object.fromEntries(S.project.tree.filter(n => searchable(n)).map(n => [n.name, (S.files[n.name] || { text: null }).text ?? null]));
@@ -670,7 +701,7 @@
   }
   // The files as the folders hold them: folders first, then files (as the Finder lists them); a folder opens and closes, and the choice is
   // remembered. A folder starts closed, except the ones above the file that is open.
-  const ICONS = { markdown: "¶", bib: "❝", csv: "▦", image: "▣", pdf: "⎙" };
+  const ICONS = new Set(["markdown", "bib", "csv", "image", "pdf"]);
   // the server lists a project only up to its limit, and says which one (0 is a limit too)
   const treeNote = p => p.treeTruncated == null ? "" : `This folder is large: only the first ${p.treeTruncated} files and folders are listed (serve-max-files in pdfmd's setup).`;
   function fileTree(panel) {
@@ -688,15 +719,15 @@
     const walk = (d, prefix, depth) => {
       for (const name of [...d.dirs.keys()].sort(byName)) {
         const path = prefix + name, sub = d.dirs.get(name), open = isOpen(path);
-        const r = row(name, open ? "▾" : "▸", false, () => { chosen[path] = !open; api.store.set("openDirs", chosen); renderSide(); }, String(count(sub)), depth * 14);
+        const r = row(name, open ? "down" : "right", false, () => { chosen[path] = !open; api.store.set("openDirs", chosen); renderSide(); }, String(count(sub)), depth * 14);
         r.classList.add("dir"); panel.append(r);
         if (open) walk(sub, path + "/", depth + 1);
       }
-      for (const n of d.files.sort((a, b) => byName(a.name, b.name))) panel.append(row(n.name.split("/").pop(), ICONS[n.kind] || "☰", n.name === S.cur, () => window.appOpen(n.name), n.name === S.project.main ? "main" : "", depth * 14));
+      for (const n of d.files.sort((a, b) => byName(a.name, b.name))) panel.append(row(n.name.split("/").pop(), ICONS.has(n.kind) ? n.kind : "file", n.name === S.cur, () => window.appOpen(n.name), n.name === S.project.main ? "main" : "", depth * 14));
     };
     walk(root, "", 0);
   }
-  function row(label, icon, on, run, meta = "", indent = 0) { const r = el("div", { className: "row" + (on ? " on" : ""), style: "padding-left:" + (12 + indent) + "px" }, el("span", { className: "ico" }, icon), label, meta ? el("span", { className: "meta" }, meta) : ""); r.onclick = run; return r; }
+  function row(label, name, on, run, meta = "", indent = 0) { const r = el("div", { className: "row" + (on ? " on" : ""), style: "padding-left:" + (12 + indent) + "px" }, name ? icon(name) : "", el("span", { className: "name" }, label), meta ? el("span", { className: "meta" }, meta) : ""); r.onclick = run; return r; }
   const headings = AppOutline.headings;
   function settingRow(s) {
     const cur = setting(s.key); let input;
@@ -756,6 +787,7 @@
     if (key === "textInset" || key === "lineNumberSeparator") spaceText();
     if (key === "autosaveDelayMs") saveSoon();
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
+    if (key === "renderMode") { banner(""); if (setting(key) !== "manual") renderLive(); }
     if (key === "focusLeaveButton") document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
     if (key === "renderAutoMaxLines" || key === "renderDelayMs") toast(key + " = " + setting(key));
   }
@@ -773,9 +805,18 @@
     if (l === "tab" && window.NATIVE) return;
     if (l === "tab") { window.open(location.pathname + "#preview", "app-preview"); toast("Preview opened in a browser tab; it follows this page"); return; }
     if (l === "focus" && S.layout !== "focus" && flag("focusHint")) toast("Focus mode: press Esc to leave it", 4500);
-    S.layout = l; document.body.dataset.layout = l; $$("#layoutSeg button").forEach(b => b.classList.toggle("on", b.dataset.layout === l)); api.store.set("layout", l); reportState();
+    S.layout = l; document.body.dataset.layout = l; $("#resultBtn").setAttribute("aria-pressed", String(resultShown())); api.store.set("layout", l); reportState();
   }
-  function setView(v) { S.view = v; $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; }
+  const resultShown = () => S.layout === "split" || S.layout === "preview";
+  const stacked = () => S.layout === "split" && matchMedia("(max-width: 700px)").matches;       // a narrow window: the result stands under the text (app.css)
+  // What a view says while it has nothing to show, and whether the PDF is older than the text.
+  function showAge() { $("#pdfAge").hidden = S.view !== "pdf" || S.builtAt === null || S.builtAt === S.edits; }
+  function showEmpty() {
+    const none = !$("#pdfFrame").src; $("#pdfFrame").hidden = none; $("#pdfEmpty").hidden = !none;
+    $("#pdfEmpty span").textContent = S.building ? "The PDF is being made…" : "No PDF yet."; $("#buildFirst").hidden = S.building;
+    $("#logEmpty").hidden = !!$("#log").textContent; $("#logEmpty").textContent = S.building ? "The PDF is being made…" : "Nothing has been built yet."; showAge();
+  }
+  function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; }
   // A menu of commands.json, with the commands that this page has and can do where it runs. What the Mac keeps in the Colophon menu stands at the end
   // of another one here (`noAppMenu`).
   function menuItems(id) {
@@ -809,7 +850,7 @@
     splitter.addEventListener("pointerdown", e => { splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag"); const move = ev => onMove(ev); const up = () => { splitter.classList.remove("drag"); splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); }; splitter.addEventListener("pointermove", move); splitter.addEventListener("pointerup", up); });
   }
 
-  function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { if (f.view) { clearTimeout(S.countTimer); clearTimeout(S.selectTimer); showCounts(); } else countText(); renderLive(); } }
+  function refreshAll() { const f = file(); buildHint(); document.body.dataset.file = S.cur ? "on" : "off"; showProjectStart(); document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { if (f.view) { clearTimeout(S.countTimer); clearTimeout(S.selectTimer); showCounts(); } else countText(); renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   // Everything the page does, by its name in commands.json.
@@ -821,6 +862,8 @@
     "edit.find": () => S.find.open(), "edit.replace": () => S.find.open(true), "edit.findNext": () => S.find.go(1), "edit.findPrevious": () => S.find.go(-1), "edit.findSelection": () => S.find.useSelection(),
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
+    "view.preview": () => setLayout(resultShown() ? "editor" : "split"), "view.log": () => { if (!resultShown()) setLayout("split"); setView("log"); },
+    "edit.symbol": () => symbolsPicker($("#insertBtn").hidden ? $("#menus [data-menu=insert]") : $("#insertBtn")),
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
     "view.zoomIn": () => sizeText(S.larger + num("fontSizeStep")), "view.zoomOut": () => sizeText(S.larger - num("fontSizeStep")), "view.actualSize": () => sizeText(0),
     "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
@@ -830,12 +873,12 @@
   // Insert and Format: every command of the table that puts something into the text.
   const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.shift || c.heading) !== undefined; };
   const zooms = id => /^view\.(zoomIn|zoomOut|actualSize)$/.test(id);
-  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => insert(id); }
+  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { if (S.cur && !file().view) insert(id); }; }
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
     "view.split": layoutIs("split"), "view.editorOnly": layoutIs("editor"), "view.previewOnly": layoutIs("preview"), "view.focus": layoutIs("focus"),
-    "view.sidePanel": () => S.sideOpen, "view.files": panelIs("files"),
+    "view.sidePanel": () => S.sideOpen, "view.preview": resultShown, "view.files": panelIs("files"),
     "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
   };
   const ABSENT = { "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
@@ -855,6 +898,7 @@
   function onKey(e) {
     if (document.body.inert) return;
     if (S.waiting) { e.preventDefault(); e.stopPropagation(); S.waiting(e); return; }          // a new shortcut is being pressed (settings)
+    if (pops.length && menuKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "Escape" && S.layout === "focus") setLayout("split");
     const key = AppKeys.pressed(e), id = S.keys.get(key) || tabOf(key) || (/[=+]$/.test(key) && S.keys.get(key.replace("shift+", "").replace(/\+$/, "=")));      // the + of Zoom In is the = key with Shift, or a key of its own
     if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
@@ -1063,7 +1107,7 @@
     if (st !== reportState.last) { reportState.last = st; window.NATIVE.post(JSON.parse(st)); }
   }
 
-  function tips() { $$("#toolbar [data-do]").forEach(b => { const id = b.dataset.do; if (id in COMMANDS) b.title = titleOf(id) + (keyLabel(id) ? " (" + keyLabel(id) + ")" : ""); }); }
+  function tips() { $$("[data-tip]").forEach(b => { const id = b.dataset.tip; b.title = titleOf(id) + (keyLabel(id) ? " (" + keyLabel(id) + ")" : ""); }); }
 
   // ---------- the result beside a native text (`#result`) -----------------------------------------------------------------------
   // A native window (the Mac's editor) shows this page in its result pane: the live view alone. The text is in the window, so the window hands over the text, the selection and the
@@ -1125,38 +1169,31 @@
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
     window.appColours = colourText; colourText(window.__colophonColours);
-    S.settings.renderMode = api.store.get("renderMode", "auto");
     mountEditor(""); markLook();
-    $("#renderMode").value = S.settings.renderMode;
-    $("#renderMode").onchange = e => { api.store.set("renderMode", e.target.value); S.settings.renderMode = e.target.value; if (e.target.value === "instant") renderLive(); };
     $("#createFirstFile").onclick = () => newFile().catch(e => toast(e.message));
     $("#chooseMain").onclick = chooseMain;
-    $$("#menus .menu").forEach(b => b.onclick = () => showAt(b, menuItems(b.dataset.menu)));
+    $$("#menus .menu").forEach(b => { b.onclick = () => showAt(b, menuItems(b.dataset.menu)); b.onmouseenter = () => { if (opener && opener !== b && opener.dataset.menu) b.onclick(); }; });
+    $("#sideBtn").onclick = COMMANDS["view.sidePanel"]; $("#resultBtn").onclick = COMMANDS["view.preview"]; $("#buildFirst").onclick = () => runBuild();
+    $("#insertBtn").onclick = e => showAt(e.currentTarget, menuItems("insert"));
     $$("#rail button[data-panel]").forEach(b => b.onclick = () => (S.sideOpen && S.panel === b.dataset.panel ? setSide(false) : setPanel(b.dataset.panel)));
     $("#leaveFocus").onclick = () => setLayout("split");
-    $$("#layoutSeg button").forEach(b => b.onclick = () => setLayout(b.dataset.layout));
     $$("#viewSeg button").forEach(b => b.onclick = () => setView(b.dataset.view));
-    $("#exportBtn").onclick = e => showAt(e.currentTarget, exportTree());
     $("#buildBtn").onclick = e => runBuild(e.shiftKey); $("#buildMore").onclick = buildMenu;
-    $("#headingSel").onchange = e => { heading(+e.target.value); e.target.value = ""; };
-    $$("#toolbar [data-do]").forEach(b => {
-      const id = b.dataset.do;
-      b.onclick = () => { if (id === "symbols") symbolsPicker(b); else if (id === "insertMenu") showAt(b, menuItems("insert")); else COMMANDS[id](); S.editor.focus(); };
-    });
     tips();
     document.addEventListener("keydown", onKey, true);
     new MutationObserver(() => reportState()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
     $("#menus").hidden = !!(window.NATIVE && window.__colophonMenuBar);         // the Mac's menu bar has the same commands
-    drag($("#splitSide"), ev => { const w = Math.max(160, Math.min(520, ev.clientX - 44)); document.documentElement.style.setProperty("--side", w + "px"); });
-    drag($("#splitWork"), ev => { const r = $("#work").getBoundingClientRect(); const p = Math.max(20, Math.min(80, ((ev.clientX - r.left) / r.width) * 100)); document.documentElement.style.setProperty("--split", p + "%"); });
+    $("#insertBtn").hidden = !$("#menus").hidden;
+    drag($("#splitSide"), ev => { const w = Math.max(160, Math.min(520, ev.clientX)); document.documentElement.style.setProperty("--side", w + "px"); });
+    drag($("#splitWork"), ev => { const r = $("#work").getBoundingClientRect(); const p = Math.max(20, Math.min(80, (stacked() ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width) * 100)); document.documentElement.style.setProperty("--split", p + "%"); });
     document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
     setLayout(api.store.get("layout", "split")); setView("html"); setPanel("files"); setSide(api.store.get("side", true));
     showProjectStart();
     const first = S.project.main || (!S.project.mainCandidates?.length && (S.project.tree.find(n => n.kind === "markdown") || S.project.tree[0])?.name);
     const asked = new URLSearchParams(location.search).get("open");          // the Mac app opens the page on the file that was in its editor window
     if (!(asked && await window.appOpen(asked)) && first) await window.appOpen(first);
-    if (!S.cur) { renderTabs(); refreshAll(); }
-    $("#stCore").textContent = (await api.live()) ? "core: pdfmd --serve" : "core: fixtures (prototype)";             // what the page really runs on
+    if (!S.cur) { renderTabs(); refreshAll(); $("#liveWait").hidden = true; }
+    $("#stCore").hidden = await api.live(); $("#stCore").textContent = (await api.live()) ? "core: pdfmd --serve" : "core: fixtures (prototype)";             // what the page really runs on
     if (window.NATIVE) window.NATIVE.post({ type: "ready", live: await api.live() });
     if (await api.live()) scheduleDiskCheck();
     $("#checkBadge").textContent = (await api.checks()).items.length;

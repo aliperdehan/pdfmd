@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.55; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.56; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -117,7 +117,7 @@ thin shell around `pdfmd --serve`, not a port of the Swift app: the window is th
 Build, the log and the PDF are the page's own: the page asks the window to run pdfmd and shows the PDF it names through
 `/api/raw`, by a host hook that only the Windows shell sets (3.35.80; the server's build job is to replace it with the same
 shape). The key that opens a folder is a setting of the shell. Every layout of the page has a way back without a native
-menu (3.35.81): the rail button of the open panel, or View, Side panel, closes the side panel, and focus mode says that Esc
+menu (3.35.81): the button of the open panel, or View, Sidebar, closes the sidebar, and focus mode says that Esc
 leaves it (setting `focusHint`, on) and can show a Leave button in the corner (setting `focusLeaveButton`, off, so nothing
 is drawn over the text). The shell is not in the wheel; the page's host hook is, and does nothing without the shell. It
 has its own README and checks (`colophon-win.exe --selftest` and `--smoke`). The page's own settings (layout, side panel,
@@ -244,9 +244,24 @@ editor's preview pane already does. Nothing native is laid over the page.
 - **Windows**: tabs in the title bar and one row under it with the menus on the left and the buttons on the right, as in
   the system's own Notepad. The page stays the owner of the list of tabs: with `tabs: true` from the window it hides its own
   row and tells the window the tabs in their order, their marks and the colours of its top row; the window asks it to
-  open, close and move one (built, Colophon 0.5.49 to 0.5.52; the row under the title bar comes with step 7). 4 px corners; a small bar beside the selected row. On Windows 10 the same without
+  open, close and move one (built, Colophon 0.5.49 to 0.5.52; the row under the title bar 0.5.56). 4 px corners; a small bar beside the selected row. On Windows 10 the same without
   translucency.
 - **A folder** opens in the native window where there is one; Window, Switch to Studio still opens the page.
+
+#### The page redrawn
+Built in Colophon 0.5.56, except that Export As still shows the command instead of running it.
+- One row at the top: the sidebar button, the menus, then Build with its menu and the result button. In the Mac's window, whose
+  menus are in the menu bar, an Insert button stands before Build. No title: the tabs name the file, the window the project.
+- No formatting toolbar and no rail. The sidebar has a head with Files, Search and Settings; Symbol... is a row of Insert.
+- The result button shows or hides the result; the other layouts (result alone, focus, a browser tab) are in View. Up to
+  700 px of width the result stands under the text, not beside it.
+- The result has Live and PDF, and Log once there is one. "Older than the text" stands beside them when the PDF is. When the live
+  view follows the text is the setting `renderMode`.
+- A view with nothing to show says so (no PDF yet, nothing built yet, no file open, an empty folder), and says that something is
+  being made while it is. Build is off where there is nothing to build.
+- The menus work by the keys (arrows, Return, Esc) and close on a second press; `appCloseMenus()` closes them for a window that
+  draws its own title bar.
+- One icon set, drawn for the page (`gui/web/css/icons.css`). The text and the result have one ground, the bars another.
 
 #### Changes made by another program
 Built in the Mac's text window (Colophon 0.5.18) and in the page (0.5.19). The page's plain text box has no marks: it takes
@@ -325,7 +340,7 @@ the lines, and asks for one of the versions where both changed the same lines.
 - The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line
   (built, Colophon 0.4.27; the line is still read where a pdfmd before 3.34.207 gives no record).
 - A failed build lists its problems in the strip: a sentence, the line when pdfmd knows it, Go to Line, Show Log (built in
-  the Mac's editor window, `NoticeStrip.swift`, Colophon 0.4.27; the page has it above the log until step 7). A
+  the Mac's editor window, `NoticeStrip.swift`, Colophon 0.4.27; the page has it above the log). A
   suggestion appears only when the record has a `fix`.
 
 #### PDF viewing and markup
@@ -366,7 +381,7 @@ Each step lands by itself, with its tests, and leaves every window usable.
 4. Mac: the one window with sidebar, result and the new bar.
 5. Changes made by another program: the cases, then the Mac window, then the page.
 6. Mac: "Typing like CotEditor" and "Find and Replace" as designed below.
-7. The page redrawn, with the Windows form and no dead controls (its autosave is built, Colophon 0.5.19).
+7. The page redrawn, with the Windows form and no dead controls (built, Colophon 0.5.56; its Export is left).
 8. PDF markup, once for every system if the check below passes.
 9. The Settings window.
 10. Windows keeps CodeMirror as its editor: a native text control was measured (below) and is not built (the author's
@@ -643,12 +658,8 @@ GUI, by pip and by a Homebrew cask in the pdfmd repository (`Casks/`, beside the
   or points at the cask. The name `colophon` is taken on PyPI (Decisions pending).
 
 ### Web studio polish
-Not built.
-- Inside the Mac window the page still draws its own File, Edit, Insert, View, Format, Help row under the real menu bar
-  (only the "preview in a tab" layout is hidden under `.native`).
-- The toolbar wraps and leaves "Insert" alone on a second row; the rail mixes colour emoji with text glyphs: one icon set.
-  The layout buttons have no words; undo and redo are hook arrows.
-- The page's preferences (layout, render mode) start fresh in the Mac window, because they are stored per address and the
+Partly built: the page was redrawn in Colophon 0.5.56 (see "The page redrawn").
+- The page's preferences (layout and its settings) start fresh in the Mac window, because they are stored per address and the
   port changes. Keep them on the server or through the bridge, as the Windows shell does.
 - Ideas for the native result pane: when there is no room, move the window left first, then split what there is; show a
   short PDF at the top, not in the middle.

@@ -86,7 +86,7 @@ enum WebSmoke {
         check("the title is the file and the project", c.window?.title.contains(" — ") == true, c.window?.title ?? "")
         check("it opens with one tab, nothing unsaved", state() == 1 && (c.state["dirty"] as? Bool) == false, "\(c.state)")
         check("the page knows it is in the app", js(c, "window.NATIVE !== null && document.documentElement.classList.contains('native')") as? Bool == true)
-        check("the browser-tab layout is not offered", js(c, "getComputedStyle(document.querySelector('[data-layout=tab]')).display") as? String == "none")
+        check("the browser-tab layout is not offered", js(c, "(document.querySelector('[data-menu=view]').click(), [...document.querySelectorAll('.popover .mi')].every(m => !m.textContent.includes('Browser Tab')) && (window.appCloseMenus(), true))") as? Bool == true)
 
         // timers: a hidden WKWebView is throttled by WebKit to one wake-up a second, which would make every wait in a test wrong
         var hops = -1.0
@@ -173,15 +173,15 @@ enum WebSmoke {
         check("... and loses it", PDFSmoke.wait(5) { menu.update(); return only.state == .off && both.state == .on }, "\(c.state["checked"] ?? "")")
         check("command-9 is called Last Tab here", last.title == "Last Tab", last.title)
         check("the menu bar is the studio's when its window is in front", CommandTable.kind(of: c.window) == "studio" && CommandTable.kind(of: nil) == "text")
-        let table = CommandTable.shared, own = table.commands.keys.filter { id in table.commands[id]!.kinds?.contains("studio") == true && ["pageCommand:", "insertTemplate:", "toggleSidePanel:"].contains(table.action(id)?.selector) }.sorted()
+        let table = CommandTable.shared, own = table.commands.keys.filter { id in table.commands[id]!.kinds?.contains("studio") == true && ["pageCommand:", "insertTemplate:", "toggleSidePanel:", "togglePreview:", "showBuildLog:"].contains(table.action(id)?.selector) }.sorted()
         let known = js(c, "JSON.stringify(\(JSONEncoder.quoted(own.joined(separator: " "))).split(' ').filter(id => !window.appHas(id)))") as? String
         check("the page has every one of them", own.count > 20 && known == "[]", known ?? "nil")
 
-        let tip = { js(c, "document.querySelector('#toolbar [data-do=\"format.bold\"]').title") as? String ?? "" }
+        let tip = { js(c, "document.querySelector('#buildBtn').title.split('\\n')[0]") as? String ?? "" }
         let before = tip()
-        Settings.set("shortcut.format.bold", "⌥⌘J")
-        check("another shortcut is in the page's tooltip at once", before == "Bold (⌘B)" && PDFSmoke.wait(3) { tip() == "Bold (⌥⌘J)" }, "\(before) \(tip())")
-        Settings.set("shortcut.format.bold", nil)
+        Settings.set("shortcut.file.build", "⌥⌘J")
+        check("another shortcut is in the page's tooltip at once", before.hasSuffix("(⌘↩)") && PDFSmoke.wait(3) { tip().hasSuffix("(⌥⌘J)") }, "\(before) \(tip())")
+        Settings.set("shortcut.file.build", nil)
         check("... and the table's again", PDFSmoke.wait(3) { tip() == before }, tip())
 
         // the colours: the page works them out as this app does, for every theme, and follows a change of the settings
@@ -385,7 +385,7 @@ enum WebSmoke {
         for f in fails { print(f) }
         if !fails.isEmpty {   // what the page shows, for the failure
             print("  live view ends: \((js(t, "document.querySelector('#live').textContent.slice(-120)") as? String) ?? "")")
-            print("  banner: \((js(t, "document.querySelector('#liveBanner').textContent") as? String) ?? "")  mode: \((js(t, "document.querySelector('#renderMode').value") as? String) ?? "")")
+            print("  banner: \((js(t, "document.querySelector('#liveBanner').textContent") as? String) ?? "")  mode: \((js(t, "window.__app.settings.renderMode") as? String) ?? "")")
             print("  tabs: \((js(t, "[...document.querySelectorAll('.tab')].map(x=>x.textContent).join('|')") as? String) ?? "")  side: \((js(t, "document.querySelector('#side').textContent.slice(0,200)") as? String) ?? "")")
         }
         check("the page's self-test passes in WebKit", report.contains("SELFTEST OK"), report.components(separatedBy: "\n").last(where: { $0.hasPrefix("SELFTEST") }) ?? "no report")
