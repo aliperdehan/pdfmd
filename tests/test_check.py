@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -592,6 +593,67 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("CHECK  a.md: no problems", done.stdout)
         self.assertIn("CHECK  b.md: 1 error(s)", done.stdout)
+
+
+class CheckJson(unittest.TestCase):
+    """v3.35.122: `--check --json` is the build record with the findings in it."""
+
+    setUp, run_pdfmd, write = CommandLine.setUp, CommandLine.run_pdfmd, CommandLine.write
+    KEYS = {"code", "level", "file", "line", "message", "fix"}
+
+    def record(self, *arguments: str, code: int = 0) -> dict:
+        done = self.run_pdfmd(*arguments, "--check", "--json")
+        self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+        record = json.loads(done.stdout)                                  # stdout is the object and nothing else
+        self.assertEqual((record["api"], record["exit_code"]), (1, code))
+        self.console = done.stderr
+        return record
+
+    def test_findings_with_an_error(self):
+        path = self.write("doc.md", "---\ntitle: T\n---\n\n# A\n\n![x](gone.png)\n\n### C\n\n![y](gone.png)\n")
+        record = self.record("doc.md", code=1)
+        self.assertEqual([(row["code"], row["level"], row["line"]) for row in record["findings"]],
+                         [("image-missing", "error", 7), ("heading-jump", "warning", 9), ("image-missing", "error", 11)])
+        for row in record["findings"]:
+            self.assertEqual(set(row), self.KEYS)
+            self.assertEqual(Path(row["file"]).resolve(), path.resolve())
+            self.assertTrue(row["fix"])
+        self.assertEqual(record["findings"][0]["message"], "image not found: gone.png")
+        self.assertEqual((record["status"], record["outputs"], record["record"]), ("failed", [], None))
+        self.assertEqual((record["error"]["id"], record["error"]["message"], record["error"]["fix"]),
+                         ("image-missing", "image not found: gone.png", None))
+        jump, = record["warnings"]
+        self.assertEqual((jump["id"], jump["line"]), ("heading-jump", 9))
+        self.assertTrue(jump["message"].startswith("heading level 1"), jump)
+        self.assertIn("doc.md:7: error: image not found: gone.png  [image-missing]", self.console)
+
+    def test_warnings_only_strict_ignored_and_clean(self):
+        self.write("doc.md", "# A\n\n### C\n")
+        record = self.record("doc.md", "--json-paths", "typed")
+        self.assertEqual((record["status"], record["error"]), ("ok", None))
+        self.assertEqual([row["file"] for row in record["findings"]], ["doc.md"])
+        record = self.record("doc.md", "--strict", code=1)
+        self.assertEqual((record["status"], record["error"]["id"]), ("failed", "check-strict"))
+        self.assertIn("1 warning,", record["error"]["message"])
+        for flag in ("--check-ignore", "--mute"):
+            self.assertEqual(self.record("doc.md", flag, "heading-jump")["findings"], [])
+
+    def test_the_file_of_a_part_and_a_missing_document(self):
+        self.write("doc.md", "---\ntitle: T\npdfmd-options:\n  parts: parts\n---\n\n# A\n\nText.\n")
+        self.write("parts/01-b.md", "# B\n\n![x](gone.png)\n")
+        record = self.record("doc.md", "--json-paths", "typed", code=1)
+        self.assertEqual([(Path(row["file"]).as_posix(), row["line"]) for row in record["findings"]], [("parts/01-b.md", 3)])
+        record = self.record("nowhere.md", code=1)
+        self.assertEqual((record["findings"], record["error"]["id"]), ([], "check-options"))
+
+    def test_one_document_per_record(self):
+        self.write("a.md", "# A\n")
+        self.write("b.md", "# B\n")
+        done = self.run_pdfmd("a.md", "b.md", "--check", "--json")
+        self.assertEqual((done.returncode, json.loads(done.stdout)["error"]["id"]), (2, "usage-error"))
+        self.assertEqual(json.loads(done.stdout)["findings"], [])
+        done = self.run_pdfmd("a.md", "--dry-run", "--json")
+        self.assertNotIn("findings", json.loads(done.stdout))                    # only a check has them
 
 
 class CalcNames(unittest.TestCase):

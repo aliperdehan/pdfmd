@@ -46,8 +46,10 @@ later but never taken back. `--json` prints that one object on stdout and nothin
 build, the assistant and irspec's `--json`.
 
 As built, `--doctor --json` and `--show-config --json` print their own versioned shapes (`pdfmd-doctor` and
-`pdfmd-config`), not the record. `--explain CODE --json` prints `id`, `cause` and `fix`. `--json` is refused together
-with `--check` or `--split`.
+`pdfmd-config`), not the record. `--explain CODE --json` prints `id`, `cause` and `fix`. `--check --json`
+(3.35.122) is the record of a build with the list `findings`: code, level, file, line, message and the fix that
+`--explain` has. The check sends each finding through `result_event("finding", ...)`. `--json` is refused together with
+`--split`, and one run checks one document.
 
 Exit codes: 0 ok, 1 failed, 2 usage. A degraded success (a fallback engine, a substituted font) exits 3 only when asked
 for (`--exit-degraded`), because scripts treat any non-zero status as failure. 3 has no standard meaning; it is the next
@@ -175,8 +177,8 @@ the output is not a terminal.
 ### Tool schema and MCP front-end
 Not built, and last in order: it is the `--api` layer in another form. Either a `pdfmd mcp` server or a function-calling
 tool schema with `build(path, format)`, `check(path)` and `doctor()`, each returning a compact JSON object. Only the
-build has a one-shot `--api` route today (PDF only). `check` has no JSON form yet ("`--check --json`"), and the doctor's
-JSON is its own shape. The same server could expose Colophon's API
+build has a one-shot `--api` route today (PDF only). `check` has a JSON form (`--check --json`) and no route yet, and the
+doctor's JSON is its own shape. The same server could expose Colophon's API
 ("JSON API parity for Colophon"). Where the server lives is in section 7.
 
 ### An identifier for every diagnostic
@@ -186,10 +188,6 @@ pdfmd relays from Pandoc have one since 3.35.116 (`asset-skipped`, `math-not-con
 `--mute` takes it; the other relayed lines still arrive with `id: null`, and notes may carry null too. Forbidding it
 needs an id for those lines first. Giving a warning an id only adds information, so it breaks no reader; until then
 programs must not depend on a null id.
-
-### `--check --json`
-Not built. `--json cannot be combined with --check` is the message today. It was decided with the record that the same
-versioned object serves `--check`. The check codes already exist and `--explain CODE` answers for them.
 
 ### Degradations that are not reported yet
 Partly built. `status` is `degraded` only where pdfmd knows the result is worse than asked, and each case is added where

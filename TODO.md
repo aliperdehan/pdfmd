@@ -48,7 +48,6 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] Calculator: data tables with computed cells; the design comes before code [calc.md: Data tables with computed cells]
 - [ ] Open a Word file as a project: `pdfmd --import x.docx` [colophon.md: Opening a Word file as a project]
 - [ ] Parts: pass chosen front-matter keys on as styled blocks, and order parts by a key such as a date [docs-and-4.0.md: Part metadata and part order]
-- [ ] `--check --json`: the same versioned record as a build [agents.md: `--check --json`]
 
 ## Tables
 

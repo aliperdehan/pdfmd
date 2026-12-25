@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.122 — 2026-12-25 — `--check --json`
+
+Pre-edit state: commit `e48f7882`.
+
+- **`--check --json` prints the build record with the check's findings in it.** It was
+  refused. The new list `findings` has one entry per finding: `code`, `level`, `file`,
+  `line` (null for the file as a whole), `message` and `fix`, the sentence
+  `--explain CODE` gives. The order is that of the console, whose text goes to stderr as
+  in a build, and what is ignored (`--check-ignore`, a comment, the document's
+  `check-ignore`) or muted is left out. Exit codes are those of `--check`.
+- The rest of the record means what it does for a build: warnings and notes are in their
+  lists, with file and line, and the first error is `error`. With `--strict` and only
+  warnings, `error` is the new `check-strict`. `file` follows `--json-paths`. The key is
+  there only for a check, so a build's record is what it was.
+- One run checks one document (a scaffold with its parts is one): several paths, `--batch`
+  and `--split` are refused.
+- Tests: tests/test_check.py (`CheckJson`): errors, warnings only, `--strict`, ignored and
+  muted findings, a part's file, a missing document, two documents.
+
 ## v3.35.121 — 2026-12-25 — `widths="keep"` on a `.csv` block gives a warning
 
 Pre-edit state: commit `6bea4dd6`.

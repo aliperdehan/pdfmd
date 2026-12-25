@@ -17,7 +17,7 @@ from pathlib import Path
 
 from pdfmd_base import core
 
-from pdfmd_base import pandoc_run
+from pdfmd_base import pandoc_run, result_event
 from pdfmd_log import validated_id, document_chatter, emit, is_muted
 
 
@@ -201,7 +201,8 @@ def check_heading_ids(sources, document: Path, metadata_files: list[Path], args)
 
 
 def check_command(args, pandoc_options: list[str]) -> int:
-    """Read and check the source, then measure figure heights if the document has pictures."""
+    """Read and check the source, then measure figure heights if the document has pictures. With --json the findings go into
+    the build record too (`finding` of pdfmd_result)."""
     import pdfmd_check as check
     status = 0
     for target in (args.path or [Path.cwd()]):
@@ -212,6 +213,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
             status = 1
             continue
         metadata_files = core.scaffold_metadata_files(document, args.metadata_file)
+        result_event("source", document, metadata_files)
         with document_chatter(document, metadata_files):
             try:
                 ignore = check.parse_ignore(args.check_ignore) | check.parse_ignore(
@@ -289,9 +291,13 @@ def check_command(args, pandoc_options: list[str]) -> int:
             errors = sum(problem.severity == "error" for problem in problems)
             notes = sum(problem.severity == "note" for problem in problems)
             warnings = len(problems) - errors - notes
+            labels = {core.display_path(path): path for path in files}
             for problem in problems:
                 place = f"{problem.file}:{problem.line}" if problem.line else problem.file
-                emit(problem.severity, validated_id(problem.code), f"{place}: {problem.severity}: {problem.message}  [{problem.code}]")
+                text = f"{place}: {problem.severity}: {problem.message}  [{problem.code}]"
+                path = labels.get(problem.file) or Path(problem.file).expanduser()
+                result_event("finding", problem, path, text)
+                emit(problem.severity, validated_id(problem.code), text, source=path, line=problem.line or None)
             name = core.display_path(document) + (f" and {len(files) - 1} part(s)" if len(files) > 1 else "")
             if not problems:
                 emit("normal", None, f"CHECK  {name}: no problems")
@@ -303,4 +309,5 @@ def check_command(args, pandoc_options: list[str]) -> int:
             strict = core.resolve_strict(document, metadata_files)
             if errors or (warnings and strict):
                 status = 1
+                result_event("check_strict", warnings)
     return status

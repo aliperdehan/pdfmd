@@ -772,7 +772,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "font and which no installed font draws (and what to install), without building")
     # Keep the old abbreviation when --json-paths shares its prefix.
     parser.add_argument("--json", "--jso", action="store_true",
-                        help="write one versioned JSON object for a file build, --show-config or --doctor")
+                        help="write one versioned JSON object for a file build, --check, --show-config or --doctor")
     parser.add_argument("--json-paths", choices=("absolute", "home", "typed"),
                         help="paths in a JSON build result. Default: absolute. Also pdfmd-options.json-paths")
     parser.add_argument("--show-config", action="store_true",
@@ -853,7 +853,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "Citation checks use local bibliography discovery and citation aliases. "
                              "A temporary LaTeX or Typst build can report figures that are too "
                              "tall (figure-too-tall), using the selected engine, kits and tool paths. "
-                             "Exit 1 on an error (also on a warning with --strict)")
+                             "Exit 1 on an error (also on a warning with --strict). With --json the findings are in the build record")
     parser.add_argument("--explain", metavar="CODE",
                         help="explain a diagnostic ID and how to address it, with close names for an unknown ID. Also accepts --json")
     parser.add_argument("--check-ignore", action="append", metavar="CODE[,CODE]",

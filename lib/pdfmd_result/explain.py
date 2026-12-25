@@ -121,6 +121,9 @@ def catalogue():
     add("build-failed report-failed run-error edit-build edit-rebuild office-build-error",
         "The requested build did not finish successfully.",
         "Inspect the first error in --last-build FILE --failed or rerun with --verbose.")
+    add("check-strict",
+        "--check found warnings only, and --strict counts a warning as a failure.",
+        "Fix the warnings listed in findings, leave one out with --check-ignore CODE, or run without --strict.")
     add("bundle-size embed-size-warning keep-source-large polish-attachment-large "
         "restore-bundle-size",
         "Including source files affects the size of the document or archive.",

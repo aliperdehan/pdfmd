@@ -23,7 +23,7 @@ PATH_FORMS = ("absolute", "home", "typed")
 _NON_BUILD = (
     "api", "serve", "upgrade", "trust", "untrust", "trust_lua", "ascii_stdio", "view",
     "restore", "init_reference", "completion", "user_path", "add_to_path", "remove_from_path",
-    "show_user_path", "cache_info", "clear_cache", "check_docx", "init", "check", "check_dependencies",
+    "show_user_path", "cache_info", "clear_cache", "check_docx", "init", "check_dependencies",
     "extract_tables", "expand_tables", "expand_calc", "extract_inline_csv", "fix_tables", "last_build", "history",
     "history_diff", "history_restore", "init_backups", "history_to_file", "history_to_notes",
     "merge_history", "check_fonts", "edit", "init_vscode", "init_config", "presets", "kits",
@@ -98,6 +98,8 @@ class Result:
         self.usage_message = None
         self.report = None
         self.inputs = None
+        self.checked = None                          # the findings of --check: None on any other run
+        self.finding_texts = {}
 
     def invocation(self, argv):
         self.cwd = Path.cwd()
@@ -133,6 +135,7 @@ class Result:
         return str(absolute)
 
     def arguments(self, args, parser):
+        self.checked = [] if args.check else None
         self.cli_mode = args.json_paths
         self.requested_engine = args.engine or None
         # Early errors and stdin have no document layer.
@@ -167,7 +170,23 @@ class Result:
             raise UsageError(f"json-paths: {value!r} must be absolute, home or typed")
         self.mode = mode
 
+    def finding(self, problem, path, text):
+        """One finding of --check. `text` is the console line that follows as a diagnostic: the record keeps the bare message."""
+        from .explain import catalogue
+
+        fix = catalogue().get(problem.code, (None, None))[1]
+        self.checked.append((problem, path, fix))
+        self.finding_texts[text] = problem.message
+        if problem.severity == "error" and self.error is None:
+            self.error = {"id": problem.code, "message": problem.message, "fix": None}      # a command there, a sentence here
+
+    def check_strict(self, warnings):
+        if self.error is None:
+            self.error = {"id": "check-strict", "message": f"--strict: the check found {warnings} warning{'s' if warnings != 1 else ''}, "
+                          "so it counts as failed", "fix": None}
+
     def diagnostic(self, level, ident, text, source, line):
+        text = self.finding_texts.get(text, text)
         if level == "error" and self.error is None and (ident or text.startswith("ERROR")):
             self.error = {"id": ident or "build-failed", "message": text.strip(), "fix": None}
         elif level == "note":
@@ -319,8 +338,12 @@ class Result:
             error = {**error, "id": _diagnostic_id(error["id"], "build-failed"), "summary": summary(error["message"], folders)}
         engine = {"requested": self.requested_engine, "used": self.engine}
         preview = {}
+        if self.checked is not None:
+            preview["findings"] = [{"code": problem.code, "level": problem.severity, "file": self.path(path),
+                                    "line": problem.line or None, "message": problem.message, "fix": fix}
+                                   for problem, path, fix in self.checked]
         if self.inputs is not None:
-            preview = {"dry_run": True, "inputs": [self.path(path) for path in self.inputs]}
+            preview.update({"dry_run": True, "inputs": [self.path(path) for path in self.inputs]})
             engine["chosen"] = next(iter(self.engine_candidates), None)
         return {
             **preview,

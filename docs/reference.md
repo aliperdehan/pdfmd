@@ -2833,9 +2833,14 @@ The preview cannot predict retries, changes made by filters or the final page co
 It writes no outputs, logs, backups or cache entries. Input conversions from
 PDF, ebooks, stdin and text through batchocr need a separate real run.
 
+Add `--check` to check one document in place of building it. The result is the same record
+with the list `findings`; `outputs` is empty and `record` is null. Its warnings and notes stand in
+`warnings` and `notes` too, and the first error in `error`. With `--strict` and warnings
+only, `error` has the ID `check-strict`. The exit status is that of `--check`.
+
 `--json-paths absolute|home|typed` formats the structured path fields
 `outputs[].path`, `stale_outputs[]`, `attachments[].path`, `found[].path`,
-`warnings[].source`, `record` and `defaults[].value` when the default is a path. URLs keep their spelling.
+`warnings[].source`, `findings[].file`, `record` and `defaults[].value` when the default is a path. URLs keep their spelling.
 Notes, warnings, degradations and error messages keep their text and may still contain
 absolute paths.
 
@@ -2864,6 +2869,7 @@ and the build's metadata and folder settings enter the usual cascade.
 | `status` | `ok`, `degraded` or `failed`. The status is `degraded` exactly when the `degraded` list contains an entry. |
 | `exit_code` | Process exit status, including opt-in exit 3 and interrupt status 130. |
 | `paths` | The active path form, `absolute`, `home` or `typed`. |
+| `findings` | Only with `--check`: every finding in the order printed, with `code`, `level` (`error`, `warning` or `note`), `file` (in the selected path form), `line` (null for the file as a whole), `message` and `fix` (the advice of `--explain CODE`, or null). An empty list with a null `error` means no problems. Findings that are ignored or muted are left out, as on the console. |
 | `outputs` | Entries with `path`, `format` and `bytes` (null if the size cannot be read) for files written, including files retained by `--strict`. A stale destination appears here with a corresponding `stale-output` entry in `degraded`. |
 | `stale_outputs` | Paths to earlier files retained after a failure. |
 | `routes` | Distinct build routes in encounter order. A build can visit several, such as `report-route` then `pandoc`. An empty list means no instrumented route ran. |

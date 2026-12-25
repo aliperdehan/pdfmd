@@ -107,6 +107,7 @@ pdfmd --doctor --json               # versioned checks and tool discovery
 pdfmd --show-config --json          # configured values and origins
 pdfmd --merge report.md             # assemble discovered parts, skipping priority: never unless named or --all
 pdfmd report.md --check             # what would go wrong, without building (links, images, labels, citations ...)
+pdfmd report.md --check --json      # the same, as one JSON object with a `findings` list
 pdfmd report.md --verbose           # the exact Pandoc command and every automatic decision, with its reason
 pdfmd report.md --stop-at tex       # stop at the .tex Pandoc made, to read what LaTeX will see
 pdfmd --install full                # also core, core:typst: Pandoc, Typst and fonts:core (about 58 MB)
@@ -184,6 +185,13 @@ Parse stdout as a single JSON object and keep stderr for diagnostics. Run
 PDF inputs and batch inputs separately. Check the exit code and `status` before
 using `outputs`. A successful command can be `degraded`. A failed command can also report
 `stale-output`, meaning a listed destination belongs to an earlier build.
+
+`pdfmd report.md --check --json` prints the same record for a check, with the added
+list `findings`. Each entry has `code` (the name `--check-ignore`, `--mute` and
+`--explain` accept), `level` (`error`, `warning` or `note`), `file`, `line` (null for the file as a
+whole), `message` and `fix` (a sentence, or null when there is none). An empty list with
+`error` null means no problems. `outputs` is empty, `exit_code` is `1` and `status` is `failed` on an
+error, as with `--check` alone; `error` then repeats the first finding that is an error.
 
 Start with `exit_code`, `status`, `error` and `degraded`. Warnings and
 informational `notes` provide context, and their IDs may be null. The record
