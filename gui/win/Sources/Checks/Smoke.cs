@@ -55,6 +55,11 @@ internal static class Smoke
             "---\npdfmd-options: {pdf-engine: typst}\n---\n\n# Smoke\n\nA tiny document for the shell's own test.\n",
             new UTF8Encoding(false));
 
+        // Typst would count for minutes here, so only being ended ends its build. It is there from the start: the page lists a new file later.
+        File.WriteAllText(Path.Combine(folder, "slow.md"),
+            "---\npdfmd-options: {pdf-engine: typst}\n---\n\n# Slow\n\n```{=typst}\n#let n = 0\n#for a in range(100000) { for b in range(100000) { n = calc.rem(n + b, 7) } }\n#n\n```\n",
+            new UTF8Encoding(false));
+
         using var log = OpenLog();
         var checks = new Checks(log ?? Console.Out, Console.Out);
         var window = new MainWindow(new CommandLineTarget(folder, "sample.md", null))
@@ -196,21 +201,20 @@ internal static class Smoke
                 "the file does not hold the edit");
 
             server = window.ServePid;
-            // The page's own Build (the same call as its button and Ctrl+Enter): the window runs pdfmd and the page shows the rest.
+            // The page's own Build (the same call as its button and Ctrl+Enter): the server runs pdfmd and the page shows the rest.
             await window.EvalAsync("window.appCommand('build')");
             checks.Check("the page's Build runs pdfmd and ends on 'built'",
                 await WaitUntilBool(window, "document.getElementById('stBuild').textContent.indexOf('built') === 0", true, 120),
                 "status: " + await EvalString(window, "document.getElementById('stBuild').textContent"));
             checks.Check("Build writes a PDF next to the source",
-                window.PdfShown is not null && File.Exists(window.PdfShown) &&
-                string.Equals(Path.GetFileName(window.PdfShown), "sample.pdf", StringComparison.OrdinalIgnoreCase), window.PdfShown ?? "no PDF");
+                File.Exists(Path.Combine(folder, "sample.pdf")), "no sample.pdf");
             checks.Check("the page shows that PDF in its own PDF tab",
                 await EvalBool(window, "(function(){var f=document.getElementById('pdfFrame');" +
                     "return !document.getElementById('pdfView').hidden && f.src.indexOf('/api/raw?path=sample.pdf') >= 0})()") == true,
                 "pdfView hidden or frame on " + await EvalString(window, "document.getElementById('pdfFrame').src"));
             var pageLog = await EvalString(window, "document.getElementById('log').textContent") ?? "";
-            checks.Check("the log is in the page's Log tab, with the command and pdfmd's own OK line",
-                pageLog.Contains("$ ", StringComparison.Ordinal) && pageLog.Contains("OK", StringComparison.Ordinal), LastLines(pageLog, 6));
+            checks.Check("the log is in the page's Log tab, with pdfmd's own OK line",
+                pageLog.Contains("OK", StringComparison.Ordinal), LastLines(pageLog, 6));
 
             await window.EvalAsync("window.__got=null;fetch(document.getElementById('pdfFrame').src.split('#')[0],{credentials:'same-origin'})" +
                 ".then(function(r){return r.arrayBuffer().then(function(b){var u=new Uint8Array(b);" +
@@ -221,17 +225,83 @@ internal static class Smoke
             checks.Check("the server hands the built PDF to the page", got is not null && got.StartsWith("200 application/pdf %PDF", StringComparison.Ordinal),
                 got ?? "no answer");
 
-            // The engine the page's Build menu picked reaches pdfmd, and a file that is not in the folder is refused with a failed result.
-            await window.EvalAsync("window.__lines=[];window.__res=null;window.api.build({file:'sample.md',engine:'typst'}," +
-                "function(l){window.__lines.push(l)}).then(function(r){window.__res=r})");
-            checks.Check("a build with an engine passes -e to pdfmd and succeeds",
-                await WaitUntilBool(window, "window.__res!==null && window.__res.ok===true && /\\s.?-e.?\\s+.?typst/.test(window.__lines.join(' '))", true, 120),
-                "res=" + await EvalString(window, "JSON.stringify(window.__res)") + " lines=" + await EvalString(window, "window.__lines.join(' | ')"));
-            await window.EvalAsync("window.__lines=[];window.__res=null;window.api.build({file:'missing.md',engine:''}," +
-                "function(l){window.__lines.push(l)}).then(function(r){window.__res=r})");
-            checks.Check("a build of a file that is not in the folder comes back failed, with the reason in the log",
-                await WaitUntilBool(window, "window.__res!==null && window.__res.ok===false && window.__res.failed===true && window.__lines.join(' ').indexOf('not in this folder')>=0", true, 30),
-                "res=" + await EvalString(window, "JSON.stringify(window.__res)") + " lines=" + await EvalString(window, "window.__lines.join(' | ')"));
+            // The engine the page's Build menu picked reaches pdfmd; a file whose name looks like an option builds; what fails says why.
+            File.WriteAllText(Path.Combine(folder, "--dash.md"), "# Dash\n\nA file name that looks like an option.\n", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(folder, "broken.md"), "# Broken\n\n```{=typst}\n#panic(\"on purpose\")\n```\n", new UTF8Encoding(false));
+            async Task<string> BuildInPage(string file)
+            {
+                await window.EvalAsync("window.__lines=[];window.__res=null;window.api.build({file:'" + file + "',engine:'typst'}," +
+                    "function(l){window.__lines.push(l)}).then(function(r){window.__res=r})");
+                await WaitUntilBool(window, "window.__res!==null", true, 60);
+                return await EvalString(window, "JSON.stringify([window.__res,window.__lines])") ?? "no answer";
+            }
+            var said = await BuildInPage("--dash.md");
+            checks.Check("a file whose name starts with a dash builds, with the engine that was picked",
+                await EvalBool(window, "window.__res.ok && window.__res.output==='--dash.pdf' && window.__lines.join(' ').indexOf('(typst)')>=0") == true &&
+                File.Exists(Path.Combine(folder, "--dash.pdf")), said);
+            said = await BuildInPage("broken.md");
+            checks.Check("a build that fails says why", await EvalBool(window, "window.__res.failed && !!window.__res.summary") == true &&
+                !File.Exists(Path.Combine(folder, "broken.pdf")), said);
+            said = await BuildInPage("missing.md");
+            checks.Check("a build of a file that is not in the folder comes back failed, with the reason",
+                await EvalBool(window, "window.__res.failed && window.__res.message.indexOf('missing.md')>=0") == true, said);
+
+            // Stop, and closing over a build.
+            // pdfmd first runs typst for a moment to ask it something; the one that is still there after two seconds is the build.
+            static async Task<List<int>> LongTypst(int root)
+            {
+                static List<int> Now(int root) => ChildJob.Descendants(root).Where(id => NameOf(id) == "typst").ToList();
+                for (var i = 0; i < 15; i++)
+                {
+                    var before = Now(root);
+                    await Task.Delay(2000);
+                    var still = Now(root).Intersect(before).ToList();
+                    if (still.Count > 0) return still;
+                }
+                return new List<int>();
+            }
+            await window.EvalAsync("window.appOpen('slow.md')");
+            await WaitUntil(() => window.CurrentFile == "slow.md", 10);
+            await window.EvalAsync("window.appCommand('build')");
+            var ran = await LongTypst(server!.Value);
+            var all = ChildJob.Descendants(server!.Value);
+            checks.Check("while a build runs the window knows it, and the button says Stop",
+                ran.Count > 0 && window.Building && await EvalString(window, "document.getElementById('buildBtn').textContent") == "Stop",
+                "typst " + ran.Count + ", building " + window.Building);
+            await window.EvalAsync("document.getElementById('buildBtn').click()");
+            var stopped = await WaitUntilBool(window, "document.getElementById('stBuild').textContent === 'build stopped'", true, 15);
+            checks.Check("Stop ends the build and every program it started",
+                stopped && await WaitUntil(() => !window.Building && ran.All(id => !Alive(id)) && ChildJob.Descendants(server.Value).Count < all.Count, 10),
+                "status " + await EvalString(window, "document.getElementById('stBuild').textContent") + ", still there: " +
+                string.Join(" ", ChildJob.Descendants(server.Value).Select(NameOf)));
+            var left = string.Join(" ", Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).Where(n => n!.Contains("slow") && n != "slow.md"));
+            checks.Check("a stopped build leaves nothing in the folder", left == "", left);
+            await window.EvalAsync("window.appOpen('sample.md')");
+            await WaitUntil(() => window.CurrentFile == "sample.md", 10);
+
+            var busy = Another(folder);
+            var busyClosed = false;
+            var questions = new List<string>();
+            var reply = MessageBoxResult.No;
+            busy.Closed += (_, _) => busyClosed = true;
+            busy.AnswerForSmoke = text => { questions.Add(text); return reply; };
+            busy.Show();
+            await busy.StartAsync();
+            await WaitUntil(() => busy.CurrentFile == "sample.md", 30);
+            var its = busy.ServePid!.Value;
+            await busy.EvalAsync("window.appOpen('slow.md').then(function(){window.appCommand('build')});0");
+            ran = await LongTypst(its);
+            busy.Close();
+            var kept = await WaitUntil(() => questions.Count == 1, 10);
+            await Task.Delay(300);
+            checks.Check("closing over a build asks, and No lets it go on",
+                kept && questions[0].Contains("build is still running", StringComparison.Ordinal) && !busyClosed && busy.Building && ran.Count > 0 && ran.All(Alive),
+                questions.Count + " questions, closed " + busyClosed + ", building " + busy.Building + ", typst " + ran.Count + " alive " + ran.Count(Alive) +
+                ", status " + await EvalString(busy, "document.getElementById('stBuild').textContent") + ", log " + await EvalString(busy, "document.getElementById('log').textContent"));
+            reply = MessageBoxResult.Yes;
+            busy.Close();
+            checks.Check("Yes closes the window and ends the build", await WaitUntil(() => busyClosed && ran.All(id => !Alive(id)) && !Alive(its), 10),
+                "closed " + busyClosed + ", typst alive " + ran.Count(Alive));
 
             try
             {
@@ -245,24 +315,6 @@ internal static class Smoke
             catch (Exception ex)
             {
                 checks.Note("the window could not be captured: " + ex.Message);
-            }
-
-            using (var job = new ChildJob())
-            {
-                var bad = await BuildRunner.RunAsync(PdfmdLocator.Find(), folder, "missing.md", folder, job, 120,
-                    _ => { }, CancellationToken.None);
-                checks.Check("a failed build keeps its exit status and output",
-                    !bad.Ok && bad.ExitCode != 0 && bad.Output.Length > 0,
-                    "exit=" + bad.ExitCode + " output=" + LastLines(bad.Output, 4));
-
-                File.WriteAllText(Path.Combine(folder, "--dash.md"),
-                    "---\npdfmd-options: {pdf-engine: typst}\n---\n\n# Dash\n\nA file name that looks like an option.\n",
-                    new UTF8Encoding(false));
-                var dash = await BuildRunner.RunAsync(PdfmdLocator.Find(), folder, "--dash.md", folder, job, 120,
-                    _ => { }, CancellationToken.None);
-                checks.Check("a file whose name starts with a dash builds",
-                    dash.Ok && dash.PdfPath is not null && File.Exists(dash.PdfPath),
-                    "exit=" + dash.ExitCode + " pdf=" + (dash.PdfPath ?? "none") + " output=" + LastLines(dash.Output, 4));
             }
 
             // The page's own settings must outlive the window: the server has another port at every start, so browser storage alone
@@ -390,6 +442,12 @@ internal static class Smoke
         {
             return false;
         }
+    }
+
+    private static string NameOf(int pid)
+    {
+        try { using var process = Process.GetProcessById(pid); return process.ProcessName; }
+        catch { return ""; }
     }
 
     private static async Task SendKey(MainWindow window, string key, int virtualKey)

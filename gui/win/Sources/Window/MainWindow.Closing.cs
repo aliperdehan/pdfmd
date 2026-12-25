@@ -6,15 +6,14 @@ namespace ColophonWin;
 // Leaving a folder or closing the window: what is unsaved is saved or asked about first.
 public partial class MainWindow
 {
-    // The page's ways to save. Each answers whether something is left: for a build the texts count, for a window that closes also lines that wait for a choice.
-    private const string SaveForBuild = "window.appSaveForBuild ? window.appSaveForBuild() : window.appSaveAll().then(function(r){return r.dirty})";
+    // The page's ways to save. Each answers whether something is left, lines that wait for a choice included.
     private const string SaveEveryTab = "window.appSaveAll().then(function(r){return r.dirty})";
     private const string SaveWhatThePauseWould = "window.appSettle ? window.appSettle() : window.appDirty()";
 
     private async Task<bool> SavePageAsync(string call)
     {
         if (!_webReady) return true;
-        // each call has an answer of its own: a build and a window that closes can wait at the same time
+        // each call has an answer of its own: a late one must not answer the next
         var slot = "window.__left" + (++_saveCalls).ToString(System.Globalization.CultureInfo.InvariantCulture);
         var deadline = DateTime.UtcNow.AddSeconds(Math.Max(3, _settings.SaveTimeoutSeconds));
         await EvalAsync(slot + " = null; new Promise(function(done){done(" + call + ")})" +
@@ -32,9 +31,14 @@ public partial class MainWindow
     {
         if (_leaving) return false;
         _leaving = true;
-        try { return await AskToLeaveAsync(what); }
+        try { return await AskToLeaveAsync(what) && MayEndBuild(what); }
         finally { _leaving = false; }
     }
+
+    /// <summary>A build ends with its server, so leaving over one is asked about. Its old PDF stays as it is.</summary>
+    private bool MayEndBuild(string what) =>
+        !_building || _pageGone ||
+        Ask("A build is still running.\n\nStop it before " + what + "?", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     /// <summary>Whether the page has unsaved changes; null when it gave no answer within <c>PageAnswerSeconds</c>.</summary>
     private async Task<bool?> PageDirtyAsync()
@@ -107,7 +111,7 @@ public partial class MainWindow
         _leaving = true;
         try
         {
-            if (!await ConfirmCloseAsync()) return;
+            if (!await ConfirmCloseAsync() || !MayEndBuild("closing")) return;
             _closingApproved = true;
             WindowPlacement.Save(this);
         }

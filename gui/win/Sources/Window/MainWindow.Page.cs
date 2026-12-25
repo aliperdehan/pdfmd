@@ -38,12 +38,6 @@ public partial class MainWindow
             {
                 var command = root.TryGetProperty("command", out var c) ? c.GetString() : null;
                 if (command == "openFolder") await ChooseFolderAsync();
-                else if (command == "build")
-                {
-                    string? file = root.TryGetProperty("file", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : null;
-                    string? engine = root.TryGetProperty("engine", out var g) && g.ValueKind == JsonValueKind.String ? g.GetString() : null;
-                    await BuildAsync(file, engine);
-                }
                 return;
             }
             if (type != "state") return;
@@ -52,7 +46,7 @@ public partial class MainWindow
             _currentFile = root.TryGetProperty("cur", out var cur) && cur.ValueKind == JsonValueKind.String ? cur.GetString() : null;
             _project = root.TryGetProperty("project", out var project) && project.ValueKind == JsonValueKind.String
                 ? project.GetString() : _project;
-            _main = root.TryGetProperty("main", out var main) && main.ValueKind == JsonValueKind.String ? main.GetString() : _main;
+            _building = root.TryGetProperty("building", out var b) && b.ValueKind == JsonValueKind.True;
             UpdateTitle();
             if (OpenFiles(root) is { } open) ShowTabs(open, _currentFile);
             ShowLook(PageLook.From(root));
@@ -171,8 +165,7 @@ public partial class MainWindow
             .Replace("@@STORE@@", pageStorage)
             .Replace("@@KEEP@@", keepPageSettings ? "true" : "false")
             .Replace("@@PREFIX@@", JsonSerializer.Serialize(PageStorage.KeyPrefix))
-            .Replace("@@LABEL@@", JsonSerializer.Serialize(chord.Label))
-            .Replace("@@ANSWER@@", Math.Max(0, settings.HostAnswerSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            .Replace("@@LABEL@@", JsonSerializer.Serialize(chord.Label));
     }
 
     private const string NativeScriptTemplate = """
@@ -185,14 +178,12 @@ public partial class MainWindow
       postMessage: function (m) { window.chrome.webview.postMessage(m); }
     };
   }
-  // What this window can do for the page: the page shows Build, the log and the PDF itself and asks the window only to run pdfmd
-  // (the lines come back through line(), the end through done()) and to open a folder (the File menu entry). The key that opens a folder
+  // What this window can do for the page: open a folder (the File menu entry) and draw the tabs. The page builds through the server
+  // (POST /api/build), as in a browser. The key that opens a folder
   // is a setting (OpenFolderKey), found by its position (e.code) so a Russian or Greek layout works; Ctrl+B is Bold in the page.
   window.__colophonHost = {
-    build: true, openFolder: true, tabs: true, onLine: null, onDone: null,
-    keys: { openFolder: @@CHORD@@ }, openFolderLabel: @@LABEL@@, answerSeconds: @@ANSWER@@,
-    line: function (text) { if (this.onLine) this.onLine(text); },
-    done: function (result) { if (this.onDone) this.onDone(result); }
+    openFolder: true, tabs: true,
+    keys: { openFolder: @@CHORD@@ }, openFolderLabel: @@LABEL@@
   };
   // The page keeps its settings in localStorage, which belongs to the origin and so to the port of this run's server. The window
   // keeps a copy of the page's own keys, puts the ones this origin lacks back before the page starts, and hears every later change.
