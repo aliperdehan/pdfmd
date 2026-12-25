@@ -248,14 +248,16 @@
     onSelection(S.editor.selection());
   }
   // The lines a block covers. Pandoc's end position of a list runs on to the start of the next block (past the blank line, a heading's line
-  // included), and `li` has no position at all: so the end is cut at the next sibling's first line and the blank lines at its end are dropped.
+  // included): so the end is cut at the next sibling's first line and the blank lines at its end are dropped.
+  let split = { text: null, lines: [] };          // the lines of the text, worked out once per text: a long one has hundreds of blocks
+  const linesOf = text => { if (split.text !== text) split = { text, lines: text.split("\n") }; return split.lines; };
   function blockLines(node) {
     const m = /@(\d+):\d+-(\d+):(\d+)$/.exec(node.getAttribute("data-pos") || ""); if (!m) return null;
     const a = +m[1], c = +m[2], d = +m[3];
     let end = d === 1 && c > a ? c - 1 : c;
     const next = node.nextElementSibling && /@(\d+):/.exec(node.nextElementSibling.getAttribute("data-pos") || "");
     if (next) end = Math.min(end, +next[1] - 1);
-    const lines = S.editor.getText().split("\n");
+    const lines = linesOf(S.editor.getText());
     while (end > a && !(lines[end - 1] || "").trim()) end--;
     return [a, end];
   }
@@ -279,6 +281,12 @@
     const r = blockLines(n); if (!r) return;
     const starts = lineStarts(S.editor.getText()), end = i => (i < starts.length ? starts[i] - 1 : S.editor.getText().length);
     S.editor.decorate([{ from: starts[r[0] - 1], to: end(r[1]) }]);
+  });
+  document.addEventListener("mouseout", e => { if (!e.relatedTarget && S.editor) S.editor.decorate([]); });       // the pointer left the page, for the text beside it perhaps
+  // a double click on a block puts the caret at its first line in the text
+  document.addEventListener("dblclick", e => {
+    const n = S.editor && e.target.closest && e.target.closest("#live [data-pos]"), r = n && blockLines(n);
+    if (r) { S.editor.scrollTo(r[0]); S.editor.focus(); }
   });
 
   // A link in the live view: a place on this page is scrolled to, a file of the project opens in its tab, a web address in another tab. Left alone, a browser would leave Colophon.
@@ -761,12 +769,59 @@
 
   function tips() { $$("#toolbar [data-do]").forEach(b => { const id = b.dataset.do; if (id in COMMANDS) b.title = titleOf(id) + (keyLabel(id) ? " (" + keyLabel(id) + ")" : ""); }); }
 
+  // ---------- the result beside a native text (`#result`) -----------------------------------------------------------------------
+  // A native window (the Mac's editor) shows this page in its result pane: the live view alone. The text is in the window, so the window hands over the text, the selection and the
+  // first line on the screen (`appResult`), and the page tells it which lines are under the pointer, which line was double-clicked and which file a link names. One view and one
+  // rule for matching lines, whatever holds the text.
+  async function startResult() {
+    document.body.classList.add("preview-only", "result");
+    const tell = m => { if (window.NATIVE) window.NATIVE.post(m); };
+    let text = "", sel = { from: 0, to: 0, line: 1, col: 1 }, first = null, busy = false, again = false, marked = "[]", blocks = [];
+    [S.project, S.settings, S.syntaxes] = await Promise.all([api.project(), api.settings(), api.syntaxes()]);
+    window.appColours = colourText; colourText(window.__colophonColours);
+    S.editor = {
+      kind: "native", getText: () => text, selection: () => sel, lineCount: () => linesOf(text).length, setSelection() {}, focus() {},
+      scrollTo: line => tell({ type: "line", line }), openFile: path => tell({ type: "open", path }),
+      decorate: marks => { const now = JSON.stringify(marks); if (now !== marked) { marked = now; tell({ type: "marks", marks }); } },
+    };
+    // the block that holds the line is put at the top of the view, as far in as the line is
+    function follow() {
+      const v = $("#liveView"); if (first === null) return;
+      let at = null;
+      for (const b of blocks) if (b.lines[0] <= first && (!at || b.lines[0] >= at.lines[0])) at = b;
+      if (first <= 1 || !at) { v.scrollTop = 0; return; }
+      const r = at.node.getBoundingClientRect(), [a, end] = at.lines;
+      v.scrollTop += r.top - v.getBoundingClientRect().top + r.height * Math.min(1, (first - a) / (end - a + 1));
+    }
+    async function draw() {
+      if (busy) { again = true; return; }
+      busy = true;
+      do { again = false; await renderLive(); } while (again);          // typing goes on while pandoc works: only the last text matters
+      busy = false;
+      blocks = $$("#live [data-pos]").map(node => ({ node, lines: blockLines(node) })).filter(b => b.lines);
+      follow();
+      tell({ type: "drawn", path: S.cur, seconds: (api.lastRender || {}).seconds || 0, problem: $("#liveBanner").hidden ? "" : $("#liveBanner").textContent });
+    }
+    window.appResult = {
+      text(path, now) {
+        if (path !== S.cur) { $("#live").textContent = ""; $("#liveView").scrollTop = 0; first = null; }
+        marked = "[]";                                    // the window takes its marks away when its text changes
+        S.cur = path; text = now; S.files = { [path]: { text, saved: text, original: null } };
+        return draw();
+      },
+      select(from, to) { sel = { from, to, line: 1, col: 1 }; onSelection(sel); },
+      line(n) { first = n; if (!busy) follow(); },
+    };
+    tell({ type: "ready" });
+  }
+
   // ---------- start ---------------------------------------------------------------------------------------------------------------
   async function start() {
     if (location.hash === "#preview") {                              // the preview in its own browser tab: it only listens
       document.body.classList.add("preview-only"); const ch = new BroadcastChannel("app-preview"); $("#live").innerHTML = "<p class='dim'>Waiting for the editor page …</p>";
       ch.onmessage = e => { $("#live").innerHTML = e.data.html; }; ch.postMessage({ hello: true }); return;
     }
+    if (location.hash === "#result") return startResult();
     S.channel = new BroadcastChannel("app-preview"); S.channel.onmessage = e => { if (e.data.hello && S.lastHtml) S.channel.postMessage({ html: S.lastHtml }); };
     let commands;
     [S.project, S.schema, S.settings, S.exports, S.syntaxes, commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.commands()]);

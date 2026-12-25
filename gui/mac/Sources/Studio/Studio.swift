@@ -134,11 +134,13 @@ enum HTMLRender {
     }
 }
 
-/// The pane beside the editor's text: a switch (HTML | PDF), a status line, and the page or the PDF below.
+/// The pane beside the editor's text: a switch (Live | PDF), a status line, and the live view, pandoc's page or the PDF below.
 final class PreviewPane: NSView {
-    let modes = NSSegmentedControl(labels: ["HTML", "PDF"], trackingMode: .selectOne, target: nil, action: nil)
+    let modes = NSSegmentedControl(labels: ["Live", "PDF"], trackingMode: .selectOne, target: nil, action: nil)
     let status = NSTextField(labelWithString: "")
     let html = HTMLPageView(javaScript: false)
+    /// The studio's page, while pdfmd serves the document's folder; it lies over `html`.
+    var live: LiveView? { didSet { oldValue?.removeFromSuperview(); if let live { addSubview(live, positioned: .above, relativeTo: html); needsLayout = true } } }
     let pdf = PDFView()
     let noPDF = NSTextField(labelWithString: "No PDF yet. ⌘↩ builds it.")
     private let bar = NSView()
@@ -172,25 +174,23 @@ final class PreviewPane: NSView {
         status.frame = NSRect(x: 126, y: 7, width: max(0, bounds.width - 134), height: 16)
         let body = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - h)
         html.frame = body
+        live?.frame = body
         pdf.frame = body
         noPDF.frame = NSRect(x: 0, y: body.midY - 10, width: body.width, height: 20)
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        NSColor.windowBackgroundColor.setFill()
-        bounds.fill()
-    }
-
     func showMode(_ pdfMode: Bool, hasPDF: Bool) {
         modes.selectedSegment = pdfMode ? 1 : 0
-        html.isHidden = pdfMode
+        html.isHidden = pdfMode || live != nil
+        live?.isHidden = pdfMode
         pdf.isHidden = !pdfMode || !hasPDF
         noPDF.isHidden = !pdfMode || hasPDF
     }
 }
 
-/// The studio, in its first form: the editor window with a preview pane beside the text. HTML (pandoc, fast, follows the typing after a
-/// pause and the scrolling of the text) or the PDF (the last build, ⌘↩). A window without the pane is the plain editor; the setting
+/// The result beside the text in the editor window: the live view or the PDF of the last build (⌘↩). The live view is the studio's page (`LiveView`), made by pdfmd from the text in
+/// the window: it follows the typing after a pause and the text's first line, and marks what belongs together on both sides. A document without a file, one that is neither Markdown
+/// nor CSV, and a Mac where `pdfmd --serve` does not run get pandoc's plain page instead, as before. A window without the pane is the plain editor; the setting
 /// `startupWindow` says which one a new window is.
 final class StudioController: NSObject {
     weak var owner: EditorWindowController?
@@ -208,6 +208,15 @@ final class StudioController: NSObject {
     /// For the self-test.
     private(set) var renders = 0
     private(set) var lastOutput: HTMLRender.Output?
+    /// The self-test of the plain page wants no server; the one of the live view turns it on.
+    static var servesInChecks = false
+    private var noServer: String?
+    private var lineMarks: LineMarks?
+    private var marks: LineMarks? {        // made when there is a window: the first call comes while the document is still being read
+        if lineMarks == nil, let owner { lineMarks = LineMarks(owner.parts.textView) }
+        return lineMarks
+    }
+    var marked: [NSRange] { marks?.ranges ?? [] }        // for the checks
 
     var isShown: Bool { pane != nil }
     var showsPDF: Bool { Settings.int("studioPaneMode") == 1 }
@@ -242,6 +251,7 @@ final class StudioController: NSObject {
         }
         pane.html.linkBase = source?.deletingLastPathComponent()
         if let sibling = source?.deletingPathExtension().appendingPathExtension("pdf"), FileManager.default.fileExists(atPath: sibling.path) { pdfURL = sibling }
+        takeLive()
         applyMode()
         window.makeFirstResponder(owner.parts.textView)
         owner.bar.refresh()
@@ -255,6 +265,7 @@ final class StudioController: NSObject {
         observers = []
         let width = pane.frame.width
         if width >= minPane { Settings.set("studioPaneWidth", Double(Int(width))) }
+        dropLive()
         owner.split.hideResult()
         var frame = window.frame
         frame.size.width = max(420, frame.size.width - grewBy)
@@ -271,6 +282,7 @@ final class StudioController: NSObject {
         scrollWork?.cancel()
         for o in observers { NotificationCenter.default.removeObserver(o) }
         observers = []
+        dropLive()
         previewCache.close()
     }
 
@@ -285,11 +297,66 @@ final class StudioController: NSObject {
         let clip = owner.parts.scroll.contentView
         clip.postsBoundsChangedNotifications = true
         observers.append(center.addObserver(forName: NSView.boundsDidChangeNotification, object: clip, queue: .main) { [weak self] _ in self?.editorScrolled() })
+        observers.append(center.addObserver(forName: NSTextView.didChangeSelectionNotification, object: owner.parts.textView, queue: .main) { [weak self] _ in
+            guard let self, let tv = self.owner?.parts.textView, !self.editedSinceRender else { return }       // the page has an older text: its lines are others
+            self.pane?.live?.select(tv.selectedRange())
+        })
+    }
+
+    // MARK: the live view
+
+    /// The document's folder and its name in it, when the page can show it.
+    private var place: (folder: URL, path: String)? {
+        guard noServer == nil, !Settings.checking || Self.servesInChecks, let source, ["md", "markdown", "csv"].contains(source.pathExtension.lowercased()) else { return nil }
+        let folder = StudioServer.projectFolder(of: source), top = FolderServer.key(folder), file = source.resolvingSymlinksInPath().standardizedFileURL.path
+        return file.hasPrefix(top + "/") ? (folder, String(file.dropFirst(top.count + 1))) : nil
+    }
+
+    private func takeLive() {
+        guard let pane else { return }
+        guard let place else { dropLive(); return }
+        if let live = pane.live, FolderServer.key(live.folder) == FolderServer.key(place.folder) { return }
+        dropLive()
+        let live = LiveView(folder: place.folder)
+        pane.live = live
+        pane.status.stringValue = "Starting pdfmd…"
+        live.onMarks = { [weak self] ranges in self?.marks?.show(self?.editedSinceRender == false ? ranges : []) }
+        live.onLine = { [weak self] line in self?.owner?.goTo(line: line) }
+        live.onOpen = { [weak self] path in if let owner = self?.owner { SidebarController.open(place.folder.appendingPathComponent(path), beside: owner) } }
+        live.onDrawn = { [weak self] _, problem in
+            guard let self, !self.showsPDF else { return }
+            self.renders += 1
+            self.pane?.status.stringValue = problem           // nothing to say while all is well
+            self.pane?.status.toolTip = problem
+            if let tv = self.owner?.parts.textView, !self.editedSinceRender { self.pane?.live?.select(tv.selectedRange()) }
+        }
+        live.onFailure = { [weak self] why in
+            guard let self else { return }
+            self.noServer = why                 // for this window, until Reload: pandoc's own page is better than none
+            DispatchQueue.main.async { self.dropLive(); self.applyMode() }
+        }
+    }
+
+    private func dropLive() {
+        marks?.show([])
+        pane?.live?.close()
+        pane?.live = nil
+    }
+
+    /// Another name or folder: another page, or none.
+    func documentChanged() {
+        guard isShown, !closed else { return }
+        editedSinceRender = true
+        if let sibling = source?.deletingPathExtension().appendingPathExtension("pdf"), FileManager.default.fileExists(atPath: sibling.path) { pdfURL = sibling }
+        takeLive()
+        applyMode()
     }
 
     func textEdited() {
         editedSinceRender = true
-        guard isShown, !showsPDF else { return }
+        marks?.show([])
+        guard isShown else { return }
+        if showsPDF { sayPDF(); return }
         renderWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.render() }
         renderWork = work
@@ -309,17 +376,35 @@ final class StudioController: NSObject {
         guard isShown, !showsPDF, Settings.flag("studioFollow") else { return }
         scrollWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let self, let f = self.editorFraction() else { return }
-            self.pane?.html.scroll(toFraction: f)
+            guard let self else { return }
+            if let live = self.pane?.live { live.follow(self.firstLine()) } else if let f = self.editorFraction() { self.pane?.html.scroll(toFraction: f) }
         }
         scrollWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(0, Settings.int("studioScrollDelayMs"))), execute: work)
+    }
+
+    /// The line at the top of the text's window (1 = the first), as the page counts them: by line feeds.
+    private func firstLine() -> Int? {
+        guard let tv = owner?.parts.textView, let text = tv.textStorage?.mutableString, let top = owner?.parts.highlighter?.visibleCharacters()?.location else { return nil }
+        var n = 1, from = 0
+        while from < top {
+            let r = text.range(of: "\n", options: .literal, range: NSRange(location: from, length: top - from))
+            if r.location == NSNotFound { break }
+            n += 1; from = NSMaxRange(r)
+        }
+        return n
     }
 
     // MARK: HTML
 
     func render() {
         guard !closed, let owner, !showsPDF, isShown else { return }
+        if let live = pane?.live, let place {
+            editedSinceRender = false
+            live.show(owner.currentString(), path: place.path)
+            if Settings.flag("studioFollow") { live.follow(firstLine()) }        // after the text: another file starts at its top
+            return
+        }
         if rendering { again = true; return }
         rendering = true
         again = false
@@ -348,7 +433,10 @@ final class StudioController: NSObject {
     }
 
     /// View > Reload: the page is made again, or the PDF read again (another program may have built it).
-    func reload() { showsPDF ? (isShown ? loadPDF() : ()) : render() }
+    func reload() {
+        if noServer != nil { noServer = nil; takeLive(); if !showsPDF { applyMode() } }       // a pdfmd that was installed or repaired since
+        showsPDF ? (isShown ? loadPDF() : ()) : render()
+    }
 
     // MARK: PDF
 
@@ -373,7 +461,16 @@ final class StudioController: NSObject {
         pane.pdf.autoScales = true
         if let page = doc.page(at: index) { pane.pdf.go(to: PDFDestination(page: page, at: point)) }
         pane.showMode(true, hasPDF: true)
-        pane.status.stringValue = url.lastPathComponent
+        sayPDF()
+    }
+
+    /// Which PDF this is, and whether the text went on since it was made.
+    func sayPDF() {
+        guard let pane, let url = pdfURL else { return }
+        func made(_ u: URL?) -> Date? { u.flatMap { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date } }
+        let older = editorDocument?.isDocumentEdited == true || (made(source).map { text in made(url).map { text > $0 } ?? false } ?? false)
+        pane.status.stringValue = url.lastPathComponent + (older ? " is older than the text" : "")
+        pane.status.toolTip = older ? "The text was changed after this PDF was built. Build makes it anew." : nil
     }
 
     @objc func modeChanged(_ sender: NSSegmentedControl) { setMode(pdf: sender.selectedSegment == 1) }
@@ -389,7 +486,7 @@ final class StudioController: NSObject {
             loadPDF()
         } else {
             pane.showMode(false, hasPDF: pdfURL != nil)
-            if renders == 0 || editedSinceRender || pane.html.url == nil { render() }
+            if renders == 0 || editedSinceRender || (pane.live == nil && pane.html.url == nil) { render() }
         }
     }
 }

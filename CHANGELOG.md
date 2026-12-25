@@ -1,5 +1,34 @@
 # Changelog — pdfmd.py
 
+## v3.35.125a — 2026-12-25 — Colophon 0.5.15
+
+Pre-edit state: commit `208b4732`.
+
+- **The Mac's result pane shows the live view of the studio**, drawn by pdfmd from the
+  text in the window, saved or not. It was pandoc's plain page, without pdfmd's own
+  syntax and without any link to the text. The page has a form for it (`#result`), so the
+  view and the rule for matching lines exist once for every system.
+- What belongs together is marked on both sides: a selection marks its block, row or list
+  item in the view; the pointer over a block marks its lines in the text. A double click
+  on a block puts the caret at its first line (in the studio too). The view follows the
+  block at the top of the text's window, not a fraction of the height.
+- A link to a file of the folder opens it in a tab. The pane has the ground of the text's
+  theme. The switch says "Live" and "PDF", and a PDF older than the text is called so.
+- One `pdfmd --serve` per folder does it, shared with the sidebar. A text without a file,
+  one that is neither Markdown nor CSV, and a Mac where pdfmd does not start get pandoc's
+  page as before; View > Reload tries pdfmd again.
+- The view reads CommonMark with Pandoc's extensions, the only reader that knows lines:
+  citations and `: caption` lines stay as typed there. pandoc's page read them as
+  Pandoc's Markdown, so a caption line that was a caption in the pane is not one now.
+- New setting `mirrorOpacity` (30 %): how strong the marked lines are in the text. The
+  menu says "Show Result", "Result as Live View" and "Result as PDF"; ids and keys are
+  the same.
+- Tests: `--smoke-live` (28 checks against the real server and pandoc), `--smoke-studio`
+  for the fallback. Seen in a real window, dark theme. Not seen: the light theme, a long
+  document, a Mac without pdfmd.
+- `--smoke-build` expected the window colours from before 0.5.12 in four checks; they
+  are the ones that are shown now.
+
 ## v3.35.125 — 2026-12-25 — the live view marks one table row and one list item
 
 Pre-edit state: commit `4622863b`.

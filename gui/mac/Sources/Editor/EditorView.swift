@@ -475,6 +475,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     func nameChanged() {
         if atRest { say("") }
         sidebar.documentChanged()
+        studio.documentChanged()
         bar.refresh()
     }
 
@@ -527,6 +528,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         parts.highlighter?.use(fileName: document.fileURL?.lastPathComponent)
         parts.highlighter?.highlightNow()
         sidebar.documentChanged()
+        studio.textEdited()
     }
 
     func currentString() -> String { parts.textView.textStorage?.string ?? "" }
@@ -611,7 +613,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
             return !exporter.running
         }
         if item.action == #selector(toggleSidePanel(_:)) { item.state = split.sidebarShown ? .on : .off }
-        if item.action == #selector(togglePreview(_:)) { item.title = studio.isShown ? "Hide Preview" : "Show Preview" }
+        if item.action == #selector(togglePreview(_:)) { item.title = studio.isShown ? "Hide Result" : "Show Result" }
         if item.action == #selector(previewAsHTML(_:)) { item.state = studio.isShown && !studio.showsPDF ? .on : .off; return studio.isShown }
         if item.action == #selector(previewAsPDF(_:)) { item.state = studio.isShown && studio.showsPDF ? .on : .off; return studio.isShown }
         if item.action == #selector(toggleLineNumbers(_:)) { item.title = Settings.flag("lineNumbers") ? "Hide Line Numbers" : "Show Line Numbers" }

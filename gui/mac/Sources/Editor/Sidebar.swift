@@ -278,7 +278,11 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         guard let server, let owner else { return }
         let url = server.folder.appendingPathComponent(path)
         if path == here { if !Settings.checking { owner.window?.makeFirstResponder(owner.parts.textView) }; return }
-        switch Self.way(for: url) {
+        Self.open(url, beside: owner)
+    }
+
+    static func open(_ url: URL, beside owner: EditorWindowController) {
+        switch way(for: url) {
         case .otherApp: if !Settings.checking { NSWorkspace.shared.open(url) }
         case .finder: if !Settings.checking { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         case .here:

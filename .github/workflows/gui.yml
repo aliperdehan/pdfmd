@@ -2,7 +2,7 @@
 # installed) and runs its in-binary checks that never show a window. Started by hand, and on a pull request that changes gui/mac/; not part
 # of a release (publish.yml), as nothing of gui/mac/ ships in the wheel.
 # Left out: the checks that put a window on screen (--smoke-web, --smoke-tabs, --live-*) and the ones that need Pandoc, TeX or an installed
-# pdfmd (--smoke-studio, --smoke-export, --smoke-cli, --smoke-build, --smoke-pdf); --smoke-pop skips its TeX renders when there is no TeX.
+# pdfmd (--smoke-studio, --smoke-live, --smoke-export, --smoke-cli, --smoke-build, --smoke-pdf); --smoke-pop skips its TeX renders when there is no TeX.
 name: gui
 
 on:

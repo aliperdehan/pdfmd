@@ -25,12 +25,12 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.14; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.15; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
-  table; Cmd+Enter builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a preview pane
-  beside the text (HTML by pandoc, or the last PDF); syntax colours from ONE JSON table shared with the web page and Swift
+  table; Cmd+Enter builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a result pane
+  beside the text (the page's live view, or the last PDF); syntax colours from ONE JSON table shared with the web page and Swift
   (`gui/web/syntax/syntaxes.json`)); (2) the PDF VIEWER (PDFKit, sidebar pages/contents, auto-reload, as smooth as
   Skim on a 3,993-page file); (3) the HTML/SVG viewer; (4) the WEB STUDIO (WKWebView around `gui/web`, a project view
   with file tree, outline, tabs, live preview, backed by `pdfmd --serve`). Also the equation popup (menu-bar item and
@@ -185,8 +185,10 @@ editor's preview pane already does. Nothing native is laid over the page.
 - **A native window** starts one `pdfmd --serve` per folder, in the background, when the sidebar or the result is first
   opened, and its windows share it. Without pdfmd it stays a plain editor with today's Pandoc preview. Opening one file
   starts nothing.
-- **The result pane** of a native window is the page in its `preview-only` form, so the live view and the marking of
-  matching lines exist once.
+- **The result pane** of a native window is the page in its `#result` form, so the live view and the marking of
+  matching lines exist once. Built for the Mac (Colophon 0.5.15): the window hands over the text, the selection and its
+  first line (`appResult` in `app.js`), the page says which lines are under the pointer, which line was double-clicked and
+  which file a link names (`Studio/LiveView.swift`). Pandoc's own page stays as the fallback.
 - **Three shared files**, read by every client as the syntax table is: `commands.json` (id, title, menu, keys per system,
   the window kinds it belongs to), the themes (`gui/web/themes`, with their Apache licence; Colophon 0.4.44), and the cases for
   merging described below. A key can be overridden by a setting `shortcut.<id>`. Built so far:
@@ -227,7 +229,7 @@ editor's preview pane already does. Nothing native is laid over the page.
   in `gui/web/js/insert.js` and `Insert.swift`, with one file of cases for both (`tests/fixtures/insert-cases.json`). Chosen
   again at once, a command takes out what it put in; a selection is never lost (it is wrapped, taken into a div, or stays
   before a table); a block gets blank lines where the text around needs them.
-  Still to come: the page as the result pane, and tabs that share all this. A
+  Still to come: tabs that share the sidebar, the result and their widths. A
   button appears with the thing it opens. The first bar costs about 50 ms when a window opens, later ones about 35 ms
   (measured on a busy machine; it is AppKit's own work).
 - Formatting lives in the menus, the keys and the Insert button. The Log is reached from a failed build and from the menu.
@@ -521,7 +523,7 @@ Not built.
   The layout buttons have no words; undo and redo are hook arrows.
 - The page's preferences (layout, render mode) start fresh in the Mac window, because they are stored per address and the
   port changes. Keep them on the server or through the bridge, as the Windows shell does.
-- Ideas for the native preview pane: when there is no room, move the window left first, then split what there is; show a
+- Ideas for the native result pane: when there is no room, move the window left first, then split what there is; show a
   short PDF at the top, not in the middle.
 
 ### Format popup in Save As
@@ -566,11 +568,12 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
 - Render mode `auto` chosen by the MEASURED time of the last renders (instant while under a setting, else watch). Today it
   goes by line count (`renderAutoMaxLines`).
 - The wished modes: auto, instant, watch (on save), manual; the live view and the build may use different engines (live:
-  fast HTML; Cmd-Enter: a TeX build). The page already marks the block of a selection, and the lines of a pointed block.
+  fast HTML; Cmd-Enter: a TeX build). The page already marks the block of a selection, and the lines of a pointed block;
+  in a table that is one row and in a list one item (3.35.125; not for a list inside a quote or a callout, which is marked
+  as a whole).
 - The source and preview mirror is the live view's reason to exist: do not trade it for a reader without positions.
-- The native preview pane runs plain Pandoc, not pdfmd's defaults or filters. Not built: a faithful `pdfmd -t html`
-  engine for it as a setting (about 3 s), scroll following by heading instead of by fraction, more than one preview per
-  window.
+- Not built: a faithful `pdfmd -t html` engine for the Mac's result pane as a setting (about 3 s), and more than one result
+  per window.
 - Much later, maybe: inline rendering (Obsidian or Quarto style, source shown only on the caret's line), the author's
   dislike noted; Quarto could serve it.
 
@@ -807,7 +810,7 @@ its settings apart from the real ones. Add a line here whenever a batch leaves a
   the scroll place, not only the caret; no tofu after emoji tag sequences when a setting changes; Command-Down reaches the
   bottom (non-contiguous layout is on for every size in TextKit 1; CotEditor turns it on above 5 MB only, cascades its
   windows by hand and saves their place on a move).
-- The preview pane on a small screen (the window grows only to the right, and the pane was far narrower than
+- The result pane on a small screen (the window grows only to the right, and the pane was far narrower than
   `studioPaneWidth`: 324 pt of 520 in one measurement).
 - Two plain-text windows as full-screen tiles: minimise or close the left one; the right one must not be left in a broken
   space (CotEditor has a bug there).

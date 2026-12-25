@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.14"
+let appVersion = "0.5.15"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -70,15 +70,16 @@ enum Settings {
         Item(key: "htmlReloadDebounceMs", value: 300, label: "Reload pause (ms)", help: "when the HTML file changes on disk it is shown again after it has stayed unchanged for this long", tab: "HTML"),
         Item(key: "htmlCoverMs", value: 150, label: "Keep the old page for (ms)", help: "after a reload the old picture of the page stays on the screen this long after the new one has loaded (0 = at once: the page may blink)", tab: "HTML"),
         Item(key: "htmlZoomStepPercent", value: 10, label: "Zoom step (%)", help: "each Zoom In or Zoom Out changes the size of the page by this many percent", tab: "HTML"),
-        Item(key: "startupWindow", value: 0, label: "A new editor window starts as", help: "0 = the plain editor; 1 = the studio: the editor with the preview beside the text (slower to open and to type in: pandoc runs after every pause in the typing)", tab: "Studio", kind: .choice([0, 1])),
-        Item(key: "studioPaneMode", value: 0, label: "The preview shows", help: "0 = the HTML page (pandoc, fast, follows the typing); 1 = the PDF of the last build (command return). The pane's switch sets it", tab: "Studio", kind: .choice([0, 1])),
-        Item(key: "studioPreviewDelayMs", value: 300, label: "Pause before the preview updates (ms)", help: "the HTML preview is made again after the typing has paused this long", tab: "Studio"),
-        Item(key: "studioFollow", value: 1, label: "Preview follows the text", help: "1 = the preview scrolls to the same fraction of the page as the text (the heights differ, so it is near, not exact)", tab: "Studio", kind: .flag),
-        Item(key: "studioScrollDelayMs", value: 80, label: "Pause before the preview follows a scroll (ms)", help: "the preview follows the text's scrolling after it has paused this long", tab: "Studio"),
+        Item(key: "startupWindow", value: 0, label: "A new editor window starts as", help: "0 = the plain editor; 1 = with the result beside the text (slower to open: pdfmd starts with it)", tab: "Studio", kind: .choice([0, 1])),
+        Item(key: "studioPaneMode", value: 0, label: "The result shows", help: "0 = the live view (pdfmd, or pandoc alone where pdfmd cannot run; it follows the typing); 1 = the PDF of the last build (command return). The pane's switch sets it", tab: "Studio", kind: .choice([0, 1])),
+        Item(key: "studioPreviewDelayMs", value: 300, label: "Pause before the live view updates (ms)", help: "the live view is made again after the typing has paused this long", tab: "Studio"),
+        Item(key: "studioFollow", value: 1, label: "Live view follows the text", help: "1 = the live view shows the block that the first line on the screen belongs to (pandoc's own page: the same fraction of the way down)", tab: "Studio", kind: .flag),
+        Item(key: "mirrorOpacity", value: 30, label: "Marked lines in the text (%)", help: "how strong the ground is behind the lines that belong to the block under the pointer in the live view; 0 = none", tab: "Studio"),
+        Item(key: "studioScrollDelayMs", value: 80, label: "Pause before the live view follows a scroll (ms)", help: "the live view follows the text's scrolling after it has paused this long", tab: "Studio"),
         Item(key: "studioRenderTimeout", value: 20, label: "Stop pandoc after (s)", help: "a preview that takes longer than this is stopped (a filter that hangs); 0 = never", tab: "Studio"),
-        Item(key: "studioPaneWidth", value: 520, label: "Preview width (pt)", help: "the width of the preview when it opens; it is set to the width the pane had when it was last hidden", tab: "Studio"),
+        Item(key: "studioPaneWidth", value: 520, label: "Result width (pt)", help: "the width of the result when it opens; it is set to the width the pane had when it was last hidden", tab: "Studio"),
         Item(key: "studioMinEditorWidth", value: 300, label: "Least width of the text (pt)", help: "the divider cannot be dragged to make the text narrower than this", tab: "Studio"),
-        Item(key: "studioMinPaneWidth", value: 200, label: "Least width of the preview (pt)", help: "the divider cannot be dragged to make the preview narrower than this", tab: "Studio"),
+        Item(key: "studioMinPaneWidth", value: 200, label: "Least width of the result (pt)", help: "the divider cannot be dragged to make the result narrower than this", tab: "Studio"),
         Item(key: "studioServerTimeout", value: 30, label: "Wait for the studio's server (s)", help: "the web studio starts `pdfmd --serve` for its folder and waits this long for it to say where it listens; then it gives up and shows why", tab: "Studio"),
         Item(key: "studioRestartLimit", value: 1, label: "Studio server restarts per window", help: "maximum number of automatic restarts within the restart window; 0 disables recovery", tab: "Studio"),
         Item(key: "studioRestartWindowSeconds", value: 60, label: "Studio restart window (s)", help: "seconds during which a previous server restart counts towards the limit", tab: "Studio"),

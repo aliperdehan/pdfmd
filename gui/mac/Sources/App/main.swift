@@ -100,6 +100,7 @@ if let i = args.firstIndex(of: "--smoke-build"), i + 1 < args.count { BuildSmoke
 if let i = args.firstIndex(of: "--smoke-keys"), i + 1 < args.count { Smoke.keys(args[i + 1]); exit(0) }
 if let i = args.firstIndex(of: "--smoke-insert"), i + 1 < args.count { InsertSmoke.run(args[i + 1]) }
 if let i = args.firstIndex(of: "--smoke-sidebar"), i + 1 < args.count { SidebarSmoke.run(args[i + 1]) }
+if let i = args.firstIndex(of: "--smoke-live"), i + 1 < args.count { LiveSmoke.run(args[i + 1]) }
 if args.contains("--smoke-cli") { CLISmoke.run(); exit(0) }
 if args.contains("--smoke-export") { ExportSmoke.run(); exit(0) }
 if args.contains("--smoke-studio") { StudioSmoke.run(); exit(0) }

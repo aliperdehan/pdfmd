@@ -3886,20 +3886,20 @@ window.FIXTURES = {
     ]
    },
    "view.preview": {
-    "title": "Show Preview",
+    "title": "Show Result",
     "mac": "⌥⌘P",
     "in": [
      "text"
     ]
    },
    "view.previewHTML": {
-    "title": "Preview as HTML",
+    "title": "Result as Live View",
     "in": [
      "text"
     ]
    },
    "view.previewPDF": {
-    "title": "Preview as PDF",
+    "title": "Result as PDF",
     "in": [
      "text"
     ]

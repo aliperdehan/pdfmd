@@ -74,6 +74,9 @@ body[data-layout=focus][data-focus-button=on] #leaveFocus { display: block; }
 body.preview-only #app { grid-template-columns: 0 0 0 minmax(0,1fr); grid-template-rows: 0 minmax(0,1fr) 0; }
 body.preview-only #topbar, body.preview-only #rail, body.preview-only #side, body.preview-only #status, body.preview-only #splitSide, body.preview-only #editorPane, body.preview-only #splitWork { display: none; }
 body.preview-only #work { grid-template-columns: 0 0 minmax(0,1fr); }
+/* `#result`, beside a native window's text: that window has the switch for the PDF, and the ground is the text's own, whatever the theme */
+body.result { --pv-bg: var(--ed-bg); --pv-fg: var(--ed-fg); --bg2: var(--hover); background: var(--ed-bg); }
+body.result #previewHead { display: none; }
 
 /* tabs of open files, then the toolbar, then the editor: three rows on one plane */
 #tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--bg2); min-height: 32px; }
@@ -111,7 +114,7 @@ body.preview-only #work { grid-template-columns: 0 0 minmax(0,1fr); }
 #live blockquote { margin-left: 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--dim); }
 #live .cmt { color: var(--dim); opacity: .65; font: italic .85em var(--mono); }
 #live .pending { color: var(--dim); } /* an unfinished **bold is closed for display and shown dimmed until it is really closed */
-#live [data-pos] { border-radius: 3px; transition: background .12s; } #live .mirror { background: var(--mirror); box-shadow: 0 0 0 3px var(--mirror); }
+#live [data-pos] { border-radius: 3px; transition: background .12s; } #live .mirror { background: var(--mirror); box-shadow: 0 0 0 3px var(--mirror); } #live tr.mirror { box-shadow: none; }
 #live math { font-size: 1.05em; }
 .cm-mirror { background: var(--ed-mirror); }
 

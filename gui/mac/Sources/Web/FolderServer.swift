@@ -27,6 +27,8 @@ final class FolderServer {
     private var base: URL?, token = ""
     private var watcher: DiskWatcher?
     private var asking = false, again = false
+    /// The address of the page, with the token, while the server runs.
+    var page: URL? { state == .ready ? base : nil }
     private let session = URLSession(configuration: .ephemeral)
 
     private init(folder: URL) { self.folder = folder }
