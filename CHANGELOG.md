@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.167b — 2026-12-25 — Colophon 0.5.24
+
+Pre-edit state: commit `78aac8d9`.
+
+- Windows shell, `--smoke`: the check that a build with an engine passes `-e` to pdfmd
+  waited 120 s and failed although the build had succeeded. Its pattern wanted quotes
+  around `-e`, and the log quotes only words with a space.
+- **The Windows shell of 0.5.19 to 0.5.22 compiles** (written without a compiler for it):
+  on Windows 10 with the .NET SDK 10.0.405 no error and no warning, `--selftest` 31 of 31,
+  `--smoke` 29 of 29 in one of the two runs after this fix. The other run failed on a save
+  that the server refused (repaired next).
+- Not verified by hand: anything on screen.
+
 ## v3.35.167a — 2026-12-25 — Colophon 0.5.23
 
 Pre-edit state: commit `af6476b9`.
