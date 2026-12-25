@@ -1,0 +1,25 @@
+{
+  "about": "What the installer carries besides Colophon and pdfmd. build.ps1 takes no archive whose SHA-256 differs from the one written here.",
+  "python": {
+    "version": "3.14.11",
+    "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip",
+    "sha256": "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"
+  },
+  "pypdf": {
+    "version": "7.4.2",
+    "url": "https://pypi.org/project/pypdf/7.4.2/",
+    "sha256": "50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7"
+  },
+  "pandoc": {
+    "version": "3.15",
+    "url": "https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-windows-x86_64.zip",
+    "sha256": "e2a4ef90759932b574f4e4afcf624b7f8b9b14cbba8744e86266a9096d351247",
+    "source": "https://github.com/jgm/pandoc/archive/refs/tags/3.15.tar.gz"
+  },
+  "typst": {
+    "version": "0.15.1",
+    "url": "https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-pc-windows-msvc.zip",
+    "sha256": "19ce3551153c2fe7ee9fa2f95208310c8f4d3209fedb699e0333faf8913f6736",
+    "source": "https://github.com/typst/typst/tree/v0.15.1"
+  }
+}

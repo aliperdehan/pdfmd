@@ -124,6 +124,25 @@ internal static class SelfTest
             }
         });
 
+        Check("pdfmd: the one installed beside the window is found, with only the tools that are there", () =>
+        {
+            var dir = Scratch();
+            try
+            {
+                True(PdfmdLocator.Installed(dir) is null, "an empty folder has none");
+                var site = Directory.CreateDirectory(Path.Combine(dir, "python", "site-packages")).FullName;
+                File.WriteAllText(Path.Combine(dir, "python", "python.exe"), "");
+                True(PdfmdLocator.Installed(dir) is null, "Python alone is not pdfmd");
+                File.WriteAllText(Path.Combine(site, "pdfmd.py"), "");
+                var typst = Directory.CreateDirectory(Path.Combine(dir, "tools", "typst")).FullName;
+                var info = PdfmdLocator.StartInfo(PdfmdLocator.Installed(dir)!, dir, "--serve", "x");
+                Equal(Path.Combine(dir, "python", "python.exe"), info.FileName, "the program");
+                Equal("-X|utf8|" + Path.Combine(site, "pdfmd.py") + "|--serve|x", string.Join("|", info.ArgumentList), "the words");
+                Equal(typst + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"), info.Environment["PATH"], "PATH");
+            }
+            finally { Directory.Delete(dir, true); }
+        });
+
         Check("pdfmd: the child environment asks for UTF-8", () =>
         {
             var info = PdfmdLocator.StartInfo(new PdfmdCommand("pdfmd.exe", Array.Empty<string>(), "test"), "C:\\", "--serve", "x");
