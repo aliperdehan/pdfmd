@@ -130,6 +130,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `csv-sheet-open` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
 | `csv-sheet-unconverted` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
 | `csv-widths` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
+| `csv-widths-unread` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
 | `diagram-cache-outside` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `diagram-disabled` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `diagram-draw` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |

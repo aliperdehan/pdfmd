@@ -91,7 +91,6 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] Implement Obsidian YAML property semantics for `aliases`, `tags` and `cssclasses` [flavour.md: Obsidian property semantics]
 - [ ] Extend `flavour` one syntax at a time with MyST, MkDocs/pymdown abbreviations and keys, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown and Djot, each opt-in with a collision rule and probe corpus [flavour.md: Other dialects, one preset at a time]
 - [ ] Report the features that routes other than the native renderer drop, and a missing image that HTML or `.tex` only links, as `degraded` in the result record [agents.md: Degradations that are not reported yet]
-- [ ] Fix: `widths="keep"` on a `.csv` block is ignored without a warning [tables.md: 4. Stage 3: the width filter]
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [flavour.md: Double and dashed underline spans; Shorthand for spans]
 - [ ] Community plugins: a vault report from `.obsidian/community-plugins.json`, adapters for plain-text plugin formats, rendering through Obsidian for the rest (never headless: the CLI needs the running app); unknown stays as code with one note; the other tiers settled when built [flavour.md: Community plugins]
 - [ ] Opt-in `&command&` and `&& wrapped &&` syntax with kit commands and R-style masking; collision rule and probe corpus; what a command does is still open [flavour.md: `&command&` and `&& wrapped &&`]

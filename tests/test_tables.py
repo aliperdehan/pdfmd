@@ -507,6 +507,16 @@ class Expand(unittest.TestCase):
         self.assertIn('{widths="40% 20% 40%"}', result.text)
         self.assertEqual(sum("CSV widths: repaired" in line for line in result.report), 1)
 
+    def test_expansion_says_which_widths_it_cannot_use(self):
+        """v3.35.121: the same words as the CSV Lua filter."""
+        for value, said in (("keep", "{widths=keep} at the end of its caption"), ("3cm,*", 'widths="30%,*"'), ("auto", None), ("", None)):
+            source = f'::: {{.csv widths="{value}"}}\n```\na,b\nx,2\n```\n:::\n'
+            result = tables.expand(source, Path("."))
+            lines = [line for line in result.report if line.startswith("WARN")]
+            self.assertEqual(len(lines), 1 if said else 0, lines)
+            self.assertIn(said or "", "".join(lines))
+            self.assertNotIn("{widths", result.text)
+
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_expanded_widths_survive_the_checkout_pipeline(self):
         from pdfmd_tables.celltags import normalise

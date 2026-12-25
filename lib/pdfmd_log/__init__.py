@@ -97,6 +97,7 @@ LUA_WARNING_FILTERS.update({
     "csv-sheet-open": "csv_table.lua",
     "csv-sheet-unconverted": "csv_table.lua",
     "csv-widths": "csv_table.lua",
+    "csv-widths-unread": "csv_table.lua",
     "diagram-cache-outside": "diagram.lua",
     "diagram-disabled": "diagram.lua",
     "diagram-draw": "diagram.lua",

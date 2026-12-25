@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.121 — 2026-12-25 — `widths="keep"` on a `.csv` block gives a warning
+
+Pre-edit state: commit `6bea4dd6`.
+
+- [tables] Fix: **`widths="keep"` on a `.csv` block was ignored without a word.** There
+  `widths=` is a list of sizes, and a value that is not one (`keep`, `force`, `3cm,*`,
+  `0,1`) was dropped. It is still dropped, now with the warning `csv-widths-unread`, which
+  says what to write: `{widths=keep}` at the end of the caption, which already worked, or
+  numbers and percentages. `--expand-tables` says the same.
+- It stays a warning because a second spelling of the modes for `.csv` blocks was decided
+  against (tables.md, section 4). The table comes out as before; a build with `--strict`
+  that has such a value now fails, as it does on every warning.
+- `widths="auto"` and an empty value ask for what happens anyway and say nothing.
+- Tests: tests/test_csv_table.py (each value, the caption form, `--mute`), tests/test_tables.py.
+
 ## v3.35.120 — 2026-12-25 — `--install ocr:LANG --dry-run` lists the files
 
 Pre-edit state: commit `4b83e73d`.

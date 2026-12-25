@@ -175,8 +175,9 @@ Order of decisions per table:
 3. Unequal dashes = a choice: kept, then the guards below act; `force` ignores the dashes and balances every table.
 The line budget: characters per line = available width / (0.45 x font size), rounded down, from the resolved paper, orientation, horizontal margins and font size; fallback `table-chars` (95) when the layout cannot be resolved (custom templates). [docs: reference.md, pipe-table column widths]
 The mode per table is a caption attribute, `{widths=auto|keep|force}`, on Pandoc 3.8.2+; a `.csv` block takes it from
-its caption too. The attribute line's `widths=` is a list of sizes and rejects `force`, and `widths="keep"` on a `.csv`
-div is ignored without a warning (both probed 3.35.92). More modes were rejected (decided 2026-12-03): no conditional
+its caption too, on any Pandoc (its own filter reads the braces). The attribute line's `widths=` is a list of sizes and
+rejects `force`. On a `.csv` div `widths="keep"`, and any other value that is not a list of numbers or percentages, is
+ignored with `csv-widths-unread`, which names the caption form (3.35.121). More modes were rejected (decided 2026-12-03): no conditional
 combinations (such as force only for long tables) and no second mode spelling for older Pandoc or `.csv` blocks.
 Explicit per-column widths on the attribute line cover those cases.
 

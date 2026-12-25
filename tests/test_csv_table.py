@@ -268,6 +268,37 @@ class Limits(unittest.TestCase):
         self.assertNotIn("ColWidth", disabled)
         self.assertNotIn("CSV widths: repaired", said)
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_widths_that_are_not_a_list_are_said_and_change_nothing(self):
+        """v3.35.121: widths="keep" was ignored in silence; the caption is where a mode goes."""
+        def block(attributes, dashes="-,---,-"):
+            return f"::: {{.csv {attributes}}}\n```\nA,B,C\n{dashes}\nx,y,z\n```\n:::\n"
+        plain, said = self.build(block(""))
+        self.assertNotIn("WARN", said)
+        for value, hint in (("keep", "{widths=keep} at the end of its caption"), ("Force ", "{widths=force} at the end of its caption"),
+                            ("3cm,*,1", 'widths="30%,*"'), ("0,1,1", 'widths="30%,*"')):
+            with self.subTest(value=value):
+                native, said = self.build(block(f'widths="{value}"'))
+                self.assertEqual(said.count("is ignored"), 1, said)
+                self.assertIn(hint, said)
+                self.assertEqual(native, plain)
+        for value in ("", "auto", "1,2,3", "30%,*,*"):
+            with self.subTest(value=value):
+                _, said = self.build(block(f'widths="{value}"'))
+                self.assertNotIn("WARN", said)
+        _, said = self.build(block('widths=keep'), "--mute", "csv-widths-unread")
+        self.assertNotIn("WARN", said)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_the_caption_mode_the_warning_names_keeps_the_dashes(self):
+        dashes = "-,---------------------------,-"
+        def block(attributes):
+            return f"::: {{.csv {attributes}}}\n```\nA,B,C\n{dashes}\nInternationalisation of names,x,y\n```\n:::\n"
+        shares = [re.findall(r"real\{([0-9.]+)\}", self.build(block(text), target="latex")[0])
+                  for text in ("", 'caption="{widths=keep}"')]
+        self.assertNotEqual(*shares)                                  # auto raises the first column to its longest word
+        self.assertEqual(shares[1], ["0.0345", "0.9310", "0.0345"])
+
     def test_the_built_in_renderer_keeps_fields_beyond_the_header(self):
         sys.path.insert(0, str(ROOT))
         import pdfmd

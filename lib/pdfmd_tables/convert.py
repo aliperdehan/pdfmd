@@ -358,6 +358,17 @@ def csv_widths(words: list[str], header: list[str], rows: list[list[str]]) -> li
     return [widths[index] / divisor for index in range(len(header))]
 
 
+def unread_widths(value: str) -> str | None:
+    """What to say about a widths= that csv_widths could not use, in the words of the CSV Lua filter."""
+    word = value.strip().lower()
+    if not re.search(r"[^,\s]", word) or word == "auto":
+        return None
+    if word in ("keep", "force"):
+        return (f'widths="{word}" is ignored on a .csv block, where widths= is a list of sizes; '
+                f"write {{widths={word}}} at the end of its caption")
+    return f'widths="{value}" is ignored; give numbers or percentages, as in widths="3,2,1" or widths="30%,*"'
+
+
 def block_table(block: CsvBlock, base_dir: Path, report: list[str] | None = None
                 ) -> tuple[list[str], list[list[str]], list[str], list[float] | None]:
     """(header, rows, alignments, widths) of a `.csv` block, as the Lua filter reads them (all rows, no caps)."""
@@ -398,6 +409,8 @@ def block_table(block: CsvBlock, base_dir: Path, report: list[str] | None = None
         widths = own_widths
         if report is not None and len(words) != columns:
             report.append(f"WARN  {origin}: CSV widths: repaired {len(words)} widths for {columns} columns")
+    elif report is not None and (unread := unread_widths(block.attributes.get("widths", ""))):
+        report.append(f"WARN  {origin}: {unread}")
     aligns = ((aligns or []) + ["default"] * columns)[:columns]
     if widths and len(widths) != columns:
         widths = None

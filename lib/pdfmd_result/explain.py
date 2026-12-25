@@ -241,6 +241,9 @@ def catalogue():
     add("csv-widths",
         "The supplied widths do not match the CSV columns.",
         "Give one width for each column in the header.")
+    add("csv-widths-unread",
+        "widths= on a .csv block is a list of numbers or percentages, and the value is something else.",
+        "Write widths=\"3,2,1\" or widths=\"30%,*\", or put a mode such as {widths=keep} at the end of the caption.")
     add("diagram-cache-outside",
         "The diagram cache falls outside the live project.",
         "Choose a cache directory inside the project.")

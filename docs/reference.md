@@ -2330,7 +2330,9 @@ guessed from the first records. Alignment: `align="lcr"` or
 `align="left,centre,right"`, or a second row of `---`, `:--`, `:-:`, `--:` (a
 separator row, as in a pipe table; the attribute wins; `separator="none"`
 keeps such a row as data). `widths="5,1,1"` gives relative column widths,
-and `widths="30%,60%"` gives shares of the text width. A wrong count emits
+and `widths="30%,60%"` gives shares of the text width. Any other value, such as
+`3cm` or `keep`, is ignored with the warning `csv-widths-unread`: a mode goes at the
+end of the caption, `caption="Results {widths=keep}"`. A wrong count emits
 one warning per table. Surplus entries are ignored and omitted widths act
 as `*`. A free column gets a weight from its longest field, including its
 header. With percentages, free columns divide the space left. If the

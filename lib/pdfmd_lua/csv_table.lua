@@ -326,6 +326,17 @@ local function read_widths(value, header, rows)
   return widths, count
 end
 
+-- What to say about a widths= that read_widths could not use, nil when there is nothing to say (`auto` is what happens
+-- without it). keep and force are modes of a table, read from its caption. The same words are in pdfmd_tables.convert.
+local function unread_widths(value)
+  local word = value and value:lower():match("^%s*(.-)%s*$") or ""
+  if not word:match("[^,%s]") or word == "auto" then return nil end
+  if word == "keep" or word == "force" then
+    return string.format('widths="%s" is ignored on a .csv block, where widths= is a list of sizes; write {widths=%s} at the end of its caption', word, word)
+  end
+  return string.format('widths="%s" is ignored; give numbers or percentages, as in widths="3,2,1" or widths="30%%,*"', value)
+end
+
 -- a row of nothing but `---`, `:--`, `--:`, `:-:` is a separator row, as in a pipe table
 local function separator_row(fields)
   if #fields == 0 then return false end
@@ -457,6 +468,10 @@ local function csv_blocks(div)
   local own_widths, width_words = read_widths(div.attributes["widths"], header_fields, all_rows)
   if own_widths and width_words ~= #header_fields then
     io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-widths] " or "", string.format("WARN  %s: CSV widths: repaired %d widths for %d columns\n", label, width_words, #header_fields))
+  end
+  local unread = not own_widths and unread_widths(div.attributes["widths"])
+  if unread then
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-widths-unread] " or "", "WARN  " .. label .. ": " .. unread .. "\n")
   end
   widths = own_widths or widths
 
