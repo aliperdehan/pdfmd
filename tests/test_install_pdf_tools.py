@@ -61,6 +61,45 @@ class PdfTools(unittest.TestCase):
         self.download.assert_not_called()
         self.run_command.assert_not_called()
 
+    def doctor(self, platform, *programs):
+        """The doctor's lines and its list of what to run, on a machine that has only the named programs."""
+        from pdfmd_crop import tools as crop_tools
+        programs = {name: "/x/" + name for name in programs}
+        shown = io.StringIO()
+        with mock.patch.object(sys, "platform", platform), mock.patch.object(pdfmd, "which", programs.get), \
+                mock.patch.object(crop_tools, "find", programs.get), \
+                mock.patch.object(pdfmd.load_package("pdfmd_shrink"), "available", return_value=[]), \
+                mock.patch.object(pdfmd, "engine_executable", return_value=None), \
+                mock.patch.object(pdfmd, "find_batchocr", return_value=None), \
+                contextlib.redirect_stdout(shown):
+            pdfmd.doctor_report()
+        return shown.getvalue()
+
+    def test_doctor_names_the_installer_where_it_can_run(self):
+        """v3.35.119: advice only; without Homebrew or winget the system's own command stays."""
+        said = self.doctor(sys.platform if sys.platform != "win32" else "darwin", "brew", "tesseract")
+        for line in ("PDF finishing ghostscript: not found  (pdfmd --install ghostscript)",
+                     "PDF finishing mutool: not found  (pdfmd --install mutool)",
+                     "PDF finishing pdftocairo: not found  (pdfmd --install poppler)",
+                     "(pdfmd --install qpdf, or pdfmd --install pikepdf)", "poppler (scanned PDFs)\n       pdfmd --install poppler"):
+            self.assertIn(line, said)
+        self.assertNotIn("sips: not found  (", said)
+
+    def test_doctor_without_a_package_manager_keeps_the_old_advice(self):
+        said = self.doctor(sys.platform if sys.platform != "win32" else "darwin")
+        self.assertRegex(said, r"PDF finishing ghostscript: not found\n")
+        self.assertIn(pdfmd.load_package("pdfmd_shrink").install_hint(), said)
+        for kind in ("qpdf", "mutool", "poppler", "ghostscript"):
+            self.assertNotIn(f"pdfmd --install {kind}", said)
+
+    def test_doctor_keeps_one_command_when_tesseract_is_missing_too(self):
+        said = self.doctor(sys.platform if sys.platform != "win32" else "darwin", "brew")
+        self.assertIn("tesseract (scanned PDFs) and poppler (scanned PDFs)\n", said)
+
+    def test_doctor_fix_does_not_install_them(self):
+        from pdfmd_doctor.fixes import _INSTALL
+        self.assertFalse(set(_INSTALL.values()) & {"qpdf", "mutool", "mupdf", "poppler", "ghostscript", "pikepdf"})
+
     def test_the_katex_row_names_the_npm_registry_that_the_installer_downloads_from(self):
         import pdfmd_html
         row = " ".join(table("math:katex").split())

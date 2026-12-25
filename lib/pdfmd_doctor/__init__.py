@@ -351,12 +351,15 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, fix: bool = Fals
     except ImportError:
         pass
     from pdfmd_crop import tools as crop_tools
+    from pdfmd_install.pdf_tools import advice
+    installers = {"ghostscript": "ghostscript", "mutool": "mutool", "pdftocairo": "poppler", "pdftoppm": "poppler"}
     line("pdf-ink-chain", None, "PDF ink measurement: " + " -> ".join(crop_tools.INK_CHAIN))
     line("pdf-png-chain", None, "PDF to PNG: " + " -> ".join(crop_tools.PNG_CHAIN))
     line("pdf-svg-chain", None, "PDF to SVG: " + " -> ".join(crop_tools.SVG_CHAIN))
     for name, path, source in crop_tools.reports():
         found = path or source
         line(f"pdf-finishing:{name}", None, f"PDF finishing {name}: {found or 'not found'}"
+             + (f"  ({command})" if not found and name in installers and (command := advice(installers[name], "")) else "")
              + (f"  -- {tool_note(name)}" if path and tool_note(name) else ""))
     drawn_by = [f"{name} ({tool}{', ' + tool_note(tool) if tool_note(tool) else ''})" for tool, name, _ in core.DIAGRAM_TOOLS if core.which(tool)]
     line("diagrams", None, "diagrams written as code (```dot, ```d2, ```mermaid) are drawn with: "
@@ -417,7 +420,8 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, fix: bool = Fals
         line(tool, len(found) == len(programs), f"{tool}: " + (", ".join(found) or "not found")
              + (f"  ({core.which(found[0])})" if found else "")
              + (f"  -- {tool_note(tool)}" if found and tool_note(tool) else ""),
-             core.tesseract_install_hint(), f"{tool} (scanned PDFs)")
+             core.tesseract_install_hint() if tool == "tesseract" or not core.which("tesseract")      # one command gets both
+             else advice(tool, core.tesseract_install_hint()), f"{tool} (scanned PDFs)")
     if module is not None:
         from pdfmd_unicode import tessdata
         from pdfmd_config.destinations import installed_names
@@ -430,7 +434,9 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, fix: bool = Fals
         for number, (name, where) in enumerate(shrinkers):
             line(f"shrinker:{name}", True, f"{name}  ({where})" + ("  -- shrinks every PDF" if number == 0 else "  -- takes over when the one above is gone"))
     else:
-        line("shrinker", None, f"no PDF shrinker (optional: PDFs stay about a tenth larger)  ({core.load_package('pdfmd_shrink').install_hint()})")
+        hint = advice("qpdf", "")
+        hint = f"{hint}, or pdfmd --install pikepdf" if hint else core.load_package("pdfmd_shrink").install_hint()
+        line("shrinker", None, f"no PDF shrinker (optional: PDFs stay about a tenth larger)  ({hint})")
 
     foreign = foreign_commands()
     if foreign:

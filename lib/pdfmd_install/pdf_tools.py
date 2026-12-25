@@ -36,6 +36,13 @@ def command(kind):
     return ["winget", "install", "--source", "winget", "--exact", "--name", name]
 
 
+def advice(kind, otherwise):
+    """What to run to get `kind`: this command where its installer can run (Homebrew, winget, or the Windows download of
+    Ghostscript), else `otherwise`, a system command. Advice only: a system install always asks first."""
+    program = command(kind)[0]
+    return f"pdfmd --install {kind}" if program == WINDOWS_COMMAND or core.which(program) else otherwise
+
+
 def preview(argv):
     if argv[0] == WINDOWS_COMMAND:
         return (f"Download gs<VERSION>w64.exe or gs<VERSION>w32.exe from github.com/{GHOSTSCRIPT}/releases/latest "

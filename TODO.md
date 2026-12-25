@@ -50,7 +50,6 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] Parts: pass chosen front-matter keys on as styled blocks, and order parts by a key such as a date [docs-and-4.0.md: Part metadata and part order]
 - [ ] `--check --json`: the same versioned record as a build [agents.md: `--check --json`]
 - [ ] `--install ocr:LANG --dry-run` lists the files and their sizes [install.md: Per-file dry run for OCR languages]
-- [ ] `--doctor` names `pdfmd --install` in its advice for the PDF tools [install.md: PDF tool advice in `--doctor`]
 
 ## Tables
 

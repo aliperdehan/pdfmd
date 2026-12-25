@@ -1,5 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
-True as of pdfmd 3.35.118 (2026-12-25, `PDFMD_TEX_BIN`).
+True as of pdfmd 3.35.119 (2026-12-25, `PDFMD_TEX_BIN`, the doctor's advice).
 True as of pdfmd 3.35.90 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.50 (2026-12-14, PDF tool installers).
 True as of pdfmd 3.35.47 (2026-12-14, offline Eisvogel installation).
@@ -67,6 +67,8 @@ For Windows Ghostscript require a matching x86 or x64 Artifex release asset and
 a verified SHA-256 before running the downloaded installer in a temporary folder.
 The `pikepdf` kind uses the pip route below. Its `pikepdf-dir` override and
 PEP 668 fallback also apply to the preview. None joins a group or doctor repair.
+`--doctor` names these commands (`pdf_tools.advice()`) for Ghostscript, mutool, Poppler and the shrinkers when Homebrew,
+winget or the Windows Ghostscript download can run; without one it keeps the system's own command. Advice only.
 
 ### Install folders (D268 #1, D269 #7)
 
@@ -287,11 +289,6 @@ creates Releases; no Release for an earlier tag. A draft is safe; do not rely on
 Zenodo archives it). One DOI per patch was rejected: records cannot be deleted. The Release is made on the day a release
 candidate becomes `4.0.0` (docs-and-4.0.md, "Release candidates before 4.0.0"). Suggested: switch Zenodo's connection off
 after it, so that a later Release makes no second DOI by accident.
-
-### PDF tool advice in `--doctor`
-Not built. `--doctor` lists Ghostscript, mutool and the other converters without advice, and the shrinker line suggests
-brew, scoop, apt or pip. Name `pdfmd --install qpdf|mutool|poppler|ghostscript` in that advice. Advice only: these kinds
-install system-wide with confirmation and stay out of `--doctor --fix`.
 
 ### Per-file dry run for OCR languages
 Not built. The agreed per-file plan (D274) also covers other kinds that can list their files, where cheap. Today fonts,

@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.119 — 2026-12-25 — `--doctor` names `pdfmd --install` for the PDF tools
+
+Pre-edit state: commit `468f6b78`.
+
+- **`--doctor` names pdfmd's own installer for the PDF tools.** Ghostscript, mutool,
+  pdftocairo and pdftoppm were listed as "not found" with nothing to run, and the line
+  about shrinking named brew, scoop, apt or pip, although
+  `pdfmd --install ghostscript|mutool|poppler|qpdf|pikepdf` exist since 3.35.50. The lines
+  now name them, and so does the numbered list for a missing Poppler (with Tesseract
+  missing too, the one command that gets both stays).
+- The commands appear only where they can run: with Homebrew, with winget, or on Windows
+  for Ghostscript, which is a download. Elsewhere, a Linux without Homebrew for example,
+  the system's own command stays, as before.
+- Advice only: these kinds install system-wide after a question, so `--doctor --fix` still
+  refuses them.
+- Tests: tests/test_install_pdf_tools.py, with and without Homebrew, with Tesseract
+  missing too. Not run on Windows.
+
 ## v3.35.118 — 2026-12-25 — the TeX folder a person names is used, and one without TeX is reported
 
 Pre-edit state: commit `31a81b12`.
