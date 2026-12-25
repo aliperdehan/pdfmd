@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.203a — 2026-12-26 — Colophon 0.5.60
+
+Pre-edit state: commit `357d2f1f`.
+
+- A nested menu that finds no room at its right opens at the left of its parent, and with
+  no room at either side below its row. It was pushed back over the row under the pointer,
+  so a click on "Export As" beside Build chose the first format instead. Found by hand in
+  the Windows window.
+- The state the page tells a window carries `building`: true from the press on Build or an
+  export until it has ended, so that a window can ask before it closes over one.
+- The right button on a file in Files offers Open and, for a document, "Pin as the Main
+  Document". The browser's own menu (Back, Reload, Print) no longer appears in the side
+  panel, but for its fields and for selected text.
+- Tests: in the self-test, both levels of the nested menu, the row menus, and what a window is told
+  during a build; a real browser with a real pointer at 1200, 715, 480 and 360 pixels.
+
 ## v3.35.203 — 2026-12-26
 
 Pre-edit state: commit `e8be4506`.

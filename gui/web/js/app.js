@@ -39,7 +39,8 @@
   let pops = [], opener = null, closedBy = null;
   const icon = name => el("i", { className: "i i-" + name });
   function closePops(from = 0) { pops.splice(from).forEach(p => p.remove()); if (!from && opener) { opener.setAttribute("aria-expanded", "false"); opener = null; } }
-  function showMenu(items, x, y, level = 0) {
+  // `beside`: the row a nested menu belongs to. Without room at its right the menu opens at its left, and with none there either below the row: over the row it would take the click.
+  function showMenu(items, x, y, level = 0, beside = null) {
     closePops(level);
     const box = el("div", { className: "popover" }); box.setAttribute("role", "menu");
     for (const it of items) {
@@ -47,13 +48,14 @@
       if (it.head) { box.append(el("div", { className: "head" }, it.head)); continue; }
       const row = el("div", { className: "mi" + (it.sub ? " sub" : "") + (it.off ? " off" : "") }, el("span", {}, (it.check ? "✓ " : "") + it.label), it.sub ? icon("right") : it.keys ? el("span", { className: "keys" }, it.keys) : "");
       row.setAttribute("role", "menuitem");
-      const open = () => { const r = row.getBoundingClientRect(); return showMenu(it.sub, r.right - 2, r.top - 4, level + 1); };
+      const open = () => { const r = row.getBoundingClientRect(); return showMenu(it.sub, r.right - 2, r.top - 4, level + 1, r); };
       row.addEventListener("mouseenter", () => { closePops(level + 1); mark(box, row); if (it.sub) open(); });
       row.addEventListener("click", e => { e.stopPropagation(); if (it.sub) { mark(open()); return; } closePops(); it.run && it.run(); });
       box.append(row);
     }
     document.body.append(box); pops[level] = box;
     const r = box.getBoundingClientRect();
+    if (beside && x + r.width > innerWidth - 6) { if (beside.left + 2 - r.width >= 4) x = beside.left + 2 - r.width; else y = beside.bottom; }
     box.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + "px";
     box.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + "px";
     return box;
@@ -618,13 +620,13 @@
   // reason when nothing was started, which the dialog shows, else with null.
   async function runExport(f, source, output, replace, started) {
     if (S.building) return { message: "Wait until the build has ended." };
-    S.building = S.exporting = true;
-    const left = await unsaved(); if (left) { S.building = S.exporting = false; return { message: left }; }
+    S.exporting = true; busy(true);
+    const left = await unsaved(); if (left) { busy(false); return { message: left }; }
     const button = $("#buildBtn"), can = await api.stoppable(true), lines = []; let begun = false;
     const r = await api.build({ file: source, format: f.id, output, replace, started: () => {
       begun = true; started(); S.stoppable = can; button.textContent = can ? "Stop" : "Exporting…"; $("#stBuild").textContent = "exporting " + output + "…"; $("#log").textContent = ""; buildHint(); showEmpty();
     } }, line => { lines.push(line); logLine(line); });
-    S.building = S.exporting = S.stoppable = false; button.textContent = "Build"; buildHint(); showEmpty();
+    busy(false); button.textContent = "Build"; buildHint(); showEmpty();
     if (!begun) return r;
     if (!r.ok) { $("#stBuild").textContent = r.stopped ? "export stopped" : "export failed"; showLog(); outcome(r, r.stopped ? "The export was stopped." : output + " was not made."); return null; }
     const made = r.outputs || [], folder = made.length > 1 ? made[0].replace(/[^/]*$/, "") : "", what = folder ? folder + " (" + made.length + " pictures)" : made[0] || output;
@@ -665,15 +667,17 @@
     $("#buildBtn").disabled = $("#buildFirst").disabled = !S.building && !one;
     $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
   }
+  // A build or an export runs, or has ended. A window is told (`building` in its state): it asks before it closes over one.
+  function busy(on) { S.building = on; if (!on) S.exporting = S.stoppable = false; reportState(); }
   async function runBuild(whole = false) {
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
-    S.building = true; if (whole) await learnWhole(S.cur);                // from here a second press is no second build
-    const target = buildTarget(whole); if (!target) { S.building = false; toast("Nothing to build: open a Markdown file"); return; }
-    const left = await unsaved(); if (left) { S.building = false; toast("Not built: " + left); return; }
+    busy(true); if (whole) await learnWhole(S.cur);                // from here a second press is no second build
+    const target = buildTarget(whole); if (!target) { busy(false); toast("Nothing to build: open a Markdown file"); return; }
+    const left = await unsaved(); if (left) { busy(false); toast("Not built: " + left); return; }
     S.stoppable = await api.stoppable();
     const log = $("#log"), edits = S.edits; log.textContent = ""; showLog(); $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
     const r = await api.build({ file: target, engine: S.engine }, logLine);
-    S.building = S.stoppable = false; $("#buildBtn").textContent = "Build"; buildHint(); showEmpty();
+    busy(false); $("#buildBtn").textContent = "Build"; buildHint(); showEmpty();
     if (!r.ok) {
       $("#stBuild").textContent = r.stopped ? "build stopped" : r.failed ? "build failed" : "no build here yet";
       outcome(r, r.stopped ? "The build was stopped." : "The PDF was not built."); return;
@@ -770,11 +774,16 @@
         r.classList.add("dir"); panel.append(r);
         if (open) walk(sub, path + "/", depth + 1);
       }
-      for (const n of d.files.sort((a, b) => byName(a.name, b.name))) panel.append(row(n.name.split("/").pop(), ICONS.has(n.kind) ? n.kind : "file", n.name === S.cur, () => window.appOpen(n.name), n.name === S.project.main ? "main" : "", depth * 14)), n.kind === "markdown" && pinButton(panel.lastChild, n.name);
+      for (const n of d.files.sort((a, b) => byName(a.name, b.name))) panel.append(row(n.name.split("/").pop(), ICONS.has(n.kind) ? n.kind : "file", n.name === S.cur, () => window.appOpen(n.name), n.name === S.project.main ? "main" : "", depth * 14)), n.kind === "markdown" && pinButton(panel.lastChild, n.name), panel.lastChild.addEventListener("contextmenu", e => rowMenu(e, n));
     };
     walk(root, "", 0);
   }
   // At the end of a document's row: the pin of the main document, and one for another file under the pointer (its place is always kept free).
+  // The menu of a file's row, by the right button. The browser's own menu (Back, Reload, Print) has nothing to say about a list of files.
+  function rowMenu(e, n) {
+    e.preventDefault(); e.stopPropagation();
+    showMenu([{ label: "Open", run: () => window.appOpen(n.name) }, n.kind === "markdown" && { label: titleOf("file.pinMain"), check: !!S.project.mainPinned && n.name === S.project.main, run: () => pinMain(n.name) }].filter(Boolean), e.clientX, e.clientY);
+  }
   function pinButton(r, path) {
     const main = path === S.project.main, on = main && !!S.project.mainPinned, b = el("button", { className: "pin" + (on ? " on" : ""), title: on ? "The main document of this folder, pinned. Click to take the pin away." : (main ? "The main document: " + (S.project.mainWhy || "") + ". Click to pin it." : "Pin as the main document"), onclick: e => { e.stopPropagation(); pinMain(path); } }, icon("pin"));
     b.setAttribute("aria-label", "Pin " + path + " as the main document"); b.setAttribute("aria-pressed", String(on)); if (main) r.classList.add("main"); r.append(b);
@@ -1143,7 +1152,7 @@
   window.appCommand = name => { const c = COMMANDS[NAMES[name] || name]; if (!c) return false; c(); return true; };
   window.appHas = name => (NAMES[name] || name) in COMMANDS;
   function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
-  function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: window.appDirty(), checked: Object.keys(CHECKED).filter(id => CHECKED[id]()),
+  function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: window.appDirty(), building: !!S.building, checked: Object.keys(CHECKED).filter(id => CHECKED[id]()),
     ...(hostTabs() ? { open: S.tabs.map(p => ({ path: p, dirty: !S.files[p].view && isDirty(S.files[p]), conflict: waits(p) })), look: topColours() } : {}) }; }
   // The colours of the top row, for a window that draws its title bar in them. They change with the look alone.
   function topColours() {
@@ -1229,6 +1238,7 @@
     $("#sideBtn").onclick = COMMANDS["view.sidePanel"]; $("#resultBtn").onclick = COMMANDS["view.preview"]; $("#buildFirst").onclick = () => runBuild();
     $("#insertBtn").onclick = e => showAt(e.currentTarget, menuItems("insert"));
     $$("#rail button[data-panel]").forEach(b => b.onclick = () => (S.sideOpen && S.panel === b.dataset.panel ? setSide(false) : setPanel(b.dataset.panel)));
+    $("#side").addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea, select") && !String(getSelection())) e.preventDefault(); });
     $("#leaveFocus").onclick = () => setLayout("split");
     $$("#viewSeg button").forEach(b => b.onclick = () => setView(b.dataset.view));
     $("#buildBtn").onclick = e => runBuild(e.shiftKey); $("#buildMore").onclick = buildMenu;
