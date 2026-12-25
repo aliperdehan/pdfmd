@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.35.202 — 2026-12-26 — Colophon 0.5.59
+
+Pre-edit state: commit `cadd728e`.
+
+- The main document of a folder stays the one Colophon opened the folder with. pdfmd's
+  rule takes the newest of equals, and the server asked it again each time, so a saved
+  side note or a new empty file became the main document, and "Build the Whole Document"
+  made another PDF without a word. Setting `mainDocument`: `keep` (default), or `newest`
+  for the behaviour until now.
+- It can be pinned: with the pin at a file's row in Files, or "Pin as the Main Document"
+  in File and in the menu beside Build. Any readable Markdown file of the folder will do,
+  also in a subfolder; before, only a tie could be settled, and only until the server
+  ended. A second time takes the pin away. The pin is remembered in pdfmd's data folder
+  (`studio/main/`), nothing is written into the folder. When the pinned file is gone the
+  page says so and pdfmd's rule chooses; when it is back, it holds again.
+- `PUT /api/project` takes `{"main": null}` too, and no longer only the names of a tie (a file with
+  `priority: never` may be pinned: the person asked for it). `GET /api/project` adds `mainPinned`,
+  `mainByRule` and `mainPinLost`, and takes `?main=newest`. A bare `pdfmd` keeps its rule.
+- The first-time explanation the author wished for is not built: its look is open. In the
+  Mac's studio window the setting starts anew with each window, as all of the page's own
+  do; the pin does not.
+- Tests: another file saved, a new empty file, the folder opened anew, the pin over the
+  setting, for the next server, with its file gone and back, broken pin files, what cannot
+  be pinned; the list, the menu and the command in the self-test. Not looked at by hand in
+  the Mac's and the Windows window.
+
 ## v3.35.201a — 2026-12-26
 
 Pre-edit state: commit `af59d581`.

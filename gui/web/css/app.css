@@ -156,6 +156,7 @@ body[data-file=off] #status > :not(.grow, #stBuild, #stCore) { visibility: hidde
 /* side panels */
 .panel { padding: 8px 0; } .panel h3 { margin: 10px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); font-weight: 600; }
 .row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 6px; padding: 2px 8px; border-radius: var(--r); cursor: pointer; } .row:hover { background: var(--hover); } .row.on { background: var(--active); }
+.row .pin { flex: none; width: 18px; height: 18px; padding: 1px; margin-left: auto; border: 0; border-radius: 3px; background: none; cursor: pointer; opacity: 0; } .row .meta + .pin { margin-left: 0; } .row:hover .pin, .row .pin:focus-visible, .row.main .pin { opacity: .55; } .row .pin:hover, .row .pin.on { opacity: 1; } .row .pin.on .i { color: var(--accent); }
 .row.on::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--accent); }
 .row .i { color: var(--dim); } .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row .meta { margin-left: auto; color: var(--dim); font-size: 11px; }
 .panel input[type=search] { width: calc(100% - 24px); margin: 4px 12px 8px; }

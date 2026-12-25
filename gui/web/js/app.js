@@ -212,6 +212,15 @@
       toast(e.message);
     }
   }
+  // The main document can be pinned: any Markdown file of the folder, remembered for the folder. A second time on the pinned one takes the pin away.
+  async function pinMain(path = S.cur) {
+    if (!path || !isDocument(path)) { toast("Open a Markdown file first"); return; }
+    const off = S.project.mainPinned && S.project.main === path;
+    try { S.project = await api.chooseMain(off ? null : path); } catch (e) { toast(e.message); return; }
+    toast(off ? "No pin: the main document is " + (S.project.main || "not chosen") : path + " is the main document of this folder"); showMain();
+  }
+  function showMain() { showProjectStart(); if (S.sideOpen && S.panel === "files") renderSide(); buildHint(); reportState(); tellLost(); }
+  function tellLost() { const lost = S.project.mainPinLost || ""; if (lost && lost !== S.toldLost) toast(lost + " was pinned as the main document and is not there any more" + (S.project.main ? ": " + S.project.main + " is it now" : "")); S.toldLost = lost; }
   // `told`: the click was on the notice that the file is gone, which says that its text is only here.
   async function closeTab(path, told = false) {
     const f = S.files[path];
@@ -681,7 +690,7 @@
     const quick = [["", "Auto"], ["typst", "Typst"], ["lualatex", "LuaLaTeX"], ["xelatex", "XeLaTeX"], ["weasyprint", "WeasyPrint"]];
     const known = engines.filter(f => quick.some(q => q[0] && f.id === "pdf:" + q[0])).length;
     const one = buildTarget(false), all = buildTarget(true);
-    const make = [one && { label: "Build " + one, keys: keyLabel("file.build"), run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: keyLabel("file.buildWhole"), run: () => runBuild(true) }].filter(Boolean);
+    const make = [one && { label: "Build " + one, keys: keyLabel("file.build"), run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: keyLabel("file.buildWhole"), run: () => runBuild(true) }, one && isDocument(S.cur) && { label: titleOf("file.pinMain"), check: CHECKED["file.pinMain"](), run: () => pinMain() }].filter(Boolean);
     showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
       { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: S.engine === f.id.replace("pdf:", ""), run: () => { S.engine = f.id.replace("pdf:", ""); toast("Build engine: " + f.title); } })) },
       "-", { label: titleOf("view.log"), keys: keyLabel("view.log"), run: COMMANDS["view.log"] }, ...(one ? [{ label: titleOf("file.export"), sub: exportTree() }] : [])]);
@@ -761,9 +770,14 @@
         r.classList.add("dir"); panel.append(r);
         if (open) walk(sub, path + "/", depth + 1);
       }
-      for (const n of d.files.sort((a, b) => byName(a.name, b.name))) panel.append(row(n.name.split("/").pop(), ICONS.has(n.kind) ? n.kind : "file", n.name === S.cur, () => window.appOpen(n.name), n.name === S.project.main ? "main" : "", depth * 14));
+      for (const n of d.files.sort((a, b) => byName(a.name, b.name))) panel.append(row(n.name.split("/").pop(), ICONS.has(n.kind) ? n.kind : "file", n.name === S.cur, () => window.appOpen(n.name), n.name === S.project.main ? "main" : "", depth * 14)), n.kind === "markdown" && pinButton(panel.lastChild, n.name);
     };
     walk(root, "", 0);
+  }
+  // At the end of a document's row: the pin of the main document, and one for another file under the pointer (its place is always kept free).
+  function pinButton(r, path) {
+    const main = path === S.project.main, on = main && !!S.project.mainPinned, b = el("button", { className: "pin" + (on ? " on" : ""), title: on ? "The main document of this folder, pinned. Click to take the pin away." : (main ? "The main document: " + (S.project.mainWhy || "") + ". Click to pin it." : "Pin as the main document"), onclick: e => { e.stopPropagation(); pinMain(path); } }, icon("pin"));
+    b.setAttribute("aria-label", "Pin " + path + " as the main document"); b.setAttribute("aria-pressed", String(on)); if (main) r.classList.add("main"); r.append(b);
   }
   function row(label, name, on, run, meta = "", indent = 0) { const r = el("div", { className: "row" + (on ? " on" : ""), style: "padding-left:" + (12 + indent) + "px" }, name ? icon(name) : "", el("span", { className: "name" }, label), meta ? el("span", { className: "meta" }, meta) : ""); r.onclick = run; return r; }
   const headings = AppOutline.headings;
@@ -824,6 +838,7 @@
     if (/^(mark(Brackets|SameWords)|pairMarkOpacity|bracketScanChars)$/.test(key)) setPairs();
     if (key === "textInset" || key === "lineNumberSeparator") spaceText();
     if (key === "autosaveDelayMs") saveSoon();
+    if (key === "mainDocument") api.project().then(p => { S.project = p; showMain(); }, () => {});
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
     if (key === "renderMode") { banner(""); if (setting(key) !== "manual") renderLive(); }
     if (key === "focusLeaveButton") document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
@@ -895,7 +910,7 @@
   const COMMANDS = {
     "app.about": about, "app.settings": () => setPanel("settings"),
     "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
-    "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true),
+    "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true), "file.pinMain": () => pinMain(),
     "edit.undo": () => S.editor.undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": goToLine, "edit.findAll": () => setPanel("search"),
     "edit.find": () => S.find.open(), "edit.replace": () => S.find.open(true), "edit.findNext": () => S.find.go(1), "edit.findPrevious": () => S.find.go(-1), "edit.findSelection": () => S.find.useSelection(),
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
@@ -916,7 +931,7 @@
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
     "view.split": layoutIs("split"), "view.editorOnly": layoutIs("editor"), "view.previewOnly": layoutIs("preview"), "view.focus": layoutIs("focus"),
-    "view.sidePanel": () => S.sideOpen, "view.preview": resultShown, "view.files": panelIs("files"),
+    "file.pinMain": () => !!S.project.mainPinned && S.cur === S.project.main, "view.sidePanel": () => S.sideOpen, "view.preview": resultShown, "view.files": panelIs("files"),
     "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
   };
   const ABSENT = { "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
@@ -1226,7 +1241,7 @@
     drag($("#splitWork"), ev => { const r = $("#work").getBoundingClientRect(); const p = Math.max(20, Math.min(80, (stacked() ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width) * 100)); document.documentElement.style.setProperty("--split", p + "%"); });
     document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
     setLayout(api.store.get("layout", "split")); setView("html"); setPanel("files"); setSide(api.store.get("side", true));
-    showProjectStart();
+    showProjectStart(); tellLost();
     const first = S.project.main || (!S.project.mainCandidates?.length && (S.project.tree.find(n => n.kind === "markdown") || S.project.tree[0])?.name);
     const asked = new URLSearchParams(location.search).get("open");          // the Mac app opens the page on the file that was in its editor window
     if (!(asked && await window.appOpen(asked)) && first) await window.appOpen(first);

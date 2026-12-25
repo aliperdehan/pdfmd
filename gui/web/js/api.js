@@ -105,6 +105,7 @@
     { key: "diskCheckMs", kind: "number", default: "2000", tab: "Editor", help: "milliseconds between checks for outside edits (0 = only check when the page gains focus)" },
     { key: "focusHint", kind: "flag", default: "1", tab: "Editor", help: "1 = entering focus mode shows a short notice that Esc leaves it (0 = no notice)" },
     { key: "focusLeaveButton", kind: "flag", default: "0", tab: "Editor", help: "1 = focus mode shows a small Leave button in the bottom-right corner (0 = nothing is drawn over the text; Esc leaves)" },
+    { key: "mainDocument", kind: "choice", choices: ["keep", "newest"], default: "keep", tab: "Editor", help: "the main document of a folder (Build with Shift makes it) when none is pinned: keep = the one the folder was opened with stays; newest = pdfmd chooses again each time, and of equals it takes the one that was saved last" },
     { key: "renderMode", kind: "choice", choices: ["auto", "instant", "watch", "manual"], default: "auto", tab: "Live view", help: "when the live view follows the text: instant = after every pause in the typing, watch = when the file is saved, manual = on Reload, auto = instant for files up to renderAutoMaxLines lines, else watch" },
     { key: "mirrorSource", kind: "flag", default: "1", tab: "Live view", help: "1 = a selection in the source marks the part of the preview that it makes, and a block under the pointer marks its source lines" },
   ];
@@ -167,7 +168,7 @@
   });
   const lastHtml = {};
   const live = {
-    project: () => call("GET", "/api/project"),
+    project: () => call("GET", "/api/project" + (store.get("set.mainDocument", "keep") === "newest" ? "?main=newest" : "")),
     chooseMain: name => call("PUT", "/api/project", {main: name}),
     readFile: async p => { const r = await call("GET", "/api/file?path=" + encodeURIComponent(p)); versions[p] = versionOf(r); return r; },
     peekFile: p => call("GET", "/api/file?path=" + encodeURIComponent(p), undefined, quick()),      // the same, without taking its version for the next save: a look at what the disk has
@@ -222,7 +223,7 @@
   // ---- the API: one function per planned endpoint -----------------------------------------------------------------------------
   const fixture = {
     project: () => later(F.project),                                   // GET /project
-    chooseMain: name => later(F.project),
+    chooseMain: name => later(Object.assign(F.project, { main: name || F.project.mainByRule || F.project.main, mainByRule: F.project.mainByRule || F.project.main, mainPinned: !!name })),       // PUT /project {main}; null = no pin
     readFile: p => later(F.files[p]),                                  // GET /file?path=
     peekFile: p => later(F.files[p]),
     createFile: (name, text = "") => { F.files[name] = { text }; if (!F.project.tree.some(n => n.name === name)) F.project.tree.push({ name, kind: "markdown" }); F.outline[name] = F.outline[name] || []; F.preview[name] = F.preview[name] || ""; return later({ ok: true }); },   // POST /file (new)

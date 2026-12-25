@@ -186,7 +186,7 @@ def serve_core(folder: Path):
                 metadata_order=core.pandoc_metadata_order, title_options=title_options,
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
                 max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),
-                build_command=build_command, document_of=serve_document_of)
+                build_command=build_command, document_of=serve_document_of, pins=core.data_root() / "studio" / "main")
 
 
 def page_folder() -> Path:

@@ -155,7 +155,7 @@
     S.editor.setSelection(t0.length); inText("ç", "KeyC", { altKey: true }); const fenced = S.editor.getText(); inText("z", "KeyZ"); await sleep(20);
     check("a key with Alt puts in a code block, on lines of its own, and Undo is the editor's own", fenced === t0 + "\n\n```\n\n```" && S.editor.getText() === t0, JSON.stringify(S.editor.getText().slice(-12)));
     $$(".menu").find(b => b.dataset.menu === "file").click();
-    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Build,Build the Whole Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
+    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Build,Build the Whole Document,Pin as the Main Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
     closeAll();
 
     // links in the live view: a click must never leave the page
@@ -407,6 +407,13 @@
       const again = () => { $("#buildMore").click(); clickMenu("Export As"); $$(".popover .mi").find(m => m.firstChild.textContent === "Word (.docx)").click(); }; again(); await sleep(50);
       $("#exportGo").click(); await sleep(60); check("a file that is there is replaced only after a second press", d.open && $("#exportGo").textContent === "Replace" && $("#exportSays").textContent === out + " is there already.", $("#exportSays").textContent);
       $("#exportGo").click(); await sleep(250); check("... which replaces it", !d.open && $("#stBuild").textContent.startsWith("exported " + out)); S.project.tree = S.project.tree.filter(n => n.name !== out); $("#log").textContent = ""; }
+
+    // the main document and its pin
+    { $("#rail [data-panel=files]").click(); await sleep(60); const was = S.project.main, cur = S.cur, rowOf = p => $$("#side .row").find(r => r.querySelector(".pin") && r.querySelector(".name").textContent === p.split("/").pop()), pin = p => rowOf(p).querySelector(".pin"), other = S.project.tree.find(n => n.kind === "markdown" && n.name !== was && !n.name.includes("/")).name;
+      check("the main document has its word and a pin in the list, other documents a hidden pin", rowOf(was).querySelector(".meta").textContent === "main" && getComputedStyle(pin(was)).opacity === "0.55" && getComputedStyle(pin(other)).opacity === "0" && pin(other).offsetWidth === 18);
+      pin(other).click(); await sleep(60); check("a press on a pin makes that file the main document, and opens nothing", S.project.main === other && S.project.mainPinned && pin(other).getAttribute("aria-pressed") === "true" && rowOf(other).textContent.includes("main") && !rowOf(was).textContent.includes("main") && S.cur === cur, S.project.main);
+      await window.appOpen(other); $("#buildMore").click(); check("the menu beside Build has it ticked", clickMenuHas("✓ Pin as the Main Document")); window.appCloseMenus();
+      window.appCommand("file.pinMain"); await sleep(60); check("the command takes the pin away again", S.project.main === was && !S.project.mainPinned); await window.appOpen(cur); }
 
     // settings: the schema, platforms, validation
     $("#rail [data-panel=settings]").click(); await sleep(60);

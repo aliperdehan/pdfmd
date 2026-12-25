@@ -69,8 +69,9 @@ A project is listed up to `serve-max-files` files and folders; `GET /api/project
 `treeTruncated` with the limit, and the files panel says so. An empty folder offers to create a Markdown file. When the ranking leaves a tie,
 `GET /api/project` supplies the eligible names in `mainCandidates`. Ranking reads
 only in-project UTF-8 files outside the API's private folders. The chooser
-sends `PUT /api/project` with `{"main":"name.md"}`. The running Studio server holds
-the selection in memory for its session. Bare pdfmd uses its ranking as usual.
+sends `PUT /api/project` with `{"main":"name.md"}`, as the pin in the files list and "Pin as the Main Document" do:
+any readable Markdown file of the project is taken and remembered for the folder in pdfmd's data folder (`studio/main/`); null takes the
+pin away. Without a pin the main document stays the one the folder was opened with (setting `mainDocument`). Bare pdfmd uses its ranking as usual.
 
 The placeholder `APP` stands for the product name (undecided).
 

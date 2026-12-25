@@ -5,6 +5,8 @@ window.FIXTURES = {
   "root": "demo",
   "main": "report.md",
   "mainWhy": "has a title, a bibliography and the most text",
+  "mainPinned": false,
+  "mainByRule": "report.md",
   "mainCandidates": [],
   "discovered": [
    {
@@ -3486,7 +3488,8 @@ window.FIXTURES = {
      "file.export",
      "-",
      "file.build",
-     "file.buildWhole"
+     "file.buildWhole",
+     "file.pinMain"
     ]
    },
    {
@@ -3713,6 +3716,12 @@ window.FIXTURES = {
     "mac": "⇧⌘Return",
     "in": [
      "text",
+     "studio"
+    ]
+   },
+   "file.pinMain": {
+    "title": "Pin as the Main Document",
+    "in": [
      "studio"
     ]
    },

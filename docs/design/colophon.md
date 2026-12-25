@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.58; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.59; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -53,8 +53,7 @@ destinations follow the containment and trust rules in [security.md](security.md
     parseable URL, the HTTP scheme and the expected local authority; a failed check returns `origin` (403). A request
     target that cannot be parsed returns `request-target` (400) through the HTTP handler or the direct API.
   - Studio checks open files on a timer and offers to keep dirty tabs or reload them. An empty folder offers to create its
-    first file. When the ranking leaves a tie, Studio offers to choose the main file and the server remembers it for the
-    session (D207 #32). The ranking reads only canonical, in-project, regular UTF-8 files outside the API's private
+    first file. When the ranking leaves a tie, Studio offers to choose the main file, which pins it (D207 #32). The ranking reads only canonical, in-project, regular UTF-8 files outside the API's private
     folders, and takes the front matter, the generated-file check and the modification time from one checked read.
 - The one-shot CLI accepts `--api POST /api/build` with a project file and an optional engine and wraps the JSON build
   receipt. Over HTTP the same request starts a job, and the studio's Build and Export As use it (3.35.98, 3.35.201): the lines come live, a failure
@@ -267,16 +266,19 @@ Built in Colophon 0.5.56, its Export As in 0.5.58.
 - One icon set, drawn for the page (`gui/web/css/icons.css`). The text and the result have one ground, the bars another.
 
 #### The main document stays
-Not built. Decided on 26 December 2026; how the first-time hint looks is open.
+Partly built (3.35.202, Colophon 0.5.59); the first-time hint is left, and how it looks is open.
 - Colophon keeps the main document it opened the folder with, until the person chooses another one. A new file or a save changes nothing.
-  A bare `pdfmd` in a folder goes on taking the newest of equals, which is right there.
-- A setting `mainDocument`: `keep` (default), or `newest` (pdfmd's rule is asked again each time, as before).
-- Pinning is easy: any Markdown file of the folder can be made the main document, not only one of a tie, from the menu beside Build and from
-  its row in Files. The choice is remembered for the folder after Colophon is closed, outside the folder, and can be taken back ("Let pdfmd
-  choose"). When the pinned file is gone, pdfmd's rule holds again and Colophon says so.
+  A bare `pdfmd` in a folder goes on taking the newest of equals, which is right there. Open: should it pass over an empty file?
+- The setting `mainDocument`: `keep` (default), or `newest` (pdfmd's rule is asked again each time, as before).
+- Any readable Markdown file of the folder can be pinned: with the pin at its row in Files, or "Pin as the Main Document" in File and beside Build
+  for the open file. A second time takes the pin away, and pdfmd's rule chooses anew. The pin stands above the setting and is remembered
+  after Colophon is closed, in pdfmd's data folder (`studio/main/`, one file for each folder), never in the folder itself. When the pinned file is
+  gone, the page says so once and the next one holds; when it comes back, it is the main document again.
+- `GET /api/project` says `mainPinned`, `mainByRule` (what pdfmd's rule takes now) and `mainPinLost`; `PUT` with `main` pins, with null it unpins.
 - What is not obvious is explained once to each person, the first time it matters; this holds for every such feature, not for this one alone.
-  Proposed, not agreed: one line above the text with what happened and a button to change it, no window over the work; a feature's hint is
-  remembered as seen, and Settings can show them all again. For the main document: when another file would have taken its place.
+  Not built. Proposed, not agreed: one line above the text with what happened and a button to change it, no window over the work; a
+  feature's hint is remembered as seen, and Settings can show them all again. For the main document: when another file would have taken its
+  place (`mainByRule` is another one).
 
 #### Changes made by another program
 Built in the Mac's text window (Colophon 0.5.18) and in the page (0.5.19). The page's plain text box has no marks: it takes
