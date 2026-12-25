@@ -2986,6 +2986,10 @@ from 80 s to 28 s, byte-identical text. A failed build wipes that
 document's LaTeX files and retries once from clean, so a bad cache can
 never trap you; deleting the folder is always safe. Off unless asked for.
 --no-cache overrides the setting for one build.
+An image that LaTeX cannot find is replaced by its description, with Pandoc's
+warning (`asset-skipped`), as without the cache: the engine stops at it, pdfmd
+has the .tex written once more without every such image, and runs the engine
+again. An image that raw LaTeX names is not replaced.
 
 Cross-references of a part built alone (v3.26.0; `pdfmd-options: {seed-labels: ...}`, --seed-labels):
 a part (`report#methods`) or a section (`doc#results`) is typeset without the rest, and its references to the

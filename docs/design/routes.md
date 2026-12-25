@@ -413,12 +413,17 @@ that is not UTF-8 with one that says so (lib/pdfmd_view/piped.py, 3.35.115). To 
 Touches lib/pdfmd_routing, README, reference and security.md.
 
 ### A missing image with the build cache
-Not built. When Pandoc makes the PDF, it replaces an image it cannot fetch with its description and warns. With `--cache`
-Pandoc only writes the `.tex`, so `\includegraphics{gone.png}` reaches the engine, which stops: LuaLaTeX, XeLaTeX and
-pdfLaTeX all fail (measured at 3.35.123). Agreed: after a failure that names a missing image, write the `.tex` again with
-that image replaced by its description, warn, and compile once more, keeping the first failure out of the messages and
-the record. Not by replacing images beforehand: LaTeX finds `![Cap](pic)` as `pic.png` where Pandoc does not, so documents
-that build today would lose a picture.
+Built (3.35.128, lib/pdfmd_tex/missing_images.py and lib/pdfmd_lua/missing_images.lua). When Pandoc makes the PDF, it
+replaces an image it cannot fetch with its description and warns. With `--cache` Pandoc only writes the `.tex`, and the
+engine stops at `\includegraphics{gone.png}`. After a failure whose log names an image of the `.tex`, pdfmd looks up every
+image as LaTeX does (the working folder, `TEXINPUTS`, `\graphicspath` when the `.tex` itself sets it, the TeX tree, each
+with and without an extension), has the `.tex` written again with the ones not found replaced by their descriptions, and
+compiles once more, once in a build. The first failure is in no message and not in the record; the warnings are Pandoc's
+(`asset-skipped`). Not replaced beforehand: LaTeX finds `![Cap](pic)` as `pic.png` where Pandoc does not, so documents
+that build today would lose a picture. An image that raw LaTeX names still stops the build, as without the cache. Left:
+a `\graphicspath` inside a package or a file that the preamble reads is not seen, so an image found only through it is
+replaced too when another one is missing; a document whose bibliography goes through natbib or biblatex without the
+cache has its own `.tex` route (`convert_via_native_bibliography()`), where a missing image still stops the engine.
 
 ### Engine speed
 Not built; measure first. An outside review saw XeLaTeX 4.7 times faster than LuaLaTeX on one document, but a first

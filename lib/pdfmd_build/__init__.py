@@ -174,7 +174,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 label_scan: "LabelScan | None" = None,  # noqa: F821 -- quoted, never evaluated: pdfmd.py's LabelScan
                 selection: "set[Path] | bool | None" = None,
                 link_output: Path | None = None,
-                cache_engine: str | None = None) -> tuple[Path, bool, str]:
+                cache_engine: str | None = None, missing_images=()) -> tuple[Path, bool, str]:
+    # missing_images: what LaTeX did not find in the .tex of the cache route (pdfmd_tex.missing_images).
     # selection: the inputs are ALL the parts (a set: those to keep) or the whole document (True), each wrapped in a part
     # div, and select.lua drops the rest after pandoc-crossref has numbered everything (see wrap_part).
     # label_scan: the headers that replay the whole document's labels (see build_label_scan).
@@ -763,6 +764,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     cmd += core.flat_filter_args(flat, target_format)       # last: it sees what every other filter made
                 if is_tex_target:
                     cmd += core.deferred("pdfmd_bibliography", "native_path_args")(cmd)
+                if missing_images:
+                    cmd += core.load_package("pdfmd_tex.missing_images").filter_arguments(missing_images)
                 ascii_scratch = tempfile.TemporaryDirectory(prefix="pdfmd-ascii-") if ascii_on else None
                 try:
                     ascii_missing_mode = core.ascii_missing(md_path, metadata_files) if ascii_on else None
@@ -1671,6 +1674,9 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
             note("LABELS", f"{md_path}: {label_scan.labels} labels counted from the sources fill in what the "
                            f"{'last full build does not know' if seeded else 'references to parts left out need'} "
                            "(approximate: a macro the document defines itself is not counted)")
+    absent: list[str] = []           # images LaTeX did not find: every later export leaves them out
+    left_out: list[str] = []         # the warnings about them
+
     def export_tex(engine):
         stage_build = (core.BUILD["output"], list(core.BUILD["sources"]))      # the PDF this build is for (v3.30.1)
         try:
@@ -1683,7 +1689,7 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
                                   part_markers=bool((persistent or (label_scan is not None and label_scan.markers))
                                                     and parts_inputs),
                                   trust_embedded=trust_embedded, source_override=source_override, link_output=output,
-                                  cache_engine=engine)
+                                  cache_engine=engine, missing_images=absent)
         finally:
             core.BUILD["output"], core.BUILD["sources"] = stage_build
 
@@ -1744,9 +1750,26 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
                 tex_path.write_text(plot_prefix + tex_path.read_text(encoding="utf-8"), encoding="utf-8")
             return None
 
+        def without_missing_images(engine, log):
+            if absent:                       # once in a build
+                return False
+            images = core.load_package("pdfmd_tex.missing_images")
+            text = core.read_text_best_effort(tex_path)
+            absent.extend(images.missing(log, text, pandoc_cwd, tex_env))
+            if not absent:
+                return False
+            core.vprint(verbose, f"AUTO CACHE  {tex_path.stem}: {engine} did not find {', '.join(absent)}; writing the .tex again without")
+            with images.said_already():
+                ok = export_tex(engine)[1]
+            left_out.extend(images.warnings(absent, text, core.read_text_best_effort(tex_path)) if ok else [])
+            if plot_prefix and ok:
+                tex_path.write_text(plot_prefix + tex_path.read_text(encoding="utf-8"), encoding="utf-8")
+            return bool(left_out)
+
         ok, reason = core.compile_tex_direct(tex_path, output, engines, keep_aux, verbose, debug,
                                         aux_dir=base, cwd=pandoc_cwd, env=tex_env, document_directory=md_path.parent,
-                                        sources=[md_path, *parts_inputs], prepare_fallback=prepare_fallback)
+                                        sources=[md_path, *parts_inputs], prepare_fallback=prepare_fallback,
+                                        without_missing_images=without_missing_images)
         if ok and plot_dir is not None:
             requests = {}
             for suffix in (*aliases.get("requests", []), ".pdfmdreq"):
@@ -1763,7 +1786,7 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
             core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides,
                                  output, verbose)
         flush_summary()
-        return md_path, ok, reason[-3000:]
+        return md_path, ok, WriterDiagnostics("\n".join(left_out)) if ok and left_out else reason[-3000:]
     finally:
         if not persistent:
             shutil.rmtree(base, ignore_errors=True)

@@ -633,7 +633,7 @@ def compile_tex_direct(tex_path: Path, output: Path, engines: list[str],
                        keep_aux: bool, verbose: bool, debug: bool,
                        aux_dir: Path | None = None, cwd: Path | None = None,
                        env: dict | None = None, document_directory: Path | None = None, *,
-                       sources=(), prepare_fallback=None) -> tuple[bool, str]:
+                       sources=(), prepare_fallback=None, without_missing_images=None) -> tuple[bool, str]:
     """Compile a standalone .tex document directly, without Pandoc.
 
     See the module-level comment above for why, and this file's docstring
@@ -643,6 +643,9 @@ def compile_tex_direct(tex_path: Path, output: Path, engines: list[str],
     a chain left with none (e.g. a document/metadata pdf-engine restricted
     to the "html" family) is reported as a failure rather than silently
     falling back to the old, lossier Pandoc round-trip.
+
+    ``without_missing_images``: called with the engine and the log of a failed run; it answers whether it wrote ``tex_path`` again
+    without the images that the engine could not find (pdfmd_tex.missing_images), which is then compiled once more.
     """
     tex_engines = [engine for engine in engines if engine in core.LATEX_ENGINES and engine != "context"]
     if not tex_engines:
@@ -681,19 +684,33 @@ def compile_tex_direct(tex_path: Path, output: Path, engines: list[str],
             os.close(handle)
             kept = Path(name)
             shutil.copy2(in_place, kept)
-        try:
+
+        def attempt():
             with tex_source(tex_path, document_directory or work_dir, work_dir, warned) as prepared:
-                prepared_cwd = work_dir if prepared != tex_path else cwd
-                ok, reason = run_tex_engine(engine, prepared, output_dir, verbose, cwd=prepared_cwd, env=env)
-                if not ok and aux_dir:
-                    # A poisoned cache (a half-written .aux from an interrupted or
-                    # failed build) must never trap the user: wipe LaTeX's own
-                    # files for this document and retry once from scratch.
-                    for leftover in output_dir.glob(f"{tex_path.stem}.*"):
-                        if leftover.name.endswith(AUX_CLEAN_SUFFIXES):
-                            leftover.unlink(missing_ok=True)
-                    emit("verbose", "CACHE", f"AUTO CACHE  {tex_path.stem}: first attempt failed; retrying with a clean aux", shown=verbose)
-                    ok, reason = run_tex_engine(engine, prepared, output_dir, verbose, cwd=prepared_cwd, env=env)
+                return run_tex_engine(engine, prepared, output_dir, verbose, cwd=work_dir if prepared != tex_path else cwd, env=env)
+
+        def attempt_without_missing_images():
+            result = attempt()
+            if not result[0] and without_missing_images is not None:
+                try:
+                    log = (output_dir / f"{tex_path.stem}.log").read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    return result
+                if without_missing_images(engine, log):
+                    return attempt()
+            return result
+
+        try:
+            ok, reason = attempt_without_missing_images()
+            if not ok and aux_dir:
+                # A poisoned cache (a half-written .aux from an interrupted or
+                # failed build) must never trap the user: wipe LaTeX's own
+                # files for this document and retry once from scratch.
+                for leftover in output_dir.glob(f"{tex_path.stem}.*"):
+                    if leftover.name.endswith(AUX_CLEAN_SUFFIXES):
+                        leftover.unlink(missing_ok=True)
+                emit("verbose", "CACHE", f"AUTO CACHE  {tex_path.stem}: first attempt failed; retrying with a clean aux", shown=verbose)
+                ok, reason = attempt_without_missing_images()
             if ok:
                 produced = output_dir / f"{tex_path.stem}.pdf"
                 output.parent.mkdir(parents=True, exist_ok=True)

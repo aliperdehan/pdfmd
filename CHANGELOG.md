@@ -1,5 +1,34 @@
 # Changelog — pdfmd.py
 
+## v3.35.128 — 2026-12-25 — with `--cache` a missing image no longer stops LaTeX
+
+Pre-edit state: commit `422a9809`.
+
+- Fix: **with `--cache` an image that is not there stopped LuaLaTeX, XeLaTeX and pdfLaTeX;
+  without it the build only warned.** Pandoc replaces such an image with its description
+  when it makes the PDF itself, but with the cache it only writes the `.tex`, and the
+  engine stops at `\includegraphics{gone.png}`. After such a stop pdfmd now has the `.tex`
+  written once more, with every image that LaTeX does not find replaced by its
+  description, and compiles again. The warning is Pandoc's ("Could not fetch resource
+  gone.png: replacing image with description", `asset-skipped`), so `--strict`, `--mute`
+  and the build record treat it as without the cache.
+- Nothing is replaced beforehand: `![Cap](pic)` with `pic.png` beside the document, an
+  image reached through `TEXINPUTS` or `\graphicspath`, and one of the TeX tree stay
+  pictures, also beside a missing one.
+- The first failure is not printed and not recorded. When the second run fails for another
+  reason, that reason is the message, as without the cache; before, it was the missing
+  image. A document that fails for another reason only, and one with a raw
+  `\includegraphics{gone.png}`, fails with the same words as before.
+- New: lib/pdfmd_tex/missing_images.py and lib/pdfmd_lua/missing_images.lua. A build with
+  no such failure runs the same commands as before.
+- Not covered: a `\graphicspath` set inside a package or a file that the preamble reads; a
+  missing image in a document with `citation-engine: natbib` or `biblatex` and no cache,
+  which has a `.tex` route of its own and still stops.
+- Tried by hand with the three engines: two missing images, one missing beside one without
+  an extension, names with spaces, `#` and `%`, a table cell, a list, a missing SVG, a
+  metadata folder, `--engine-fallback on`.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.127 — 2026-12-25 — Colophon does not propose a document that pdfmd wrote itself
 
 Pre-edit state: commit `aa39c8f5`.

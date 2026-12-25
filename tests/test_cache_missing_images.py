@@ -1,0 +1,158 @@
+"""`--cache` with an image that is not there: its description takes its place, with Pandoc's warning, as without the cache."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
+import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "lib"))
+import pdfmd  # noqa: E402
+from pdfmd_tex import missing_images  # noqa: E402
+
+
+
+def png() -> bytes:
+    """A red picture of 10 by 10 pixels."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 10, 10, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress((b"\0" + b"\xc8\0\0" * 10) * 10)) + chunk(b"IEND", b""))
+
+
+PNG = png()
+WARNING = "[WARNING] Could not fetch resource {}: replacing image with description"
+PANDOC = shutil.which("pandoc")
+
+
+class Names(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(prefix="pdfmd-missing-")
+        self.addCleanup(scratch.cleanup)
+        self.folder = Path(scratch.name).resolve()
+
+    def test_the_names_are_read_as_tex_reads_them(self):
+        tex = (r"\pandocbounded{\includegraphics[keepaspectratio,alt={A [b] \} {c}}]{gone.png}} \includegraphics{a b.png}"
+               r"\includegraphics*[width=1cm] {p\#q\%7B.png} \includesvg[keepaspectratio]{x.svg} \includegraphics[open{y.png}"
+               r"\includegraphics{gone.png}")
+        self.assertEqual(missing_images.image_names(tex), ["gone.png", "a b.png", "p#q%7B.png", "x.svg"])
+
+    def test_what_each_engine_says(self):
+        names = ["gone.png", "gone", "x.svg", "a" * 90 + ".png"]
+        for log, found in (("! Package luatex.def Error: File `gone.png' not found: using draft setting.\n", {"gone.png"}),
+                           ("! Package pdftex.def Error: File `gone.png' not found: using draft setting.\n", {"gone.png"}),
+                           ("! LaTeX Error: File `gone' not found.\n", {"gone"}),
+                           ("! Unable to load picture or PDF file 'gone.png'.\n", {"gone.png"}),
+                           ("! Package svg Error: File `x.svg' is missing.\n", {"x.svg"}),
+                           ("! LaTeX Error: File `some.sty' not found.\n", set()),
+                           ("! Undefined control sequence.\nl.3 \\gone\n", set())):
+            with self.subTest(log=log):
+                self.assertEqual(missing_images.named_missing(log, names), found)
+        line = f"! Package luatex.def Error: File `{names[-1]}' not found: using draft setting."
+        wrapped = "\n".join(line[start:start + 79] for start in range(0, len(line), 79)) + "\n"
+        self.assertEqual(missing_images.named_missing(wrapped, names), {names[-1]}, "TeX breaks long lines of its log")
+
+    def test_what_latex_finds_is_not_missing(self):
+        (self.folder / "figs").mkdir()
+        (self.folder / "pic.png").write_bytes(PNG)
+        (self.folder / "figs" / "deep.png").write_bytes(PNG)
+        tex = "".join(r"\includegraphics{%s}" % name for name in ("pic", "gone.png", "deep.png", "other", "pic.png"))
+        log = "! Package luatex.def Error: File `gone.png' not found: using draft setting.\n"
+        with mock.patch.object(pdfmd, "which", lambda name: None):
+            def missing(text=tex, env=None, log=log):
+                return missing_images.missing(log, text, self.folder, env)
+            self.assertEqual(missing(), ["gone.png", "deep.png", "other"])
+            self.assertEqual(missing(r"\graphicspath{{x/}{figs/}}" + tex), ["gone.png", "other"])
+            self.assertEqual(missing(env={"TEXINPUTS": f"{self.folder / 'figs'}{os.pathsep}"}), ["gone.png", "other"])
+            self.assertEqual(missing(log="! Undefined control sequence.\n"), [], "another failure is left alone")
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_the_filter_replaces_only_the_named_images_as_pandoc_does(self):
+        text = "![Cap *it*](a%20b.png \"T\"){#fig:x}\n\n![Here](pic.png) and ![no](a%23b.png)\n"
+        done = subprocess.run([PANDOC, "-f", "markdown", "-t", "latex", *missing_images.filter_arguments(["a b.png", "a#b.png"])],
+                              input=text, capture_output=True, encoding="utf-8", env={**os.environ})
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        before = r"\includegraphics{pic.png}\includegraphics{a b.png}\includegraphics{a\#b.png}\includegraphics{raw.png}"
+        self.assertEqual(missing_images.warnings(["a b.png", "a#b.png", "raw.png"], before, done.stdout + r"\includegraphics{raw.png}"),
+                         [WARNING.format("a b.png"), WARNING.format("a#b.png")])
+        self.assertEqual(missing_images.image_names(done.stdout), ["pic.png"])
+        self.assertIn(r"\caption{Cap \emph{it}}", done.stdout)
+        self.assertEqual(missing_images.filter_arguments([]), [])
+
+
+@unittest.skipUnless(PANDOC, "needs Pandoc")
+class Builds(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(prefix="pdfmd-missing-")
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name).resolve()
+        self.work = self.root / "work"
+        self.work.mkdir()
+        (self.work / "pic.png").write_bytes(PNG)
+
+    def build(self, text, engine, *options, code=0):
+        if not shutil.which(engine):
+            self.skipTest(f"needs {engine}")
+        (self.work / "doc.md").write_text(text, encoding="utf-8")
+        env = {**os.environ, "XDG_CONFIG_HOME": str(self.root / "config"), "XDG_CACHE_HOME": str(self.root / "cache"),
+               "XDG_DATA_HOME": str(self.root / "data"), "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "--cache", "-e", engine, "--no-stamp",
+                               "--no-backup", *options], cwd=self.work, env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                              encoding="utf-8")
+        self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+        return done
+
+    def pictures(self):
+        if pdfmd.pypdf is None:
+            self.skipTest("needs pypdf")
+        return sum(len(page.images) for page in pdfmd.pypdf.PdfReader(str(self.work / "doc.pdf")).pages)
+
+    def check_two_missing(self, engine):
+        done = self.build("# T\n\n![One](gone.png)\n\n![Here](pic)\n\nText ![two](figs/gone2) here.\n", engine)
+        said = done.stdout + done.stderr
+        self.assertEqual([line for line in said.splitlines() if "WARN" in line],
+                         [WARNING.format("gone.png"), WARNING.format("figs/gone2")], said)
+        self.assertEqual(said.count("DEFAULTS"), 1, said)
+        self.assertEqual(self.pictures(), 1, "`pic` is pic.png for LaTeX")
+
+    def test_two_missing_images_with_lualatex(self):
+        self.check_two_missing("lualatex")
+
+    def test_two_missing_images_with_xelatex(self):
+        self.check_two_missing("xelatex")
+
+    def test_two_missing_images_with_pdflatex(self):
+        self.check_two_missing("pdflatex")
+
+    def test_the_record_has_the_warning_and_not_the_first_failure(self):
+        record = json.loads(self.build("![One](gone.png)\n", "pdflatex", "--json").stdout)
+        self.assertEqual((record["status"], [item["id"] for item in record["degraded"]]), ("degraded", ["asset-skipped"]), record)
+        self.assertNotIn("not found", json.dumps(record))
+        self.assertNotIn("Could not fetch", self.build("![One](gone.png)\n", "pdflatex", "--mute", "asset-skipped").stdout)
+        self.assertIn("gone.png", self.build("![One](gone.png)\n", "pdflatex", "--strict", code=1).stdout)
+
+    def test_another_error_is_reported_and_a_raw_image_is_not_replaced(self):
+        bad = "\n```{=latex}\n\\badcommand\n```\n"
+        for text, reason in ((bad, "Undefined control sequence"), (bad + "\n![One](gone.png)\n", "Undefined control sequence"),
+                             ("![One](gone.png)\n" + bad, "Undefined control sequence"),
+                             ("\\includegraphics{raw.png}\n\n![Here](pic.png)\n", "File `raw.png' not found")):
+            with self.subTest(text=text):
+                done = self.build(text, "pdflatex", code=1)
+                self.assertIn(reason, done.stdout + done.stderr)
+                self.assertNotIn("Could not fetch", done.stdout + done.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
