@@ -860,6 +860,10 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 
 ### Known faults
 Read from the code; not run unless said.
+- The page: Ctrl+1 to Ctrl+8 and Ctrl+9 (last tab) do nothing in the Windows window. The commands are in `app.js` (`tab1` to `tab8`,
+  `tabLast`), the Mac's menu calls them, but `commands.json` gives them no key (seen on Windows, 26 December 2026).
+- The page: in a folder with several documents and no main file chosen, New Tab makes `untitled.md`, which then counts as the main
+  file, and the question for the main file is gone (seen once on Windows; the cause was not looked for).
 - `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
   the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
 - A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.

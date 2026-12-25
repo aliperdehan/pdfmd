@@ -125,12 +125,14 @@ is low priority.
 ## Faults of pdfmd seen in passing
 
 - [ ] Fix: keys dropped without a word [flavour.md: Known faults of reading]
+- [ ] Fix: Tectonic 0.17 builds no Markdown, it refuses `--outdir` twice [routes.md: Known faults of the cache, folders and names]
 - [ ] Fix: `--restore` after `--attach-source` [routes.md: Known faults of the cache, folders and names]
 
 ## Colophon, agreed on 2026-11-16, in this order
 
 - [ ] Fix: a file opened in the studio gets a wrong path when the project folder's path occurs twice in it [colophon.md: Known faults]
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
+- [ ] Fix: Ctrl+1 to Ctrl+9 do nothing in the page, and a new file becomes the main one unasked [colophon.md: Known faults]
 - [ ] The Mac's studio window forgets the page's own settings when it closes [colophon.md: Known faults]
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]
 - [ ] Find and Replace with regular expressions (Find All, Replace All) [colophon.md: Find and Replace]

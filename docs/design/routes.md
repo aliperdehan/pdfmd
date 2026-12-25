@@ -435,6 +435,10 @@ Touches lib/pdfmd_routing, README, reference and security.md.
 
 ### Known faults of the cache, folders and names
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
+- Tectonic 0.17 builds no Markdown: "the argument '--outdir <outdir>' cannot be used multiple times". pdfmd passes `--outdir` to
+  keep the engine's log for the build record (`lib/pdfmd_buildinfo/build.py`), and Pandoc passes its own. A `.tex` file builds.
+  With the double option taken out by hand, Tectonic then refused fonts outside the project ("access to the path ... is
+  forbidden"), so both have to be looked at. All 43 example builds of the kits with Tectonic fail for this reason.
 - `\graphicspath` in a preamble under `metadata/` works with `--cache` and not with `--no-cache`.
 - `pdfmd -r * --to png` in a folder with one chapter makes the folder `a/`, which the next strict run reports.
 - `--restore` of a document made with `--attach-source` writes its front matter anew; a PDF with small PNG pictures "could
