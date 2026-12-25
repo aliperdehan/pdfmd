@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.170a — 2026-12-25 — Colophon 0.5.26
+
+Pre-edit state: commit `3ec709e2`.
+
+- The Mac's part of what a second reader found in 0.5.18 to 0.5.22 (the page's is 3.35.170).
+- Fix: **a save could write over lines of another program that nobody had seen**, when as many
+  places waited for a choice after its look at the file as before. The places themselves are
+  compared now, by their two versions.
+- Fix: **quitting with Cancel at the second document had already dropped the other program's
+  lines of the first one**, which stayed open. They are dropped when every answer is in, those
+  of the studio windows too.
+- Fix: a file that was deleted came back by itself with the next automatic save. The strip says
+  now that it is gone and offers Write It Again; Save writes it too; closing or quitting asks
+  whether to write it, to leave it or to stay, also without changes, for the text is nowhere
+  else. When the file is back, it is saved by itself again.
+- Fix: undo past a change of the file brought back a place that had been settled with Keep Mine.
+- Tests: thirteen new checks in `pdfmdedit --smoke-outside`, in both text engines. A build
+  without four of the repairs fails four of them; without the fifth it hangs at its check.
+- Not verified by hand on screen: the two new questions, the strip, and quitting for real.
+
 ## v3.35.170 — 2026-12-25 — Colophon 0.5.25
 
 Pre-edit state: commit `495a982a`.

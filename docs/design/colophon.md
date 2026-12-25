@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.25; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.26; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -268,14 +268,17 @@ the lines, and asks for one of the versions where both changed the same lines.
 - A save by itself that fails is said in the notice over the text and tried again (`autosaveRetryMs`; the page). A file that
   is gone or no UTF-8 text any more is never written by itself: whoever took it away may have meant it. The page's notice
   offers Write It Again (with the BOM and the line endings it had) or Keep Mine, and Close Tab; closing it otherwise asks,
-  also without changes, because the text is nowhere else. A file that is back is saved again by itself. (The Mac's window
-  still writes such a file by itself.)
+  also without changes, because the text is nowhere else. A file that is back is saved again by itself. The Mac's window
+  does the same (0.5.26): the strip offers Write It Again, closing or quitting asks whether to write it, to leave it or to
+  stay. AppKit does not save a file that is gone, so the window writes it past `saveDocument`.
 - The page waits `serverAnswerMs` for an answer to a save or a look at a file, then says that the server does not answer.
   Whether such a save arrived is not known: before the next one the page looks at the file, and a text of its own that it
   finds there is no change of another program (0.5.25).
 - What was seen is told by the two versions of a place, not by the number of places: a save stops, and closing asks again,
-  when one waits that was not there before, or whose other version is a new one (the page 0.5.25; the Mac still counts).
-  Keep Mine settles a place for good: undo past it does not ask again (the page 0.5.25).
+  when one waits that was not there before, or whose other version is a new one. Keep Mine settles a place for good: undo
+  past it does not ask again (the page 0.5.25, the Mac 0.5.26).
+- Quitting the Mac's app asks about every document first and drops the other program's lines only when no answer, of a
+  studio window either, keeps the app open (0.5.26).
 - Saving compares the content on disk, not its time (built for the server and the page, 3.35.96). A difference is merged first and then saved, so autosave cannot
   overwrite an agent. A save that finds lines that both changed writes nothing and shows the two versions; the next one is
   meant. The page saves by itself `autosaveDelayMs` after the last key and when its window loses the focus; a tab or window
@@ -843,7 +846,8 @@ its settings apart from the real ones. Add a line here whenever a batch leaves a
   the new text when opened, and saving does not bring the old text back; a link to another project file opens it in a tab.
 - Editor to Studio handover: edit while Studio is starting; the editor stays open with the edits.
 - Editor: change lines of an open file with another program: marks, cards, Put Back, undo; the same lines in both: Use This,
-  Keep Mine, closing asks. Delete the file or `chmod 000` it: the text stays. A non-UTF-8 file opens read-only with a note.
+  Keep Mine, closing asks. Delete the file: the strip says so, nothing writes it by itself, closing asks. `chmod 000` it: the
+  text stays. A non-UTF-8 file opens read-only with a note.
 - Popup: change the preamble file on disk, `chmod 000` it and edit in the pane: the write is refused and the file is
   unchanged. An outside change offers Keep Mine and Load from Disk, and both do what they say. Showing the popup must not
   lift the editor windows. A login launch opens no untitled window (needs a real login; only with the author's OK).

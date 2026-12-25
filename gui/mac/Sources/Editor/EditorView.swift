@@ -126,8 +126,10 @@ final class EditorDocument: NSDocument {
 
     // MARK: a file that another program changes
 
-    /// For the self-test: answers without a sheet: "keep" or "load" for a file that is no text any more, "keep" or "cancel" for closing over places that wait for an answer.
-    static var answer: String?
+    /// For the self-test: answers without a sheet: "keep" or "load" for a file that is no text any more, "keep" or "cancel" for closing over places that wait for an answer,
+    /// "write", "drop" or "cancel" for closing when the file is gone.
+    static var answer: String? { get { answers?() } set { answers = newValue.map { word in { word } } } }
+    static var answers: (() -> String)?     // one for each question
     private var watcher: DiskWatcher?
     private var asking = false
     private struct DiskVersion: Equatable {
@@ -171,7 +173,10 @@ final class EditorDocument: NSDocument {
     /// For different bytes on disk, the file's changes are merged into the window (`Merge`): its own changes stay, the program's are taken and marked (`OutsideChanges`), and nothing is
     /// asked. With `asked` (View > Reload, and before every save) it does so whatever the setting says.
     func diskChanged(asked: Bool = false) {
-        guard asked || Settings.flag("reloadOnDiskChange"), let url = fileURL, !asking, let disk = try? Data(contentsOf: url) else { return }
+        guard asked || Settings.flag("reloadOnDiskChange"), let url = fileURL, !asking else { return }
+        if isLost { controller?.sayLost(); return }
+        if controller?.endLost() == true, isDocumentEdited { compareWithFile() }        // it is back: what waited for that is saved
+        guard let disk = try? Data(contentsOf: url) else { return }
         let version = DiskVersion(disk, at: url)
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if version == diskBaseline {
@@ -234,23 +239,59 @@ final class EditorDocument: NSDocument {
 
     private static let changedMeanwhile = NSError(domain: "ColophonFile", code: 1, userInfo: [NSLocalizedDescriptionKey: "Another program changed the file while it was being saved."])
 
-    /// How many places had two versions before the save that is on its way looked at the file. Where it finds a new one it stops: nobody has seen the other program's lines yet.
-    private var bothBefore: Int?
-    private var both: Int { controller?.outside.both ?? 0 }
+    /// The places that had two versions before the save that is on its way looked at the file. Where it finds a new one it stops: nobody has seen the other program's lines yet.
+    private var waitingBefore: [OutsideChanges.Waiting]?
+    private var waiting: [OutsideChanges.Waiting] { controller?.outside.waiting ?? [] }
+
+    /// The file is not where it was: moved, renamed or deleted by a program that AppKit does not hear of. It is not written again by itself, whoever took it away may have meant it.
+    var isLost: Bool {
+        guard let url = fileURL, diskBaseline?.url == url.standardizedFileURL else { return false }
+        return !FileManager.default.fileExists(atPath: url.path)
+    }
+    private func writeAgain(_ done: @escaping (Error?) -> Void) {
+        guard let url = fileURL else { done(Self.stopped); return }
+        save(to: url, ofType: fileType ?? "Markdown and text", for: .saveOperation, completionHandler: done)
+    }
+    /// The answer that AppKit's selectors want: (document, yes, context).
+    private func tell(_ delegate: Any?, _ selector: Selector?, _ yes: Bool, _ context: UnsafeMutableRawPointer?) {
+        guard let selector, let to = delegate as AnyObject?, let method = to.method(for: selector) else { return }
+        typealias Answer = @convention(c) (AnyObject, Selector, NSDocument, Bool, UnsafeMutableRawPointer?) -> Void
+        unsafeBitCast(method, to: Answer.self)(to, selector, self, yes, context)
+    }
+    /// The user was asked about it and closes the window: nothing asks again.
+    private var dropped = false
     private static let stopped = NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)
 
     /// Before AppKit compares the dates of the file: it would ask whether to save anyway.
     override func save(withDelegate delegate: Any?, didSave: Selector?, contextInfo: UnsafeMutableRawPointer?) {
-        bothBefore = both
+        waitingBefore = waiting
         diskChanged(asked: true)
+        if isLost {         // AppKit writes no file that is gone
+            writeAgain { [self] error in
+                if let error, (error as NSError).code != NSUserCancelledError, !EditorDocument.quietErrors { presentError(error) }
+                tell(delegate, didSave, error == nil, contextInfo)
+            }
+            return
+        }
         super.save(withDelegate: delegate, didSave: didSave, contextInfo: contextInfo)
     }
 
     /// The document is not saved by itself while a place waits for an answer: the other program's lines are only in this window then. A save that is asked for is made.
     override func autosave(withImplicitCancellability cancellable: Bool, completionHandler: @escaping (Error?) -> Void) {
-        bothBefore = both
+        waitingBefore = waiting
         diskChanged(asked: true)
-        if cancellable, both > 0 { bothBefore = nil; completionHandler(Self.stopped); return }
+        if cancellable, !waiting.isEmpty || isLost { waitingBefore = nil; completionHandler(Self.stopped); return }
+        if isLost, isDocumentEdited {       // the app quits: AppKit saves every document then, and asks nothing
+            let write = { super.autosave(withImplicitCancellability: cancellable, completionHandler: completionHandler) }
+            askAboutLost("Quit") { [self] in
+                switch $0 {
+                case .write: write()
+                case .drop: drop(); completionHandler(nil)
+                case .cancel: completionHandler(Self.stopped)
+                }
+            }
+            return
+        }
         super.autosave(withImplicitCancellability: cancellable, completionHandler: completionHandler)
     }
 
@@ -287,13 +328,36 @@ final class EditorDocument: NSDocument {
     /// Closing an empty new document never asks whether to keep it, whatever the change count says.
     override func canClose(withDelegate delegate: Any, shouldClose shouldCloseSelector: Selector?, contextInfo: UnsafeMutableRawPointer?) {
         if fileURL == nil, isDocumentEdited, (controller?.currentString() ?? text).isEmpty { updateChangeCount(.changeCleared) }
-        guard let outside = controller?.outside, outside.both > 0 else { super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo); return }
-        askAboutBoth("Keep Mine and Close") { keep in
-            if keep { outside.keepMine(); super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo); return }
-            guard let shouldCloseSelector, let to = delegate as AnyObject?, let method = to.method(for: shouldCloseSelector) else { return }
-            typealias Answer = @convention(c) (AnyObject, Selector, NSDocument, Bool, UnsafeMutableRawPointer?) -> Void
-            unsafeBitCast(method, to: Answer.self)(to, shouldCloseSelector, self, false, contextInfo)
+        let go = { super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo) }
+        let stay = { [self] in tell(delegate, shouldCloseSelector, false, contextInfo) }
+        let file = { [self] in
+            guard isLost, !dropped else { go(); return }
+            askAboutLost("Close") { [self] in
+                switch $0 {
+                case .write: writeAgain { $0 == nil ? go() : stay() }
+                case .drop: drop(); go()
+                case .cancel: stay()
+                }
+            }
         }
+        guard let outside = controller?.outside, outside.both > 0 else { file(); return }
+        askAboutBoth("Keep Mine and Close") { keep in
+            if keep { outside.keepMine(); file() } else { stay() }
+        }
+    }
+
+    private func drop() { dropped = true; super.updateChangeCount(.changeCleared) }
+
+    private enum Lost { case write, drop, cancel }
+    /// Closing or quitting while the file is gone: the text is nowhere but in this window.
+    private func askAboutLost(_ leave: String, _ done: @escaping (Lost) -> Void) {
+        if let answer = EditorDocument.answer { done(answer == "write" ? .write : answer == "drop" ? .drop : .cancel); return }
+        let a = NSAlert()
+        a.messageText = "“\(displayName ?? "")” is not on the disk any more."
+        a.informativeText = "It was moved, renamed or deleted. Its text is only in this window."
+        a.addButton(withTitle: "Write It Again and \(leave)"); a.addButton(withTitle: "Cancel"); a.addButton(withTitle: "\(leave) Without It")
+        let answer: (NSApplication.ModalResponse) -> Void = { done($0 == .alertFirstButtonReturn ? .write : $0 == .alertThirdButtonReturn ? .drop : .cancel) }
+        if let window = controller?.window, window.isVisible { a.beginSheetModal(for: window, completionHandler: answer) } else { answer(a.runModal()) }
     }
 
     /// Closing would drop the other program's lines at the places that wait for an answer: they are nowhere but in this window.
@@ -306,14 +370,32 @@ final class EditorDocument: NSDocument {
         if let window = controller?.window, window.isVisible { a.beginSheetModal(for: window) { done($0 == .alertFirstButtonReturn) } } else { done(a.runModal() == .alertFirstButtonReturn) }
     }
 
-    /// Quitting: whether every document may go. The first one that may not comes to the front.
-    static func reviewBeforeQuit(_ done: @escaping (Bool) -> Void) {
-        guard let next = NSDocumentController.shared.documents.compactMap({ $0 as? EditorDocument }).first(where: { $0.controller?.outside.both ?? 0 > 0 }) else { done(true); return }
-        next.controller?.window?.makeKeyAndOrderFront(nil)
-        next.askAboutBoth("Keep Mine and Quit") { keep in
-            guard keep else { done(false); return }
-            next.controller?.outside.keepMine()
-            reviewBeforeQuit(done)
+    /// Whether quitting has something to ask about this document that AppKit does not know of.
+    var asksBeforeQuit: Bool { !waiting.isEmpty || isLost && !dropped }
+
+    /// Quitting: `done(nil)` when a document may not go (it comes to the front), or with what is to be done once nothing else holds the app back: until then every window stays as it is,
+    /// with the other program's lines. `agreed`: the places whose question was answered.
+    static func reviewBeforeQuit(_ agreed: [ObjectIdentifier: [OutsideChanges.Waiting]] = [:], _ done: @escaping ((() -> Void)?) -> Void) {
+        let all = NSDocumentController.shared.documents.compactMap { $0 as? EditorDocument }
+        if let next = all.first(where: { $0.controller?.outside.unseen(agreed[ObjectIdentifier($0)] ?? []) == true }) {
+            next.controller?.window?.makeKeyAndOrderFront(nil)
+            next.askAboutBoth("Keep Mine and Quit") { keep in
+                guard keep else { done(nil); return }
+                var more = agreed
+                more[ObjectIdentifier(next)] = next.waiting
+                reviewBeforeQuit(more, done)
+            }
+        } else if let next = all.first(where: { $0.isLost && !$0.dropped }) {
+            next.controller?.window?.makeKeyAndOrderFront(nil)
+            next.askAboutLost("Quit") {
+                switch $0 {
+                case .write: next.writeAgain { if $0 == nil { reviewBeforeQuit(agreed, done) } else { done(nil) } }
+                case .drop: next.dropped = true; reviewBeforeQuit(agreed, done)
+                case .cancel: all.forEach { $0.dropped = false }; done(nil)
+                }
+            }
+        } else {
+            done { all.forEach { $0.controller?.outside.keepMine() } }
         }
     }
 
@@ -366,11 +448,11 @@ final class EditorDocument: NSDocument {
 
     override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType, completionHandler: @escaping (Error?) -> Void) {
         if notUTF8 { completionHandler(EditorDocument.notUTF8Error); return }
-        let known = bothBefore ?? both
-        bothBefore = nil
+        let known = waitingBefore ?? waiting
+        waitingBefore = nil
         if url.standardizedFileURL == diskBaseline?.url {
             diskChanged(asked: true)
-            if both > known { completionHandler(Self.stopped); return }
+            if controller?.outside.unseen(known) == true { completionHandler(Self.stopped); return }
         }
         super.save(to: url, ofType: typeName, for: saveOperation) { [weak self] error in
             if let self, let e = error as NSError?, e.domain == Self.changedMeanwhile.domain {
@@ -379,6 +461,7 @@ final class EditorDocument: NSDocument {
                 else { self.save(to: url, ofType: typeName, for: saveOperation, completionHandler: completionHandler) }
                 return
             }
+            if error == nil, self?.isLost == false { _ = self?.controller?.endLost(); self?.dropped = false }
             completionHandler(error)
             self?.controller?.statusBar.refresh()   // the size on disk changed
             self?.controller?.sidebar.server?.refresh()
@@ -672,6 +755,22 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
                     : "You and another program changed the same lines in \(n) places. Yours are in the text, the other ones stand under them.",
              "The file is not saved by itself until you have chosen; Save writes your lines.", "arrow.triangle.branch", Palette.bothChanged, [.init(title: "Show") { [weak self] in self?.showOutside(.both) }])
     }
+
+    /// The file is gone (`isLost`): the text is not written again by itself.
+    func sayLost() {
+        guard let document = document as? EditorDocument, !lost else { return }
+        lost = true
+        tell("This file is not on the disk any more: it was moved, renamed or deleted. Its text is only in this window.", nil, "questionmark.folder", Palette.bothChanged, [
+            .init(title: "Write It Again") { [weak document] in document?.save(nil) }])
+    }
+    /// It is back, or written again. Whether it was gone.
+    func endLost() -> Bool {
+        guard lost else { return false }
+        lost = false
+        if let said, strip.text == said { strip.hide(); self.said = nil }
+        return true
+    }
+    private var lost = false
 
     private func sayWhole(_ share: Int, _ mine: String) {
         anew = (mine, share)

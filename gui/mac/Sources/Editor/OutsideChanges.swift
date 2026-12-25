@@ -38,6 +38,21 @@ final class OutsideChanges: NSObject, TextFollower {
     var taken: Int { places.filter { $0.kind == .taken }.count }
     var both: Int { places.filter { $0.kind == .both }.count }
 
+    /// A place that waits for a choice, told by its two versions: whether it was seen is a question of which one it is, not of how many there are.
+    struct Waiting: Equatable { let old: [String], theirs: [String] }
+    var waiting: [Waiting] { places.filter { $0.kind == .both }.map { Waiting(old: $0.old, theirs: $0.theirs) } }
+    /// Whether one waits that is not among these: nobody knows of it yet.
+    func unseen(_ seen: [Waiting]) -> Bool {
+        var left = seen
+        return waiting.contains { w in
+            guard let i = left.firstIndex(of: w) else { return true }
+            left.remove(at: i)
+            return false
+        }
+    }
+    /// Keep Mine: the places that are settled. It is no change of the text, so undo has no step for it, and must not bring such a place back with a step from before it.
+    private var settled: Set<Int> = []
+
     init(_ tv: EditorTextView, visible: @escaping () -> NSRange?) {
         self.tv = tv
         self.visible = visible
@@ -54,7 +69,7 @@ final class OutsideChanges: NSObject, TextFollower {
     private var text: NSMutableString { tv.textStorage?.mutableString ?? "" }
 
     /// The text was loaded anew: nothing of it is marked.
-    func reset() { show([]) }
+    func reset() { settled = []; show([]) }
 
     private func show(_ new: [Place]) {
         guard !(new.isEmpty && places.isEmpty) else { return }
@@ -84,10 +99,14 @@ final class OutsideChanges: NSObject, TextFollower {
 
     private func places(of marks: [Merge.Mark], before: [Place]) -> [Place] {
         let starts = marks.isEmpty ? [] : Merge.starts(text), length = text.length
+        var waiting = places.filter { $0.kind == .both }        // where those are now that waited before the change
         return marks.map { m in
             let from = m.from < starts.count ? starts[m.from] : length, to = m.to < starts.count ? starts[m.to] : length
-            nextID += 1
-            return Place(id: nextID, kind: m.kind, range: NSRange(location: from, length: max(0, to - from)), gone: m.from == m.to, last: m.to >= starts.count, old: m.old, theirs: m.theirs,
+            // one of them is the same place after it, not a new one; of two alike the nearer one
+            let alike = m.kind == .both ? waiting.indices.filter { waiting[$0].old == m.old && waiting[$0].theirs == m.theirs } : []
+            let id: Int
+            if let i = alike.min(by: { abs(waiting[$0].range.location - from) < abs(waiting[$1].range.location - from) }) { id = waiting.remove(at: i).id } else { nextID += 1; id = nextID }
+            return Place(id: id, kind: m.kind, range: NSRange(location: from, length: max(0, to - from)), gone: m.from == m.to, last: m.to >= starts.count, old: m.old, theirs: m.theirs,
                          open: m.kind == .both || before.contains { $0.open && $0.kind == .taken && $0.old == m.old })
         }
     }
@@ -174,8 +193,15 @@ final class OutsideChanges: NSObject, TextFollower {
     /// their place the next save would write over lines that nobody has decided about.
     private func go(to list: [Place], chosen: Set<Int>) {
         exact = nil; done = false
-        let others = places.filter { p in p.kind == .both && !chosen.contains(p.id) && !list.contains { $0.id == p.id } }       // what the list has is where it was at that moment
-        let kept = list.filter { p in !others.contains { $0.crosses(p) || p.kind == .both && $0.range.location == p.range.location } }
+        let waiting = places.filter { $0.kind == .both && !chosen.contains($0.id) }
+        var kept = list.filter { !settled.contains($0.id) }
+        var others = waiting.filter { w in !kept.contains { $0.id == w.id } }       // what the list has is where it was at that moment
+        while true {        // two in one place: one that waits stays, where it is now
+            let cut = Set(kept.filter { p in others.contains { $0.crosses(p) || p.kind == .both && $0.range.location == p.range.location } }.map(\.id))
+            if cut.isEmpty { break }
+            kept.removeAll { cut.contains($0.id) }
+            others += waiting.filter { cut.contains($0.id) }
+        }
         show((kept + others).sorted { ($0.range.location, $0.rank) < ($1.range.location, $1.rank) })
     }
 
@@ -193,6 +219,7 @@ final class OutsideChanges: NSObject, TextFollower {
     func keepMine() { drop { $0.kind == .both } }
     private func drop(_ which: (Place) -> Bool) {
         let waiting = both
+        settled.formUnion(places.filter { $0.kind == .both && which($0) }.map(\.id))
         show(places.filter { !which($0) })
         if both < waiting { kept?() }
     }
@@ -331,7 +358,8 @@ final class OutsideChanges: NSObject, TextFollower {
     /// Makes the cards and signs that the places need, gives the cards their room and puts everything in its place.
     private func arrange() {
         let wanted = Set(places.filter(\.open).map(\.id)), here = Set(places.map(\.id))
-        for (id, card) in cards where !wanted.contains(id) { card.removeFromSuperview(); cards[id] = nil }
+        let gone = Set(places.filter(\.gone).map(\.id))
+        for (id, card) in cards where !wanted.contains(id) || card.gone != gone.contains(id) { card.removeFromSuperview(); cards[id] = nil }
         for (id, sign) in signs where !here.contains(id) { sign.removeFromSuperview(); signs[id] = nil }
         var new: [Int: CGFloat] = [:]
         for p in places where p.open {
@@ -454,6 +482,7 @@ final class OutsideChanges: NSObject, TextFollower {
                 (p.old.isEmpty ? "Take Out" : "Put Back", p.old.isEmpty ? "The new lines go again" : "The old lines take the place of the new ones", run { $0.putOther(p.id) }),
                 ("Keep", "The lines stay as they are now and lose their mark", run { $0.keep(p.id) })])
         }
+        card.gone = p.gone
         tv.addSubview(card)
         return card
     }

@@ -3,6 +3,8 @@ import Cocoa
 /// The other version of some lines, under them in the text: a sentence, two buttons and the lines themselves, which can be selected and copied. A long one scrolls in itself.
 final class ChangeCard: NSView {
     private let label = NSTextField(labelWithString: "")
+    /// Whether its place had no lines when it was made: its words say so.
+    var gone = false
     private let scroll = Lines()
     private let text: NSTextView
     private var buttons: [NSButton] = []

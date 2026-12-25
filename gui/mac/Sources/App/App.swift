@@ -281,13 +281,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// Quitting asks about the studio windows' changes that are not saved, and about places of a document that wait for an answer (what is not saved of the documents was asked about before this).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let waiting = NSDocumentController.shared.documents.contains { ($0 as? EditorDocument)?.controller?.outside.both ?? 0 > 0 }
+        let waiting = NSDocumentController.shared.documents.contains { ($0 as? EditorDocument)?.asksBeforeQuit == true }
         guard waiting || !WebStudioController.all.isEmpty else { return .terminateNow }
         // after this call: an answer that comes at once would be given before AppKit knows that it waits for one
         DispatchQueue.main.async {
-            EditorDocument.reviewBeforeQuit { go in
-                guard go, !WebStudioController.all.isEmpty else { sender.reply(toApplicationShouldTerminate: go); return }
-                WebStudioController.reviewBeforeQuit { sender.reply(toApplicationShouldTerminate: $0) }
+            EditorDocument.reviewBeforeQuit { leave in
+                guard let leave else { sender.reply(toApplicationShouldTerminate: false); return }
+                WebStudioController.reviewBeforeQuit { go in        // at once when there is no studio window
+                    if go { leave() }
+                    sender.reply(toApplicationShouldTerminate: go)
+                }
             }
         }
         return .terminateLater

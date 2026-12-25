@@ -216,6 +216,77 @@ enum OutsideSmoke {
         check("... and the next save writes the window's lines", twice.said == true && onDisk() == w.text && w.out.both == 1, onDisk().debugDescription)
         w.out.keepMine(); w.close()
 
+        // ---- which place was seen counts, not how many there are
+        w = open(dir, "seen\(engine).md", "one\ntwo\nthree\n")
+        w.type("my ", at: 0); w.type("my ", at: w.at("three"))
+        w.disk("one, theirs\ntwo\nthree\n")
+        try! Data("my one\ntwo\nthree, theirs\n".utf8).write(to: w.url)
+        let fifth = Closer()
+        w.doc.save(withDelegate: fifth, didSave: #selector(Closer.document(_:shouldClose:context:)), contextInfo: nil)
+        for _ in 0..<60 where fifth.said == nil { spin(0.05) }
+        check("a save stops at a place nobody has seen, also when there are as many as before", fifth.said == false && w.out.places.map(\.theirs) == [["three, theirs"]] && onDisk().contains("three, theirs"), "\(w.out.places) \(onDisk().debugDescription)")
+        // undo past a change of the file does not ask again about what was settled
+        w.disk("my one\ntwo and more\nthree, theirs\n")
+        w.out.card(w.out.places.last!.id)?.press("Keep Mine"); spin(0.1)
+        w.tv.undoManager?.undo(); spin(0.1)
+        check("undo does not ask again about lines that were settled with Keep Mine", w.out.both == 0 && w.text == "my one\ntwo\nmy three\n", "\(w.out.places) \(w.text.debugDescription)")
+        w.close()
+
+        // ---- quitting: the other program's lines go only when nothing holds the app back any more
+        w = open(dir, "quit\(engine).md", "one\ntwo\n")
+        let neighbour = open(dir, "quit2\(engine).md", "one\ntwo\n")
+        for v in [w, neighbour] { v.type("my ", at: 0); v.disk("one, theirs\ntwo\n") }
+        var leave: (() -> Void)?, answered = false, asked = 0
+        EditorDocument.answers = { asked += 1; return asked == 1 ? "keep" : "cancel" }
+        EditorDocument.reviewBeforeQuit { leave = $0; answered = true }
+        check("Cancel at the second document keeps the first one's places too", answered && leave == nil && asked == 2 && w.out.both == 1 && neighbour.out.both == 1, "\(asked) \(w.out.both) \(neighbour.out.both)")
+        EditorDocument.answers = { "keep" }
+        EditorDocument.reviewBeforeQuit { leave = $0 }
+        let still = w.out.both + neighbour.out.both
+        leave?()
+        check("... and they go when every answer is in", still == 2 && leave != nil && w.out.both + neighbour.out.both == 0, "\(still)")
+        EditorDocument.answers = nil
+        for v in [w, neighbour] { v.close() }
+
+        // ---- the file is gone
+        w = open(dir, "gone\(engine).md", "one\r\ntwo\r\n")
+        try! FileManager.default.removeItem(at: w.url)
+        w.c.reloadFile(nil); spin(0.1)
+        check("a file that is gone is said in the strip", !w.c.strip.isHidden && w.c.strip.text.contains("not on the disk any more") && w.c.strip.titles == ["Write It Again"], w.c.strip.text)
+        w.type("my ", at: 0)
+        var tried: Error?, over = false
+        w.doc.autosave(withImplicitCancellability: true) { tried = $0; over = true }
+        for _ in 0..<60 where !over { spin(0.05) }
+        check("... and is not written again by itself", over && (tried as NSError?)?.code == NSUserCancelledError && !FileManager.default.fileExists(atPath: w.url.path))
+        try! Data("one\r\ntwo\r\n".utf8).write(to: w.url)
+        w.c.reloadFile(nil); spin(0.1)
+        check("... it is back: the strip goes, and the window is still edited", w.c.strip.isHidden && w.doc.isDocumentEdited && w.text == "my one\r\ntwo\r\n", w.c.strip.text)
+        over = false
+        w.doc.autosave(withImplicitCancellability: true) { tried = $0; over = true }
+        for _ in 0..<60 where !over { spin(0.05) }
+        check("... and is saved by itself again", over && tried == nil && onDisk() == "my one\r\ntwo\r\n", "\(String(describing: tried)) \(onDisk().debugDescription)")
+        try! FileManager.default.removeItem(at: w.url)
+        w.c.reloadFile(nil); spin(0.1)
+        w.c.strip.press("Write It Again")
+        for _ in 0..<60 where onDisk().isEmpty { spin(0.05) }
+        check("Write It Again writes it with its line endings", onDisk() == "my one\r\ntwo\r\n" && w.c.strip.isHidden, "\(onDisk().debugDescription) \(w.c.strip.text)")
+        let sixth = Closer()
+        try! FileManager.default.removeItem(at: w.url)
+        w.doc.save(withDelegate: sixth, didSave: #selector(Closer.document(_:shouldClose:context:)), contextInfo: nil)
+        for _ in 0..<60 where sixth.said == nil { spin(0.05) }
+        check("... and so does Save", sixth.said == true && onDisk() == "my one\r\ntwo\r\n" && !w.doc.isDocumentEdited, onDisk().debugDescription)
+        try? FileManager.default.removeItem(at: w.url)
+        for (word, goes, there) in [("cancel", false, false), ("drop", true, false), ("write", true, true)] {
+            let last = Closer()
+            EditorDocument.answer = word
+            if word == "write" { w = open(dir, "gone-too\(engine).md", "one\n"); try! FileManager.default.removeItem(at: w.url) }
+            w.doc.canClose(withDelegate: last, shouldClose: answer, contextInfo: nil)
+            for _ in 0..<60 where last.said == nil { spin(0.05) }
+            check("closing the window of a file that is gone asks, also without changes: \(word)", last.said == goes && FileManager.default.fileExists(atPath: w.url.path) == there, "\(String(describing: last.said))")
+            if word != "cancel" { EditorDocument.answer = nil; w.close() }
+        }
+        EditorDocument.answer = nil
+
         // ---- a choice is an edit too: the window's line was saved over the other one, the program writes its own again, and the window's is chosen
         w = open(dir, "again\(engine).md", "one\ntwo\nthree\n")
         w.type("my ", at: 4)
