@@ -1,5 +1,5 @@
 """Documents in a parts folder that `parts: auto` passes over because they are not `.md` files. The build names them once
-(`parts-skipped`); nothing here converts them. Reads `core.display_path` only."""
+(`parts-skipped`); nothing here converts them. Reads `core.display_path` and `core.metadata_cwd`."""
 
 from __future__ import annotations
 
@@ -52,6 +52,28 @@ def _spellings(text: str) -> str:
     return "\n".join(normalize("NFC", spelling).casefold() for spelling in dict.fromkeys((text, plain, unquote(plain))))
 
 
+def included(sources: list[Path], parts: list[Path]) -> tuple[str, set[Path]]:
+    """What the document and its parts take in from other files, and those files: the notes that an Obsidian document
+    embeds, and the files that raw TeX reads with `\\input`. Each is followed by the function that follows it in a build."""
+    from pdfmd_obsidian.notes import embedded_notes
+    from pdfmd_tex.references import input_files
+
+    scaffold, metadata = sources[0], sources[1:]
+    folder = scaffold.parent
+    cwd = core.metadata_cwd(metadata, folder)
+    texts, read = [], set()
+    for path in dict.fromkeys([scaffold, *parts]):
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            continue
+        text, notes = embedded_notes(text, path, metadata, folder)
+        files = input_files(text, path, folder, cwd)
+        texts += [_spellings(item) for item in (text, *files.values())]
+        read.update(item.resolve() for item in (*notes, *files))
+    return "\n".join(texts), read
+
+
 def passed_over(directory: Path, parts: list[Path], sources: list[Path]) -> list[Path]:
     """The documents of the folder that this build leaves out: not one that a part, the scaffold or its metadata
     (``sources``) uses by name, and not an output of pdfmd's (named after a part or the scaffold, or in the build records)."""
@@ -77,6 +99,9 @@ def passed_over(directory: Path, parts: list[Path], sources: list[Path]) -> list
             continue
     text = "\n".join(texts)
     found = [file for file in found if not _mentions(text, file)]
+    if found:
+        text, read = included(sources, parts)
+        found = [file for file in found if file.resolve() not in read and not _mentions(text, file)]
     written = core.load_package("pdfmd_buildinfo.build").written_outputs(found)
     return [file for file in found if file not in written]
 

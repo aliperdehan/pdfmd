@@ -418,6 +418,41 @@ class NoteEmbeds:
         return "".join((*pieces, text[cursor:])) if pieces else text
 
 
+class _Trace(NoteEmbeds):
+    """The notes an expansion reads, in place of the expanded text; it says nothing, since the build itself will."""
+
+    def __init__(self, document, metadata, directory, percent_comments):
+        super().__init__(document, metadata, directory, percent_comments, False)
+        self.read = []
+
+    def _read(self, target):
+        text = super()._read(target)
+        self.read.append(target)
+        return text
+
+    def expand(self, text, origin, chain):
+        bodies = [text]
+        for match, name in _note_markers(text):
+            try:
+                bodies.append(self._expand_one(name, (match["heading"] or "").strip(), origin, chain))
+            except TotalLimit:
+                self.remaining = 0
+            except (Unresolved, RecursionError):
+                continue
+        return "\n\n".join(bodies).replace("![[", "[[")            # no picture is looked up here
+
+
+def embedded_notes(text, document, metadata, directory):
+    """(the text with that of the notes it embeds, those notes), as deep and as far as a build of ``document`` embeds them."""
+    if "![[" not in text or not _TRANSCLUDE.get() or core.flavour_base(document, metadata) != "obsidian":
+        return text, []
+    preset = core.effective_preset(document, metadata)
+    if not preset or not preset.embeds:
+        return text, []
+    trace = _Trace(document, metadata, directory, preset.comments)
+    return trace.expand(text, trace.document, (trace.document,)), trace.read
+
+
 def embed_notes(text, document, metadata, directory, percent_comments, show):
     if not _TRANSCLUDE.get():
         return text

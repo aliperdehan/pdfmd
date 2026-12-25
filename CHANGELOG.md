@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.145 — 2026-12-25 — a file used through an embedded note or an `\input` is not called left out
+
+Pre-edit state: commit `d39b88f2`.
+
+- Fix: **`parts-skipped` named files that the document does use, through another file.**
+  The warning of 3.35.112 looked for a file's name in the parts, the document and its
+  metadata only. A plot in `parts/` that stands in a note embedded with `![[Note]]`, or in
+  a `.tex` file read with `\input`, was called left out, and so was an embedded
+  `Note.markdown`.
+- The embeds and inputs are now followed as a build follows them, by the same code:
+  `embedded_notes()` in `lib/pdfmd_obsidian/notes.py` (the Obsidian flavour only, up to
+  `embed-depth` and the size limits, inside the project) and `input_files()` in
+  `lib/pdfmd_tex/references.py` (`\input` and `\InputIfFileExists`, nested ones too, not
+  in code or comments). Neither says anything of its own; the build still reports a note
+  that is missing.
+- They run only when a file would be named, so other documents pay nothing.
+- pdfmd itself follows neither `{{< include >}}` nor `!include` in a `.md` file, so
+  nothing is followed there; a file that such a line names directly counted as used and
+  still does.
+- Tests: `tests/test_parts_leftovers.py`: nested inputs, an input that names itself, one
+  that is missing, one in a comment and one in code; notes three deep, `embed-depth` 1 and
+  0, a loop, a missing note, another flavour, a file that nothing uses. Not covered: a
+  file that only a kit or a preamble uses is still named, as is one that a TeX file reads
+  with `\include`.
+
 ## v3.35.144 — 2026-12-25 — a linked note that cannot be read is named
 
 Pre-edit state: commit `cea6c52a`.

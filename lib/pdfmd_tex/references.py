@@ -187,6 +187,38 @@ class IncludedPaths:
         return self.save(revised, path.name) if revised != original else path
 
 
+class _Told(set):
+    """Every shadowed path counts as told: the build that follows says it."""
+
+    def __contains__(self, _pair):
+        return True
+
+
+def input_files(text: str, source: Path, document: Path, cwd: Path) -> dict[Path, str]:
+    r"""The project's files that raw TeX in the Markdown ``text`` reads with \input, and what those read in turn, with
+    their texts: the files whose own paths `IncludedPaths` would settle for a build."""
+    if not HAS_INPUT.search(text):
+        return {}
+    with ExitStack() as stack:
+        paths = IncludedPaths(document, cwd, stack, _Told())
+        found: dict[Path, str] = {}
+        queue = [(markdown_tex(text), source.resolve(), False)]
+        while queue:
+            visible, origin, nested = queue.pop(0)
+            for match in REFERENCE.finditer(visible):
+                if match["command"] not in TEX_COMMANDS:
+                    continue
+                path = paths.lookup(match["name"].strip(), match["command"], origin, nested)
+                if path is None or path in found:
+                    continue
+                try:
+                    found[path] = path.read_text(encoding="utf-8-sig")
+                except (OSError, UnicodeDecodeError):
+                    continue
+                queue.append((found[path], path, True))
+        return found
+
+
 @contextmanager
 def tex_source(path: Path, document: Path, cwd: Path, warned: set[tuple[Path, Path]]):
     with ExitStack() as stack:

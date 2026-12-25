@@ -1,6 +1,8 @@
 """Documents in a parts folder that are not `.md` files are named in one warning; everything else there stays quiet."""
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -66,6 +68,42 @@ class Selection(Case):
         self.intro.write_text("# Intro\n\n![P](parts/plot.pdf)\n\n[t](my%20table.html)\n\n\\input{parts/rows}\n\n"
                               "See Tree.tex.\n", encoding="utf-8")
         self.assertEqual(self.left(), ["plot2.pdf", "tree.tex.docx"])
+
+    def test_files_that_an_input_file_uses_are_quiet(self):
+        for name in ("used.pdf", "deep.tex", "deeper.pdf", "local.pdf", "idle.pdf", "commented.pdf", "listed.pdf"):
+            self.write(f"parts/figs/{name}")
+        self.write("tables/a.tex", "\\includegraphics{../parts/figs/used.pdf}\n\\input{parts/figs/deep}\n% \\input{tables/off}\n"
+                                   "\\input{tables/a}\n\\input{gone}\n\\input{b.tex}")
+        self.write("parts/figs/deep.tex", "\\includegraphics{deeper.pdf}")
+        self.write("tables/b.tex", "\\includepdf{../parts/figs/local}")
+        self.write("tables/off.tex", "\\includegraphics{commented.pdf}")
+        self.write("tables/code.tex", "\\includegraphics{listed.pdf}")
+        self.intro.write_text("# Intro\n\n\\input{tables/a}\n\n```\n\\input{tables/code}\n```\n", encoding="utf-8")
+        self.assertEqual(self.left(), ["figs/commented.pdf", "figs/idle.pdf", "figs/listed.pdf"])
+
+    def test_files_that_an_embedded_note_uses_are_quiet(self):
+        for name in ("plot.pdf", "rows.tex", "second.pdf", "fourth.pdf", "other.pdf", "table.html"):
+            self.write(f"parts/figs/{name}")
+        self.write("notes/One.md", "---\nx: 1\n---\n\n![](../parts/figs/plot.pdf)\n\n\\input{parts/figs/rows}\n\n![[Two]]\n\n"
+                                   "::: {.csv file=\"table.html\"}\n:::\n")
+        self.write("notes/Two.md", "![[Three]]\n\n![[second.pdf]]\n\n![[One]]\n\n![[Gone]]\n")
+        self.write("notes/Three.md", "![[Four]]\n")
+        self.write("notes/Four.md", "![](fourth.pdf)\n")
+        self.write("parts/Extra.markdown", "Text.\n")
+        text = "# Intro\n\n![[One]]\n\n![[Extra]]\n"
+        self.intro.write_text(text, encoding="utf-8")
+        everything = ["Extra.markdown", *(f"figs/{name}" for name in ("fourth.pdf", "other.pdf", "plot.pdf", "rows.tex", "second.pdf",
+                                                                      "table.html"))]
+        self.assertEqual(self.left(), everything)                              # not the Obsidian flavour: nothing is embedded
+        options = "---\npdfmd-options: {flavour: obsidian%s}\n---\n\n"
+        self.intro.write_text(options % "" + text, encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(self.left(), ["figs/fourth.pdf", "figs/other.pdf"])        # three notes deep, as in a build
+            self.assertEqual(said.getvalue(), "")
+            self.intro.write_text(options % ", embed-depth: 1" + text, encoding="utf-8")
+            self.assertEqual(self.left(), ["figs/fourth.pdf", "figs/other.pdf", "figs/second.pdf"])
+            self.intro.write_text(options % ", embed-depth: 0" + text, encoding="utf-8")
+            self.assertEqual(self.left(), everything)
 
     def test_an_escaped_or_encoded_path_is_a_use(self):
         for name in ("my_fig.pdf", "my_fig 1.pdf", "a#b.pdf", "caf\u00e9.pdf", "un_used.pdf"):
