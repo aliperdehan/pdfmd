@@ -1,5 +1,7 @@
 """Remove page-number fields while preserving the rest of the office document."""
 
+from __future__ import annotations
+
 import re
 import zipfile
 from pathlib import Path

@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.167 — 2026-12-25
+
+Pre-edit state: commit `b0adfb1e`.
+
+- Fix: **on Python 3.9 every Word build ended with a TypeError.** The module that takes
+  the page-number fields out wrote a type as `str | None`, which Python 3.9 evaluates, and
+  refuses, when the module loads. Its annotations are postponed now, as in the other
+  modules.
+- The test for old Pythons only parsed the files, and such a line parses. It now also
+  finds a union in an annotation that would be evaluated
+  (tests/test_old_python_syntax.py); this was the only one in the repository.
+- Checked with a Word build on macOS's own Python 3.9.6: the error before, a document after.
+
 ## v3.35.166c — 2026-12-25 — Colophon 0.5.22
 
 Pre-edit state: commit `9ff47275`.
