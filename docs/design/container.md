@@ -138,6 +138,16 @@ Not built. The shape is in kits.md section 5: themes are data (colour and spacin
   and the page both read, and the windows use the system's colours. So a theme kit can carry one without any code.
 - A kit that changes the layout is code, not a theme, and needs the code-kind trust.
 
+### Picture themes
+Not built. A wish for Colophon 0.6, if it is taken up: after the important work and the repairs.
+- A theme may carry pictures as well as colours. The first one would be made of pictures from image models (working name
+  `tiny-diffusion`) and live in the public `pdfmd-kits` repository, under `themes/`. No picture is chosen yet; a set may be
+  made for it. The repository needs its new layout first (kits.md, "Room for themes in the kits repository").
+- A theme file in CotEditor's format holds colours only, so pictures need a place of their own in the theme kit and a
+  setting in Colophon.
+- A proposal, not decided: pictures in the empty window and around the PDF; behind the text only as an option that is off,
+  since text on a picture is hard to read. Each picture says which model made it and from which words.
+
 ### Contribution guide
 Not built: there is no `CONTRIBUTING.md`. What it should say is in kits.md section 5; its open points are in kits.md
 section 7.
