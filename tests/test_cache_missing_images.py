@@ -400,6 +400,15 @@ class Builds(unittest.TestCase):
             self.linking("work/a.svg", link)
             self.assertNotIn("svg-inner-picture", self.build("![One](a.svg)\n", "pdflatex").stdout)
 
+    def test_a_finished_drawing_in_the_folder_that_the_document_names(self):
+        self.drawing("work/here.svg", 20)
+        self.drawn("here", 60, "drawn")
+        for load, setup in (("", r"\svgsetup{inkscapepath=drawn}"), ("", r"\svgsetup{inkscapelatex=true, inkscapepath = {drawn/}}"),
+                            (r"\usepackage[inkscapepath=drawn]{svg}", "")):
+            with self.subTest(setup=load + setup):
+                self.build(f"---\nheader-includes: |\n  {load or chr(92) + 'usepackage{svg}'}\n  {setup}\n---\n\n![One](here.svg)\n", "pdflatex")
+                self.assertEqual(self.forms(), [45])
+
     def test_the_svg_package_is_loaded_only_for_a_document_that_uses_it(self):
         self.drawing("work/a.svg", 20)
         for text, wanted in (("![A](a.svg)\n", False), ("![A](a.svg)\n\n```{=latex}\n% \\includesvg{b}\n```\n", False),

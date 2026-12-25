@@ -592,7 +592,8 @@ Lua filter pdfmd_lua/images.lua puts it where the document wrote the SVG. A cach
 a cached PNG fallback is reused if there is no new vector converter to try or if the attempts fail.
 Reusing a cached PNG does not require write access to its sidecar. A Markdown SVG is left to Pandoc when
 rsvg-convert is installed (Pandoc converts it itself; with `--cache` pdfmd does it in the same way, except for an SVG
-that Inkscape has already drawn into `svg-inkscape/` beside the document). With `--cache` a picture file that such an SVG links to is shown
+that Inkscape has already drawn into `svg-inkscape/` beside the document,
+or into the folder that the document's own TeX gives as `inkscapepath=`; its special words, such as `svgdir`, are not read). With `--cache` a picture file that such an SVG links to is shown
 when it lies in the SVG's folder or below it; one that is left out is named (`svg-inner-picture`). A raw `\includegraphics` also gets graphicx, which Pandoc
 only loads for a Markdown image (a PNG in one failed with "undefined control sequence"). Word builds use the
 same chain for PNG, leaving Pandoc’s own conversion in place when rsvg-convert is installed. Without any

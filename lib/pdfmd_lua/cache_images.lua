@@ -178,19 +178,22 @@ local function own_tex(doc)
   return ("\n" .. table.concat(texts, "\n")):gsub("([^\\])%%[^\n]*", "%1")      -- without comments
 end
 
--- whether the TeX uses the svg package and leaves loading it to Pandoc's template
-local function needs_svg_package(tex)
-  if not tex:find("\\includesvg") and not tex:find("\\svgsetup") then return false end
-  for command, names in tex:gmatch("\\(%a+)%s*%b[]%s*{([^{}]*)}") do
-    if (command == "usepackage" or command == "RequirePackage") and ("," .. names:gsub("%s", "") .. ","):find(",svg,", 1, true) then return false end
+-- how the TeX loads the svg package itself: with options, without, or not at all (nil)
+local function own_load(tex)
+  local function has_svg(command, names)
+    return (command == "usepackage" or command == "RequirePackage")
+      and ("," .. names:gsub("%s", "") .. ","):find(",svg,", 1, true) ~= nil
+  end
+  for command, options, names in tex:gmatch("\\(%a+)%s*(%b[])%s*{([^{}]*)}") do
+    if has_svg(command, names) then return options:match("%w") and "options" or "plain" end
   end
   for command, names in tex:gmatch("\\(%a+)%s*{([^{}]*)}") do
-    if (command == "usepackage" or command == "RequirePackage") and ("," .. names:gsub("%s", "") .. ","):find(",svg,", 1, true) then return false end
+    if has_svg(command, names) then return "plain" end
   end
-  return true
 end
 
 local drawn = {}
+local inkscape_folder = "svg-inkscape"      -- where the svg package looks for Inkscape's drawings
 local replaced = false      -- an SVG file became a PDF, so Pandoc's writer no longer sees that the document has one
 
 -- the PDF of an SVG file: its path in the cache folder, false when that folder cannot take it, nil when there is no PDF
@@ -221,7 +224,7 @@ local function with_folder(image)
   local same = folder == place and extension == suffix
   if extension == "" and name:lower():match("%.svg$") then
     -- LaTeX's svg package shows an SVG only through a PDF that Inkscape made: one that is there already stays in use
-    local inkscape = "svg-inkscape/" .. pandoc.path.filename(name):sub(1, -5)
+    local inkscape = inkscape_folder:gsub("/+$", "") .. "/" .. pandoc.path.filename(name):sub(1, -5)
     local finished = is_file(inkscape .. "_svg-tex.pdf") or is_file(inkscape .. "_svg-raw.pdf")
     if same and finished then return nil end
     -- one from another folder is written with its folder below; not where it would be copied, under a name that has no drawing
@@ -258,7 +261,14 @@ function Pandoc(doc)
   if not ok or type(given) ~= "table" or not given.folder then return nil end
   settings = given
   local tex = own_tex(doc)
+  inkscape_folder = tex:match("inkscapepath%s*=%s*{([^{}]+)}") or tex:match("inkscapepath%s*=%s*([^%s,{}%]]+)") or inkscape_folder
   doc = doc:walk({Image = with_folder})
-  if replaced and needs_svg_package(tex) then doc.meta.svg = true end      -- the variable of Pandoc's template, which loads the package
+  -- `svg` is the variable of Pandoc's template, which loads the package without options, before the document's own TeX
+  local load = own_load(tex)
+  if load == "options" then
+    doc.meta.svg = false      -- twice would be "Option clash for package svg"
+  elseif replaced and not load and (tex:find("\\includesvg") or tex:find("\\svgsetup")) then
+    doc.meta.svg = true
+  end
   return doc
 end

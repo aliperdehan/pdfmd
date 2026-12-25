@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.140 — 2026-12-25 — Inkscape's drawings in the folder that the document names stay in use
+
+Pre-edit state: commit `1dce07f9`.
+
+- Fix: with `--cache`, a finished drawing in the folder of `\svgsetup{inkscapepath=drawn}`
+  (or the same option of `\usepackage`) was ignored since 3.35.135, and `rsvg-convert`
+  drew the SVG. The folder is now read from the document's own TeX.
+- Fix: a document that loads the package with options
+  (`\usepackage[inkscapelatex=false]{svg}`) and has a Markdown SVG with a finished drawing
+  stopped with "Option clash for package svg", because Pandoc's template loads the package
+  too. With `--cache` the template now leaves it to the document.
+- Not covered: the svg package's words for folders (`svgdir`, `basesubdir` ...), and an
+  `inkscapepath` in a file that the TeX reads itself; there the SVG is drawn by
+  `rsvg-convert`.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.139 — 2026-12-25 — the pictures inside an SVG file are shown with the cache
 
 Pre-edit state: commit `295d6935`.
