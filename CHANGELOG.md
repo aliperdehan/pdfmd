@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.194b — 2026-12-25 — Colophon 0.5.41
+
+Pre-edit state: commit `7de479ff`.
+
+- Changed: pdfmd's icon has a drawing of its own at 16 pixels, the size of a Finder list
+  and of a small tab. There the three tilted sheets and the `#` ran into a blur; the
+  drawing stands on whole pixels, with no tilt (`docs/brand/mark-16.svg`, made by
+  `scripts/build_brand.py`).
+- Tests: the other nine sizes in `pdfmd.icns` are the same files as before, byte for byte;
+  old and new looked at side by side. Not verified: the icon in the Finder.
+
 ## v3.35.194a — 2026-12-25 — Colophon 0.5.40
 
 Pre-edit state: commit `ef59cfc4`.

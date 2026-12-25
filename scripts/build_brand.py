@@ -6,7 +6,8 @@
 
 The mark is three tilted sheets on a tile; the front sheet carries a `#`
 heading, a bar and text lines.  Below 48 px the front sheet shows the `#`
-alone (`SMALL_BELOW`).  The wordmark pairs an italic `pdf` (STIX Two, the
+alone (`SMALL_BELOW`).  At 16 px tilted edges blur, so that size has a drawing
+of its own, set on whole pixels (`mark-16.svg`).  The wordmark pairs an italic `pdf` (STIX Two, the
 default math font) with a bold monospace `md` (JetBrains Mono, the default
 code font): the same pairing as `$\\mathit{pdf}$`md``.
 
@@ -50,6 +51,7 @@ MONO_TILT = (-22, -9, 6)      # the one-colour mark is fanned wider
 MONO_GAP = 7
 
 SMALL_BELOW = 48              # px: below this the front sheet shows the # only
+TINY = 16                     # px: this size alone is drawn on whole pixels, with no tilt
 # macOS draws the tile at 824 of 1024 px with a margin round it
 ICON_CANVAS, ICON_TILE = 1024, 824
 
@@ -139,6 +141,19 @@ def tile_body(small: bool) -> str:
             + sheet(CREAM, TILT[2], front_small() if small else front_full()))
 
 
+def tiny_body(inset: int = 0) -> str:
+    """The mark on a grid of 16 pixels: the tile (`inset` pixels in from the edge), two sheets behind, the front one with its `#`."""
+    u, side = 256 / TINY, TINY - 2 * inset
+
+    def px(x: float, y: float, w: float, h: float, fill: str, r: float = 0) -> str:
+        round_ = f' rx="{r:g}"' if r else ""
+        return f'<rect x="{x * u:g}" y="{y * u:g}" width="{w * u:g}" height="{h * u:g}"{round_} fill="{fill}"/>'
+    return (px(inset, inset, side, side, NAVY, TILE_R * side / TINY)
+            + px(3, 4, 2, 7, TEAL) + px(11, 6, 2, 6, TEAL) + px(4, 3, 2, 9, ROSE) + px(5, 2, 5, 2, ROSE)
+            + px(5, 3, 7, 10, CREAM, 8)
+            + px(7, 5, 1, 6, BLUE) + px(9, 5, 1, 6, BLUE) + px(6, 6, 5, 1, BLUE) + px(6, 9, 5, 1, BLUE))
+
+
 def svg(body: str, w: float, h: float, vb: str | None = None, title: str = "") -> str:
     t = f"<title>{title}</title>" if title else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb or f"0 0 {w} {h}"}" width="{w:g}" height="{h:g}">'
@@ -197,6 +212,7 @@ def write(path: Path, text: str) -> None:
 def build_svgs() -> None:
     write(OUT / "mark.svg", svg(tile_body(False), 256, 256, title="pdfmd"))
     write(OUT / "mark-small.svg", svg(tile_body(True), 256, 256, title="pdfmd"))
+    write(OUT / "mark-16.svg", svg(tiny_body(), 256, 256, title="pdfmd"))
     write(OUT / "mark-mono.svg", svg(mono_body(NAVY), 256, 256, title="pdfmd"))
     write(OUT / "mark-mono-light.svg", svg(mono_body(CREAM), 256, 256, title="pdfmd"))
     write(OUT / "mark-menubar.svg", svg(mono_body(NAVY), 184, 204, vb="36 26 184 204", title="pdfmd"))
@@ -216,12 +232,15 @@ def render() -> None:
         td = Path(td)
         full, small = td / "full.svg", td / "small.svg"
         full.write_text(icon_canvas(False), encoding="utf-8"), small.write_text(icon_canvas(True), encoding="utf-8")
+        tiny = td / "tiny.svg"
+        tiny.write_text(svg(tiny_body(inset=1), 256, 256), encoding="utf-8")
         iconset = td / "pdfmd.iconset"
         iconset.mkdir()
         for pt in (16, 32, 128, 256, 512):
             for scale in (1, 2):
                 px = pt * scale
-                rsvg(small if px < SMALL_BELOW else full, iconset / f"icon_{pt}x{pt}{'@2x' if scale == 2 else ''}.png", px)
+                src = tiny if px == TINY else small if px < SMALL_BELOW else full
+                rsvg(src, iconset / f"icon_{pt}x{pt}{'@2x' if scale == 2 else ''}.png", px)
         RES.mkdir(parents=True, exist_ok=True)
         if shutil.which("iconutil"):
             subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(RES / "pdfmd.icns")], check=True)
