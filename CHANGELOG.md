@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.154 — 2026-12-25 — a missing path with --json is a usage error again
+
+Pre-edit state: commit `bb35ab4e`.
+
+- Fix: **`pdfmd -r a.md missing.md --json` is a usage error again** (exit status 2, nothing
+  built, the missing path named), as before 3.35.152. That version took the check away,
+  so the report was built without the path and ended with exit status 1.
+- Without `--json`, and for a path that exists but cannot be a chapter, 3.35.152 stands.
+- Tests: `tests/test_result.py` had the case and failed on 3.35.152;
+  `tests/test_undecodable_input.py` now has it as well, beside the record of a report
+  that lacks a `.rst` file.
+
 ## v3.35.153 — 2026-12-25 — a block whose YAML does not parse is named when it is left out
 
 Pre-edit state: commit `f5fb0ec7`.
@@ -41,8 +53,8 @@ Pre-edit state: commit `4d11c81a`.
 - Fix: `pdfmd -r .` ended in a traceback when the folder held a file without read
   permission or a link that leads nowhere; they now have the same rule. A folder called
   `x.md` that is only found there ended in a traceback as well and is passed over.
-- With `--json` a path that does not exist stopped the report before anything was built.
-  It now goes on like the same command without `--json`.
+- With `--json` a path that does not exist went on like the same command without
+  `--json` in this version; 3.35.154 makes it a usage error again, as it was.
 - To know: `pdfmd -r *` in a folder with other files (pictures, an earlier PDF) names each
   of them and ends with exit status 1, since the shell puts them on the command line. Name
   the folder (`-r .`) or the chapters (`-r *.md`).

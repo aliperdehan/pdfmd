@@ -106,6 +106,10 @@ def _run(core, *, records, unread,
     warning_capture, weasyprint_math_args = core.warning_capture, core.weasyprint_math_args
     width_filter_args, write_assembled_markdown = core.width_filter_args, core.write_assembled_markdown
 
+    if args.json:
+        for path in paths:
+            if not path.exists():
+                raise UsageError(f"{path}: no such file or directory")
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
                                      unread)
     for file, error in missing(unread):

@@ -174,6 +174,7 @@ written, an existing output stays as it was, and the exit status is 1. `-b --str
 Both hold for any path given to `-r` that cannot be a chapter (`report-file-unusable`): one that does not exist, a
 link that leads nowhere, a file that cannot be opened, a file that is not `.md`, a folder called `x.md` without
 Markdown files. In a folder given to `-r`, a file that cannot be opened counts too; a folder called `x.md` does not.
+With `--json`, a path that does not exist is a usage error: nothing is built and the exit status is 2.
 
 A `.typ` (Typst) and an `.html` file are the fourth and fifth (v3.25.6; the package pdfmd_direct): they go
 straight to their engine, with no Pandoc between them -- `typst compile` for the first, and for the second

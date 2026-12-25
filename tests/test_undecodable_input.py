@@ -254,9 +254,12 @@ class Undecodable(unittest.TestCase):
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_the_record_of_a_report_with_a_missing_chapter(self):
         self.write("z.md", b"Zed.\n")
+        self.write("c.rst", b"C\n")
+        self.run_pdfmd("-r", "z.md", "nothere.md", "--to", "html", "-o", "all.html", "--json", code=2)     # a usage error there
+        self.assertEqual((json.loads(self.stdout)["exit_code"], self.built()), (2, []))
         for strict in ((), ("--strict",)):
             with self.subTest(strict=strict):
-                self.run_pdfmd("-r", "z.md", "nothere.md", "--to", "html", "-o", "all.html", "--json", *strict)
+                self.run_pdfmd("-r", "z.md", "c.rst", "--to", "html", "-o", "all.html", "--json", *strict)
                 record = json.loads(self.stdout)
                 self.assertEqual((record["status"], record["exit_code"], record["error"]["id"]), ("failed", 1, "report-file-unusable"))
                 self.assertEqual(self.built(), [] if strict else ["all.html"])
