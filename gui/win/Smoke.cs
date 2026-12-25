@@ -215,6 +215,7 @@ internal static class Smoke
             // The page's own settings must outlive the window: the server has another port at every start, so browser storage alone
             // would begin empty. A second window, with its own server and port, must find what this one's page set.
             await window.EvalAsync("window.appCommand('layoutEditor')");
+            checks.Check("the page holds the window's keyboard focus without a click", await WaitUntil(() => window.PageHasFocus, 5), "it is elsewhere");
             checks.Check("the window hears the page's layout setting",
                 await WaitUntil(() => window.PageSettings.Get("app.layout") == "\"editor\"", 5), "kept: " + window.PageSettings.ToJson());
             window.FlushPageSettings();
