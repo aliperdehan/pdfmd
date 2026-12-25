@@ -248,6 +248,11 @@ jobs:
           python-version: "3.13"
       - if: runner.os == 'macOS'
         run: sudo safaridriver --enable
+      # random texts through the editor's own code: they need CodeMirror's sources, which only the bundle's build installs
+      - if: runner.os == 'Linux'
+        run: |
+          npm ci --prefix gui/web/vendor/cm --no-audit --no-fund
+          python -m unittest -v tests.test_web
       - run: |
           failed=
           for browser in ${{ matrix.browsers }}; do python scripts/page_selftest.py "$browser" --pictures pictures || failed=1; done

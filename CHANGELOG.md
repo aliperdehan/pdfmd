@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.170b — 2026-12-25
+
+Pre-edit state: commit `663f3148`.
+
+- Tests: GitHub's Ubuntu job for the page installs CodeMirror's sources and runs
+  tests/test_web.py with them. The 5,000 random texts through the editor's marks, and the
+  undo history of each document, were skipped everywhere but on the maintainer's machine.
+  Not run on GitHub yet.
+
 ## v3.35.170a — 2026-12-25 — Colophon 0.5.26
 
 Pre-edit state: commit `3ec709e2`.
