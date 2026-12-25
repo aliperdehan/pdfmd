@@ -488,8 +488,11 @@ CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", 
 
 
 def without_code(text: str) -> str:
-    """``text`` without fenced, inline and indented code. An indented line inside an open LaTeX environment or an open brace of a
-    command is LaTeX, not code; nothing of the front matter is code; a fence that is never closed is left as it is."""
+    """``text`` without fenced, inline and indented code; as it is when it has no `\\md` macro anywhere. An indented line inside an
+    open LaTeX environment or an open brace of a command is LaTeX, not code; nothing of the front matter is code; a fence that is
+    never closed is left as it is."""
+    if not MD_MACRO_RE.search(text):
+        return text                     # nothing to look for
     from pdfmd_base.markdown import front_block_end
     from pdfmd_reader import blocks
 
@@ -515,8 +518,6 @@ def without_code(text: str) -> str:
 
 def md_macro_in(text: str) -> bool:
     """Whether the text uses `\\md{...}` or `\\begin{md}` outside code, and does not define `\\md` itself."""
-    if not MD_MACRO_RE.search(text):
-        return False
     bare = without_code(text)
     return bool(MD_MACRO_RE.search(bare)) and not MD_MACRO_OWN_RE.search(bare)
 
@@ -537,6 +538,8 @@ def md_macro_args(sources: Path | list[Path], metadata_files: list[Path]) -> lis
     defines `\\md` itself (then its own definition stands)."""
     files = sources if isinstance(sources, list) else [sources]
     if not files or not md_macro_on(files[0], metadata_files):
+        return []
+    if not any(MD_MACRO_RE.search(without_code(core.read_text_best_effort(file))) for file in files):
         return []
     if not any(md_macro_in(core.read_text_best_effort(file)) for file in files):
         emit("note", "md-macro-defined", f"NOTE  {files[0]}: \\md is defined by the document itself, so pdfmd does not read Markdown inside it "

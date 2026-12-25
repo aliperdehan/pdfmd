@@ -11,6 +11,8 @@ Pre-edit state: commit `227a4d55`.
 - What is no code still counts: an indented line that goes on a paragraph, a list item or
   a footnote, one inside an open LaTeX environment or an open brace of a command, the
   front matter, a fence or a backtick that is never closed.
+- A document without the macro gets no note about it, as before (the first commit of this
+  version printed one; repaired in a second).
 - To know: such a document is read as gfm now, which is what it gets without the example.
 - Not covered: indented code on the very line that opens a quote (`>     \md{x}`).
 - Tests: `tests/test_md_macro.py`: 15 kinds of code, each also with a real macro after it,

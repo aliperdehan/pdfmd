@@ -119,6 +119,11 @@ class Build(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("\\textbf{\\emph{em} \\(x^2\\)}", tex)
 
+    def test_a_document_without_the_macro_hears_nothing_of_it(self):
+        for body in ("Plain text.\n", "Shown:\n\n    \\md{x}\n"):
+            done, _ = self.build(body)
+            self.assertNotIn("\\md is defined", done.stdout + done.stderr)
+
     def test_off_leaves_the_macro_for_latex(self):
         done, tex = self.build("A \\textbf{\\md{*em*}} b.\n", options="md-macro: off")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
