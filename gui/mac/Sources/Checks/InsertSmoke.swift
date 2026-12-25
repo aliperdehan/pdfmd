@@ -51,6 +51,21 @@ enum InsertSmoke {
             return [whole, parts].map { [$0.breaks, $0.words, $0.characters] }.filter { $0 != want }.map { "\(c[4]): \($0), not \(want)" }
         }
         check("the \(texts.count) shared cases of what is counted", !texts.isEmpty && wrong.isEmpty, wrong.first ?? "")
+        let pairs = (try? JSONSerialization.jsonObject(with: Data(contentsOf: beside.deletingLastPathComponent().appendingPathComponent("pair-cases.json")))) as? [String: Any]
+        let brackets = pairs?["brackets"] as? [[Any]] ?? [], words = pairs?["words"] as? [[Any]] ?? []
+        wrong = brackets.compactMap { c in
+            let given = c[0] as! NSString, caret = given.range(of: "|").location, text = given.replacingOccurrences(of: "|", with: "") as NSString
+            let said = Pairs.bracket(in: text, at: caret, limit: c[1] as! Int).map { p in [p.at, p.other].reduce(text) { $0.replacingCharacters(in: NSRange(location: $1, length: 1), with: "X") as NSString } as String }
+            return said == c[2] as? String ? nil : "\(c[3]): \(said ?? "nothing")"
+        } + words.compactMap { c in
+            let given = c[0] as! NSString, from = given.range(of: "⟦").location, to = given.range(of: "⟧").location - 1
+            let text = given.replacingOccurrences(of: "⟦", with: "").replacingOccurrences(of: "⟧", with: "") as NSString
+            let said = Pairs.word(in: text, NSRange(location: from, length: to - from)).map { word in
+                Pairs.same(as: word, in: text, within: NSRange(location: 0, length: text.length), except: from).reversed().reduce(text) { $0.replacingCharacters(in: $1, with: "<\(word)>") as NSString } as String
+            }
+            return said == c[1] as? String ? nil : "\(c[2]): \(said ?? "nothing")"
+        }
+        check("the \(brackets.count + words.count) shared cases of what is marked at the caret", brackets.count * words.count > 0 && wrong.isEmpty, wrong.first ?? "")
 
         let fm = FileManager.default, dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("colophon-smoke-insert-\(getpid())")
         try! fm.createDirectory(at: dir, withIntermediateDirectories: true)

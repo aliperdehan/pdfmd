@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.196b — 2026-12-25 — Colophon 0.5.48
+
+Pre-edit state: commit `1b48bdc6`.
+
+- New, on the Mac and in the page: with the caret beside a bracket, ( [ or {, the bracket
+  and its partner are marked; with a word selected, the other places on the screen where
+  it stands are marked (whole words, the same case; in the page not with several
+  selections, nor on the Mac). The bracket before the caret goes first and each kind
+  counts for itself. Settings: `markBrackets`, `markSameWords` (both on),
+  `pairMarkOpacity` (18 per cent of the text's colour) and `bracketScanChars` (100000; 0 =
+  the whole text).
+- One rule for both: `gui/web/js/pairs.js` and `Pairs.swift`, with the cases in
+  `tests/fixtures/pair-cases.json`. On the Mac the marks are a view over the text
+  (`PairMarks.swift`), so they touch neither the text nor its colours nor the undo.
+- Fixed with it: the check in `--smoke-web` that compares the page's colours with the
+  Mac's did not know the line numbers' colour of 3.35.196a and failed; it knows it now and
+  has a case with one.
+- Constants, not settings: the marks' corner radius (2) and the size of the pieces the Mac
+  reads the text in (4096).
+- Tests: 35 shared cases (`tests/test_command_table.py`, `--smoke-insert`), nine checks in
+  `--smoke-typing` with both text engines and three in the page's self-test. A bracket
+  without a partner costs 1 to 2 ms in a text of 300,000 lines. Left out: a backslash
+  before a bracket is not looked at. Not verified by hand.
+
 ## v3.35.196a — 2026-12-25 — Colophon 0.5.47
 
 Pre-edit state: commit `d17ce9bf`.

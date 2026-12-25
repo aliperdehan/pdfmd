@@ -125,6 +125,17 @@
       S.settings["color.lineNumbers"] = "#102030,#405060"; window.appColours(null); await sleep(20);
       const own = paint(); S.settings["color.lineNumbers"] = ""; window.appColours(null); await sleep(20);
       check("the line numbers have a colour of their own", /rgb\((16, 32, 48|64, 80, 96)\)/.test(own) && paint() === usual, own + " " + usual); }
+      // the marks at the caret
+      S.editor.setSelection(0, S.editor.getText().length); S.editor.replaceSelection("a (b [c] d) e\ncat cats cat\n**cat** 1)\n");
+      const marks = () => $$("#editor .cm-pair").map(m => m.textContent).join(" "), at = async (a, b = a) => { S.editor.setSelection(a, b); await sleep(20); return marks(); };
+      const both = await at(3), ground = both && getComputedStyle($("#editor .cm-pair")).backgroundColor, away = await at(1), lone = await at(S.editor.getText().length - 1);
+      check("the caret beside a bracket marks it and its partner", both === "( )" && away === "" && lone === "" && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(ground), JSON.stringify([both, away, lone, ground]));
+      const same = await at(14, 17), part = await at(18, 20);
+      check("a selected word marks its other places", same === "cat cat" && part === "", JSON.stringify([same, part]));
+      await choose("markSameWords", false); await choose("markBrackets", false);
+      const off = [await at(14, 17), await at(3)];
+      await choose("markSameWords", true); await choose("markBrackets", true);
+      check("... each can be turned off", off.join("") === "" && await at(3) === "( )", JSON.stringify(off));
     }
     typeKey("Escape"); check("after Esc, Tab is left to the browser: it leaves the text", !typeKey("Tab"));
     $("#rail [data-panel=" + panel + "]").click(); await sleep(30);

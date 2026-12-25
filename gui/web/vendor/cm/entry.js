@@ -21,6 +21,7 @@ const look = EditorView.theme({
   "&.cm-focused": {outline: "none"},
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {backgroundColor: "var(--ed-sel) !important"},
   ".cm-cursor": {borderLeftColor: "var(--ed-fg)"},
+  ".cm-pair": {backgroundColor: "color-mix(in srgb, var(--ed-fg) var(--ed-pair, 18%), transparent)", borderRadius: "2px"},
   ".cm-mirror": {backgroundColor: "var(--ed-mirror)", borderRadius: "2px"},
 })
 // The colours of the text come from the syntax table (../../syntax/syntaxes.json, read by syntax/engine.js): a mark with the class `syn-ROLE` on every
@@ -115,6 +116,26 @@ const hang = ViewPlugin.fromClass(class {
   update(u) { if (u.docChanged || u.viewportChanged || u.startState.tabSize !== u.state.tabSize || u.startState.field(hangLimit) !== u.state.field(hangLimit)) this.decorations = hangMarks(u.view) }
 }, {decorations: v => v.decorations})
 
+// The bracket beside the caret with its partner, or the other places of the selected word on the screen (../../js/pairs.js, window.AppPairs).
+const setPairs = StateEffect.define()
+const pairRules = StateField.define({create: () => ({}), update(value, tr) { for (const e of tr.effects) if (e.is(setPairs)) value = e.value; return value }})
+const pair = Decoration.mark({class: "cm-pair"})
+function pairMarks(view) {
+  const {doc, selection: {main, ranges}} = view.state, rules = view.state.field(pairRules), P = window.AppPairs, slice = (from, to) => doc.sliceString(from, to)
+  let found = []
+  if (!P || ranges.length > 1) return Decoration.none
+  if (main.empty) { if (rules.brackets) found = (P.bracket(slice, doc.length, main.head, rules.limit) || []).map(at => pair.range(at, at + 1)) }
+  else if (rules.words && main.to <= doc.lineAt(main.from).to) {
+    const word = P.word(slice, doc.length, main.from, main.to)
+    if (word) found = view.visibleRanges.flatMap(r => P.same(word, slice, doc.length, r.from, r.to, main.from)).map(at => pair.range(at, at + word.length))
+  }
+  return Decoration.set(found, true)
+}
+const pairs = ViewPlugin.fromClass(class {
+  constructor(view) { this.decorations = pairMarks(view) }
+  update(u) { if (u.docChanged || u.selectionSet || u.viewportChanged || u.startState.field(pairRules) !== u.state.field(pairRules)) this.decorations = pairMarks(u.view) }
+}, {decorations: v => v.decorations})
+
 // decorate(ranges, cls): marks ranges with a class (the source side of "this part of the source is that part of the preview")
 const setMarks = StateEffect.define()
 const marks = StateField.define({
@@ -136,7 +157,7 @@ window.AppEditorCM = function (parent, initial) {
   const states = new Map()
   let documentKey = null
   // Tab, Shift+Tab and Backspace as ../../js/insert.js has them (window.AppInsert), for the Mac's editor too; Esc and then Tab leaves the editor. Return is CodeMirror's.
-  let indent = {width: 4, spaces: true}, wrap = 50
+  let indent = {width: 4, spaces: true}, wrap = 50, marked = {}
   const tabs = new Compartment(), tabLook = () => [EditorState.tabSize.of(indent.width), indentUnit.of(indent.spaces ? " ".repeat(indent.width) : "\t")]
   const press = name => v => {
     const s = v.state.selection.main, e = window.AppInsert && !v.state.readOnly ? window.AppInsert.key(name, v.state.doc.toString(), s.from, s.to, indent) : null
@@ -150,7 +171,7 @@ window.AppEditorCM = function (parent, initial) {
       doc: text || "",
       extensions: [
         lineNumbers({domEventHandlers: {mousedown: pressLine}}), foldGutter(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
-        tabs.of(tabLook()), tabKeys, hangLimit, hang, markdown(), syntaxState, regions, colours, look, marks, outside,
+        tabs.of(tabLook()), tabKeys, hangLimit, hang, pairRules, pairs, markdown(), syntaxState, regions, colours, look, marks, outside,
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap]),
         EditorView.updateListener.of(u => {
           if (u.docChanged && !silent) changeFn()
@@ -180,7 +201,7 @@ window.AppEditorCM = function (parent, initial) {
         documentKey = key
         const cached = states.get(key)
         view.setState(cached && cached.doc.toString() === text ? cached : newState(text))
-        view.dispatch({effects: [tabs.reconfigure(tabLook()), setHang.of(wrap)]})           // the setting may have changed while another tab was shown
+        view.dispatch({effects: [tabs.reconfigure(tabLook()), setHang.of(wrap), setPairs.of(marked)]})           // the setting may have changed while another tab was shown
       } else {
         view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: text}})
       }
@@ -193,6 +214,7 @@ window.AppEditorCM = function (parent, initial) {
     getText: () => view.state.doc.toString(),
     size: () => view.state.doc.length,
     setIndent(width, spaces, wrapped = wrap) { indent = {width, spaces}; wrap = wrapped; view.dispatch({effects: [tabs.reconfigure(tabLook()), setHang.of(wrap)]}) },
+    setPairs(rules) { marked = rules; view.dispatch({effects: setPairs.of(rules)}) },
     sizeChanged() { view.requestMeasure() },
     slice(from, to) { return view.state.sliceDoc(from, to) },
     selectedSize() { return chosen().reduce((n, r) => n + r.to - r.from, 0) },

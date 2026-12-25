@@ -7,6 +7,7 @@
 //   sizeChanged()  (the size of its letters, --ed-size, is another one)
 //   setIndent(width, spaces, wrapped)  (how wide a tab is, whether Tab puts in spaces, and how far in the rows of a wrapped line go at most, in per cent of the width;
 //   in a plain textarea Tab goes on to the next control and rows start at the left edge)
+//   setPairs({brackets, words, limit})  (what is marked at the caret, by pairs.js; not in a plain textarea)
 //   scrollTo(line, column?)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
 (function () {
   "use strict";
@@ -29,6 +30,7 @@
       scrollTo(line, column = 1) { const all = ta.value.split("\n"), at = all.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0) + AppPlaces.offset(column, all[line - 1] || ""); ta.setSelectionRange(at, at); ta.blur(); ta.focus(); ta.scrollTop = (line - 3) * parseFloat(getComputedStyle(ta).lineHeight); },
       setSyntax() { /* a textarea cannot colour */ },
       setIndent(width) { ta.style.tabSize = width; },
+      setPairs() { /* a textarea cannot mark a part of its text */ },
       sizeChanged() {},
       slice: (from, to) => ta.value.slice(from, to),
       selectedSize: () => ta.selectionEnd - ta.selectionStart,

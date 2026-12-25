@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.47"
+let appVersion = "0.5.48"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -39,6 +39,10 @@ enum Settings {
         Item(key: "lineNumberPadding", value: 8, label: "Line numbers: padding (pt)", help: "space left and right of the line numbers", tab: "Editor"),
         Item(key: "lineNumberSeparator", value: 0, label: "Line numbers: a line beside them", help: "1 = a thin line between the line numbers and the text", tab: "Editor", kind: .flag),
         Item(key: "textInset", value: 10, label: "Space beside the text (pt)", help: "space left and right of the text in the window", tab: "Editor"),
+        Item(key: "markBrackets", value: 1, label: "Mark the matching bracket", help: "1 = with the caret beside a bracket, ( [ or {, it and its partner are marked", tab: "Editor", kind: .flag),
+        Item(key: "markSameWords", value: 1, label: "Mark the same words", help: "1 = with a word selected, the other places on the screen where it stands are marked", tab: "Editor", kind: .flag),
+        Item(key: "pairMarkOpacity", value: 18, label: "Marks at the caret: strength (%)", help: "how strongly matching brackets and the same words are marked, in the colour of the text", tab: "Editor"),
+        Item(key: "bracketScanChars", value: 100000, label: "Matching bracket: how far to look (characters)", help: "a partner farther away than this is not looked for; 0 = in the whole text", tab: "Performance"),
         Item(key: "sidebarShown", value: 0, label: "Show sidebar", help: "1 = a new window opens with the sidebar (the files of the folder, through pdfmd, and the outline); showing or hiding it sets this", tab: "Editor", kind: .flag),
         Item(key: "sidebarWidth", value: 220, label: "Sidebar width (pt)", help: "the width of the sidebar; dragging its edge sets it", tab: "Editor"),
         Item(key: "sidebarMinWidth", value: 150, label: "Least sidebar width (pt)", help: "the edge of the sidebar cannot be dragged to make it narrower; dragged further, it closes", tab: "Editor"),

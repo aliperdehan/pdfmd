@@ -40,7 +40,7 @@ class EditorView {
 EditorView.lineWrapping = [];
 EditorView.updateListener = {of: () => []};
 const empty = () => [], context = {
-  window: {}, EditorState, EditorView, history, undo, redo, Compartment, Prec, indentUnit, hang: [], hangLimit: [], setHang: StateEffect.define(),
+  window: {}, EditorState, EditorView, history, undo, redo, Compartment, Prec, indentUnit, hang: [], hangLimit: [], setHang: StateEffect.define(), pairs: [], pairRules: [], setPairs: StateEffect.define(),
   lineNumbers: empty, pressLine: empty, foldGutter: empty, drawSelection: empty, highlightActiveLine: empty,
   markdown: empty, syntaxState: [], regions: [], colours: [], look: [], marks: [], outside: [],
   keymap: {of: empty}, defaultKeymap: [], historyKeymap: [], searchKeymap: [], foldKeymap: [],

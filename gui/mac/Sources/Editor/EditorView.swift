@@ -599,6 +599,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     private(set) var stats: TextStats!
     private(set) var content: EditorContent!
     private(set) var ruler: LineNumberRuler!
+    /// The matching bracket, or the other places of the selected word.
+    private(set) var pairs: PairMarks!
     private(set) var split: EditorSplit!
     /// The places that another program changed in the file.
     private(set) var outside: OutsideChanges!
@@ -628,6 +630,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         statusBar.attach(stats)
         ruler = LineNumberRuler(scroll: parts.scroll, textView: parts.textView, stats: stats)
         parts.scroll.verticalRulerView = ruler
+        pairs = PairMarks(parts.textView)
         parts.scroll.hasVerticalRuler = true
         statusBar.fileURL = document.fileURL
         parts.highlighter?.use(fileName: document.fileURL?.lastPathComponent)
@@ -719,6 +722,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         split.applySettings()
         studio.coloursChanged()
         outside.lookChanged()
+        pairs.later()
         bar.refresh()
         showStatusBar()
         showLineNumbers()

@@ -190,13 +190,13 @@ enum WebSmoke {
           const [light, dark] = look(SETTINGS), mac = GIVEN; return JSON.stringify([light, dark]) === JSON.stringify([mac.light, mac.dark]) ? 'same' : JSON.stringify([light.roles, mac.light.roles, light.text, mac.light.text]); })()
         """
         var differ: [String] = []
-        for (name, more) in Theme.available().map({ ($0, [:] as [String: String]) }) + [("Anura", ["category.math": "text", "color.link": "#102030,#A0B0C0"]), ("Anura", ["themeCanvas": "0"]), ("Lakritz", ["themeWindow": "0"])] {
+        for (name, more) in Theme.available().map({ ($0, [:] as [String: String]) }) + [("Anura", ["category.math": "text", "color.link": "#102030,#A0B0C0", "color.lineNumbers": "#010203,#A1B2C3"]), ("Anura", ["themeCanvas": "0"]), ("Lakritz", ["themeWindow": "0"])] {
             guard Theme.file(named: name)?.path.contains("/web/themes/") == true else { continue }        // not one of the person's own
             let settings = ["theme": name, "themeDark": "Anura (Dark)"].merging(more) { _, b in b }
             for (k, v) in settings { Settings.set(k, v == "0" ? 0 as Any : v) }
             let given = "JSON.parse(JSON.stringify(\(Palette.forPage())).toLowerCase())", json = String(data: try! JSONSerialization.data(withJSONObject: settings), encoding: .utf8)!
             let answer = js(c, compare.replacingOccurrences(of: "SETTINGS", with: json).replacingOccurrences(of: "GIVEN", with: "(g => ({light: order(g.light), dark: order(g.dark)}))(\(given))")
-                .replacingOccurrences(of: "(() => {", with: "(() => { const roles = window.FIXTURES.syntaxes.roles.map(r => r.key), order = l => ({roles: Object.fromEntries(roles.map(k => [k, l.roles[k.toLowerCase()]])), text: l.text, background: l.background, caret: l.caret, selection: l.selection, dark: l.dark});")) as? String
+                .replacingOccurrences(of: "(() => {", with: "(() => { const roles = window.FIXTURES.syntaxes.roles.map(r => r.key), order = l => ({roles: Object.fromEntries(roles.map(k => [k, l.roles[k.toLowerCase()]])), text: l.text, background: l.background, numbers: l.numbers, caret: l.caret, selection: l.selection, dark: l.dark});")) as? String
             if answer != "same" { differ.append("\(name) \(more): \(answer?.prefix(300) ?? "nil")") }
             for k in settings.keys { Settings.set(k, nil) }
         }

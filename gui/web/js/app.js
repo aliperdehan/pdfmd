@@ -63,7 +63,7 @@
     S.editor = createEditor(kind, $("#editor"), initial || "");
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
-    setIndent(); sizeText(); spaceText();
+    setIndent(); sizeText(); spaceText(); setPairs();
     S.editor.outside?.onChange(() => { renderNotice(); saveSoon(); });
     applySyntax(S.cur);
     $("#stEditor").textContent = S.editor.kind === "codemirror" ? "editor: CodeMirror 6" : "editor: plain text box";
@@ -485,6 +485,10 @@
   const setIndent = () => S.editor.setIndent(indent().width, indent().spaces, Math.min(100, Math.max(0, num("wrapIndent"))));
   // Zoom In, Zoom Out and Actual Size: how many pixels larger than the setting the text is, until the page is closed.
   const sizeText = (larger = S.larger) => { S.larger = Math.max(larger || 0, 1 - num("fontSize")); $("#editor").style.setProperty("--ed-size", num("fontSize") + S.larger + "px"); S.editor.sizeChanged(); };
+  // What is marked at the caret (js/pairs.js).
+  const setPairs = () => {
+    $("#editor").style.setProperty("--ed-pair", Math.min(100, Math.max(0, num("pairMarkOpacity"))) + "%"); S.editor.setPairs({ brackets: flag("markBrackets"), words: flag("markSameWords"), limit: Math.max(0, num("bracketScanChars")) });
+  };
   // The space beside the text, and the line between it and its numbers.
   const spaceText = () => {
     const css = $("#editor").style; css.setProperty("--ed-inset", Math.max(0, num("textInset")) + "px"); css.setProperty("--ed-numbers-edge", flag("lineNumberSeparator") ? "1px solid var(--line)" : "none"); S.editor.sizeChanged();
@@ -740,6 +744,7 @@
     if (key === "diskCheckMs") scheduleDiskCheck();
     if (key === "tabWidth" || key === "tabSpaces" || key === "wrapIndent") setIndent();
     if (key === "fontSize") sizeText();
+    if (/^(mark(Brackets|SameWords)|pairMarkOpacity|bracketScanChars)$/.test(key)) setPairs();
     if (key === "textInset" || key === "lineNumberSeparator") spaceText();
     if (key === "autosaveDelayMs") saveSoon();
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();

@@ -53,6 +53,8 @@ this is **not tested yet** in this alpha.
   the ruler by one line. Width, size, opacity, padding, a line beside them and
   their colour are settings (`lineNumber*`, `color.lineNumbers`). A press on a number selects its line, a
   drag goes on over the lines, a press with Shift takes the selection on to that line.
+- The bracket beside the caret and its partner are marked, and so are the other places of a selected word on the screen (settings `markBrackets`,
+  `markSameWords`, `pairMarkOpacity`, `bracketScanChars`).
 
 - A PDF viewer (0.2.0), opened by File > Open, by `pdfmdedit FILE.pdf` and by Open With (the app is only an "Alternate" handler of
   PDFs, so Preview keeps its place): PDFKit, pages one below the other, a sidebar (⌥⌘T shows or hides it) with the page thumbnails (⌥⌘2) or the table of contents (⌥⌘3, the PDF's outline as a tree that follows the page being read; a segmented control at its top does the same), a divider that is easy to catch (`pdfDividerGrabPt`), that resizes the thumbnails with it and that a double click (or View > Reset Sidebar Width) sets back to the default width, a file that changes on disk is shown again by itself (View > Reload Automatically turns that off: the window then says "file changed" and View > Reload, ⌘R, does it), zoom (⌘= ⌘- ⌘0, ⌘9 fit page,

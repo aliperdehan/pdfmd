@@ -1,0 +1,42 @@
+{
+ "about": "What the editor marks at the caret, read by gui/web/js/pairs.js (tests/test_command_table.py) and the Mac's Pairs.swift (--smoke-insert). brackets: [text with | for the caret, how far to look (0 = to the end), the text with both brackets as X or null, why]. words: [text with the selection in ⟦⟧, the text with the other places in <> or null, why].",
+ "brackets": [
+  ["f(a)|", 0, "fXaX", "after the closing one"],
+  ["f|(a)", 0, "fXaX", "before the opening one"],
+  ["f(|a)", 0, "fXaX", "after the opening one"],
+  ["f(a|)", 0, "fXaX", "before the closing one"],
+  ["|", 0, null, "nothing"],
+  ["a|b", 0, null, "no bracket beside the caret"],
+  ["(a|", 0, null, "a bracket further off"],
+  ["((a)|)", 0, "(XaX)", "between two: the one before the caret"],
+  ["(a (b) c)|", 0, "Xa (b) cX", "the inner pair is passed over"],
+  ["[a](b)|", 0, "[a]XbX", "a link's target"],
+  ["[a]|(b)", 0, "XaX(b)", "a link: the bracket before the caret"],
+  ["( [ )| ]", 0, "X [ X ]", "each kind counts for itself"],
+  ["a :)|", 0, null, "no partner"],
+  [":)|(b)", 0, ":)XbX", "no partner before the caret: the one after it"],
+  ["1) (a\n\n{b}\n)|", 0, "1) Xa\n\n{b}\nX", "over lines"],
+  ["\\{a\\}|", 0, "\\Xa\\X", "TeX's written brackets"],
+  ["(😀)|", 0, "X😀X", "an emoji between them"],
+  ["(abc)|", 4, "XabcX", "as far as the limit"],
+  ["(abcd)|", 4, null, "farther than the limit"],
+  ["|(abcd)", 4, null, "... the other way too"]
+ ],
+ "words": [
+  ["the ⟦cat⟧ and the cat, a cat", "the cat and the <cat>, a <cat>", "whole words"],
+  ["⟦cat⟧ cats concat Cat cat", "cat cats concat Cat <cat>", "no parts of words, no other case"],
+  ["co⟦nca⟧t nca", null, "a part of a word marks nothing"],
+  ["⟦a⟧ b a", "a b <a>", "one letter can be a word"],
+  ["⟦well known⟧, well known", "well known, <well known>", "several words"],
+  ["⟦cat⟧\n**cat** _cat_ `cat` cat_x", "cat\n**<cat>** _<cat>_ `<cat>` <cat>_x", "signs of Markdown are no letters"],
+  ["⟦cat ⟧cat cat", null, "a space at the end is no word"],
+  ["⟦a\nb⟧ a\nb", null, "more than a line"],
+  ["⟦Käse⟧ Käse Käs Käsen", "Käse <Käse> Käs Käsen", "letters with accents"],
+  ["café ⟦cafe⟧ cafe", "café cafe <cafe>", "an accent of its own belongs to the word"],
+  ["⟦отчёт⟧ отчёт, отчёты", "отчёт <отчёт>, отчёты", "Cyrillic"],
+  ["⟦𐐀a⟧ 𐐀a 𐐀ab 𐐀𐐀a", "𐐀a <𐐀a> 𐐀ab 𐐀𐐀a", "letters beyond the first 65,536"],
+  ["⟦a a⟧ a a a", "a a <a a> a", "none within another"],
+  ["⟦⟧cat cat", null, "nothing is selected"],
+  ["⟦--⟧ -- --", null, "signs only"]
+ ]
+}

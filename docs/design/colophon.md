@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.47; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.48; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -401,8 +401,8 @@ This replaces "Studio window of panels" and "Web studio polish" where they diffe
 "Decisions pending": the page is the base, the native windows are optional.
 
 ### Typing like CotEditor
-Partly built: the line height (Colophon 0.5.23), the keys that indent (0.5.29), wrapped lines (0.5.30) and Go to Line (0.5.33). It is the parity seen every second, and one of the main reasons the author
-has not left CotEditor.
+Built, Colophon 0.5.23 to 0.5.48; the commands in the last point below are agreed by nobody. It is the parity seen every
+second, and one of the main reasons the author has not left CotEditor.
 - Built: every line has 1.3 times the font's own height (`lineHeight`; 0 = as high as its letters), the letters in its
   middle, in both text engines, the empty last line and lines with an emoji included. `LineLook.swift` answers what the
   layout asks when a paragraph comes near the screen, and nothing is stored in the text, so a big file costs nothing
@@ -452,7 +452,13 @@ has not left CotEditor.
   (`lineNumberSeparator`, off) and a colour of their own for the numbers (`color.lineNumbers`, "#RRGGBB" or
   "#LIGHT,#DARK"; it has no row in the Settings yet, that comes with the Settings window). It is a setting and not a
   part of the theme files, whose format has no place for it.
-- Smaller gaps: matching-brace highlight, highlight of the other instances of the selection.
+- Built, on the Mac and in the page: with the caret beside a bracket, ( [ or {, it and its partner get a light ground
+  (`markBrackets`); with a word selected, so do the other places on the screen where it stands as a whole word in the same
+  case (`markSameWords`). The bracket before the caret goes first, each kind counts for itself, and a partner farther
+  than `bracketScanChars` (100,000) is not looked for. The ground is the text's colour at `pairMarkOpacity`, so it fits
+  every theme. The rules are `pairs.js` and `Pairs.swift`, with `tests/fixtures/pair-cases.json` for both; on the Mac
+  `PairMarks.swift` draws them in a view over the text. A backslash before a bracket is not looked at, and a bracket
+  without a partner gets no sign.
 - Traps. CotEditor's editor is TextKit 1 with its own `NSLayoutManager` to this day (invisibles, rounded selection,
   current-line highlight, hanging indent and non-contiguous layout hang on it, by inference). In TextKit 2 the hanging
   indent is a `headIndent` per paragraph, given when the paragraph is laid out; AppKit's `firstRect(forCharacterRange:)`

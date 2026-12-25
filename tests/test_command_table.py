@@ -92,6 +92,25 @@ class CommandTable(unittest.TestCase):
                 done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "count-cases.json"), browser], capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_what_the_page_marks_at_the_caret(self):
+        """The Mac editor runs the same cases (`--smoke-insert`)."""
+        script = """
+        require(process.argv[1] + '/js/pairs.js'); const assert = require('assert'), { brackets, words } = require(process.argv[2]);
+        for (const [given, limit, want, why] of brackets) {
+            const caret = given.indexOf('|'), text = given.replace('|', ''), p = AppPairs.bracket((a, b) => text.slice(a, b), text.length, caret, limit);
+            assert.equal(p && text.split('').map((c, i) => p.includes(i) ? 'X' : c).join(''), want, why);
+        }
+        for (const [given, want, why] of words) {
+            const from = given.indexOf('⟦'), to = given.indexOf('⟧') - 1, text = given.replace(/[⟦⟧]/g, ''), slice = (a, b) => text.slice(a, b), word = AppPairs.word(slice, text.length, from, to);
+            let said = word ? text : null;
+            for (const at of word ? AppPairs.same(word, slice, text.length, 0, text.length, from).reverse() : []) said = said.slice(0, at) + '<' + word + '>' + said.slice(at + word.length);
+            assert.equal(said, want, why);
+        }
+        """
+        done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "pair-cases.json")], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_the_mac_asks_every_window_about_its_menu_items(self):
         """AppKit calls `validateMenuItem` only of a class that says it has one: without the protocol's name it is dead code (no ticks, no titles)."""
         found = 0

@@ -25,6 +25,9 @@ many of them are selected (`js/counts.js`); a click on the line ending gives eve
 file another one, a click on the encoding adds or removes a BOM. A file that is not UTF-8 is
 shown, not edited: one picks the encoding it is read in (setting `encodings`) and converts it.
 A press on a line number selects its line; a drag, or a press with Shift, goes on from there.
+The bracket beside the caret and its partner are marked, and so are the other places of a
+selected word on the screen (`js/pairs.js`; settings `markBrackets`, `markSameWords`,
+`pairMarkOpacity`, `bracketScanChars`).
 Go to Line (Ctrl+L, or a click on the place in the status bar) takes a line's number, `120:5` for its fifth character or `-1` for the last line (`js/places.js`). Ctrl+=, Ctrl+-
 and Ctrl+0 with the cursor in the text change the size of its letters by `fontSizeStep` pixels
 until the page is closed (`fontSize` is the size it starts with); elsewhere they are the browser's.

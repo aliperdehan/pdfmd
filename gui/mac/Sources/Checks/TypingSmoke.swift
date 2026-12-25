@@ -31,6 +31,7 @@ enum TypingSmoke {
             encodings(dir)
             numbers(dir)
             margins(dir)
+            pairs(dir, pictures)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -122,6 +123,57 @@ enum TypingSmoke {
         set([:]); w.c.settingsChanged(); turn()
         check("... and all of it back", w.caret(0).minX == left && tv.textContainer!.size.width == wide && edge() == bare && !red())
         w.close()
+    }
+
+    /// The marks at the caret: which places, whether they lie on their letters, and that they are drawn.
+    private static func pairs(_ dir: URL, _ pictures: URL?) {
+        set([:])
+        let w = open(dir, "pairs-\(engine).md", "a (b [c] d) e\ncat cats cat\n**cat** 1)\n" + String(repeating: "a line\n", count: 400) + "the cat (\n"), tv = w.tv, marks = w.c.pairs!
+        func select(_ at: Int, _ length: Int = 0) { tv.setSelectedRange(NSRange(location: at, length: length)); turn() }
+        func places() -> [Int] { marks.ranges.map(\.location).sorted() }
+        /// Every mark on the screen starts where its letter does, in the same line.
+        func fits() -> Bool {
+            !marks.boxes.isEmpty && marks.boxes.allSatisfy { box in
+                let b = box.offsetBy(dx: marks.frame.minX, dy: marks.frame.minY)
+                return marks.ranges.contains { let c = w.caret($0.location); return abs(c.minX - b.minX) < 1.5 && c.minY - 1 < b.midY && b.midY < c.maxY + 1 }
+            }
+        }
+        /// The ground at the left edge of the first mark.
+        func ground(_ box: NSRect) -> NSColor {
+            let rep = w.picture(), scale = CGFloat(rep.pixelsWide) / tv.visibleRect.width
+            return rep.colorAt(x: Int((box.minX + 1) * scale), y: Int((box.minY + 2) * scale))!.usingColorSpace(.sRGB)!
+        }
+        select(3)
+        check("the caret after a bracket marks it and its partner", places() == [2, 10] && marks.boxes.count == 2 && fits(), "\(marks.ranges) \(marks.boxes)")
+        let first = marks.boxes[0], with = ground(first)
+        select(1)
+        check("... elsewhere nothing is marked", marks.ranges.isEmpty && marks.isHidden)
+        check("... and the mark is drawn", ground(first) != with, "\(with)")
+        select(w.at("1)") + 2)
+        check("a bracket without a partner is not marked", marks.ranges.isEmpty)
+        let cat = w.at("cat"), others = [w.at("cats cat") + 5, w.at("**cat") + 2]
+        select(cat, 3)
+        check("a selected word marks its other places on the screen", places() == others && fits(), "\(marks.ranges)")
+        if let pictures { try? w.picture().representation(using: .png, properties: [:])?.write(to: pictures.appendingPathComponent("pairs-\(engine).png")) }
+        tv.scrollToEndOfDocument(nil); turn(); turn()
+        check("... and after scrolling those there", places() == [w.at("the cat") + 4] && fits(), "\(marks.ranges) \(marks.boxes)")
+        tv.scrollToBeginningOfDocument(nil); turn(); turn()
+        select(w.at("e\ncat") + 1)
+        tv.insertText("(x)", replacementRange: tv.selectedRange()); turn()
+        check("a bracket that is typed marks its partner at once", places() == [13, 15] && fits(), "\(marks.ranges)")
+        tv.undoManager?.undo(); turn()
+        set(["markBrackets": 0, "markSameWords": 0]); w.c.settingsChanged(); turn()
+        select(3); let none = marks.ranges
+        select(cat, 3)
+        check("both can be turned off", none.isEmpty && marks.ranges.isEmpty)
+        set([:]); w.c.settingsChanged(); turn()
+        check("... and on", places() == others)
+        w.close()
+        let long = open(dir, "pairs-long-\(engine).md", "(" + String(repeating: "a line of text\n", count: 300_000))
+        let began = Date()
+        for i in 0..<20 { long.tv.setSelectedRange(NSRange(location: i % 2, length: 0)); turn() }
+        print("     300,000 lines: a bracket without a partner \(String(format: "%.1f", (Date().timeIntervalSince(began) / 20 - 0.02) * 1000)) ms")
+        long.close()
     }
 
     /// Zoom In and Out in one window: the size of its text, and that the place one looks at stays.
