@@ -442,6 +442,20 @@ def wrap_runs(text: str, kept: list[tuple[int, int]]) -> str:
     return "\n".join(pieces)
 
 
+def moved_cuts(cuts: list[tuple[int, int]], top: int, source: str, prepared: str, prepare) -> list[tuple[int, int]]:
+    """The (start, end) line ranges ``cuts`` of ``source`` (counted below its first ``top`` lines) in the text ``prepared`` from it, where
+    an embedded note may have become many lines: what stands before a line is prepared alone, and its lines are counted."""
+    lines = source.split("\n")
+
+    def moved(line):
+        if top + line >= len(lines):
+            return max(line, prepared.count("\n") + 1 - top)
+        before = prepare("".join(text + "\n" for text in lines[:top + line]))
+        return before.count("\n") - top if prepared.startswith(before) else line
+
+    return [(moved(start), moved(end)) for start, end in cuts]
+
+
 @contextmanager
 def scaffold_inputs(files: list[Path], active: bool,
                     markers: dict[Path, str] | None = None,
@@ -490,9 +504,15 @@ def scaffold_inputs(files: list[Path], active: bool,
                 top = repaired.count("\n") - core.strip_part_front_matter(repaired).count("\n") if cuts else 0
                 printed = [(top + start, top + end) for start, end in cuts] if shown and cuts else None if shown else []
                 keep_links = "[[" in repaired and obsidian_input(part, metadata_files, first_obsidian)
-                repaired = core.obsidian_source(repaired, part, metadata_files, keep_wikilinks=keep_links,
-                                               embed_directory=files[0].parent, rst_reader=reader, rst_report=True,
-                                               printed=printed)
+
+                def prepare(source, printed, report=True, part=part, keep_links=keep_links):
+                    return core.obsidian_source(source, part, metadata_files, keep_wikilinks=keep_links,
+                                                embed_directory=files[0].parent, rst_reader=reader, rst_report=report,
+                                                printed=printed)
+
+                source, repaired = repaired, prepare(repaired, printed)
+                if cuts and source.count("\n") != repaired.count("\n"):
+                    cuts = moved_cuts(cuts, top, source, repaired, lambda text: prepare(text, (), False))
             else:
                 repaired = comment_source(repaired, part, metadata_files)
             cleaned = core.strip_part_front_matter(repaired)

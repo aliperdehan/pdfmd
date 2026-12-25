@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.181 — 2026-12-25 — one section of a part below an embedded note is the right one
+
+Pre-edit state: commit `7c746730`.
+
+- Fix: **`pdfmd s.md#Six` printed other lines than the section** when a note of several
+  lines was embedded above it in the same part: some of the note's text, and the section
+  itself was missing. The section above it lost the note. This held for HTML, PDF and
+  every other format, without a warning. The design list had it as a wrong line in a
+  message; it was the output.
+- The lines are counted again now after the part has been prepared (`moved_cuts()` in
+  `lib/pdfmd_parts/`), so other changes of the line count above the section, such as an
+  rST admonition, are covered by the same count.
+- A document without parts, and a whole part, were right before and are unchanged.
+- Left: `--stop-at markdown` with one section of a part still writes the whole part.
+- Tests: `tests/test_note_embeds.py`: a note above, in a list item, inside a line, twice,
+  below, above and below, a missing note, a hidden comment, an rST admonition; each for
+  two sections.
+
 ## v3.35.180 — 2026-12-25 — a batch takes documents called .MD too
 
 Pre-edit state: commit `7de1d587`.

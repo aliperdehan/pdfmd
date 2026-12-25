@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.181 (2026-12-25, one section of a part below an embedded note).
 True as of pdfmd 3.35.179 (2026-12-25, `\md{}` in code).
 True as of pdfmd 3.35.175 (2026-12-25, note embeds in parts).
 True as of pdfmd 3.35.153 (2026-12-25, a block between two rules that does not parse).
@@ -168,7 +169,8 @@ Built, with the version that brought it:
   D206 #3 ceiling and permission rules. A failure keeps the
   marker and warns once with `note-embed-unresolved`. In a document in parts every look at a part (the choice of the reader,
   citations, cross-references, code fonts) finds notes from the main document's folder, as the build does, and only the
-  build of a printed part warns (3.35.175).
+  build of a printed part warns (3.35.175). The lines of a section that is asked for (`s.md#Six`) are counted again when the
+  notes above it have become text (`moved_cuts()` in lib/pdfmd_parts, 3.35.181).
   One expansion charges the selected UTF-8 note text from each occurrence against
   `embed-max-total-bytes` (64 MiB by default), before nested expansion. On refusal it
   keeps further resolved note paths as note links and emits `note-embed-total-limit` once.
@@ -354,7 +356,6 @@ any change of name add an alias for the old one. Duplicate IDs typed by the auth
 
 ### Known faults of reading
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
-- `s.md#P6` in a message names the wrong lines when a note of several lines is embedded above it.
 - Front matter after a no-break space at the start of the file is read as text.
 - An empty key inside braces (`a: {: x}`) still warns wrongly.
 - Dropped without a word: a key given twice in one YAML block, and `{{title}}` in the block of a later chapter.

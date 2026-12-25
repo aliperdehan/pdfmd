@@ -582,6 +582,22 @@ class NoteEmbeds(unittest.TestCase):
                 self.assertIn("parts/b.md:3", warnings[0]["message"].replace("\\", "/"))
                 self.assertIn("![[Gone]]", html)
 
+    def test_one_section_of_a_part_below_an_embedded_note(self):
+        """`s.md#Six` printed other lines of the part when a note of several lines was embedded above it."""
+        self.write("vault/Long.md", "---\ntitle: No\n---\n\n" + "\n\n".join(f"Long{number}" for number in range(6)) + "\n")
+        source = "---\npdfmd-options: {parts: parts, rst-constructs: true}\n---\n\nHost.\n"
+        for above, below in (("![[Long]]", ""), ("- ![[Long]]", ""), ("Text ![[Long]] text.", ""), ("![[Long]]\n\n![[Long]]", ""),
+                             ("![[Gone]]", ""), ("%%\nhidden\n%%\n\n![[Long]]", ""), ("T", "![[Long]]"), ("![[Long]]", "![[Long]]"),
+                             (".. note:: Title\n\n   Admonition.\n\n![[Long]]", "")):
+            with self.subTest(above=above, below=below):
+                self.write("vault/parts/a.md", f"---\nx: y\n---\n\n# Five\n\n{above}\n\n# Six\n\nText6\n\n{below}\n\n# Seven\n\nText7\n")
+                html, warnings = self.build(source, "obsidian", "--section", "Six")
+                self.assertEqual(warnings, [])
+                self.assertEqual(re.findall(r"Five|Six<|Seven|Text\d|Admonition", html), ["Six<", "Text6"], html)
+                self.assertEqual(len(re.findall(r"Long\d", html)), 6 if below else 0)
+                html, _ = self.build(source, "obsidian", "--section", "Seven")
+                self.assertEqual(re.findall(r"Five|Six<|Seven<|Text\d|Long\d", html), ["Seven<", "Text7"], html)
+
     def test_the_label_scan_leaves_the_missing_note_to_the_build(self):
         self.document.write_text("![[Gone]]\n", encoding="utf-8")
         errors = io.StringIO()
