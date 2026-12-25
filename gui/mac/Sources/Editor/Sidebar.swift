@@ -254,6 +254,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         }
         open(node.path)
         markFile()          // this window's file stays marked in it, whatever was opened
+        if !Settings.checking, let owner { owner.window?.makeFirstResponder(owner.parts.textView) }     // back in this window, the keys go to the text
     }
 
     enum Way { case here, otherApp, finder }

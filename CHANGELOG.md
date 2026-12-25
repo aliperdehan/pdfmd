@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.123h — 2026-12-25 — Colophon 0.5.11
+
+Pre-edit state: commit `c0df1bab`.
+
+- **After a click on a file in the sidebar the keys go to the text.** They stayed with the
+  list.
+- Tests: none, a headless window has no keys to give; not tried by hand yet.
+
 ## v3.35.123g — 2026-12-25 — Colophon 0.5.10
 
 Pre-edit state: commit `658ee007`.
