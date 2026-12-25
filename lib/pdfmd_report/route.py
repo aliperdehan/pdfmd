@@ -34,8 +34,9 @@ def resolve_build(core, first: Path, metadata_files: list[Path]) -> str:
     return word
 
 
-def output_path(core, args, target_format: str, export=None) -> Path:
-    """Where the report is written: `book.EXT` in the current folder, or in/at what `-o` names."""
+def output_paths(core, args, target_format: str, export=None) -> tuple[Path, Path]:
+    """Where the report is written: `book.EXT` in the current folder, or in/at what `-o` names. As it is written, and with the
+    links in it followed."""
     output_kind = export.primary if export else target_format
     extension = core.output_extension_for(output_kind)
     if export and args.out:
@@ -48,41 +49,62 @@ def output_path(core, args, target_format: str, export=None) -> Path:
         source = args.path[0].resolve()
         name = (source.name if source.is_dir() else source.stem) + extension
         if args.out is None:
-            return (Path.cwd() if args.destination_cwd else source if source.is_dir() else source.parent) / name
+            place = (Path.cwd() if args.destination_cwd else source if source.is_dir() else source.parent) / name
+            return place, place
         if args.out.is_dir() or not args.out.suffix:
             if not (args.json and args.dry_run):
                 args.out.mkdir(parents=True, exist_ok=True)
-            return (args.out / name).resolve()
+            return args.out / name, (args.out / name).resolve()
     if args.out:
         # Check is-a-directory BEFORE adding a default suffix -- a dot-less directory name (e.g. "out/") would otherwise
         # get ".pdf" appended to the directory's own name instead of being used as a directory.
         output = args.out / f"book{extension}" if args.out.is_dir() else core.default_output_path(args.out, output_kind)
     else:
         output = Path.cwd() / f"book{extension}"
-    return output.resolve()
+    return output, output.resolve()
 
 
 def is_chapter_name(file: Path) -> bool:
     return file.suffix.lower() == ".md"
 
 
-def own_outputs(core, output: Path, export=None) -> list[Path]:
-    """What this run writes when pdfmd chose the names: the output, its companions, and with a list of targets, which is
-    built one writer at a time, the files of the others."""
-    targets = [name for name in os.environ.get(core.load_package("pdfmd_crop.targets").WRITER_TARGETS, "").split(",") if name]
-    return [output, *(export.destinations(output).values() if export else ()),
-            *(output.with_name("book" + core.output_extension_for(name)) for name in targets)]
+def destinations(core, output: Path, export=None, target_format: str = "", siblings=()) -> list[tuple[str, Path]]:
+    """(format, file) for what a build of ``output`` writes; ``siblings`` are the other targets of a list, each built by itself."""
+    from pdfmd_crop.images import KINDS
+
+    return [*([] if export and not export.keep_pdf else [(target_format, output)]), *(export.destinations(output).items() if export else ()),
+            *((name if name in KINDS else "", output.with_name("book" + core.output_extension_for(name))) for name in siblings)]
 
 
-def is_one_of(file: Path, outputs: list[Path]) -> bool:
-    for output in outputs:
-        try:
-            if output.samefile(file):
-                return True
-        except (OSError, RuntimeError):                    # one of them does not exist
-            if os.path.realpath(file) == os.path.realpath(output):
-                return True
-    return False
+def with_pages(core, planned, document: Path, metadata) -> list[tuple[str, Path]]:
+    """``planned`` and the page files that an earlier export of several pages left under the same names."""
+    if not planned:
+        return []
+    from pdfmd_crop.build import page_folder
+    from pdfmd_crop.images import written_pages
+
+    folder = page_folder(document, metadata)
+    return [*planned, *((kind, page) for kind, target in planned for page in written_pages(target, kind, folder))]
+
+
+def same_place(left: Path, right: Path) -> bool:
+    """Whether two paths are one name in one folder, in any letter case where the disk makes no difference. A link in the last
+    place is itself and not what it leads to, so another name of the same file is another place."""
+    from unicodedata import normalize
+
+    if left.name != right.name and normalize("NFC", left.name).casefold() != normalize("NFC", right.name).casefold():
+        return False
+    parents = [Path(os.path.realpath(path.parent)) for path in (left, right)]
+    try:
+        if parents[0] != parents[1] and not parents[0].samefile(parents[1]):
+            return False
+    except OSError:
+        return False
+    if left.name == right.name:
+        return True
+    from pdfmd_output import _case_insensitive
+
+    return _case_insensitive(parents[0])
 
 
 def name_missing(core, missing: list) -> None:
@@ -104,13 +126,13 @@ def name_empty(core, folders: list[Path]) -> list[Path]:
     return [] if is_muted("report-folder-empty") else folders
 
 
-def keep_unread(core, unread: list[Path], output: Path, target_format: str) -> None:
-    """Refuse an output that is a file the build no longer knows: one left out as unreadable, or one named for the document and
-    with -o as well."""
-    for file in unread:
+def keep_unread(core, unread: list[Path], written: list[tuple[str, Path]]) -> None:
+    """Refuse to write over a file the build no longer knows: one left out as unreadable, or one named that is no chapter. A link
+    at the output's place, symbolic or hard, leads to such a file as well."""
+    for file, (target_format, output) in ((file, item) for file in unread for item in written):
         try:
             clash = output.samefile(file)
-        except OSError:                                    # no such output yet
+        except (OSError, RuntimeError):                    # no such output yet
             continue
         if not clash:
             continue

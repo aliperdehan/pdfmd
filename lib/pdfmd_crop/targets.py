@@ -20,6 +20,10 @@ from pdfmd_output import stale
 WRITER_TARGETS = "PDFMD_WRITER_TARGETS"                    # for each writer's process: all targets of the list
 
 
+def writer_targets() -> list[str]:
+    return [name for name in os.environ.get(WRITER_TARGETS, "").split(",") if name]
+
+
 def picture_target(args) -> str | None:
     """An explicit target or the format implied by an output file's suffix."""
     return args.to or (core.format_from_output(args.out) if args.out and not args.batch else None)

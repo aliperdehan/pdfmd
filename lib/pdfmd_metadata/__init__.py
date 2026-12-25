@@ -689,7 +689,7 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
                 unreadable.append(file)
             if not excluded_by_cli(file, exclusions):
                 unread.append((file, reason))
-            elif chapter:
+            elif os.path.isfile(file):
                 unread.append((file, None))
     explicit = {path.resolve() for path in named if path.is_file() and path.suffix.lower() == ".md"}
     discovered = {file.resolve() for file in found}

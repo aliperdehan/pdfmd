@@ -46,8 +46,8 @@ class Undecodable(unittest.TestCase):
         path.write_bytes(data)
         return name
 
-    def run_pdfmd(self, *arguments: str, code: int = 1, environment=None) -> str:
-        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=self.folder, capture_output=True,
+    def run_pdfmd(self, *arguments: str, code: int = 1, environment=None, folder: str = ".") -> str:
+        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=self.folder / folder, capture_output=True,
                               encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1", **(environment or {})})
         self.assertEqual(done.returncode, code, done.stdout + done.stderr)
         self.assertNotIn("Traceback", done.stdout + done.stderr)
@@ -281,6 +281,32 @@ class Undecodable(unittest.TestCase):
         self.write("book.md", LATIN)                                                               # cannot be read: never replaced
         self.assertIn("is the source itself", self.run_pdfmd("-r", "a.md", "book.md", "--to", "gfm"))
         self.assertEqual((self.folder / "book.md").read_bytes(), LATIN)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_no_output_goes_through_a_link_to_a_named_file(self):
+        html = ("--to", "html")
+        patch = "---\npdfmd-options: {report-build: patch}\n---\n\n"
+        for case, (link, arguments, front) in enumerate((
+                ("book.html", html, ""), ("book.html", (*html, "--strict"), ""), ("book.html", ("book.html", *html), ""),
+                ("book.html", ("--to", "docx,html"), ""), ("book.md", ("--to", "gfm"), ""), ("book.md", ("book.md", "--to", "gfm"), ""),
+                ("book.html", (*html, "-o", "out"), ""), ("book.html", html, patch), ("book.assembled.md", ("--stop-at", "markdown"), ""),
+                ("book.html", ("-i", "c.rst", *html), ""),
+                *([("book.png", ("--to", "png"), ""), ("book/001.png", ("--to", "png"), "")] if shutil.which("lualatex") else []))):
+            for hard in (False, True):
+                with self.subTest(link=link, arguments=arguments, patch=bool(front), hard=hard):
+                    folder = f"{case}{hard}"
+                    self.write(f"{folder}/a.md", front.encode() + b"Alpha.\n")
+                    kept = self.folder / self.write(f"{folder}/c.rst", b"KEEP")
+                    self.link(f"{folder}/out", ".")
+                    path = self.folder / folder / link
+                    path.parent.mkdir(exist_ok=True)
+                    if hard:
+                        os.link(kept, path)
+                    else:
+                        path.symlink_to(os.path.relpath(kept, path.parent))
+                    said = self.run_pdfmd("-r", "a.md", "c.rst", *arguments, folder=folder)
+                    self.assertRegex(said, "is the source itself|is one of the files being assembled")
+                    self.assertEqual(kept.read_bytes(), b"KEEP")
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_the_record_of_a_report_with_a_missing_chapter(self):

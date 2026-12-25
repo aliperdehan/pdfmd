@@ -110,7 +110,9 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   `strict`, `-r` writes nothing rather than drop a file (`report-strict-unread`, 3.35.150); `-b` does not change. The same goes for a path given to `-r` that is no
   chapter (missing, not `.md`) and a file that cannot be opened (`report-file-unusable`, 3.35.152). Of these only an
   unreadable `.md` is kept from every output; one that is not `.md` is kept from the output named with `-o`, while
-  `book.EXT`, the name pdfmd picks, is replaced and not named (3.35.155). A folder that cannot be opened has the same rule; one
+  `book.EXT`, the name pdfmd picks, is replaced and not named (3.35.155). The run's own
+  output is known by its place, folder and name, and never by what a link there leads to; every other listed file is
+  kept from each file the run writes, through symbolic and hard links too (3.35.161, `keep_unread`). A folder that cannot be opened has the same rule; one
   without a Markdown file is a warning (`report-folder-empty`), which stops `--strict` before anything is written (3.35.158). `--from docx` does not build
   such a file: Office files have no route through Pandoc, under their own extension either.
 - Windows PATH lookup skips unlaunchable bare files with `tool-path-unusable`, checking the same folder for an executable before moving on.

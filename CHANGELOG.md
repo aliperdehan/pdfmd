@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.161 — 2026-12-25 — a report never writes through a link over a file given to it
+
+Pre-edit state: commit `b0683ee8`.
+
+- Fix, **data loss since 3.35.155: a report could overwrite a file given to it.** With
+  `book.html` a link to `c.rst`, `pdfmd -r a.md c.rst --to html` took `c.rst` for its own
+  earlier output, wrote the HTML over it and ended with exit status 0, with `--strict`
+  too. A hard link did the same, and so did `--to gfm`, `--to docx,html`, `-o FOLDER`,
+  `--stop-at markdown`, `report-build: patch` and the picture formats.
+- The run's own output is now known by its place: the real folder and the name, in any
+  letter case where the disk makes no difference, and never by the file a link leads to.
+- Every other existing file that was given is protected from all files the run writes: the
+  output, its companions (`--to pdf,png`) and the page files that are there from an
+  earlier export. One left out with `-i` can still be replaced under its own name, not
+  through a link.
+- Not covered: files of other options (`--backup`, a calculator's export file) are not
+  compared with the files given.
+- Tests: `tests/test_undecodable_input.py`: twelve builds, each with a symbolic and a hard
+  link (two need LuaLaTeX). By hand: another letter case, `--log` through a link,
+  `--to pdf,png`, and the earlier output replaced under its own name.
+
 ## v3.35.160 — 2026-12-25 — a path given twice is named once
 
 Pre-edit state: commit `9866462f`.

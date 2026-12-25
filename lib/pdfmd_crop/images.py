@@ -21,24 +21,28 @@ def check_page_folder(directory: Path) -> None:
         raise CropError(f"linked picture page folder {directory.name!r} is refused")
 
 
-def existing_page(target: Path, kind: str, folder: bool, *, protected=False, check_existing=True) -> Path | None:
-    """Find a destination shaped like one of a multi-page export's files."""
-    if kind not in KINDS or kind in ONE_FILE:
-        return None
+def written_pages(target: Path, kind: str, folder: bool):
+    """The files that are there already under the names a multi-page export gives its pages."""
     directory = target.with_suffix("") if folder else target.parent
+    if kind not in KINDS or kind in ONE_FILE or not directory.is_dir():
+        return
     prefix = "" if folder else target.stem + "-"
-    if folder and protected:
-        check_page_folder(directory)
-    if not check_existing or not directory.is_dir():
-        return None
     for path in directory.iterdir():
         number = path.stem[len(prefix):]
         if len(number) < PAGE_NUMBER_WIDTH or not number.isascii() or not number.isdecimal():
             continue
         expected = directory / f"{prefix}{number}{target.suffix}"
         if path.name.casefold() == expected.name.casefold() and os.path.lexists(expected):
-            return expected
-    return None
+            yield expected
+
+
+def existing_page(target: Path, kind: str, folder: bool, *, protected=False, check_existing=True) -> Path | None:
+    """Find a destination shaped like one of a multi-page export's files."""
+    if kind not in KINDS or kind in ONE_FILE:
+        return None
+    if folder and protected:
+        check_page_folder(target.with_suffix(""))
+    return next(written_pages(target, kind, folder), None) if check_existing else None
 
 
 def _pages(pdf: Path) -> int:

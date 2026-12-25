@@ -120,8 +120,10 @@ def _run(core, *, records, unread,
         raise SystemExit(1)
     if not files:
         raise UsageError("No Markdown files found for the report")
-    unread_files = [file for file, _ in unread if os.path.exists(file)]        # not to be written over
-    records.enter_context(input_scope([*files, *unread_files]))
+    # Not to be written over. What -i leaves out may be replaced under its own name, unless nobody can read it.
+    unread_files = [file for file, error in unread if (error is not None or route.is_chapter_name(file)) and os.path.exists(file)]
+    left_out = [*excluded, *(file for file, error in unread if error is None and not route.is_chapter_name(file))]
+    records.enter_context(input_scope([*files, *filter(route.is_chapter_name, unread_files)]))
     # --no-auto and its pdfmd-options counterpart are decided from
     # files[0] only, same as the reader/documentclass/pdf-engine
     # front matter below -- a report can't mix per-chapter overrides
@@ -166,6 +168,7 @@ def _run(core, *, records, unread,
         report_no_auto = effective_no_auto(files[0], args.no_auto, report_kit_kinds)
     from pdfmd_crop import CropError
     from pdfmd_crop.build import CROPPED_OFFICE, build_target, crop_requested, pdf_formats
+    from pdfmd_crop.targets import writer_targets
     chosen = default_target(files[0], metadata_files)
     formats = chosen.split(",")
     cropped = bool(set(formats) & set(CROPPED_OFFICE)) and crop_requested(files[0], metadata_files)
@@ -177,11 +180,14 @@ def _run(core, *, records, unread,
         from pdfmd_config.pandoc_defaults import office_defaults_preflights
 
         records.enter_context(office_defaults_preflights(files[0]))
-    output = route.output_path(core, args, target_format, export)
-    if args.out is None or output.parent == args.out.resolve():                 # pdfmd chose the file name (book.EXT)
-        own = route.own_outputs(core, output, export)
-        unread[:] = [(file, error) for file, error in unread if route.is_chapter_name(file) or not route.is_one_of(file, own)]
-        unread_files = [file for file in unread_files if route.is_chapter_name(file)]
+    place, output = route.output_paths(core, args, target_format, export)
+    if args.out is None or place.parent == args.out:                            # pdfmd chose the file name (book.EXT)
+        own = route.with_pages(core, route.destinations(core, place, export, target_format, writer_targets()), files[0], metadata_files)
+        listed = [file for file, _ in unread
+                  if not route.is_chapter_name(file) and any(route.same_place(file, path) for _, path in own)]
+        unread[:] = [(file, error) for file, error in unread if file not in listed]
+        unread_files = [file for file in unread_files if file not in listed]
+    records.enter_context(input_scope(unread_files))
     route.name_missing(core, missing(unread))
     lacking = [*(file for file, _ in missing(unread)), *route.name_empty(core, empty)]
     report_build = route.resolve_build(core, files[0], metadata_files)
@@ -198,7 +204,11 @@ def _run(core, *, records, unread,
     preview = args.json and args.dry_run
     if not preview:
         stale.remember_build(output, export, sources=[*files, *unread_files])
-        route.keep_unread(core, unread_files, output, target_format)
+        if unread_files or left_out:
+            writes = route.with_pages(core, route.destinations(core, output, export, target_format), files[0], metadata_files)
+            names = [path for _, path in route.destinations(core, place, export, target_format)]
+            left_out = [file for file in left_out if not any(route.same_place(file, name) for name in names)]
+            route.keep_unread(core, [*unread_files, *left_out], writes)
     if lacking and resolve_strict(files[0], metadata_files):
         emit("error", "report-strict-unread", f"FAIL  REPORT  {display_path(output)}: --strict stopped it, because it would lack "
              f"{', '.join(map(display_path, lacking))}; nothing was written", file=sys.stderr)
