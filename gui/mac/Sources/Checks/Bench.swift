@@ -928,6 +928,7 @@ enum PrefsSmoke {
         Settings.set("statusLines", 0); Settings.set("statusEncoding", 0)
         check("status elements switch off one by one", !bar.texts.left.contains("Lines:") && !bar.texts.right.contains("UTF-8") && bar.texts.left.contains("Characters:"))
         Settings.remove(["statusLines", "statusEncoding"])
+        check("two spaces stay two spaces", !NSSpellChecker.isAutomaticPeriodSubstitutionEnabled)          // what macOS would do, not what was set
 
         // the line numbers: the margin's rows, worked out independently from the text, on both text engines
         func rulerChecks(_ engine: Int) {

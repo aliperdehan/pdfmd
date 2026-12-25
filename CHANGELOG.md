@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.123e — 2026-12-25 — Colophon 0.5.8
+
+Pre-edit state: commit `6f3e53fb`.
+
+- Fix: **two spaces became ". " in the Mac's editor**, where the keyboard settings of
+  macOS say so, as they do on a new Mac. Two spaces at the end of a line are a line break
+  in Markdown. The replacement is off in Colophon, for that run of the app only: the
+  system's setting is not touched.
+- Tests: `--smoke-prefs` asks macOS whether it would make a full stop of them.
+
 ## v3.35.123d — 2026-12-25 — Colophon 0.5.7
 
 Pre-edit state: commit `fdb92b84`.

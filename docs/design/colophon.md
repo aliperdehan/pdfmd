@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.7; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.8; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -787,9 +787,8 @@ its settings apart from the real ones. Add a line here whenever a batch leaves a
   the PDF window beside Skim; with it the
   Settings tabs. (The gutter lines up in a real window, seen on 2026-12-24 with 0.4.25. The status bar's wrong colour after
   a switch of the appearance is found and fixed in 0.4.27, checked off screen.)
-- The autosave and the conflict question with real typing. Typing two spaces: does the system turn them into ". "? (Two
-  spaces at a line's end are a Markdown line break. If so, CotEditor's remedy is `NSAutomaticPeriodSubstitutionEnabled`
-  = 0 in the app's own settings domain; automatic text completion is also left at the system's default, on.)
+- The autosave and the conflict question with real typing. (Two spaces became ". " on a real screen; the app turns that off for
+  itself since 0.5.8. Automatic text completion is left at the system's default, on.)
 - `pdfmd --editor` pointed at the app's program: it should wait until the app's windows close (never tried).
 - Cmd-Q with an unsaved Studio tab: Save, Don't Save, Cancel; Cancel keeps the app, Save writes the file. `--smoke-web`
   (it shows a window) covers the quit checks.

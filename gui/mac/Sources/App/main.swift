@@ -24,6 +24,12 @@ if args.contains(where: { $0.hasPrefix("--smoke") || ["--bench", "--bench-pdf", 
     checkFolder = strdup(own.path)
     atexit { checkFolder.map { try? FileManager.default.removeItem(atPath: String(cString: $0)) } }
 }
+// macOS makes ". " of two spaces when the person's keyboard settings say so. In Markdown two spaces at the end of a line are a line break, and in code they are two spaces.
+do {
+    var domain = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)     // lasts for this run and wins over the system's; NSTextView has no property for it
+    domain["NSAutomaticPeriodSubstitutionEnabled"] = false
+    UserDefaults.standard.setVolatileDomain(domain, forName: UserDefaults.argumentDomain)
+}
 // `--set key=value` overrides a setting for this run (benchmark and smoke test).
 for (i, a) in args.enumerated() where a == "--set" && i + 1 < args.count {
     let kv = args[i + 1].split(separator: "=", maxSplits: 1).map(String.init)
