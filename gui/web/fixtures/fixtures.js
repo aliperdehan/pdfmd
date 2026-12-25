@@ -3504,6 +3504,7 @@ window.FIXTURES = {
      "edit.find",
      "edit.findNext",
      "edit.findPrevious",
+     "edit.replace",
      "edit.findSelection",
      "edit.jumpToSelection",
      "edit.goToLine",
@@ -3745,27 +3746,29 @@ window.FIXTURES = {
    },
    "edit.findNext": {
     "title": "Find Next",
-    "mac": "⌘G",
-    "in": [
-     "text",
-     "pdf",
-     "html"
-    ]
+    "mac": "⌘G"
    },
    "edit.findPrevious": {
     "title": "Find Previous",
-    "mac": "⇧⌘G",
+    "mac": "⇧⌘G"
+   },
+   "edit.replace": {
+    "title": "Find and Replace…",
+    "mac": "⇧⌘H",
+    "win": "Ctrl+H",
     "in": [
      "text",
-     "pdf",
-     "html"
+     "studio",
+     "browser"
     ]
    },
    "edit.findSelection": {
     "title": "Use Selection for Find",
     "mac": "⌘E",
     "in": [
-     "text"
+     "text",
+     "studio",
+     "browser"
     ]
    },
    "edit.jumpToSelection": {

@@ -225,9 +225,11 @@ enum WebSmoke {
             check("the menu's \(sel) reaches the web window", (r as AnyObject?) === c, "\(String(describing: r))")
         }
         let find = NSMenuItem(title: "Find Next", action: #selector(NSResponder.performTextFinderAction(_:)), keyEquivalent: "g"); find.tag = 2
-        check("Find Next is off, Find… is on", c.validateMenuItem(find) == false)
-        find.tag = 1
-        check("... Find… is on", c.validateMenuItem(find))
+        check("Find Next is on", c.validateMenuItem(find))
+        find.tag = 12; c.performTextFinderAction(find)
+        check("Find and Replace… opens the page's bar with both rows", PDFSmoke.wait(3) { js(c, "!document.getElementById('find').hidden && !document.querySelectorAll('#find .row')[1].hidden") as? Bool == true })
+        find.tag = 4
+        check("... a Find item that the page does not have is off", c.validateMenuItem(find) == false)
 
         // links to the web go to the browser, not into the window
         check("the page's own files stay in the window", js(c, "location.protocol") as? String == "file:")
@@ -258,6 +260,20 @@ enum WebSmoke {
         check("the page is live, on the folder", js(live, "window.__app.project.name") as? String == dir.lastPathComponent && js(live, "location.protocol") as? String == "http:", "\(js(live, "window.__app.project.name") ?? "")")
         check("the editor holds the file's real text", (js(live, "window.__app.editor.getText()") as? String)?.contains("Text of the part.") == true)
         check("the window knows the file it is on", live.currentFileURL?.lastPathComponent == "10-intro.md")
+        // the find bar's search runs beside the page (a worker, which a page opened as a file does not have): one without an end is stopped
+        let seek = { (words: String) in _ = js(live, "{ const f = document.getElementById('findText'); f.value = \(words); f.dispatchEvent(new Event('input')) } 0") }
+        let says = { js(live, "document.getElementById('findSays').textContent") as? String ?? "" }
+        _ = js(live, "window.__app.settings.findSeconds = '1'; window.appCommand('edit.find'); document.getElementById('findRegex').click(); 0")
+        seek("'t[a-z]+'")
+        check("the find bar searches beside the page", PDFSmoke.wait(5) { says() == "1 of 3" }, says())
+        seek("'(?:[^#]|.|\\\\s)+§'")
+        spin(0.3)
+        let early = says()
+        // WebKit gives such an expression up by itself, and says that there is no match
+        check("a search without an end is stopped, and the page goes on meanwhile", early == "1 of 3" && PDFSmoke.wait(5) { says().hasPrefix("Stopped") || says() == "Not found" }, early + ", " + says())
+        seek("'the'")
+        check("... and the next one runs", PDFSmoke.wait(5) { says() == "1 of 1" }, says())
+        _ = js(live, "document.getElementById('findClose').click(); window.__app.settings.findSeconds = '5'; window.__app.editor.setSelection(0); 0")
         _ = js(live, "window.__app.editor.replaceSelection('Edited in the app. ', false); 0")
         live.saveDocument(nil)
         let wrote = PDFSmoke.wait(8) { (try? String(contentsOf: dir.appendingPathComponent("parts/10-intro.md")))?.contains("Edited in the app.") == true }

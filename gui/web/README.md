@@ -28,6 +28,10 @@ A press on a line number selects its line; a drag, or a press with Shift, goes o
 The bracket beside the caret and its partner are marked, and so are the other places of a
 selected word on the screen (`js/pairs.js`; settings `markBrackets`, `markSameWords`,
 `pairMarkOpacity`, `bracketScanChars`).
+Find (Ctrl+F) and Find and Replace (Ctrl+H) open a bar over the text: case, whole words,
+regular expressions (`$1` in the replacement is the first group), a list of every match, and
+Replace All as one step for Undo. Alt+Enter puts a line end into a field (`js/find.js` has the
+rules, `js/findbar.js` the bar; settings `findSeconds`, `findListMost`).
 Go to Line (Ctrl+L, or a click on the place in the status bar) takes a line's number, `120:5` for its fifth character or `-1` for the last line (`js/places.js`). Ctrl+=, Ctrl+-
 and Ctrl+0 with the cursor in the text change the size of its letters by `fontSizeStep` pixels
 until the page is closed (`fontSize` is the size it starts with); elsewhere they are the browser's.

@@ -64,6 +64,7 @@
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
     setIndent(); sizeText(); spaceText(); setPairs();
+    if (!S.find) S.find = AppFindBar($("#find"), { editor: () => S.editor, readable: () => !!file() && !file().view, num, label: keyLabel });
     S.editor.outside?.onChange(() => { renderNotice(); reportState(); saveSoon(); });
     applySyntax(S.cur);
     $("#stEditor").textContent = S.editor.kind === "codemirror" ? "editor: CodeMirror 6" : "editor: plain text box";
@@ -82,7 +83,7 @@
     S.settings.editorKind = kind; api.setSetting("editorKind", kind);
     for (const p of S.tabs) S.files[p].anew = null;                                    // the offer is the other editor's
     mountEditor(""); if (file() && !file().view) showText(S.cur);          // by its name: what the disk or an undo does next is done to this file's text
-    onSelection(S.editor.selection()); reportState(); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
+    S.find?.shown(); onSelection(S.editor.selection()); reportState(); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
   }
 
   // The text's colours (js/colours.js): by the page's own settings, or, in the Mac's window, as its Settings window has them (`__colophonColours`, `appColours`).
@@ -141,7 +142,7 @@
       if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
       S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: likely || "iso-8859-1" } : {}) };
       if (!S.tabs.includes(path)) S.tabs.push(path);
-      S.cur = path; showCounts(); await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
+      S.cur = path; S.find?.shown(); showCounts(); await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
       return;
     }
     await showViewer(null);          // after the read: a file that is refused leaves the window as it was
@@ -151,6 +152,7 @@
     showText(path);
     S.editor.setSelection(S.files[path].sel || 0);
     if (line) S.editor.scrollTo(line);
+    S.find?.shown();
     renderTabs(); renderSide(); refreshAll(); S.editor.focus();
     learnWhole(path);
   }
@@ -320,7 +322,7 @@
   function onEdit() {
     const f = file(); if (!f) return; f.ahead = true;
     f.anew = null;                                // the offer to put back a file that was written anew: it would take this edit out too
-    renderTabs(); saveSoon();
+    renderTabs(); saveSoon(); S.find?.edited();
     countText();
     const mode = effectiveMode();
     if (mode === "instant") { clearTimeout(S.renderTimer); S.renderTimer = setTimeout(() => renderLive(), num("renderDelayMs")); }
@@ -432,7 +434,7 @@
   }
   function onSelection(sel) {
     $("#stPos").textContent = sel.line + ":" + (AppCounts.count(S.editor.slice(sel.start, sel.at)).characters + 1);
-    countSelection();
+    countSelection(); S.find?.selected();
     mirror(sel);
   }
   // The blocks of the view that the selected lines belong to are marked.
@@ -816,6 +818,7 @@
     "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
     "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true),
     "edit.undo": () => S.editor.undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": goToLine, "edit.findAll": () => setPanel("search"),
+    "edit.find": () => S.find.open(), "edit.replace": () => S.find.open(true), "edit.findNext": () => S.find.go(1), "edit.findPrevious": () => S.find.go(-1), "edit.findSelection": () => S.find.useSelection(),
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
@@ -838,7 +841,7 @@
   const ABSENT = { "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
   // What a native window asks for by an older name, or has no row in a menu.
   const NAMES = { save: "file.save", render: "view.reload", reload: "view.reload", build: "file.build", buildWhole: "file.buildWhole", newTab: "file.newTab", closeTab: "file.closeTab",
-    find: "edit.findAll", undo: "edit.undo", redo: "edit.redo", settings: "app.settings", layoutSplit: "view.split", layoutEditor: "view.editorOnly", layoutPreview: "view.previewOnly",
+    undo: "edit.undo", redo: "edit.redo", settings: "app.settings", layoutSplit: "view.split", layoutEditor: "view.editorOnly", layoutPreview: "view.previewOnly",
     layoutFocus: "view.focus", nextTab: "window.nextTab", previousTab: "window.previousTab", toggleSide: "view.sidePanel" };
   // key -> command. Undo and Redo are the editor's own keys, the folder's key is the Windows shell's (a setting of it), and the Mac's window has its own
   // Settings and About.

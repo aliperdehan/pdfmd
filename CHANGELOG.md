@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.200a — 2026-12-26 — Colophon 0.5.54
+
+Pre-edit state: commit `54b1f1d0`.
+
+- New (page): a find bar over the text, for the browser, Colophon for Windows and the Mac's
+  project window. It finds plain words, whole words and regular expressions over several lines,
+  counts and marks the matches, lists them with their lines, and replaces one or all of them; all
+  is one step for Undo. `$1`, `${name}`, `$0`, `\n` and `\t` work in a replacement.
+- The search runs beside the page, so typing goes on during a long one. One that has not ended
+  after `findSeconds` (5) is stopped. `findListMost` (1,000) limits the list, not the count.
+- Commands: Find…, Find Next, Find Previous and Use Selection for Find now work in the page. Find
+  and Replace… is new, with Shift+Command+H on the Mac and Ctrl+H on Windows; in the Mac's own
+  editor it opens the system's bar with its replace field. Until now the page had CodeMirror's
+  own panel, and Find… in the Mac's project window opened the search through all files.
+- Fixed numbers, for looks only: a field grows up to 6 rows, a row of the list shows 20 characters
+  before its match and 80 after it.
+- Tests: 28 cases in `tests/fixtures/find-cases.json`, which the Mac's editor is to share; the
+  page's self-test (19 new checks); the Mac's web window against a real server. In Edge on a Mac,
+  200,000 matches in 8 MB were found in 0.1 s and replaced in 2.5 s. Not tried in the window of
+  Colophon for Windows.
+
 ## v3.35.200 — 2026-12-26
 
 Pre-edit state: commit `d4c7d470`.
