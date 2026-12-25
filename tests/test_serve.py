@@ -3,6 +3,7 @@ fixtures show (the page is built against the fixtures, so a drift here breaks th
 
 from __future__ import annotations
 
+import base64
 import contextlib
 from concurrent.futures import ThreadPoolExecutor
 import http.client
@@ -232,6 +233,44 @@ class Handlers(Folder):
         (folder / "a.md").unlink()
         (folder / "b.md").unlink()
         self.assertEqual(ask(session), (None, False, None))
+
+    def test_marks_are_added_after_a_pdf_and_never_change_it(self):
+        def pdf(method, body):
+            return self.core.handle(method, "/api/pdf", body)
+
+        def sent(tail):
+            return base64.b64encode(tail).decode("ascii")
+
+        old, tail = b"%PDF-1.7\n1 0 obj\nendobj\n%%EOF\n", b"\n2 0 obj\nendobj\nstartxref\n9\n%%EOF"
+        file = self.root / "paper.pdf"
+        file.write_bytes(old)
+        status, first = self.core.handle("GET", "/api/pdf?path=paper.pdf")
+        self.assertEqual((status, first["size"], first["madeFrom"]), (200, len(old), None))
+        status, marked = pdf("PUT", {"path": "paper.pdf", "hash": first["hash"], "keep": len(old), "tail": sent(tail)})
+        self.assertEqual((status, file.read_bytes()), (200, old + tail))
+        again = tail.replace(b"9", b"8")
+        status, second = pdf("PUT", {"path": "paper.pdf", "hash": marked["hash"], "keep": len(old), "tail": sent(again)})
+        self.assertEqual((status, file.read_bytes()), (200, old + again), "a second save takes the place of the first one's end")
+        for body, code in (({"hash": marked["hash"]}, "conflict"), ({"hash": None}, "conflict"), ({"keep": len(old) - 3}, "keep"),
+                           ({"keep": 10 ** 6}, "keep"), ({"keep": 0}, "body"), ({"keep": True}, "body"), ({"keep": "9"}, "body"), ({"tail": "%%"}, "body"),
+                           ({"tail": None}, "body"), ({"tail": sent(b"rubbish")}, "tail"), ({"path": "../paper.pdf"}, "outside"),
+                           ({"path": "none.pdf"}, "no_file"), ({"path": "doc.md"}, "not_pdf")):
+            with self.subTest(body=body):
+                asked = {"path": "paper.pdf", "hash": second["hash"], "keep": len(old), "tail": sent(tail), **body}
+                self.assertEqual(pdf("PUT", asked)[1]["code"], code)
+                self.assertEqual(file.read_bytes(), old + again)
+        status, clean = pdf("PUT", {"path": "paper.pdf", "hash": second["hash"], "keep": len(old), "tail": ""})
+        self.assertEqual((status, file.read_bytes(), clean["hash"]), (200, old, first["hash"]), "every mark taken back")
+
+    def test_a_built_pdf_is_marked_in_a_copy(self):
+        for name in ("paper.md", "paper-marked-2.md"):
+            (self.root / name).write_text("# P\n", encoding="utf-8")
+        (self.root / "paper.pdf").write_bytes(b"%PDF-1.7\n%%EOF")
+        self.assertEqual(self.core.handle("GET", "/api/pdf?path=paper.pdf")[1]["madeFrom"], "paper.md")
+        made = [self.core.handle("POST", "/api/pdf", {"path": "paper.pdf"}) for _ in range(2)]
+        self.assertEqual([(status, answer["path"], answer["madeFrom"]) for status, answer in made],
+                         [(201, "paper-marked.pdf", None), (201, "paper-marked-3.pdf", None)], "a name that a build would replace is passed over")
+        self.assertEqual((self.root / "paper-marked.pdf").read_bytes(), b"%PDF-1.7\n%%EOF")
 
     def test_an_explanation_is_read_once_by_a_person_and_not_once_in_a_folder(self):
         from pdfmd_serve.commands import serve_core

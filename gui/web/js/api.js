@@ -184,6 +184,9 @@
     commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
     hints: async () => (await call("GET", "/api/hints")).seen,
     seeHint: id => call("PUT", "/api/hints", { seen: id }),             // null: none was read
+    pdfState: p => call("GET", "/api/pdf?path=" + encodeURIComponent(p)),               // {size, hash, madeFrom}: madeFrom, the Markdown file whose build replaces it
+    savePdf: (p, hash, keep, tail) => call("PUT", "/api/pdf", { path: p, hash, keep, tail }),        // the first `keep` bytes stay, `tail` (base64) follows them
+    copyPdf: p => call("POST", "/api/pdf", { path: p }),                // a copy that no build replaces
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
     outline: async p => (await call("GET", "/api/outline?path=" + encodeURIComponent(p))).items,
     renderLive: async (p, text, unchanged, force) => {
@@ -226,6 +229,7 @@
   const fixture = {
     project: () => later(F.project),                                   // GET /project
     hints: () => later(store.get("hints", [])),                                                       // GET /hints: the first-time explanations this person has read
+    pdfState: () => later(null), savePdf: () => later(null), copyPdf: () => later(null),       // /api/pdf: the demo keeps no marks
     seeHint: id => { store.set("hints", id ? [...store.get("hints", []), id] : []); return later({}); },  // PUT /hints {seen}
     chooseMain: name => later(Object.assign(F.project, { main: name || F.project.mainByRule || F.project.main, mainByRule: F.project.mainByRule || F.project.main, mainPinned: !!name })),       // PUT /project {main}; null = no pin
     readFile: p => later(F.files[p]),                                  // GET /file?path=

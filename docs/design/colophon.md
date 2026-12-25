@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.62; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.63; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -379,8 +379,14 @@ the lines, and asks for one of the versions where both changed the same lines.
   dragged, however fast; one drag is one undo step, and no tool selects text by the way. A text note is typed in place, without a box or a dialogue.
 - Marks are standard annotations inside the PDF. A PDF that pdfmd built opens without the tools, because the next build
   replaces it; Mark Up a Copy makes one that can be written on.
-- One implementation for every system is preferred (pdf.js in the page, also shown by the native windows); PDFKit's own
-  tools on the Mac are optional. Chosen when step 8 starts. The viewer inside WebView2 documents no markup tools.
+- One implementation for every system: pdf.js in the page, also shown by the native windows. Measured on 26 December 2026 with pdf.js
+  5.4.54: highlights, pen strokes and a translucent marker that it writes look the same in Poppler, MuPDF and PDFKit, an erased mark is
+  gone in all, and the old bytes of the file stay as they are (an incremental update). Its saving takes plain data, so the tools are
+  Colophon's own. Its text notes are written in Helvetica with a Western encoding: Poppler leaves out Cyrillic letters, so a note needs an
+  appearance with an embedded font, and the font that pdf.js brings has no Kazakh letters. PDFKit's own tools on the Mac stay optional.
+- Built (3.35.207): saving. `PUT /api/pdf` takes only what follows the old bytes and puts it after them, if the file is still the one that was
+  read, so the page can lose marks but never the document; `POST /api/pdf` makes the copy (`report-marked.pdf`); `madeFrom` in `GET /api/pdf`
+  names the Markdown file whose build would replace the PDF (`lib/pdfmd_serve/marks.py`). Not built: the viewer and the tools.
 
 #### Settings
 The same table and keys. The window gets a sentence in plain words per row instead of the command line's "1 = ...", a

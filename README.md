@@ -2127,6 +2127,8 @@ pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'   # CLI buil
 pdfmd --api GET /api/formats                       # what an export can write: {id, title, extension, menu, pdfmd, needs} for each format
 pdfmd --api POST /api/build '{"file":"report.md","format":"docx","output":"report.docx"}'   # an export; "replace": true writes over a file
 pdfmd --api GET /api/project                       # the folder: main document and why, discovered files, tree
+pdfmd --api GET '/api/pdf?path=paper.pdf'         # {size, hash, madeFrom}: madeFrom is the Markdown file whose build replaces this PDF
+pdfmd --api POST /api/pdf '{"path": "report.pdf"}'      # report-marked.pdf, a copy that no build replaces
 pdfmd --api PUT /api/hints '{"seen": null}'    # show Colophon's first-time explanations again
 pdfmd --api PUT /api/project '{"main": "report.md"}'    # pin the main document for `--serve` and `--api` (null = no pin); a bare `pdfmd` keeps its own rule
 pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mixedLineEndings, mtime, hash}

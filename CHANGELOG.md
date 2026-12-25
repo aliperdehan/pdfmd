@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.207 — 2026-12-26 — Colophon 0.5.63
+
+Pre-edit state: commit `131b6461`.
+
+- The server can save marks in a PDF of the project, the ground for Colophon's highlighter, pen and
+  eraser. The page sends only what is added after the PDF's own bytes (an incremental update, which
+  is how pdf.js writes annotations), and the server puts it there: a fault in the page can lose
+  marks, never the document. `PUT /api/pdf {path, hash, keep, tail}` refuses a file that changed
+  meanwhile (409), an end that is no PDF revision and a `keep` that cuts into one. An empty `tail`
+  takes the marks away again.
+- `GET /api/pdf?path=` gives the size, the hash and `madeFrom`, the Markdown file of the same name
+  whose next build would replace the PDF. `POST /api/pdf` makes a copy that no build replaces
+  (`report-marked.pdf`, then `-2`); it never overwrites.
+- Tests: both routes, a second save, taking everything back and thirteen refusals that
+  leave the file as it was. Tried by hand with a file that pdf.js 5.4.54 had written. No
+  window uses it yet.
+- The page's data layer (`gui/web/js/api.js`) knows the three calls.
+
 ## v3.35.206a — 2026-12-26 — Colophon 0.5.62
 
 Pre-edit state: commit `f82cf17d`.
