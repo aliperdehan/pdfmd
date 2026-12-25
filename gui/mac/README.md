@@ -114,7 +114,8 @@ this is **not tested yet** in this alpha.
   data, pictures: every format pdfmd writes). An engine that `pdfmd --check-dependencies` reports missing is greyed. The document is saved first (pdfmd
   needs its folder), a Save panel asks where, the window's subtitle says how it went, a failure opens the build log. Your "pdfmd options for a build"
   are used too, except a `-t` or `-o` of yours. An export never lands in the preview pane and never opens a viewer. `colophon export FILE FORMAT
-  [--engine E] [-o OUT]` does the same without the window, `colophon export --list [--json]` shows the table; setting `exportReveal` shows the new
+  [--engine E] [-o OUT]` does the same without the window, `colophon export --list [--json]` shows the table (`lib/pdfmd_serve/formats.json`,
+  the same file as the server's and the page's; the app carries a copy); setting `exportReveal` shows the new
   file in Finder.
 
 ## Source layout

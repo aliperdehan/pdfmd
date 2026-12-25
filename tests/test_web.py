@@ -268,7 +268,13 @@ class WebApp(unittest.TestCase):
   assert.equal(await press("report.md"), "report.md");
   assert.equal(await press("refs.bib"), "report.md", "a bibliography makes no PDF of its own");
   assert.equal(await press("metadata.yaml", true), "report.md");
-  buildHint(); const title = document.querySelector("#buildBtn").title;
+  S.files["new.md"] = {text: "x", saved: "x"}; assert.equal(await press("new.md"), "new.md", "a document that is newer than the list of files");
+  S.files["new.bib"] = {text: "x", saved: "x"}; assert.equal(await press("new.bib"), "report.md");
+  let listed = 0; const list = S.project; context.api.project = async () => { listed++; return {...list, tree: [...list.tree, {name: "new.md", kind: "markdown"}]}; };
+  await openFile("report.md"); assert.equal(listed, 0); await openFile("new.md"); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(listed, 1); assert.ok(S.project.tree.some(n => n.name === "new.md"), "it is in the list now");
+  S.project = {...list, treeTruncated: 5}; await openFile("new.md"); assert.equal(listed, 1, "a list that is always cut short is not asked for each time"); S.project = list;
+  S.cur = "report.md"; buildHint(); const title = document.querySelector("#buildBtn").title;
   const answered = () => new Promise(resolve => setImmediate(resolve));
   await openFile("parts/20-methods.md"); await answered();
   assert.match(document.querySelector("#buildBtn").title, /^Build parts\/20-methods\.md .*\n.*Shift.*report\.md/);

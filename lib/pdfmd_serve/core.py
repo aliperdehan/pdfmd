@@ -640,6 +640,18 @@ class Core:
                 self.write_bytes(self.hints, json.dumps(seen).encode("utf-8"))
             return 200, {"seen": seen}
 
+    def pdf_state(self, query: dict, body: dict) -> tuple[int, dict]:
+        from . import marks
+        return marks.state(self, query, body)
+
+    def pdf_save(self, query: dict, body: dict) -> tuple[int, dict]:
+        from . import marks
+        return marks.save(self, query, body)
+
+    def pdf_copy(self, query: dict, body: dict) -> tuple[int, dict]:
+        from . import marks
+        return marks.copy(self, query, body)
+
     def formats(self, query: dict, body: dict) -> tuple[int, dict]:
         """`GET /api/formats`: what Export As offers, in menu order. `pdfmd` holds the words each one is made with, `needs` the program it takes."""
         return 200, {"formats": export_formats()}
@@ -951,6 +963,9 @@ ROUTES: dict = {
     ("GET", "/api/document"): Core.document,
     ("GET", "/api/outline"): Core.outline,
     ("GET", "/api/formats"): Core.formats,
+    ("GET", "/api/pdf"): Core.pdf_state,
+    ("PUT", "/api/pdf"): Core.pdf_save,
+    ("POST", "/api/pdf"): Core.pdf_copy,
     ("GET", "/api/hints"): Core.read_hints,
     ("PUT", "/api/hints"): Core.see_hint,
     ("POST", "/api/render"): Core.render,

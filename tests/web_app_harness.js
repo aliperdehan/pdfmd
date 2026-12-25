@@ -4,7 +4,7 @@ const element = () => ({textContent: "", hidden: false, dataset: {}, children: [
   addEventListener(name, run) { (this.on = this.on || {})[name] = run; }, classList: {add() {}, remove() {}}, style: {}});
 const document = {body: element(), addEventListener() {}, querySelector(s) { if (!nodes.has(s)) nodes.set(s, element()); return nodes.get(s); }, querySelectorAll: () => [], createElement: element};
 const window = {addEventListener() {}};
-const context = {window, document, location: {hash: "", search: ""}, navigator: {platform: process.env.PLATFORM || "test"}, api: {document: async () => null}, console, clearTimeout() {}, setTimeout() {}, confirm: () => true};
+const context = {window, document, location: {hash: "", search: ""}, navigator: {platform: process.env.PLATFORM || "test"}, api: {project: async () => context.S.project, document: async () => null}, console, clearTimeout() {}, setTimeout() {}, confirm: () => true};
 let source = fs.readFileSync(path.join(process.argv[1], "js/app.js"), "utf8");
 source = source.replace("  start();", `
   renderTabs = renderSide = refreshAll = onSelection = () => {};

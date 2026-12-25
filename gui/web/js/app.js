@@ -162,6 +162,8 @@
     v.append(el("div", { className: "foreign" }, el("div", {}, el("label", {}, path + " is not UTF-8 text. Read as ", pick), convert), text));
     await look();
   }
+  // Another program has just written it: the list of files is asked for again.
+  function listAnew(path) { if (S.project.treeTruncated == null && !S.project.tree.some(n => n.name === path)) api.project().then(p => { S.project = p; showMain(); }, () => {}); }
   async function openFile(path, line) {
     let kind = S.files[path]?.view || kindOf(path), likely = "";
     if (!S.files[path] && kind !== "image" && kind !== "pdf") {
@@ -172,7 +174,7 @@
       if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
       S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: likely || "iso-8859-1" } : {}) };
       if (!S.tabs.includes(path)) S.tabs.push(path);
-      S.cur = path; S.find?.shown(); showCounts(); await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
+      S.cur = path; S.find?.shown(); showCounts(); await showViewer(path, kind); renderTabs(); renderSide(); refreshAll(); listAnew(path);
       return;
     }
     await showViewer(null);          // after the read: a file that is refused leaves the window as it was
@@ -184,7 +186,7 @@
     if (line) S.editor.scrollTo(line);
     S.find?.shown();
     renderTabs(); renderSide(); refreshAll(); S.editor.focus();
-    learnWhole(path);
+    learnWhole(path); listAnew(path);
   }
   async function newFile() {      // a new empty file as a new tab of the project (the native command T)
     let n = 1, name = "untitled.md"; while (S.files[name] || S.project.tree.some(t => t.name === name)) name = "untitled-" + (++n) + ".md";
@@ -622,7 +624,7 @@
     if (S.building) return { message: "Wait until the build has ended." };
     S.exporting = true; busy(true);
     const left = await unsaved(); if (left) { busy(false); return { message: left }; }
-    const button = $("#buildBtn"), can = await api.stoppable(true), lines = []; let begun = false;
+    const button = $("#buildBtn"), can = await api.stoppable(), lines = []; let begun = false;
     const r = await api.build({ file: source, format: f.id, output, replace, started: () => {
       begun = true; started(); S.stoppable = can; button.textContent = can ? "Stop" : "Exporting…"; $("#stBuild").textContent = "exporting " + output + "…"; $("#log").textContent = ""; buildHint(); showEmpty();
     } }, line => { lines.push(line); logLine(line); });
@@ -654,7 +656,8 @@
   const goButton = place => el("button", { className: "btn", textContent: `Go to line ${place.line} of ${place.file}`, onclick: () => openFile(place.file, place.line).catch(e => toast(e.message)) });
   // Build makes the file that is open, a part of a longer document too. With Shift it makes the whole document: the one the part belongs to, else the
   // main file. Where the open file is no document (a bibliography, metadata) both make the main file.
-  const isDocument = path => S.project.tree.some(n => n.name === path && n.kind === "markdown");
+  // A file that the list lacks is judged by its name: it is newer than the list, or the list of a large folder was cut short.
+  const isDocument = path => { const n = S.project.tree.find(n => n.name === path); return n ? n.kind === "markdown" : /\.(md|markdown)$/i.test(path || ""); };
   // Which document a part belongs to only pdfmd knows (a folder can hold two): asked when a file is opened, for the words, and again at the build.
   async function learnWhole(path) {
     const f = S.files[path]; if (!f || !isDocument(path)) return;

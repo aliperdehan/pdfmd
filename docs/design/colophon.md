@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.61; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.66; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -57,7 +57,7 @@ destinations follow the containment and trust rules in [security.md](security.md
     folders, and takes the front matter, the generated-file check and the modification time from one checked read.
 - The one-shot CLI accepts `--api POST /api/build` with a project file and an optional engine and wraps the JSON build
   receipt. Over HTTP the same request starts a job, and the studio's Build and Export As use it (3.35.98, 3.35.201): the lines come live, a failure
-  offers the line, Stop ends the build. The Windows shell still builds through its own hook.
+  offers the line, Stop ends the build. So in every window, the Windows one too.
 - The Mac shell accepts loopback HTTP from the server's readiness announcement. The settings table controls the rolling
   restart budget (one per 60 seconds by default) and the separate 8-second shell tool discovery timeout.
 - Source and PDF history pruning reports `backup-retention-pruned` when a smaller global retention count removes a copy a
@@ -362,8 +362,8 @@ the lines, and asks for one of the versions where both changed the same lines.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
   the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build
   at a time, no time limit: Stop ends it, and so does the end of the server. Stop interrupts pdfmd first, so that it
-  removes its working files, and kills what is left, browsers in sessions of their own included. The Windows window still
-  builds through its own hook; its exports are the server's already.
+  removes its working files, and kills what is left, browsers in sessions of their own included. Every window
+  builds this way, Windows since Colophon 0.5.65.
 - The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line
   (built, Colophon 0.4.27; the line is still read where a pdfmd before 3.34.207 gives no record).
 - A failed build lists its problems in the strip: a sentence, the line when pdfmd knows it, Go to Line, Show Log (built in
@@ -379,8 +379,14 @@ the lines, and asks for one of the versions where both changed the same lines.
   dragged, however fast; one drag is one undo step, and no tool selects text by the way. A text note is typed in place, without a box or a dialogue.
 - Marks are standard annotations inside the PDF. A PDF that pdfmd built opens without the tools, because the next build
   replaces it; Mark Up a Copy makes one that can be written on.
-- One implementation for every system is preferred (pdf.js in the page, also shown by the native windows); PDFKit's own
-  tools on the Mac are optional. Chosen when step 8 starts. The viewer inside WebView2 documents no markup tools.
+- One implementation for every system: pdf.js in the page, also shown by the native windows. Measured on 26 December 2026 with pdf.js
+  5.4.54: highlights, pen strokes and a translucent marker that it writes look the same in Poppler, MuPDF and PDFKit, an erased mark is
+  gone in all, and the old bytes of the file stay as they are (an incremental update). Its saving takes plain data, so the tools are
+  Colophon's own. Its text notes are written in Helvetica with a Western encoding: Poppler leaves out Cyrillic letters, so a note needs an
+  appearance with an embedded font, and the font that pdf.js brings has no Kazakh letters. PDFKit's own tools on the Mac stay optional.
+- Built (3.35.207): saving. `PUT /api/pdf` takes only what follows the old bytes and puts it after them, if the file is still the one that was
+  read, so the page can lose marks but never the document; `POST /api/pdf` makes the copy (`report-marked.pdf`); `madeFrom` in `GET /api/pdf`
+  names the Markdown file whose build would replace the PDF (`lib/pdfmd_serve/marks.py`). Not built: the viewer and the tools.
 
 #### Settings
 The same table and keys. The window gets a sentence in plain words per row instead of the command line's "1 = ...", a
@@ -593,8 +599,8 @@ Not built. The viewer's own notes on PDFs, better than Skim's. Design from 2026-
 Partly built: Build is a job of the server (3.35.98: a file and an engine, a PDF), and so is an export (3.35.201: a file, a format and an
 output). The page's Checks, History and Settings values are fixtures.
 - The export table is one file, `lib/pdfmd_serve/formats.json`, which `GET /api/formats` answers with. A request names a format, never pdfmd's
-  words, so that a page cannot pass an option (a filter, a path of a program). The Swift table has the same rows and is to read this file.
-- Still open: the Windows window builds through the server's job instead of its own hook.
+  words, so that a page cannot pass an option (a filter, a path of a program). The Mac app carries a copy of the
+  file (`gui/mac/build.sh`) and makes its menu and `colophon export` from it (Colophon 0.5.62).
 - Then `GET /api/checks` (line, column, kind, message from `pdfmd --check`, which drives squiggles and the outline),
   the engines that are there (browsers are
   not listed by `--check-dependencies`, so they look available when they are not), `/api/settings` and its schema,

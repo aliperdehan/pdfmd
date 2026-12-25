@@ -1,5 +1,85 @@
 # Changelog — pdfmd.py
 
+## v3.35.207c — 2026-12-26 — Colophon 0.5.66
+
+Pre-edit state: commit `3353871c`.
+
+- Build made the folder's main document, without a word, when the open Markdown file was
+  newer than the page's list of files: another program had just written it. The same
+  happened for good to every file past the first 5000 of a large folder. A file that the
+  list lacks is now judged by its name, and the list is asked for again when such a file
+  is opened.
+- Every window builds through the server now, so the page's way of asking the Windows
+  window for a build (`hostBuild` in `gui/web/js/api.js`) is gone.
+- Found by the Windows smoke test. Tests: a new document, a new bibliography and a list that was cut
+  short; tried with a real server and browser.
+
+## v3.35.207b — 2026-12-26 — Colophon 0.5.65
+
+Pre-edit state: commit `b8e2fc18`.
+
+- The Windows window ran pdfmd itself for the page's Build. Such a build could not be
+  stopped, gave its failure as raw lines, and was cut off without a word when the window
+  closed. It now goes through `POST /api/build`, as in a browser and as Export As always
+  did. `MainWindow.Build.cs` and `BuildRunner.cs` are gone, with the settings
+  `BuildTimeoutSeconds` and `HostAnswerSeconds`.
+- The window asks before it closes, or opens another folder, over a build or an export. No
+  lets it go on; Yes ends it with its server.
+- Checked on Windows 10: `--smoke` 47 of 47, twice, with a Typst file that would count for
+  minutes: Stop ends Typst and everything else the build started and leaves nothing in the
+  folder, closing asks, No keeps the build, Yes ends it. `--selftest` 36 of 36; the seven
+  checks of the removed code went with it. The question before another folder has no check
+  of its own.
+
+## v3.35.207a — 2026-12-26 — Colophon 0.5.64
+
+Pre-edit state: commit `38408c39`.
+
+- An installer for Colophon on Windows: `gui/win/installer/build.ps1` makes one
+  `ColophonSetup-VERSION.exe` with Inno Setup. It carries the window with its .NET, pdfmd and pypdf
+  with a closed Python of their own, and Pandoc and Typst as components that are on by default.
+  `parts.json` pins each one's version, address and SHA-256; an archive that differs is refused. It
+  installs for one person, without an administrator, and leaves PATH alone.
+- The window looks for the pdfmd beside it after `COLOPHON_PDFMD` and before PATH, and puts the
+  installed tools first on that pdfmd's PATH.
+- Checked on Windows 10 with a trial build (Typst from an unpacked copy, not from its
+  archive): a PDF and a Word file with no other tools on PATH; a silent install, `--smoke`
+  from the installed copy 43 of 43; an update without Pandoc and Typst takes both and an
+  old module away; uninstalling leaves no folder, shortcut or registry entry. `--selftest`
+  43 of 43. Not checked: the installer's own pages on screen, Windows 11, a PC without
+  WebView2. No installer is published.
+
+## v3.35.207 — 2026-12-26 — Colophon 0.5.63
+
+Pre-edit state: commit `131b6461`.
+
+- The server can save marks in a PDF of the project, the ground for Colophon's highlighter, pen and
+  eraser. The page sends only what is added after the PDF's own bytes (an incremental update, which
+  is how pdf.js writes annotations), and the server puts it there: a fault in the page can lose
+  marks, never the document. `PUT /api/pdf {path, hash, keep, tail}` refuses a file that changed
+  meanwhile (409), an end that is no PDF revision and a `keep` that cuts into one. An empty `tail`
+  takes the marks away again.
+- `GET /api/pdf?path=` gives the size, the hash and `madeFrom`, the Markdown file of the same name
+  whose next build would replace the PDF. `POST /api/pdf` makes a copy that no build replaces
+  (`report-marked.pdf`, then `-2`); it never overwrites.
+- Tests: both routes, a second save, taking everything back and thirteen refusals that
+  leave the file as it was. Tried by hand with a file that pdf.js 5.4.54 had written. No
+  window uses it yet.
+- The page's data layer (`gui/web/js/api.js`) knows the three calls.
+
+## v3.35.206a — 2026-12-26 — Colophon 0.5.62
+
+Pre-edit state: commit `f82cf17d`.
+
+- The Mac app had a table of its own for Export As, with the same 111 rows as the server's
+  and the page's. It now reads that one file, `lib/pdfmd_serve/formats.json`: `build.sh`
+  puts a copy into the app, and a program run from its build folder reads the checkout's.
+  A new format is written once.
+- A table that is missing or has an incomplete row leaves Export As empty and says why on stderr.
+- `colophon export --list --json` gave the same bytes before and after. Tests:
+  `--smoke-export` checks where the table comes from and that an incomplete row is
+  refused. `build.sh` itself was not run; GitHub's `gui` job runs it.
+
 ## v3.35.206 — 2026-12-26
 
 Pre-edit state: commit `0c66652f`.
