@@ -122,10 +122,16 @@ is low priority.
 - [ ] Prepare release candidates (`4.0.0rc1`): Homebrew, Scoop and the container `latest` skip them, and the newer-version notice and the version tests can read them [docs-and-4.0.md: Release candidates before 4.0.0]
 - [ ] Publish the v4.0.0 GitHub Release by hand, then add the Zenodo concept-DOI badge and update `CITATION.cff` [install.md: Zenodo DOI at 4.0]
 
+## Faults of pdfmd seen in passing
+
+- [ ] Fix: embeds that resolve warn, wrong lines in messages after an embed, `\md{}` in indented code, a no-break space before front matter, keys dropped without a word [flavour.md: Known faults of reading]
+- [ ] Fix: the cache drops Pandoc's warnings and stops at `%`, `#`, `{` in names; `-b` passes over `.MD`; `-r` passes over closed folders without a word; `--restore` after `--attach-source` [routes.md: Known faults of the cache, folders and names]
+
 ## Colophon, agreed on 2026-11-16, in this order
 
 - [ ] Fix: a file opened in the studio gets a wrong path when the project folder's path occurs twice in it [colophon.md: Known faults]
 - [ ] Fix: the Mac editor types a bare LF into a CRLF file, and Control-K does nothing at the end of a CRLF line [colophon.md: Known faults]
+- [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
 - [ ] The Mac's studio window forgets the page's own settings when it closes [colophon.md: Known faults]
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]
 - [ ] Match CotEditor’s typing: spike TextKit 2 layout first, then add 1.3 line height, hanging wraps, tab width and spaces, Return indent, Shift Left/Right, Go to Line and font-size keys, then selection, word and grapheme counts [colophon.md: Typing like CotEditor]

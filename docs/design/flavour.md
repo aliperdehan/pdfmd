@@ -347,6 +347,18 @@ it is not held inside the vault as pdfmd's own lookups are. The boundary is docu
 Not built. A heading inside a fancy list can get a generated ID such as `fancy-authored-fancy`. It stays as it is; before
 any change of name add an alias for the old one. Duplicate IDs typed by the author need a rule of their own.
 
+### Known faults of reading
+Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
+- `\md{}` in an indented code block counts as the macro and switches the reader (`md_macro_in`).
+- An embed that resolves gives a false `note-embed-unresolved`, because `obsidian_source` is called without the folder of
+  the embedding document (three places in `lib/pdfmd_reader/__init__.py`). The same id also warns, and fails `--strict`,
+  for an embed in a part that is not built.
+- `s.md#P6` in a message names the wrong lines when a note of several lines is embedded above it.
+- Front matter after a no-break space at the start of the file is read as text.
+- An empty key inside braces (`a: {: x}`) still warns wrongly.
+- Dropped without a word: a key given twice in one YAML block, and `{{title}}` in the block of a later chapter.
+- `%%comments%%`, tags and links inside a prose block (`:::`) of an Obsidian document stay as typed.
+
 ### Vault notes with front matter
 Not built, and not decided. A note with Obsidian properties has YAML front matter, so it gets Pandoc's Markdown reader
 although Obsidian reads CommonMark: a list directly under a text line stays part of the paragraph (probed). Setting

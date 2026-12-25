@@ -424,6 +424,21 @@ that is not UTF-8 with one that says so (lib/pdfmd_view/piped.py, 3.35.115). To 
 
 Touches lib/pdfmd_routing, README, reference and security.md.
 
+### Known faults of the cache, folders and names
+Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
+- `convert_via_cache()` drops Pandoc's own warnings, so a build with `--cache` says less than one without. When the cache
+  gives up, `prepare_fallback()` can print the DEFAULTS and AUTO lines twice.
+- With `--cache` a picture whose file name has `%`, `#` or `{`, and a document whose name has `%`, stop LaTeX.
+- `\graphicspath` in a preamble under `metadata/` works with `--cache` and not with `--no-cache`.
+- `--resource-path=.:r x.md`: the option's value before the document's name is taken for a file.
+- `-b FOLDER` passes over `B.MD` without a word (`-r` takes it since 3.35.165).
+- With `-r` a closed folder below the given one is passed over without a word, and `--stop-at markdown` drops a named file
+  that was already assembled (both read in the code).
+- `pdfmd -r * --to png` in a folder with one chapter makes the folder `a/`, which the next strict run reports.
+- `-b a.md lat.rst -i lat.md --to gfm` writes over a `lat.md` that could not be read.
+- `--restore` of a document made with `--attach-source` writes its front matter anew; a PDF with small PNG pictures "could
+  not be taken out".
+
 ### A missing image with the build cache
 Built (3.35.128, lib/pdfmd_tex/missing_images.py and lib/pdfmd_lua/missing_images.lua). When Pandoc makes the PDF, it
 replaces an image it cannot fetch with its description and warns. With `--cache` Pandoc only writes the `.tex`, and the

@@ -340,6 +340,11 @@ An assistant panel at the side, for Claude or another provider through its API a
 step; [agents.md](agents.md), "In-app Claude panel"). Its edits arrive as changes by another program, so they are
 reviewed the same way. An MCP server for outside assistants stands on the same JSON API.
 
+#### Strict builds
+Not built (the author, 25 December 2026: at some point, not first). pdfmd's `--strict` as a choice beside Build: a build in
+which a warning is an error, so nothing is left out unseen. Proposed place: the menu at the Build button, remembered for the
+document; the strip under the text then names the warning that stopped it.
+
 #### Order of work
 Each step lands by itself, with its tests, and leaves every window usable.
 1. pdfmd: the error's place in the record; the content check at saving; the limits of the folder listing; the build job.
