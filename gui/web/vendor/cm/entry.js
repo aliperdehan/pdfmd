@@ -6,7 +6,7 @@ import {markdown} from "@codemirror/lang-markdown"
 import {searchKeymap} from "@codemirror/search"
 import {foldGutter, foldKeymap} from "@codemirror/language"
 import Engine from "../../syntax/engine.js"
-import {outside, places, marks as outsideMarks, taking, next, keep, putAllBack} from "./outside.js"
+import {outside, places, marks as outsideMarks, taking, next, keep, keeping, putAllBack} from "./outside.js"
 
 // colours come from the page's CSS variables, so one theme (light and dark) serves the whole window
 const look = EditorView.theme({
@@ -169,12 +169,15 @@ window.AppEditorCM = function (parent, initial) {
       },
       marks(key) { const s = key === documentKey ? view.state : states.get(key); return s ? outsideMarks(s) : [] },
       count(key) { const s = key === documentKey ? view.state : states.get(key), n = {taken: 0, both: 0}; if (s) for (const p of s.field(places)) n[p.kind]++; return n },
+      // what waits for a choice, told by its two versions: whether a place was seen is a question of which one it is, not of how many there are
+      waiting(key) { return this.marks(key).filter(m => m.kind === "both").map(m => JSON.stringify([m.old, m.theirs])) },
       onChange(fn) { outsideFn = fn },
       next: kind => next(view, kind),
       keepAll: () => keep(view, p => p.kind === "taken"),
       keepMine(key) {
-        if (key === documentKey) keep(view, p => p.kind === "both")
-        else if (states.has(key)) { const s = states.get(key); states.set(key, s.update(taking(s, [], outsideMarks(s).filter(m => m.kind !== "both"))).state) }
+        const both = p => p.kind === "both"
+        if (key === documentKey) keep(view, both)
+        else if (states.has(key)) { const s = states.get(key); states.set(key, s.update(keeping(s, both)).state) }
       },
       putAllBack: () => putAllBack(view),
     },

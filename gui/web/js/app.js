@@ -152,12 +152,14 @@
       toast(e.message);
     }
   }
-  async function closeTab(path) {
+  // `told`: the click was on the notice that the file is gone, which says that its text is only here.
+  async function closeTab(path, told = false) {
     const f = S.files[path];
     if (f?.closing) return;
     if (f && !f.view) {
       f.closing = true;
-      try { if (!await mayClose(path, f)) return; } finally { f.closing = false; }
+      try { if (!await mayClose(path, f, told)) return; } finally { f.closing = false; }
+      if (S.files[path] !== f) return;            // the server was replaced meanwhile: the tab holds another copy, which was not asked about
       S.left[path] = path === S.cur ? S.editor.selection().from : f.sel;
     }
     S.editor.forgetDocument(path);
@@ -167,17 +169,18 @@
     else renderTabs();
   }
   // What the pause in the typing would save is saved, and what is left is asked about. Nothing is dropped before the last answer: until then the tab may stay.
-  async function mayClose(path, f) {
-    for (let agreed = 0;;) {
+  async function mayClose(path, f, told) {
+    for (let agreed = [];;) {
       while (f.saving) await new Promise(r => setTimeout(r, 20));
       if (path === S.cur) f.text = S.editor.getText();
-      const both = outsideOf(path).both;          // the other program's lines are nowhere but in this tab
-      if (both > agreed && !confirm("You and another program changed the same lines of " + path + ". Close it with your lines? The other program's are lost.")) return false;
-      agreed = Math.max(agreed, both);
+      // the other program's lines are nowhere but in this tab
+      if (unseen(path, agreed) && !confirm("You and another program changed the same lines of " + path + ". Close it with your lines? The other program's are lost.")) return false;
+      agreed = waitingIn(path);
       if (!isDirty(f) || !(num("autosaveDelayMs") > 0)) break;
-      if (!await writeTab(path, f, f.text, true) && outsideOf(path).both <= agreed) break;       // else once more: something was typed meanwhile, or the save found lines that both changed
+      if (!await writeTab(path, f, f.text, true) && !unseen(path, agreed)) break;       // else once more: something was typed meanwhile, or the save found lines that both changed
     }
-    return !isDirty(f) || confirm(path + " has changes that are not saved. Close it anyway?");
+    if (f.lost && !(told && !isDirty(f))) return confirm(path + LOST[f.lost] + "." + ONLY_HERE + " Close it anyway?");
+    return f.lost || !isDirty(f) || confirm(path + " has changes that are not saved. Close it anyway?");
   }
   function renderTabs() {
     const box = $("#tabs"); box.textContent = "";
@@ -200,25 +203,26 @@
 
   // Saving never writes over what another program wrote: the server refuses it (409), the file's changes are merged into the tab, and it is saved again.
   // Not where the merge finds lines that both changed: nobody has seen the other version yet, so the notice comes first.
-  // `quiet`: nobody asked for this save, so what goes wrong stands in the notice over the text and not in a message each time.
+  // `quiet`: nobody asked for this save, so what goes wrong stands in the notice over the text and not in a message each time. One that is asked for waits for the one on its way.
   async function writeTab(path, f, text, quiet) {
+    while (f.saving && !quiet) await new Promise(r => setTimeout(r, 20));
     if (f.saving || f.conflict) return false;
     f.saving = true;
-    const known = outsideOf(path).both, no = why => { if (!quiet) toast("Not saved: " + why, 4500); return false; };
+    const seen = waitingIn(path), no = why => { if (!quiet) toast("Not saved: " + why, 4500); return false; };
+    const failed = e => { f.unsaved = e.status ? e.message.replace(/\.$/, "") : "pdfmd's server does not answer"; return no(path + ": " + f.unsaved); };
     try {
-      if (f.lost) await checkFileDisk(path, f, true);          // it may be back
+      // it may be back; and a write that nobody answered may have arrived
+      if ((f.lost || f.unsure) && await checkFileDisk(path, f, true) === null) return failed({});
       for (;;) {
-        if (f.lost) return no(path + LOST[f.lost]);
-        if (f.conflict || outsideOf(path).both > known) return false;
+        if (f.lost) return no(path + LOST[f.lost] + ".");
+        if (f.conflict || unseen(path, seen)) return false;
         text = path === S.cur ? S.editor.getText() : f.text;
-        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; return true; } catch (e) {
+        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; delete f.unsure; return true; } catch (e) {
           const version = JSON.stringify(api.fileVersion(path));
+          if (!e.status) f.unsure = [...f.unsure || [], text];
           if (e.status === 409 || e.status === 404) await checkFileDisk(path, f, true);
-          if (f.lost || f.conflict || outsideOf(path).both > known) continue;
-          if (e.status !== 409 || JSON.stringify(api.fileVersion(path)) === version) {
-            f.unsaved = e.status ? e.message.replace(/\.$/, "") : "pdfmd's server does not answer";
-            return no(path + ": " + f.unsaved);
-          }
+          if (f.lost || f.conflict || unseen(path, seen)) continue;
+          if (e.status !== 409 || JSON.stringify(api.fileVersion(path)) === version) return failed(e);
         }
       }
     } finally {
@@ -226,21 +230,22 @@
     }
   }
   // A file that is gone, or no text any more. Nothing is written by itself then: whoever took it away may have meant it.
-  const LOST = { gone: " is not on the disk any more: it was moved, renamed or deleted", noText: " is not UTF-8 text any more: another program changed it" };
+  const LOST = { gone: " is not on the disk any more: it was moved, renamed or deleted", noText: " is not UTF-8 text any more: another program changed it" }, ONLY_HERE = " Its text is only in this tab.";
   async function writeLost(path, f) {
     if (f.saving || !f.lost) return;
     const text = f.text = path === S.cur ? S.editor.getText() : f.text;
     f.saving = true;
     try {
-      if (f.lost === "gone") await api.createFile(path, text);
+      if (f.lost === "gone") await api.createFile(path, text, true);
       else try { await api.writeFile(path, text); } catch (e) {
         await checkFileDisk(path, f, true);       // after the refusal, which names the version: only what is no text at this look is written over, else the second write is refused too
         if (f.lost !== "noText" || !e.answer?.hash) throw e;
-        api.restoreFileVersion(path, { mtime: e.answer.mtime, hash: e.answer.hash });
+        api.restoreFileVersion(path, { ...api.fileVersion(path), mtime: e.answer.mtime, hash: e.answer.hash });
         await api.writeFile(path, text);
       }
-      f.saved = text; delete f.lost; delete f.unsaved;
+      f.saved = text; delete f.lost; delete f.unsaved; delete f.unsure;
     } catch (e) {
+      if (!e.status) f.unsure = [...f.unsure || [], text];
       await checkFileDisk(path, f, true);         // there is a file again: its text is merged now
       if (f.lost) toast("Not saved: " + path + ": " + e.message, 4500);
     } finally { f.saving = false; }
@@ -748,8 +753,8 @@
   window.appSave = async () => { await save(); const f = file(); return { saved: !f || S.editor.getText() === f.saved, dirty: anyDirty() }; };
   // The native window before the app quits: whether anything is unsaved now (the state it was told may be a key press late), and saving
   // every tab that has changes ({dirty: some tab still has them}: a save was refused, the window then keeps the app from quitting).
-  // Lines that wait for a choice count as unsaved: the other program's version of them would go with the window.
-  window.appDirty = () => anyDirty() || S.tabs.some(p => outsideOf(p).both);
+  // Lines that wait for a choice count as unsaved: the other program's version of them would go with the window. So does the text of a file that is gone.
+  window.appDirty = () => anyDirty() || S.tabs.some(p => S.files[p]?.lost || outsideOf(p).both);
   // The native windows call this before they close or quit: what the pause in the typing would save is saved now. true = something is left that only the person can settle.
   window.appSettle = async () => {
     while (S.tabs.some(p => S.files[p]?.saving)) await new Promise(r => setTimeout(r, 20));
@@ -776,7 +781,7 @@
       S.files = Object.create(null);
       for (const [p, f, version, marks] of checkpoint.tabs) {
         S.tabs.push(p);
-        S.files[p] = { ...f, saving: false };
+        S.files[p] = { ...f, saving: false, closing: false };
         api.restoreFileVersion(p, version);
         if (marks?.length && S.editor.outside) S.editor.outside.take(p, [], marks, f.text);      // the other program's lines are nowhere but here
       }
@@ -798,15 +803,18 @@
   window.appSaveForBuild = async () => { await saveAll(); return anyDirty(); };       // a build takes the texts as they stand, also where lines wait for a choice
   window.appSaveAll = async () => {
     await saveAll();
-    const waiting = S.tabs.find(p => outsideOf(p).both);
-    if (waiting) { if (waiting !== S.cur) await openFile(waiting); toast("Choose between your lines and the other program's in " + waiting + " first", 4500); }
+    const waiting = S.tabs.find(p => S.files[p]?.lost || outsideOf(p).both), lost = S.files[waiting]?.lost;
+    if (waiting) { if (waiting !== S.cur) await openFile(waiting); toast(lost ? waiting + LOST[lost] + "." + ONLY_HERE : "Choose between your lines and the other program's in " + waiting + " first", 4500); }
     return { dirty: window.appDirty() };
   };
   // ---------- a file that another program changed: js/merge.js says what becomes of it, the editor marks it ----------------------
   const outsideOf = path => S.editor.outside?.count(path) || { taken: 0, both: 0 };
+  // The places that wait for a choice, each told by its two versions; and whether one waits that is not among `seen`: nobody knows of it yet.
+  const waitingIn = path => S.editor.outside?.waiting(path) || [];
+  function unseen(path, seen) { const left = [...seen]; return waitingIn(path).some(w => { const i = left.indexOf(w); if (i >= 0) left.splice(i, 1); return i < 0; }); }
   // The tab knows this version of the file now: what it writes next is written over it.
   function knownDisk(path, f, disk) {
-    api.restoreFileVersion(path, { mtime: disk.mtime, hash: disk.hash });
+    api.restoreFileVersion(path, { mtime: disk.mtime, hash: disk.hash, encoding: disk.encoding, lineEnding: disk.lineEnding });
     f.saved = f.original = disk.text;
     delete f.conflict;
   }
@@ -835,9 +843,10 @@
     if (load) { f.text = disk.text; S.editor.forgetDocument(S.cur); showText(S.cur); textTaken(S.cur); }
     renderTabs(); saveSoon();
   }
+  // true: the notice or the text is another one now; null: the server does not answer.
   async function checkFileDisk(p, f, saveRefused = false) {
     const since = f.saved;
-    let disk, lost = null; try { disk = await api.peekFile(p); } catch (e) { lost = { 404: "gone", 415: "noText" }[e.status]; if (!lost) return; }
+    let disk, lost = null; try { disk = await api.peekFile(p); } catch (e) { lost = { 404: "gone", 415: "noText" }[e.status]; if (!lost) return e.status ? undefined : null; }
     if (S.files[p] !== f || !S.tabs.includes(p) || f.saved !== since || (f.saving && !saveRefused)) return;
     if (lost) { const news = f.lost !== lost; f.lost = lost; return news; }
     if (!disk) return;
@@ -845,6 +854,7 @@
     disk = { ...disk, text: asText(disk.text) };
     if (p === S.cur && !saveRefused && S.editor.composing?.()) return back;        // the next look takes it
     const mine = p === S.cur ? S.editor.getText() : f.text;
+    if (f.unsure?.includes(disk.text)) { delete f.unsure; knownDisk(p, f, disk); return true; }        // no other program: a write of this tab arrived though no answer came
     if (disk.text === f.saved) { const had = !!f.conflict; knownDisk(p, f, disk); return had || back; }
     const r = AppMerge.merge(f.saved, mine, disk.text, S.editor.outside?.marks(p) || []);
     if (!S.editor.outside && r.marks.some(m => m.kind === "both")) { f.conflict = disk; return true; }
@@ -858,7 +868,7 @@
     const count = $("#stOutside"); count.hidden = !all; count.textContent = all === 1 ? "1 change from outside" : all + " changes from outside";
     let says = "", buttons = [];
     if (f?.conflict) { says = `You and another program changed the same lines of ${name}.`; buttons = [["Keep Mine", () => resolveConflict(false)], ["Load from Disk", () => resolveConflict(true)]]; }
-    else if (f?.lost) { says = name + LOST[f.lost] + "."; buttons = [[f.lost === "gone" ? "Write It Again" : "Keep Mine", () => writeLost(name, f)], ["Close Tab", () => closeTab(name)]]; }
+    else if (f?.lost) { says = name + LOST[f.lost] + "." + ONLY_HERE; buttons = [[f.lost === "gone" ? "Write It Again" : "Keep Mine", () => writeLost(name, f)], ["Close Tab", () => closeTab(name, true)]]; }
     else if (n.both) {
       says = n.both === 1 ? "You and another program changed the same lines. Yours are in the text, the other ones stand under them." : `You and another program changed the same lines in ${n.both} places. Yours are in the text, the other ones stand under them.`;
       buttons = [["Show", () => S.editor.outside.next("both")]];
@@ -887,7 +897,7 @@
         const f = S.files[p];
         if (f && !f.view && !f.saving && await checkFileDisk(p, f)) changed = true;
       }
-      if (changed) renderTabs();
+      if (changed) { renderTabs(); saveSoon(); }              // a file that is back, or was merged: what waited for that is saved
     } finally { S.checkingDisk = false; }
   }
   function scheduleDiskCheck() {

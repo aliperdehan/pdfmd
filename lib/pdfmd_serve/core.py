@@ -121,6 +121,23 @@ def content_hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def is_utf8(data: bytes) -> bool:
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
+def file_bytes(text: str, body: dict) -> bytes:
+    """The bytes of a file that has no older version to go by: `encoding` and `lineEnding` as `GET /api/file` names them (none sent: UTF-8 without a BOM, LF)."""
+    encoding, ending = body.get("encoding") or "utf-8", body.get("lineEnding") or "lf"
+    if encoding not in ("utf-8", "utf-8-sig") or ending not in ("lf", "crlf"):
+        raise ApiError(400, "text", "`encoding` is utf-8 or utf-8-sig, `lineEnding` is lf or crlf")
+    text = text.replace("\r\n", "\n")
+    return (text.replace("\n", "\r\n") if ending == "crlf" else text).encode(encoding)
+
+
 def restore_line_endings(old: bytes, text: bytes) -> bytes:
     """Restore the separator after each retained line, then fill inserted separators."""
     if b"\r\n" not in old:
@@ -453,10 +470,13 @@ class Core:
                                    mtime=current, hash=found)
             else:
                 raise ApiError(404, "no_file", f"{name} does not exist: create it with POST /api/file")
-            bom = b"\xef\xbb\xbf" if old.startswith(b"\xef\xbb\xbf") else b""
-            data = restore_line_endings(old[len(bom):], text.replace("\r\n", "\n").encode("utf-8"))
-            self.write_bytes(path, bom + data)
-            return 200, {"path": name, "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(bom + data)}
+            if is_utf8(old):
+                bom = b"\xef\xbb\xbf" if old.startswith(b"\xef\xbb\xbf") else b""
+                data = bom + restore_line_endings(old[len(bom):], text.replace("\r\n", "\n").encode("utf-8"))
+            else:
+                data = file_bytes(text, body)            # its bytes say nothing about the text that takes their place
+            self.write_bytes(path, data)
+            return 200, {"path": name, "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(data)}
 
     def create_file(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(body.get("path"))
@@ -467,7 +487,7 @@ class Core:
             if path.exists():
                 raise ApiError(409, "exists", f"{name} already exists (a new file never overwrites)")
             path.parent.mkdir(parents=True, exist_ok=True)
-            data = text.replace("\r\n", "\n").encode("utf-8")
+            data = file_bytes(text, body)
             self.write_bytes(path, data)
             return 201, {"path": name, "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(data)}
 

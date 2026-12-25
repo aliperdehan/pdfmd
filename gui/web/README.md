@@ -29,7 +29,10 @@ merges first and then writes; where it finds that both changed a line it writes 
 shows the two versions. A closed tab or window is saved first and asks only about what is
 left. A save by itself that fails is said in the notice over the text and tried again after
 `autosaveRetryMs` (5,000 ms; 0 = at the next change). A file that is gone, or no UTF-8 text any
-more, is never written by itself: the notice offers Write It Again or Keep Mine, and Close Tab.
+more, is never written by itself: the notice offers Write It Again or Keep Mine, and Close Tab,
+and closing its tab otherwise asks, for the text is nowhere else. When the file is back, it is
+saved by itself again. A save, or a look at a file, that pdfmd's server has not answered after
+`serverAnswerMs` (5,000 ms; 0 = no limit) counts as failed and is tried again.
 A file with old Mac line ends (a lone CR) is not touched by opening it; the first edit gives it
 line feeds. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
 Build runs pdfmd on the project's main file as a job of the server: every open file is saved first, the lines appear in the Log as they come, Build becomes

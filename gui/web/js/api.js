@@ -81,6 +81,7 @@
     { key: "renderDelayMs", kind: "number", default: "150", tab: "Live view", help: "instant mode: how long the page waits after the last keystroke before it renders" },
     { key: "autosaveDelayMs", kind: "number", default: "1000", tab: "Editor", help: "a changed file is saved after a pause of this many milliseconds in the typing (0 = only when you save); not while lines wait for your choice that another program changed too" },
     { key: "autosaveRetryMs", kind: "number", default: "5000", tab: "Editor", help: "a file that could not be saved by itself (no answer, a full disk) is tried again after this many milliseconds (0 = at the next change)" },
+    { key: "serverAnswerMs", kind: "number", default: "5000", tab: "Editor", help: "when pdfmd's server has not answered a save, or a look at a file, for this many milliseconds, the page says so and tries again (0 = it waits as long as it takes)" },
     { key: "outsideMarks", kind: "flag", default: "1", tab: "Editor", help: "1 = the lines that another program changed in an open file have a bar at their edge; a click on it shows what stood there, with Put Back and Keep (0 = they are taken without a sign; lines that you changed too are always shown in both versions)" },
     { key: "outsideWholeFilePercent", kind: "number", default: "60", tab: "Editor", help: "when another program changed more than this share of the lines, no line is marked: a notice says so and offers the comparison (100 = the lines are always marked)" },
     { key: "outsideMarkOpacity", kind: "number", default: "10", tab: "Editor", help: "how strongly the lines that another program changed are tinted, in per cent (0 = only the bar at their edge)" },
@@ -108,12 +109,18 @@
     if (!/^https?:$/.test(location.protocol) || location.hash.startsWith("#selftest")) return false;
     try { const r = await fetch("/api/project", { credentials: "same-origin" }); return r.ok && (await r.json()).api === 1; } catch { return false; }
   })();
-  async function call(method, url, body) {
-    const r = await fetch(url, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => ({ error: r.statusText || "no answer", code: "bad_answer" }));
-    if (!r.ok) { const e = new Error(j.error || r.statusText); e.status = r.status; e.code = j.code; e.answer = j; throw e; }
-    return j;
+  // `limit`: after so many milliseconds without an answer it fails as if there were no server (0 = it waits). Whether a write arrived is not known then.
+  async function call(method, url, body, limit = 0) {
+    const stop = limit > 0 ? new AbortController() : null, timer = stop && setTimeout(() => stop.abort(), limit);
+    try {
+      const r = await fetch(url, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, signal: stop ? stop.signal : undefined });
+      const j = await r.json().catch(e => { if (stop && stop.signal.aborted) throw e; return { error: r.statusText || "no answer", code: "bad_answer" }; });
+      if (!r.ok) { const e = new Error(j.error || r.statusText); e.status = r.status; e.code = j.code; e.answer = j; throw e; }
+      return j;
+    } finally { if (timer) clearTimeout(timer); }
   }
+  // Looking at a file and saving it are done in no time; opening one is not limited (a cloud folder may have to fetch it first).
+  const quick = () => +store.get("set.serverAnswerMs", bySchema.serverAnswerMs.default) || 0;
   // The Windows shell (gui/win/) builds for the page: its native side runs pdfmd, hands the lines back and names the PDF it made.
   // The answer has the shape POST /api/build will have (lines, then {ok, seconds, output}), so that call replaces this one when it lands.
   const host = () => (window.__colophonHost && window.__colophonHost.build && window.NATIVE ? window.__colophonHost : null);
@@ -128,7 +135,8 @@
   });
   // The version each file had when it was read: {mtime, hash}. A save sends it back, and the core answers 409 when the content on disk is
   // another one (an older core knows only the time).
-  const versions = {}, versionOf = r => ({ mtime: r.mtime, hash: r.hash });
+  // Beside it how the file is written (BOM, line endings), which only reading it tells: one that is gone and is written again gets the same.
+  const versions = {}, versionOf = (r, was = {}) => ({ mtime: r.mtime, hash: r.hash, encoding: r.encoding || was.encoding, lineEnding: r.lineEnding || was.lineEnding });
   let job = null;             // a promise of the id of the build that runs: Stop may be pressed before the core has answered
   // A build of the core: its lines come as server-sent events, its answer is the last one. The browser reconnects a broken stream by itself
   // (with the number of the last event); when the server is gone, the build is over for the page.
@@ -143,9 +151,13 @@
     project: () => call("GET", "/api/project"),
     chooseMain: name => call("PUT", "/api/project", {main: name}),
     readFile: async p => { const r = await call("GET", "/api/file?path=" + encodeURIComponent(p)); versions[p] = versionOf(r); return r; },
-    peekFile: p => call("GET", "/api/file?path=" + encodeURIComponent(p)),      // the same, without taking its version for the next save: a look at what the disk has
-    createFile: async (name, text = "") => { const r = await call("POST", "/api/file", { path: name, text }); versions[name] = versionOf(r); return r; },
-    writeFile: async (p, text) => { const r = await call("PUT", "/api/file", { path: p, text, ...versions[p] }); versions[p] = versionOf(r); return r; },
+    peekFile: p => call("GET", "/api/file?path=" + encodeURIComponent(p), undefined, quick()),      // the same, without taking its version for the next save: a look at what the disk has
+    // `again`: a file that was open and is gone, not a new one
+    createFile: async (name, text = "", again = false) => {
+      const { encoding, lineEnding } = (again && versions[name]) || {}, r = await call("POST", "/api/file", { path: name, text, encoding, lineEnding }, quick());
+      versions[name] = versionOf(r, { encoding, lineEnding }); return r;
+    },
+    writeFile: async (p, text) => { const r = await call("PUT", "/api/file", { path: p, text, ...versions[p] }, quick()); versions[p] = versionOf(r, versions[p]); return r; },
     commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
     outline: async p => (await call("GET", "/api/outline?path=" + encodeURIComponent(p))).items,

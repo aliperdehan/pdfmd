@@ -12,6 +12,9 @@ const setPlaces = StateEffect.define({map: (list, changes) => followAll(list, ch
 const openPlace = StateEffect.define()
 // Undo and redo: the places of that moment, and the ids of those whose choice is made by going there (redo of Use This).
 const goTo = StateEffect.define({map: ({list, chosen}, changes) => ({list: followAll(list, changes), chosen})})
+// Keep Mine: the ids of the places that are settled. It is no change of the text, so undo has no step for it, and must not bring such a place back with a step from before it.
+const settle = StateEffect.define()
+const settled = StateField.define({create: () => [], update: (ids, tr) => tr.effects.reduce((ids, e) => e.is(settle) ? ids.concat(e.value) : ids, ids)})
 
 export const places = StateField.define({
   create: () => [],
@@ -19,7 +22,7 @@ export const places = StateField.define({
     if (tr.docChanged && list.length) list = followAll(list, tr.changes, tr.state.doc, tr.effects.some(e => e.is(goTo)) && tr.startState.doc.length)
     for (const e of tr.effects) {
       if (e.is(setPlaces)) list = e.value
-      else if (e.is(goTo)) list = goneTo(list, e.value)
+      else if (e.is(goTo)) { const ids = tr.startState.field(settled); list = goneTo(list, {...e.value, list: e.value.list.filter(p => !ids.includes(p.id))}) }
       else if (e.is(openPlace)) list = list.map(p => p.id === e.value.id ? {...p, open: e.value.open} : p)
     }
     return list
@@ -30,9 +33,14 @@ export const places = StateField.define({
 // place the next save would write over lines that nobody has decided about.
 const crosses = (a, b) => a.from < b.to && b.from < a.to
 function goneTo(now, {list, chosen}) {
-  const waiting = now.filter(p => p.kind === "both" && !chosen.includes(p.id)), others = waiting.filter(w => !list.some(p => p.id === w.id))       // what the list has is where it was at that moment
-  const kept = list.filter(p => !others.some(w => crosses(w, p) || (p.kind === "both" && w.from === p.from)))
-  return [...kept, ...others].sort(inOrder)
+  const waiting = now.filter(p => p.kind === "both" && !chosen.includes(p.id))
+  let kept = list, others = waiting.filter(w => !list.some(p => p.id === w.id))       // what the list has is where it was at that moment
+  for (;;) {      // two in one place: one that waits stays, where it is now
+    const cut = kept.filter(p => others.some(w => crosses(w, p) || (p.kind === "both" && w.from === p.from)))
+    if (!cut.length) return [...kept, ...others].sort(inOrder)
+    kept = kept.filter(p => !cut.includes(p))
+    others = others.concat(waiting.filter(w => cut.some(p => p.id === w.id)))
+  }
 }
 const rank = p => !p.gone ? 1 : p.last ? 2 : 0, inOrder = (a, b) => a.from - b.from || rank(a) - rank(b)
 
@@ -83,10 +91,19 @@ function marksOf(state) {
     return {kind: p.kind, from, to, old: p.old, theirs: p.theirs}
   })
 }
-function placesOf(marks, doc, before) {
+const same = (a, b) => a.length === b.length && a.every((l, i) => l === b[i])
+function placesOf(marks, doc, before, waiting) {
   const at = line => line < doc.lines ? doc.line(line + 1).from : doc.length
+  // a place that waited before the change (`waiting`: where those are now) is the same one after it, not a new one; of two alike the nearer one
+  const idOf = m => {
+    const from = at(m.from), alike = m.kind === "both" ? waiting.filter(p => same(p.old, m.old) && same(p.theirs, m.theirs)) : []
+    if (!alike.length) return ++nextId
+    const p = alike.reduce((a, b) => Math.abs(b.from - from) < Math.abs(a.from - from) ? b : a)
+    waiting.splice(waiting.indexOf(p), 1)
+    return p.id
+  }
   return marks.map(m => ({
-    id: ++nextId, kind: m.kind, from: at(m.from), to: at(m.to), gone: m.from === m.to, last: m.to >= doc.lines, old: m.old, theirs: m.theirs || [],
+    id: idOf(m), kind: m.kind, from: at(m.from), to: at(m.to), gone: m.from === m.to, last: m.to >= doc.lines, old: m.old, theirs: m.theirs || [],
     open: m.kind === "both" || before.some(p => p.open && p.kind === "taken" && p.old.join("\n") === m.old.join("\n")),
   }))
 }
@@ -100,7 +117,7 @@ function lineEdit(doc, from, to, put) {
 // ---- what is seen
 class Card extends WidgetType {
   constructor(p) { super(); this.p = p }
-  eq(other) { return other.p.id === this.p.id }
+  eq(other) { return other.p.id === this.p.id && other.p.gone === this.p.gone }
   get estimatedHeight() { return 44 + 20 * Math.min(12, (this.p.kind === "both" ? this.p.theirs : this.p.old).length) }
   ignoreEvent() { return true }
   toDOM(view) {
@@ -172,7 +189,7 @@ const bars = gutter({
 })
 
 export const outside = [
-  places, cards, lines, bars,
+  settled, places, cards, lines, bars,
   // a change that sets places (the file's changes, Put Back, Use This) is undone with them; what an undo brings back to choose from, its redo chooses again
   invertedEffects.of(tr => {
     if (!tr.docChanged || !tr.effects.some(e => e.is(setPlaces) || e.is(goTo))) return []
@@ -186,7 +203,11 @@ function toggle(view, id, open) {
   const p = view.state.field(places).find(p => p.id === id)
   if (p) view.dispatch({effects: openPlace.of({id, open: open ?? !p.open})})
 }
-export function keep(view, which) { view.dispatch({effects: setPlaces.of(view.state.field(places).filter(p => !which(p)))}) }
+export const keeping = (state, which) => {
+  const list = state.field(places)
+  return {effects: [setPlaces.of(list.filter(p => !which(p))), settle.of(list.filter(p => p.kind === "both" && which(p)).map(p => p.id))]}
+}
+export function keep(view, which) { view.dispatch(keeping(view.state, which)) }
 function change(view, edits, rest, extra) {
   const changes = view.state.changes(edits), doc = changes.apply(view.state.doc)
   view.dispatch({changes, effects: setPlaces.of(followAll(rest, changes, doc)), annotations: isolateHistory.of("full"), userEvent: "input.outside", ...extra})
@@ -215,6 +236,6 @@ export function next(view, kind) {
 export const marks = marksOf
 // The spec of the change that a merge makes: the text's edits as one undo step, and the places of the new text. The caret and what is seen stay with their lines.
 export function taking(state, edits, marks) {
-  const changes = state.changes(edits.map(e => ({from: e.from, to: e.to, insert: e.put}))), doc = changes.apply(state.doc)
-  return {changes, effects: setPlaces.of(placesOf(marks, doc, state.field(places))), annotations: [isolateHistory.of("full"), Transaction.addToHistory.of(edits.length > 0)], userEvent: "input.outside"}
+  const changes = state.changes(edits.map(e => ({from: e.from, to: e.to, insert: e.put}))), doc = changes.apply(state.doc), before = state.field(places)
+  return {changes, effects: setPlaces.of(placesOf(marks, doc, before, followAll(before.filter(p => p.kind === "both"), changes, doc))), annotations: [isolateHistory.of("full"), Transaction.addToHistory.of(edits.length > 0)], userEvent: "input.outside"}
 }

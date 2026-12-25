@@ -218,6 +218,67 @@
     check("after the plain box and back a change of the file is taken and marked", S.editor.getText() === textOf({ 30: "Row thirty." }) && outside().length === 1, S.editor.kind + " " + JSON.stringify(outside()));
     check("... in a tab behind it too", S.files["report.md"].text.endsWith("Added by another program.\n") && S.editor.outside.marks("report.md").length === 1, JSON.stringify(S.editor.outside.marks("report.md")));
     window.FIXTURES.files["report.md"].text = reportWas;
+
+    // ---- saving and closing while another program writes: the stand-in for the server refuses, does not answer, or has lost the file
+    { const files = window.FIXTURES.files, name = "notes.md", plain = api.peekFile, realConfirm = window.confirm, asked = [];
+      const real = { write: api.writeFile, create: api.createFile, peek: p => plain(p).then(d => d && { ...d, hash: d.text }) };      // with a version, as the real server names one: a save it refused is tried again
+      let yes = () => true; window.confirm = q => { asked.push(q); return yes(); };
+      const error = (status, says) => Object.assign(new Error(says), status ? { status } : {}), tab = () => S.files[name], notice = () => ($("#outsideNotice").hidden ? "" : $("#outsideNotice").textContent);
+      const once = (what, run) => { api[what] = (...a) => { api[what] = real[{ writeFile: "write", peekFile: "peek", createFile: "create" }[what]]; return run(...a); }; };
+      const refused = () => once("writeFile", () => Promise.reject(error(409, "changed on disk"))), away = () => { api.peekFile = p => (p === name ? Promise.reject(error(404, "gone")) : real.peek(p)); };
+      const look = async () => { window.appCommand("checkDisk"); await sleep(120); }, both = () => outside().filter(m => m.kind === "both"), wait = on => { S.settings.autosaveDelayMs = on ? "80" : "0"; };
+      const fresh = async (mine, theirs) => { Object.assign(api, { writeFile: real.write, peekFile: real.peek, createFile: real.create }); wait(false); asked.length = 0; yes = () => true; await window.appOpen(name); S.editor.outside.keepMine(name); window.appCommand("edit.keepChanges"); S.editor.setText(textOf()); await disk(textOf()); window.appCommand("edit.keepChanges");
+        if (mine) S.editor.setText(textOf(mine)); if (theirs) await disk(textOf(theirs)); };
+      const button = label => $$("#outsideNotice button").find(b => b.textContent === label).click();
+
+      await fresh({ 1: "My row 1.", 20: "My row 20." }, { 1: "Their row 1." });
+      const first = both().length; files[name].text = textOf({ 1: "My row 1.", 20: "Their row 20." }); refused(); window.appCommand("file.save"); await sleep(200);
+      check("a save stops at a place nobody has seen, also when there are as many as before", first === 1 && files[name].text.includes("Their row 20.") && both().length === 1 && both()[0].theirs[0] === "Their row 20.", JSON.stringify([first, both(), files[name].text.slice(0, 20)]));
+
+      await fresh({ 1: "My row 1." }, { 1: "Their row 1." }); wait(true); yes = () => asked.length < 2;
+      files[name].text = textOf({ 1: "Their newer row 1." }); refused(); window.appCommand("file.closeTab"); await sleep(300);
+      check("closing asks again when the other version is another one now", asked.length === 2 && S.tabs.includes(name) && files[name].text.startsWith("Their newer") && both()[0]?.theirs[0] === "Their newer row 1.", JSON.stringify([asked.length, S.tabs, both()]));
+
+      await fresh(); away(); await look(); const clean = !$(".tab.on .dot"); yes = () => false; window.appCommand("file.closeTab"); await sleep(60);
+      check("closing the tab of a file that is gone asks, also without changes: the text is nowhere else", clean && asked.length === 1 && S.tabs.includes(name) && window.appDirty() && /only in this tab/.test(notice()), JSON.stringify([asked, notice()]));
+      S.editor.replaceRange(0, 0, "Typed. "); wait(true); await sleep(200); const kept = files[name].text === textOf(); api.peekFile = real.peek; await look(); await sleep(250);
+      check("a file that is back is saved by itself, and not before", kept && files[name].text === "Typed. " + textOf() && !notice() && !window.appDirty(), files[name].text.slice(0, 20) + notice());
+
+      await fresh(); away(); await look(); const left = JSON.parse(JSON.stringify(window.appCheckpoint())); left.tabs.forEach(([p, f]) => { if (p === name) f.closing = f.saving = true; });
+      await window.appRestoreTabs(left); window.appResume(); await sleep(120); button("Write It Again"); await sleep(120);
+      check("after a restart of the server the notice's buttons act on the tab as it is now", !tab().lost && !notice(), notice());
+      api.peekFile = real.peek; window.appCommand("file.closeTab"); await sleep(120); const gone = !S.tabs.includes(name); await window.appOpen(name); await sleep(120);
+      check("... and a tab that was closing meanwhile can be closed", gone && !asked.length, JSON.stringify([gone, asked]));
+
+      await fresh(); away(); await look(); S.editor.replaceRange(0, 0, "Mine. "); files[name].text = textOf({ 30: "Row thirty." });
+      once("createFile", () => { api.peekFile = real.peek; return Promise.reject(error(409, "exists")); }); button("Write It Again"); await sleep(120);
+      check("Write It Again on a file that is there again takes its text, and writes over nothing", !tab().lost && S.editor.getText() === "Mine. " + textOf({ 30: "Row thirty." }) && files[name].text === textOf({ 30: "Row thirty." }), S.editor.getText().slice(0, 20));
+
+      await fresh(); S.editor.replaceRange(0, 0, "Sent. "); once("writeFile", (p, text) => { files[p].text = text; return Promise.reject(new Error("aborted")); }); window.appCommand("file.save"); await sleep(80);
+      const silent = notice(); S.editor.replaceRange(0, 0, "More. "); api.peekFile = () => Promise.reject(new Error("aborted")); let wrote = 0; api.writeFile = (...a) => { wrote++; return real.write(...a); };
+      window.appCommand("file.save"); await sleep(80); const still = wrote; api.peekFile = real.peek; window.appCommand("file.save"); await sleep(120);
+      check("a save without an answer is said, and nothing more is sent until the server answers", /does not answer/.test(silent) && still === 0, silent + still);
+      check("... and when it had arrived, it is not taken for another program's", !both().length && files[name].text === "More. Sent. " + textOf() && !notice(), JSON.stringify(both()) + notice()); api.writeFile = real.write;
+
+      await fresh({ 1: "My row 1." }, { 1: "Their row 1." }); await disk(textOf({ 1: "Their row 1.", 30: "Row thirty." })); press(cardsNow()[0], "Keep Mine"); await sleep(40); S.editor.undo(); await sleep(60);
+      check("undo does not ask again about lines that were settled with Keep Mine", !both().length && S.editor.getText() === textOf({ 1: "My row 1." }), JSON.stringify(outside()));
+
+      // a tab behind the shown one, over a restart of the server: its text, and the other program's lines
+      await fresh({ 1: "My row 1." }, { 1: "Their row 1." }); await window.appOpen("report.md"); await sleep(80); const carried = JSON.parse(JSON.stringify(window.appCheckpoint()));
+      await window.appRestoreTabs(carried); window.appResume(); await window.appOpen(name); await sleep(80);
+      check("a tab behind the shown one keeps its text and what waits in it over a restart", S.editor.getText() === textOf({ 1: "My row 1." }) && both().length === 1, S.editor.getText().slice(0, 20) + JSON.stringify(both()));
+
+      // the offer to put a rewritten file back: the text before the first of several changes, a small one among them too
+      const anew = n => [...Array(30)].map((_, i) => n + " text " + i).join("\n") + "\n";
+      await fresh(); await disk(anew("Second")); await disk(anew("Third")); await disk(anew("Third").replace("Third text 5\n", "Third text five\n")); const offered = notice(); if (offered) button("Put Back"); await sleep(80);
+      check("the offer to put a file back goes back before the first of several changes", /most of notes.md anew/.test(offered) && S.editor.getText() === textOf(), offered + S.editor.getText().slice(0, 20));
+
+      // the plain box while a character is being composed
+      await fresh(); window.appCommand("view.plainBox"); await sleep(80); const box = $("#editor textarea.plain"), compose = type => box.dispatchEvent(new CompositionEvent(type, { bubbles: true }));
+      compose("compositionstart"); await disk(textOf({ 30: "Row thirty." })); const before = S.editor.getText(); compose("compositionend"); await look();
+      check("the plain box takes nothing while a character is being composed", before === textOf() && S.editor.getText() === textOf({ 30: "Row thirty." }), before === textOf() ? "after" : "before");
+      window.appCommand("view.codeMirror"); await sleep(80);
+      await fresh(); window.confirm = realConfirm; api.peekFile = plain; }
     window.appCommand("edit.keepChanges"); S.editor.setText(notesWas); await disk(notesWas);
 
     // the file tree: folders as they are, a CSV shows its table, a picture opens in the viewer

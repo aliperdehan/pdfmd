@@ -450,7 +450,7 @@ S.settings = {autosaveDelayMs: "1000", outsideMarks: "1", outsideWholeFilePercen
   for (const p of ["a.md", "b.md", "c.md"]) tab(p, p[0]);
   S.cur = "a.md";
   S.editor = {getText: () => text, setText(t, p) { text = t; box = p; }, forgetDocument() {}, setSelection() {}, selection: () => ({from: 0, to: 0}), setSyntax() {}, focus() {}, composing: () => S.composing,
-    outside: {count: p => ({taken: 0, both: both[p] || 0}), marks: p => places[p] || [], take: (p, edits, marks) => { taken.push([p, marks.length]); }, keepMine: p => { delete both[p]; }}};
+    outside: {count: p => ({taken: 0, both: both[p] || 0}), waiting: p => Array.from({length: both[p] || 0}, (_, i) => String(i)), marks: p => places[p] || [], take: (p, edits, marks) => { taken.push([p, marks.length]); }, keepMine: p => { delete both[p]; }}};
   text = "a, mine"; S.files["b.md"].text = "b, mine"; S.files["c.md"].text = "c, mine"; both["c.md"] = 1;
   saveSoon(); S.composing = true; await timer(); assert.deepEqual(writes, [], "not in the middle of a composed character");
   S.composing = false; await timer();
@@ -487,7 +487,7 @@ context.setTimeout = (fn, ms) => { if (ms === 20) setTimeout(fn, 1); else timers
 context.confirm = q => { asked.push(q); return answers.length ? answers.shift() : true; };
 S.settings.autosaveRetryMs = "5000";
 S.editor = {getText: () => text, setText(t) { text = t; }, forgetDocument(p) { delete both[p]; }, setSelection() {}, selection: () => ({from: 0, to: 0}), setSyntax() {}, focus() {},
-  outside: {count: p => ({taken: 0, both: both[p] || 0}), marks: () => [], take() {}, keepMine: p => { delete both[p]; }}};
+  outside: {count: p => ({taken: 0, both: both[p] || 0}), waiting: p => Array.from({length: both[p] || 0}, (_, i) => String(i)), marks: () => [], take() {}, keepMine: p => { delete both[p]; }}};
 const notice = () => { renderNotice(); const box = document.querySelector("#outsideNotice"); return box.hidden ? null : {says: box.children[0].textContent, buttons: box.children.slice(1).map(b => b.textContent), press: name => box.children.find(b => b.textContent === name).on.click()}; };
 const said = () => document.querySelector("#toast").textContent;
 '''

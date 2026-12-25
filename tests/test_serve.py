@@ -438,6 +438,31 @@ class Handlers(Folder):
         self.assertEqual((self.root / "deep" / "new.md").read_text(encoding="utf-8"), "a\nb")
         self.assertEqual(self.core.handle("PUT", "/api/file", {"path": "ghost.md", "text": "x", "mtime": "1"})[0], 404)
 
+    def test_a_file_that_is_written_again_gets_its_bom_and_line_endings(self):
+        path = self.root / "win.md"
+        original = b"\xef\xbb\xbf# A\r\n\r\ntext\r\n"
+        path.write_bytes(original)
+        _, read = self.get("/api/file?path=win.md")
+        form = {"encoding": read["encoding"], "lineEnding": read["lineEnding"]}
+        path.unlink()
+        status, made = self.core.handle("POST", "/api/file", {"path": "win.md", "text": read["text"], **form})
+        self.assertEqual((status, path.read_bytes(), made["hash"]), (201, original, read["hash"]))
+        path.write_bytes("# A".encode("utf-16"))           # no text any more: what is there says nothing about the text that takes its place
+        refused = self.core.handle("PUT", "/api/file", {"path": "win.md", "text": read["text"], "hash": made["hash"], **form})[1]
+        status, saved = self.core.handle("PUT", "/api/file", {"path": "win.md", "text": read["text"], "hash": refused["hash"], **form})
+        self.assertEqual((status, path.read_bytes(), saved["hash"]), (200, original, read["hash"]))
+
+    def test_the_form_a_client_sends_is_checked_and_a_saved_file_keeps_its_own(self):
+        for form in ({"encoding": "utf-16"}, {"lineEnding": "cr"}, {"encoding": 8}, {"lineEnding": ["lf"]}):
+            with self.subTest(form):
+                self.assertEqual(self.core.handle("POST", "/api/file", {"path": "form.md", "text": "a", **form})[0], 400)
+                self.assertFalse((self.root / "form.md").exists())
+        path = self.root / "unix.md"
+        path.write_bytes(b"one\ntwo\n")
+        _, read = self.get("/api/file?path=unix.md")
+        self.core.handle("PUT", "/api/file", {"path": "unix.md", "text": "one\ntwo\nthree\n", "hash": read["hash"], "encoding": "utf-8-sig", "lineEnding": "crlf"})
+        self.assertEqual(path.read_bytes(), b"one\ntwo\nthree\n")
+
     def test_nothing_outside_the_folder_is_reachable(self):
         outside = self.root.parent / "secret.md"
         outside.write_text("secret", encoding="utf-8")

@@ -1,5 +1,44 @@
 # Changelog — pdfmd.py
 
+## v3.35.170 — 2026-12-25 — Colophon 0.5.25
+
+Pre-edit state: commit `495a982a`.
+
+A second reader went through what 0.5.18 to 0.5.22 built around files that another program
+changes. This repairs what was found in the page; the Mac's and the Windows shell's part
+follow.
+
+- Fix: **a save, or closing a tab, could write over lines of another program that nobody
+  had seen.** The page compared how many places waited for a choice before and after its
+  look at the file; one settled and one new made the same number. It compares the places
+  themselves now, by their two versions, so a place whose other version is a new one
+  counts as new too.
+- Fix: **the tab of a deleted file closed without a question when it had no changes**,
+  though its text was nowhere else. It asks now, and so does closing the window; Close Tab
+  in the notice, which says so itself, does not.
+- Fix: a file that was away for a moment (a branch switch, a sync program) and came back
+  was not saved by itself any more until the next key. It is.
+- Fix: **a server that hangs was never reported**: Save did nothing and said nothing,
+  Close Tab waited without an end. A save, or a look at a file, fails after
+  `serverAnswerMs` (5,000 ms; 0 = no limit; opening a file has none). Whether such a save
+  arrived after all is not known, so the page looks at the file before it sends another
+  one, and does not take its own text there for another program's. A save that is asked
+  for while another is on its way waits for it.
+- Fix: a tab that was closing while the server was restarted could never be closed.
+- Fix: Write It Again, and Keep Mine on a file that is no text any more, lost the BOM and
+  the Windows line endings. `POST /api/file` takes `encoding` and `lineEnding` as `GET`
+  names them, and `PUT` goes by them when the file on disk is no UTF-8 text. A file with
+  mixed line endings comes back with Windows ones throughout.
+- Fix: undo past a change of the file brought back a place that had been settled with Keep
+  Mine, and the file was not saved by itself until it was settled again.
+- Tests: thirteen new checks in the page's self-test, five of them for repairs of 0.5.22
+  that no test noticed when they were taken out. Each of the fifteen repairs was taken out
+  once: the self-test fails each time. tests/test_serve.py for the BOM and the line
+  endings. The reader's own scripts, against a real server in Edge. Random walks through
+  the history (90,000 with four seeds): no place that waits is lost; in one of them two
+  places with the same two versions changed places.
+- Not verified: Firefox, and anything by hand on screen.
+
 ## v3.35.169 — 2026-12-25
 
 Pre-edit state: commit `01a95f6d`.
