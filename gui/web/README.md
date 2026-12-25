@@ -20,7 +20,8 @@ the other ones stand under them, with Use This and Keep Mine. The status bar cou
 places; its menu and Edit go to the next one, keep all or put all back. The plain text box
 has no marks: it takes the lines, and asks (Keep Mine, Load from Disk) where both changed the
 same ones. Settings: `outsideMarks`, `outsideWholeFilePercent`, `outsideMarkOpacity`,
-`outsideCardLines`. Go to Line (Ctrl+L, or a click on the place in the status bar) takes a line's
+`outsideCardLines`. The status bar counts lines, words and characters, and how
+many of them are selected (`js/counts.js`). Go to Line (Ctrl+L, or a click on the place in the status bar) takes a line's
 number, `120:5` for its fifth character or `-1` for the last line (`js/places.js`). Ctrl+=, Ctrl+-
 and Ctrl+0 with the cursor in the text change the size of its letters by `fontSizeStep` pixels
 until the page is closed (`fontSize` is the size it starts with); elsewhere they are the browser's.

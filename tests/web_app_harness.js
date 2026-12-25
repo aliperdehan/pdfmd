@@ -15,6 +15,7 @@ vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/keys.js"), "ut
 vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/outline.js"), "utf8"), context); context.AppOutline = window.AppOutline;
 vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/insert.js"), "utf8"), context); context.AppInsert = window.AppInsert;
 vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/merge.js"), "utf8"), context); context.AppMerge = window.AppMerge;
+vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/counts.js"), "utf8"), context); context.AppCounts = window.AppCounts;
 vm.runInNewContext(source, context);
 const {S, takeCommands, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, renderNotice, scheduleDiskCheck, saveSoon, newFile, showProjectStart, chooseMain, treeNote, runBuild, buildHint, reload, menuItems, pageKeys, onKey, keyLabel, useKeys, COMMANDS} = window.test;
 takeCommands(JSON.parse(fs.readFileSync(path.join(process.argv[1], "commands.json"), "utf8")));

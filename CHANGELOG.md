@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.35.173c — 2026-12-25 — Colophon 0.5.35
+
+Pre-edit state: commit `c45deb27`.
+
+- New: **the status bar counts words, and what is selected**. On the Mac: Lines, Characters, Words,
+  Location, Line and Column, with the selection's numbers in brackets, `Words: 480 (11)`, as in
+  CotEditor; new settings `statusWords` and `statusColumn`. In the page: "5 of 241 lines, 11 of 480
+  words, 59 of 2,600 characters" (it showed only words before).
+- Changed: a character is what one sees as one: an emoji, a letter with its accent, a line end (CRLF
+  too). The Mac counted UTF-16 units, so an emoji was two. Column and Location count the same way,
+  and the page's column too. Location is the number of characters before the caret.
+- Changed: a word has a letter or a digit; the page counted `#`, `-` and `---` as words. A run
+  without a space is one word, also in Chinese or Japanese.
+- On the Mac the line and the column of a big file follow every key at once, as long as the caret
+  stays near its last place; before, the numbers came after the pause, and Delete started the count
+  at the top again. The last totals stay on the bar until the new ones are there.
+- The rules stand in js/counts.js and Counts.swift and run the same 23 cases
+  (tests/fixtures/count-cases.json), whole and in pieces of one unit. Both were also compared with
+  the system's own way of counting on 60,000 random texts each: no difference. A million characters
+  take 2 ms on the Mac and 6 ms in the page; Hindi 30 and 55, a text full of emoji 175 and 250.
+- Tests: `--smoke-typing` makes 1,500 random edits, jumps and selections in both text
+  engines, with LF and CRLF, and compares every number with a count from the start; the
+  page's self-test, 152 checks in Edge and in WebKit; tests/test_command_table.py; all
+  other headless checks of the Mac app.
+- Not verified by hand: the bar on the Mac's screen, an input method.
+
 ## v3.35.173b — 2026-12-25 — Colophon 0.5.34
 
 Pre-edit state: commit `f8601a8b`.

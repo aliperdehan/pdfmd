@@ -936,6 +936,7 @@ enum PrefsSmoke {
         let expectLines = source.utf8.reduce(1) { $0 + ($1 == 10 ? 1 : 0) }
         check("status: lines counted", stats.lines == expectLines, "(\(stats.lines.map(String.init) ?? "nil") of \(expectLines))")
         check("status: characters are UTF-16 units", stats.length == source.utf16.count)
+        check("status: words and characters as one sees them", stats.whole?.characters == source.count && stats.whole?.words == source.split(whereSeparator: \.isWhitespace).filter { $0.contains { $0.isLetter || $0.isNumber } }.count, "\(String(describing: stats.whole)) of \(source.count)")
         check("status: caret at the top is line 1, location 0", stats.caretLine == 1 && stats.location == 0)
         check("status text", bar.texts.left.hasPrefix("Lines:") && bar.texts.right.contains("UTF-8") && bar.texts.right.contains("LF"), "(\(bar.texts.left) | \(bar.texts.right))")
         tv.textStorage?.replaceCharacters(in: NSRange(location: 0, length: 0), with: "x\ny\n")

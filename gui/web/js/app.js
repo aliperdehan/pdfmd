@@ -292,25 +292,42 @@
     const f = file(); if (!f) return; f.ahead = true;
     f.anew = null;                                // the offer to put back a file that was written anew: it would take this edit out too
     renderTabs(); saveSoon();
-    countWords();
+    countText();
     const mode = effectiveMode();
     if (mode === "instant") { clearTimeout(S.renderTimer); S.renderTimer = setTimeout(() => renderLive(), num("renderDelayMs")); }
     else banner(mode === "watch" ? "Live view follows the saved text (render: watch). Save to update it." : "Live view is older than the text (render: manual). " + keyLabel("view.reload") + " renders it.");
   }
-  // The words in the status bar. Like the Mac's counts: a text of up to `statusSliceChars` characters at once, a longer one after a pause and in steps, so that no key waits.
-  const isSpace = c => c === 32 || c >= 9 && c <= 13 || c === 160 || c >= 0x1680 && (c === 0x1680 || c >= 0x2000 && c <= 0x200a || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000 || c === 0xfeff);
-  function countWords() {
-    const step = num("statusSliceChars") > 0 ? num("statusSliceChars") : Infinity, of = S.cur; let text, at = 0, n = 0, inWord = false;
+  // The numbers in the status bar, of the text and of what is selected. Like the Mac's: a text of up to `statusSliceChars` characters is counted at once, a longer
+  // one after a pause and in steps, so that no key waits; the last numbers stay until the new ones are there.
+  const slice = () => num("statusSliceChars") > 0 ? num("statusSliceChars") : Infinity;
+  function counting(timer, size, texts, done) {
+    const step = slice(), total = { lines: 0, words: 0, characters: 0 }; let list = null, i = 0, at = 0, c = AppCounts.counter();
     const go = () => {
-      text ??= file().text;
-      for (const end = Math.min(text.length, at + step); at < end; at++) { const space = isSpace(text.charCodeAt(at)); if (!space && !inWord) n++; inWord = !space; }
-      if (at < text.length) { S.countTimer = setTimeout(go, 0); return; }
-      $("#stWords").textContent = n + " words"; S.countedFor = of;
+      for (list ??= texts(); i < list.length;) {
+        at = c.add(list[i], at, step);
+        if (at < list[i].length) { S[timer] = setTimeout(go, 0); return; }
+        total.lines += AppCounts.lines(c, list[i]); total.words += c.words; total.characters += c.characters; i++; at = 0; c = AppCounts.counter();
+      }
+      done(total);
     };
-    clearTimeout(S.countTimer);
-    if (S.editor.size() <= step) { go(); return; }
-    if (S.countedFor !== of) $("#stWords").textContent = "";       // the number of another file; this file's last one stays until the new one is there
-    S.countTimer = setTimeout(go, num("statusDelayMs"));
+    clearTimeout(S[timer]);
+    if (size <= step) go(); else S[timer] = setTimeout(go, num("statusDelayMs"));
+  }
+  function countText() {
+    const of = S.cur;
+    if (S.counted && S.counted.of !== of) { S.counted = null; showCounts(); }       // the numbers of another file
+    counting("countTimer", S.editor.size(), () => [file().text], n => { S.counted = { ...n, of }; showCounts(); });
+    countSelection();
+  }
+  function countSelection() {
+    const size = S.editor.selectedSize();
+    if (!size) { clearTimeout(S.selectTimer); if (S.chosen) { S.chosen = null; showCounts(); } return; }
+    counting("selectTimer", size, () => S.editor.selectedTexts(), n => { S.chosen = n; showCounts(); });
+  }
+  function showCounts() {
+    const all = S.counted && { ...S.counted, lines: S.editor.lineCount() }, part = S.chosen, said = n => n.toLocaleString("en");
+    for (const [id, key, one] of [["stLines", "lines", "line"], ["stWords", "words", "word"], ["stChars", "characters", "character"]])
+      $("#" + id).textContent = all ? (part ? said(part[key]) + " of " : "") + said(all[key]) + " " + (all[key] === 1 ? one : key) : "";
   }
   function banner(msg) { const b = $("#liveBanner"); b.hidden = !msg; b.textContent = msg || ""; }
   // A CSV file's preview is its table (the same cells a document's `.csv` block would show); another file that is not Markdown has none.
@@ -349,7 +366,7 @@
     const st = api.lastRender; banner(unchanged || st.live ? "" : `${st.kept} blocks are pandoc's own, ${st.rendered} edited block${st.rendered === 1 ? "" : "s"} from the stand-in renderer (the core renders those through pandoc too; math and citations show as typed here)`);
     S.renderedFor = S.cur; S.lastHtml = html;
     if (S.channel) S.channel.postMessage({ html });
-    onSelection(S.editor.selection());
+    mirror(S.editor.selection());
   }
   // The lines a block covers. Pandoc's end position of a list runs on to the start of the next block (past the blank line, a heading's line
   // included): so the end is cut at the next sibling's first line and the blank lines at its end are dropped.
@@ -366,7 +383,12 @@
     return [a, end];
   }
   function onSelection(sel) {
-    $("#stPos").textContent = sel.line + ":" + sel.col;
+    $("#stPos").textContent = sel.line + ":" + (AppCounts.count(S.editor.slice(sel.start, sel.at)).characters + 1);
+    countSelection();
+    mirror(sel);
+  }
+  // The blocks of the view that the selected lines belong to are marked.
+  function mirror(sel) {
     $$("#live .mirror").forEach(n => n.classList.remove("mirror"));
     if (!flag("mirrorSource") || sel.from === sel.to) return;
     const starts = lineStarts(S.editor.getText());
@@ -728,7 +750,7 @@
     splitter.addEventListener("pointerdown", e => { splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag"); const move = ev => onMove(ev); const up = () => { splitter.classList.remove("drag"); splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); }; splitter.addEventListener("pointermove", move); splitter.addEventListener("pointerup", up); });
   }
 
-  function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { countWords(); renderLive(); } }
+  function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { countText(); renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   // Everything the page does, by its name in commands.json.
@@ -860,7 +882,7 @@
   // The text beside its marks: what the page shows of it is made anew.
   function textTaken(path) {
     if (path !== S.cur) return;
-    countWords();
+    countText();
     if (S.panel === "files") renderSide();       // the outline
     renderLive(false, true);
   }
@@ -965,7 +987,7 @@
   async function startResult() {
     document.body.classList.add("preview-only", "result");
     const tell = m => { if (window.NATIVE) window.NATIVE.post(m); };
-    let text = "", sel = { from: 0, to: 0, line: 1, col: 1 }, first = null, busy = false, again = false, marked = "[]", blocks = [];
+    let text = "", sel = { from: 0, to: 0 }, first = null, busy = false, again = false, marked = "[]", blocks = [];
     [S.project, S.settings, S.syntaxes] = await Promise.all([api.project(), api.settings(), api.syntaxes()]);
     window.appColours = colourText; colourText(window.__colophonColours);
     S.editor = {
@@ -998,7 +1020,7 @@
         S.cur = path; text = now; S.files = { [path]: { text, saved: text, original: null } };
         return draw();
       },
-      select(from, to) { sel = { from, to, line: 1, col: 1 }; onSelection(sel); },
+      select(from, to) { sel = { from, to }; mirror(sel); },
       line(n) { first = n; if (!busy) follow(); },
     };
     tell({ type: "ready" });

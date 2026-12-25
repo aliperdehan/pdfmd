@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.34; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.35; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -424,14 +424,17 @@ has not left CotEditor.
   page a line that starts with a tab goes on at the tab stop, not at the spaces after it.
 - Built, on the Mac and in the page: Go to Line (Cmd-L, Ctrl+L; in the page also a click on the place in the status bar). It
   takes a line's number, `120:5` (line and column, as pdfmd's messages write a place) or `-1` (the last line); a number past the
-  end is the last line. CotEditor reads `120:5` as five lines from line 120. An emoji is one column here, but the status bar
-  still counts UTF-16 units. The rules are `places.js` and `Places.swift`, with `tests/fixtures/place-cases.json` for both.
+  end is the last line. CotEditor reads `120:5` as five lines from line 120. An emoji is one column. The rules are `places.js` and `Places.swift`, with `tests/fixtures/place-cases.json` for both.
 - Built, on the Mac and in the page: Zoom In, Zoom Out and Actual Size (Cmd-=, Cmd-- and Cmd-0; Ctrl elsewhere; the + sign
   counts as =) change the size of the text by `fontSizeStep` (1), in the window in front (in the page: until it is closed); the
   setting `fontSize` stays. Beside the text the same keys belong to the result there, and in a browser to the browser.
   The caret's row, or the first one, stays where it is in the window, now after every changed setting.
-- Then the status bar: the selection's counts, the column, a word count, and characters counted as grapheme clusters
-  (today UTF-16 units, so an emoji is two); encoding and line ending as pickers.
+- Built, on the Mac and in the page: the status bar counts lines, words and characters, and how many of them are selected; on
+  the Mac also the column and the characters before the caret. A character is what one sees as one (an emoji, a letter with
+  its accent, a line end); a word is a run without white space that has a letter or a digit, so `#` and `---` are none, and a
+  Chinese sentence is one. The rules are `counts.js` and `Counts.swift`, with `tests/fixtures/count-cases.json` for both. A
+  big text is counted after a pause and in steps; the caret's place near the last one follows every key.
+- Then in the status bar: encoding and line ending as pickers, and on the Mac a click on the line for Go to Line.
 - Smaller gaps: text inset, matching-brace highlight, highlight of the other instances of the selection, click or drag on
   a line number to select lines, a separator line and a theme role for the number column's colour.
 - Traps. CotEditor's editor is TextKit 1 with its own `NSLayoutManager` to this day (invisibles, rounded selection,

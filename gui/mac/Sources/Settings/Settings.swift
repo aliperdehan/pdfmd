@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.34"
+let appVersion = "0.5.35"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -43,14 +43,16 @@ enum Settings {
         Item(key: "sidebarFilesPercent", value: 50, label: "Files in the sidebar (%)", help: "how much of the sidebar's height the files take, the outline has the rest; dragging the line between them sets it (10 to 90)", tab: "Editor"),
         Item(key: "outlineDelayMs", value: 300, label: "Pause before the outline (ms)", help: "pause after an edit before the outline in the sidebar is worked out again", tab: "Performance"),
         Item(key: "statusBar", value: 1, label: "Show status bar", help: "1 = show the status bar at the bottom of the window", tab: "Status bar", kind: .flag),
-        Item(key: "statusLines", value: 1, label: "Lines", help: "1 = show the number of lines", tab: "Status bar", kind: .flag),
-        Item(key: "statusCharacters", value: 1, label: "Characters", help: "1 = show the number of characters (UTF-16 units: an emoji counts as two)", tab: "Status bar", kind: .flag),
-        Item(key: "statusLocation", value: 1, label: "Location", help: "1 = show the caret's offset from the start of the text", tab: "Status bar", kind: .flag),
+        Item(key: "statusLines", value: 1, label: "Lines", help: "1 = show the number of lines; in brackets, here and below: of what is selected", tab: "Status bar", kind: .flag),
+        Item(key: "statusCharacters", value: 1, label: "Characters", help: "1 = show the number of characters, as one sees them: an emoji, a letter with its accent and a line end are one each", tab: "Status bar", kind: .flag),
+        Item(key: "statusWords", value: 1, label: "Words", help: "1 = show the number of words: runs without a space that have a letter or a digit", tab: "Status bar", kind: .flag),
+        Item(key: "statusLocation", value: 1, label: "Location", help: "1 = show how many characters stand before the caret", tab: "Status bar", kind: .flag),
         Item(key: "statusLine", value: 1, label: "Line", help: "1 = show the caret's line number", tab: "Status bar", kind: .flag),
+        Item(key: "statusColumn", value: 1, label: "Column", help: "1 = show which character of its line the caret stands before", tab: "Status bar", kind: .flag),
         Item(key: "statusSize", value: 1, label: "File size", help: "1 = show the size of the file on disk", tab: "Status bar", kind: .flag),
         Item(key: "statusEncoding", value: 1, label: "Encoding", help: "1 = show the text encoding the file was read in", tab: "Status bar", kind: .flag),
         Item(key: "statusLineEnding", value: 1, label: "Line ending", help: "1 = show the line ending of the file (LF, CRLF or CR)", tab: "Status bar", kind: .flag),
-        Item(key: "statusDelayMs", value: 250, label: "Pause before counting (ms)", help: "pause after an edit before the lines of a big text are counted again", tab: "Performance"),
+        Item(key: "statusDelayMs", value: 250, label: "Pause before counting (ms)", help: "pause after an edit before a big text is counted again", tab: "Performance"),
         Item(key: "statusSliceChars", value: 1000000, label: "Counting slice (characters)", help: "characters counted per step; a text up to this size is counted at once, a bigger one in steps between key presses", tab: "Performance"),
         Item(key: "fontSize", value: 13, label: "Font size", help: "editor font size in points", tab: "Editor"),
         Item(key: "fontSizeStep", value: 1, label: "Zoom step (points)", help: "each Zoom In or Zoom Out changes the size of the text in the window in front by this many points", tab: "Editor"),

@@ -166,8 +166,9 @@ window.AppEditorCM = function (parent, initial) {
   const view = new EditorView({parent, state: newState(initial)})
   function selection() {
     const s = view.state.selection.main, line = view.state.doc.lineAt(s.head)
-    return {from: s.from, to: s.to, line: line.number, col: s.head - line.from + 1}
+    return {from: s.from, to: s.to, line: line.number, start: line.from, at: s.head}
   }
+  const chosen = () => view.state.selection.ranges.filter(r => !r.empty)
   return {
     kind: "codemirror",
     setText(text, key) {
@@ -191,6 +192,9 @@ window.AppEditorCM = function (parent, initial) {
     size: () => view.state.doc.length,
     setIndent(width, spaces, wrapped = wrap) { indent = {width, spaces}; wrap = wrapped; view.dispatch({effects: [tabs.reconfigure(tabLook()), setHang.of(wrap)]}) },
     sizeChanged() { view.requestMeasure() },
+    slice(from, to) { return view.state.sliceDoc(from, to) },
+    selectedSize() { return chosen().reduce((n, r) => n + r.to - r.from, 0) },
+    selectedTexts() { return chosen().map(r => view.state.sliceDoc(r.from, r.to)) },
     onChange(fn) { changeFn = fn },
     onSelection(fn) { selectionFn = fn },
     selection,

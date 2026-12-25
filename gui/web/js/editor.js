@@ -1,6 +1,7 @@
 // THE EDITOR CONTRACT. The page talks to an editor only through these members, so the editor behind them can change (the vendored
 // CodeMirror 6 here, a plain textarea as the fallback, the native TextKit 2 editor in a Mac panel later) without touching the UI:
-//   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  size()  onChange(fn())  onSelection(fn({from,to,line,col}))  selection()  setSelection(from,to)
+//   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  size()  onChange(fn())  onSelection(fn({from,to,line,start,at}))  selection()  setSelection(from,to)
+//   (start: where the caret's line starts; at: the caret)  slice(from,to)  selectedSize()  selectedTexts()  (of every selection, a text of its own)
 //   setSyntax(table, name)  (colours: the table is syntax/syntaxes.json, name one of its syntaxes; a plain textarea cannot colour)
 //   outside {take(key, edits, marks, text), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
 //   sizeChanged()  (the size of its letters, --ed-size, is another one)
@@ -13,7 +14,7 @@
     const ta = document.createElement("textarea");
     ta.className = "plain"; ta.spellcheck = false; ta.value = initial || ""; parent.appendChild(ta);
     let changeFn = () => {}, selFn = () => {}, composing = false;
-    const sel = () => { const a = ta.value.slice(0, ta.selectionStart).split("\n"); return { from: ta.selectionStart, to: ta.selectionEnd, line: a.length, col: a[a.length - 1].length + 1 }; };
+    const sel = () => { const a = ta.value.slice(0, ta.selectionStart).split("\n"); return { from: ta.selectionStart, to: ta.selectionEnd, line: a.length, start: ta.selectionStart - a[a.length - 1].length, at: ta.selectionStart }; };
     ta.addEventListener("input", () => { changeFn(ta.value); selFn(sel()); });
     ta.addEventListener("compositionstart", () => { composing = true; }); ta.addEventListener("compositionend", () => { composing = false; });
     for (const ev of ["keyup", "click", "select"]) ta.addEventListener(ev, () => selFn(sel()));
@@ -29,6 +30,9 @@
       setSyntax() { /* a textarea cannot colour */ },
       setIndent(width) { ta.style.tabSize = width; },
       sizeChanged() {},
+      slice: (from, to) => ta.value.slice(from, to),
+      selectedSize: () => ta.selectionEnd - ta.selectionStart,
+      selectedTexts: () => [ta.value.slice(ta.selectionStart, ta.selectionEnd)],
       outside: null,
       decorate() { /* a textarea cannot mark a range: the preview side still highlights */ },
       replaceSelection(text, selectInserted) { ta.focus(); ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, selectInserted ? "select" : "end"); ta.dispatchEvent(new Event("input")); },

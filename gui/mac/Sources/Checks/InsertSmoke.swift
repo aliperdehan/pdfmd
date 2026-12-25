@@ -43,6 +43,14 @@ enum InsertSmoke {
         wrong = reads.filter { c in Places.read(c[0] as! String, lines: c[1] as! Int).map { [$0.line, $0.column] } != c[2] as? [Int] }.map { "\($0)" }
             + offsets.filter { c in Places.offset(ofColumn: c[0] as! Int, in: c[1] as! String) != c[2] as! Int }.map { "\($0) \(Places.offset(ofColumn: $0[0] as! Int, in: $0[1] as! String))" }
         check("the \(reads.count + offsets.count) shared cases of a place", reads.count * offsets.count > 0 && wrong.isEmpty, wrong.first ?? "")
+        let counts = (try? JSONSerialization.jsonObject(with: Data(contentsOf: beside.deletingLastPathComponent().appendingPathComponent("count-cases.json")))) as? [String: Any], texts = counts?["counts"] as? [[Any]] ?? []
+        wrong = texts.flatMap { c -> [String] in
+            let text = c[0] as! NSString, all = NSRange(location: 0, length: text.length), want = [c[1] as! Int, c[2] as! Int, c[3] as! Int], whole = Counts.of(text)
+            var parts = Counts(), at = 0
+            while at < text.length { at = parts.add(text, all, from: at, most: 1) }
+            return [whole, parts].map { [$0.breaks, $0.words, $0.characters] }.filter { $0 != want }.map { "\(c[4]): \($0), not \(want)" }
+        }
+        check("the \(texts.count) shared cases of what is counted", !texts.isEmpty && wrong.isEmpty, wrong.first ?? "")
 
         let fm = FileManager.default, dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("colophon-smoke-insert-\(getpid())")
         try! fm.createDirectory(at: dir, withIntermediateDirectories: true)

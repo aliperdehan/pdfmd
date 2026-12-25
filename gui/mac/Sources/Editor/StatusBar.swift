@@ -1,14 +1,18 @@
 import Cocoa
 
-/// The numbers of the status bar, worked out so that a huge file never makes a key press wait: the cheap ones (characters,
-/// caret location) are read at once; the number of lines and the caret's line are counted in slices of `statusSliceChars`
-/// characters, one slice per run-loop turn (a key press gets in between), after a pause of `statusDelayMs` when the text is
-/// bigger than one slice. The caret's line is counted from an anchor (a position and its line number) that stays valid while
-/// edits happen at or after it, so typing and moving the caret never count from the top again.
+/// The numbers of the status bar, worked out so that a huge file never makes a key press wait. A text is counted in slices of `statusSliceChars` characters,
+/// one slice per run-loop turn (a key press gets in between); the whole of one that is bigger than a slice after a pause of `statusDelayMs`. The caret's place
+/// and the selection are counted at once when they are near: from an anchor (a position, its line and the characters before it) that stays valid while edits
+/// happen at or after it, so typing and moving the caret never count from the top again.
 final class TextStats {
-    private(set) var lines: Int?          // nil until counted
+    private(set) var lines: Int?          // nil while they are counted
+    /// The whole text; the last numbers stay until the new ones are there.
+    private(set) var whole: (lines: Int, words: Int, characters: Int)?
+    private(set) var selected: (lines: Int, words: Int, characters: Int)?       // nil without a selection
     private(set) var caretLine: Int?
-    private(set) var length = 0
+    private(set) var column: Int?         // in characters, from 1
+    private(set) var before: Int?         // the characters before the caret
+    private(set) var length = 0           // these two in UTF-16 units, as the text view counts
     private(set) var location = 0
     private var listeners: [() -> Void] = []
 
@@ -16,8 +20,9 @@ final class TextStats {
     func listen(_ f: @escaping () -> Void) { listeners.append(f) }
     private func changed() { listeners.forEach { $0() } }
 
+    private typealias Anchor = (loc: Int, line: Int, characters: Int)
     private weak var tv: NSTextView?
-    private var anchor = (loc: 0, line: 1)
+    private var anchor: Anchor = (0, 1, 0), lineStart: Anchor = (0, 1, 0)       // the caret, and the start of its line: Delete changes the text before the caret
     private var generation = 0
     private var pending: DispatchWorkItem?
     var lineBreak: unichar = 10   // 13 for a file with old Mac (CR) line endings
@@ -34,78 +39,85 @@ final class TextStats {
 
     /// Everything is new (a file was loaded or reverted).
     func reset() {
-        anchor = (0, 1)
-        lines = nil
-        caretLine = nil
+        (anchor, lineStart) = ((0, 1, 0), (0, 1, 0))
+        (lines, whole, selected, caretLine, column, before) = (nil, nil, nil, nil, nil, nil)
         update()
     }
 
     @objc private func edited(_ note: Notification) {
         guard let storage = note.object as? NSTextStorage, storage.editedMask.contains(.editedCharacters) else { return }
-        if storage.editedRange.location < anchor.loc { anchor = (0, 1) }
+        if storage.editedRange.location < lineStart.loc { lineStart = (0, 1, 0) }
+        if storage.editedRange.location < anchor.loc { anchor = lineStart }
         lines = nil
         update()
     }
 
     @objc private func moved() { update() }
 
+    private var slice: Int { max(1000, Settings.int("statusSliceChars")) }
+
     private func update() {
         guard let tv, let storage = tv.textStorage else { return }
         generation += 1
         pending?.cancel()
         length = storage.length
-        location = tv.selectedRange().location
-        changed()
-        let slice = max(1000, Settings.int("statusSliceChars"))
-        if length <= slice {
-            count()
-        } else {
-            let item = DispatchWorkItem { [weak self] in self?.count() }
-            pending = item
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(0, Settings.int("statusDelayMs"))), execute: item)
+        location = min(tv.selectedRange().location, length)
+        let chosen = tv.selectedRanges.reduce(0) { $0 + $1.rangeValue.length }
+        let near = abs(location - min(anchor.loc, length)) + chosen <= slice, small = length <= slice
+        if near { countCaret { if small { self.countWhole() } } } else { changed() }
+        if near && (small || lines != nil) { return }
+        let item = DispatchWorkItem { [weak self] in
+            if near { self?.countWhole() } else { self?.countCaret { self?.countWhole() } }
         }
+        pending = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(0, Settings.int("statusDelayMs"))), execute: item)
     }
 
-    /// The caret's line from the anchor, then (when the text changed) the number of lines from the caret on.
-    private func count() {
-        guard let tv, let storage = tv.textStorage else { return }
-        let ns = storage.mutableString
-        let gen = generation
-        let caret = min(tv.selectedRange().location, ns.length)
-        let from = min(anchor.loc, ns.length)
-        let towards = { (a: Int, b: Int, done: @escaping (Int) -> Void) in
-            self.newlines(in: NSRange(location: min(a, b), length: abs(b - a)), of: ns, generation: gen, done: done)
-        }
-        towards(from, caret) { [weak self] n in
+    /// The caret's line from the anchor, its column, and the selection.
+    private func countCaret(then: @escaping () -> Void) {
+        guard let tv, let ns = tv.textStorage?.mutableString else { return }
+        let caret = location, from = min(anchor.loc, ns.length), end = String(utf16CodeUnits: [lineBreak], count: 1)
+        let parts = tv.selectedRanges.map(\.rangeValue).filter { $0.length > 0 && NSMaxRange($0) <= ns.length }
+        count(NSRange(location: min(from, caret), length: abs(caret - from)), of: ns) { [weak self] moved in
             guard let self else { return }
-            self.anchor = (caret, caret >= from ? self.anchor.line + n : self.anchor.line - n)
-            self.caretLine = self.anchor.line
-            self.changed()
-            guard self.lines == nil else { return }
-            self.newlines(in: NSRange(location: caret, length: ns.length - caret), of: ns, generation: gen) { rest in
-                self.lines = self.anchor.line + rest
-                self.changed()
+            let way = caret >= from ? 1 : -1
+            let here: Anchor = (caret, self.anchor.line + way * moved.breaks, self.anchor.characters + way * moved.characters)
+            if !Counts.mayCut(ns, at: caret) { self.anchor = here }         // while an edit goes on the text view still has the old caret
+            let last = ns.range(of: end, options: [.backwards, .literal], range: NSRange(location: 0, length: caret)), start = last.location == NSNotFound ? 0 : last.location + 1
+            self.count(NSRange(location: start, length: caret - start), of: ns) { line in
+                self.lineStart = (start, here.line, here.characters - line.characters)
+                (self.caretLine, self.column, self.before) = (here.line, line.characters + 1, here.characters)
+                self.countSelection(parts, of: ns, said: nil) { self.changed(); then() }
             }
         }
     }
 
-    /// Counts the line breaks in a range, a slice at a time; a newer edit (another generation) drops the count.
-    private func newlines(in range: NSRange, of ns: NSString, generation gen: Int, done: @escaping (Int) -> Void) {
-        let slice = max(1000, Settings.int("statusSliceChars"))
-        var buffer = [unichar](repeating: 0, count: min(slice, max(range.length, 1)))
-        var position = range.location, total = 0
+    private func countSelection(_ parts: [NSRange], of ns: NSString, said: (lines: Int, words: Int, characters: Int)?, done: @escaping () -> Void) {
+        guard let part = parts.first else { selected = said; done(); return }
+        count(part, of: ns) { [weak self] c in
+            guard let self else { return }
+            let lines = c.breaks + (ns.character(at: NSMaxRange(part) - 1) == self.lineBreak ? 0 : 1)       // one that ends with its line's end has no line more
+            self.countSelection(Array(parts.dropFirst()), of: ns, said: ((said?.lines ?? 0) + lines, (said?.words ?? 0) + c.words, (said?.characters ?? 0) + c.characters), done: done)
+        }
+    }
+
+    private func countWhole() {
+        guard lines == nil, let ns = tv?.textStorage?.mutableString else { return }
+        count(NSRange(location: 0, length: ns.length), of: ns) { [weak self] c in
+            self?.lines = c.breaks + 1
+            self?.whole = (c.breaks + 1, c.words, c.characters)
+            self?.changed()
+        }
+    }
+
+    /// Counts a part of the text, a slice at a time; a newer edit or another place (another generation) drops the count.
+    private func count(_ range: NSRange, of ns: NSString, done: @escaping (Counts) -> Void) {
+        let gen = generation, slice = slice
+        var counts = Counts(), at = range.location
         func step() {
             guard gen == self.generation else { return }
-            let n = min(slice, NSMaxRange(range) - position)
-            if n > 0 {
-                ns.getCharacters(&buffer, range: NSRange(location: position, length: n))
-                let lb = lineBreak
-                var found = 0
-                for i in 0..<n where buffer[i] == lb { found += 1 }
-                total += found
-                position += n
-            }
-            if position >= NSMaxRange(range) { done(total) } else { DispatchQueue.main.async(execute: step) }
+            at = counts.add(ns, range, from: at, most: slice, lineBreak: lineBreak)
+            if at >= NSMaxRange(range) { done(counts) } else { DispatchQueue.main.async(execute: step) }
         }
         step()
     }
@@ -113,7 +125,7 @@ final class TextStats {
 
 /// CotEditor's status bar: counts on the left, size, encoding and line ending on the right. Every element is a setting.
 final class StatusBar: NSView {
-    static let items = ["statusLines", "statusCharacters", "statusLocation", "statusLine", "statusSize", "statusEncoding", "statusLineEnding"]
+    static let items = ["statusLines", "statusCharacters", "statusWords", "statusLocation", "statusLine", "statusColumn", "statusSize", "statusEncoding", "statusLineEnding"]
 
     private let left = NSTextField(labelWithString: "")
     private let right = NSTextField(labelWithString: "")
@@ -159,7 +171,7 @@ final class StatusBar: NSView {
     /// What the bar says when there is room for all of it, in its order.
     private var parts: [(key: String, text: String, right: Bool)] = []
     /// What goes first in a narrow window: whole items, never half a word.
-    private static let givesWay = ["statusLocation", "statusEncoding", "statusLineEnding", "statusCharacters", "statusSize", "statusLines", "statusLine"]
+    private static let givesWay = ["statusLocation", "statusEncoding", "statusLineEnding", "statusCharacters", "statusSize", "statusLines", "statusColumn", "statusWords", "statusLine"]
 
     private static func joined(_ parts: [(key: String, text: String, right: Bool)], right: Bool) -> String { parts.filter { $0.right == right }.map(\.text).joined(separator: "   ") }
 
@@ -230,10 +242,14 @@ final class StatusBar: NSView {
         guard let stats else { return }
         parts = []
         func say(_ key: String, _ text: @autoclosure () -> String, right: Bool = false) { if Settings.flag(key) { parts.append((key, text(), right)) } }
-        say("statusLines", "Lines: " + number(stats.lines))
-        say("statusCharacters", "Characters: " + number(stats.length))
-        say("statusLocation", "Location: " + number(stats.location))
+        let part = stats.selected
+        func counted(_ all: Int?, _ chosen: Int?) -> String { number(all) + (chosen.map { " (\(number($0)))" } ?? "") }     // in brackets: what is selected
+        say("statusLines", "Lines: " + counted(stats.whole?.lines, part?.lines))
+        say("statusCharacters", "Characters: " + counted(stats.whole?.characters, part?.characters))
+        say("statusWords", "Words: " + counted(stats.whole?.words, part?.words))
+        say("statusLocation", "Location: " + number(stats.before))
         say("statusLine", "Line: " + number(stats.caretLine))
+        say("statusColumn", "Column: " + number(stats.column))
         if Settings.flag("statusSize"), let url = fileURL,
            let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int64 {
             say("statusSize", ByteCountFormatter.string(fromByteCount: size, countStyle: .file), right: true)

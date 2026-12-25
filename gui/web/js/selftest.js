@@ -188,7 +188,7 @@
     window.FIXTURES.files["notes.md"].text += "\nChanged by another program.\n\n# Its heading\n";
     window.appCommand("checkDisk"); await sleep(400);
     check("a file changed on disk is shown again in a tab that has no changes", S.editor.getText().includes("Changed by another program.") && S.files["notes.md"].saved === S.editor.getText());
-    check("... with its colours, its word count and its outline", said("heading").includes("# Lab notes") && parseInt($("#stWords").textContent) === wordsBefore + 7 && $("#side").textContent.includes("Its heading"), [said("heading"), wordsBefore, $("#stWords").textContent].join(" | "));
+    check("... with its colours, its word count and its outline", said("heading").includes("# Lab notes") && parseInt($("#stWords").textContent) === wordsBefore + 6 && $("#side").textContent.includes("Its heading"), [said("heading"), wordsBefore, $("#stWords").textContent].join(" | "));
     // ---- a file that another program changes: merged, marked, put back (js/merge.js; the editor's part is vendor/cm/outside.js)
     // a long text: nothing copies or counts it at a key
     {
@@ -444,6 +444,15 @@
       check("Zoom In makes the text larger, with + too, and Zoom Out smaller", press("=", text) && press("+", text, { shiftKey: true, code: "Equal" }) && press("+", text, { code: "NumpadAdd" }) && size() === first + 3 && press("-", text) && size() === first + 2, size());
       check("Actual Size is the setting's again", press("0", text) && size() === first, size());
       check("outside of the text the keys are the browser's", !press("=", document.body) && size() === first, size()); }
+    // the numbers of the status bar, and of what is selected
+    { const kept = S.editor.getText(), said = () => ["stPos", "stLines", "stWords", "stChars"].map(id => $("#" + id).textContent).join(", ");
+      S.editor.replaceRange(0, S.editor.size(), "one \u{1F600} two\nthree\n", 9, 9); await sleep(20);
+      check("the status bar counts characters as one sees them", said() === "1:9, 3 lines, 3 words, 16 characters", said());
+      S.editor.setSelection(7, 16); await sleep(20);
+      check("... and says how many of them are selected", said() === "2:6, 2 of 3 lines, 2 of 3 words, 9 of 16 characters", said());
+      S.editor.setSelection(0, 0); await sleep(20);
+      check("... and nothing of it without a selection", said() === "1:1, 3 lines, 3 words, 16 characters", said());
+      S.editor.undo(); await sleep(20); check("the text is back", S.editor.getText() === kept); }
     // Go to Line: the key, an answer that is no place, a column with an emoji before it; the text comes back as it was
     { const keep = S.editor.getText(), last = S.editor.lineCount();
       S.editor.setText("one\ntwo \u{1F600} x\n" + "more\n".repeat(90) + "end", S.cur);

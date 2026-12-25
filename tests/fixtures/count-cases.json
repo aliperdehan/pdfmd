@@ -1,0 +1,28 @@
+{
+  "about": "What the status bar counts: [text, line breaks, words, characters, why]. Read by gui/web/js/counts.js (tests/test_command_table.py) and by the Mac's Counts.swift (--smoke-insert), each in one piece and in pieces of one unit. A word is a run without white space that has a letter or a digit; a character is what a person sees as one; a line end is one character.",
+  "counts": [
+    ["", 0, 0, 0, "nothing"],
+    ["one two", 0, 2, 7, "two words"],
+    ["  one \t two  ", 0, 2, 13, "white space around and between"],
+    ["one\ntwo\n", 2, 2, 8, "line ends count as characters"],
+    ["one\r\ntwo\r\n", 2, 2, 8, "a Windows line end is one character"],
+    ["\r\n\r\n", 2, 0, 2, "two of them alone"],
+    ["# Heading\n\n- item | cell\n---\n", 4, 3, 29, "signs of Markdown are no words"],
+    ["**bold** don't well-known 3.14 v2", 0, 5, 33, "signs inside a word leave it one"],
+    ["a — b", 0, 2, 5, "a dash alone is no word"],
+    ["Привет, мир! Қазақ тілі", 0, 4, 23, "Cyrillic letters"],
+    ["e\u0301te\u0301 noe\u0308l", 0, 2, 8, "accents written as signs of their own"],
+    ["\u0301a", 0, 1, 2, "an accent with nothing before it"],
+    ["\n\u0301a", 1, 1, 3, "an accent at the start of a line"],
+    ["😀", 0, 0, 1, "an emoji is one character and no word"],
+    ["a😀b 👩‍👩‍👧‍👦 👍🏽 🇰🇿🇫🇷", 0, 1, 10, "emoji of several parts, and two flags"],
+    ["❤️ ©️ 1️⃣", 0, 1, 5, "signs shown as emoji"],
+    ["𝑥 = 𝛼", 0, 2, 5, "letters beyond the first 65,536"],
+    ["हिंदी दुनिया", 0, 2, 6, "Hindi"],
+    ["สวัสดี กำ", 0, 2, 6, "Thai"],
+    ["\u1112\u1161\u11ab글", 0, 1, 2, "Korean, in parts and whole"],
+    ["中文 字", 0, 2, 4, "Chinese: a run without white space is one word"],
+    ["one\u00a0two\u2003three\u3000four", 0, 4, 18, "other white space"],
+    ["one\u200btwo", 0, 1, 7, "a zero-width space ends no word"]
+  ]
+}

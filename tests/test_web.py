@@ -181,7 +181,7 @@ class WebApp(unittest.TestCase):
   S.files["a.md"] = {text: "outdated buffer", saved: "a"};
   S.files["b.md"] = {text: "inactive edits", saved: "b"};
   const versions = {"a.md": "10", "b.md": "20"};
-  S.editor = {getText: () => text, size: () => S.editor.getText().length, selection: () => ({from: 3}), forgetDocument() {},
+  S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, selection: () => ({from: 3}), forgetDocument() {},
     setText(t) { text = t; }, setSelection() {}, focus() {}};
   context.api.fileVersion = p => versions[p];
   context.api.restoreFileVersion = (p, v) => { versions[p] = v; };
@@ -205,7 +205,7 @@ class WebApp(unittest.TestCase):
 (async () => {
   const switches = [], forgotten = [];
   let text = "";
-  S.editor = {getText: () => text, size: () => S.editor.getText().length, selection: () => ({from: 0}),
+  S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, selection: () => ({from: 0}),
     setText(t, key) { text = t; switches.push(key); }, setSelection() {}, focus() {},
     forgetDocument(key) { forgotten.push(key); }};
   S.project = {tree: [{name: "a.md"}, {name: "b.md"}]};
@@ -224,7 +224,7 @@ class WebApp(unittest.TestCase):
   let text = "mine";
   S.project = {tree: [{name: "a.md", kind: "markdown"}, {name: "huge.md", kind: "markdown"}], main: "a.md"};
   S.tabs = ["a.md"]; S.cur = "a.md"; S.files["a.md"] = {text, saved: "old", original: "old", sel: 0};
-  S.editor = {getText: () => text, size: () => S.editor.getText().length, setText(t) { text = t; }, setSelection() {}, selection: () => ({from: 0}), focus() {}};
+  S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText(t) { text = t; }, setSelection() {}, selection: () => ({from: 0}), focus() {}};
   context.api.readFile = async () => { throw new Error("huge.md is 99 bytes, over the limit of 10"); };
   assert.equal(await window.appOpen("huge.md"), false);
   assert.equal(S.cur, "a.md"); assert.deepEqual([...S.tabs], ["a.md"]); assert.equal(text, "mine");
@@ -254,7 +254,7 @@ class WebApp(unittest.TestCase):
   const asked = [], tree = [["report.md", "markdown"], ["parts/20-methods.md", "markdown"], ["refs.bib", "bib"], ["metadata.yaml", "yaml"]];
   tree.push(["notes.md", "markdown"], ["thesis.md", "markdown"], ["chapters/10-intro.md", "markdown"]);
   S.project = {main: "report.md", tree: tree.map(([name, kind]) => ({name, kind}))};
-  S.editor = {getText: () => S.files[S.cur].text, size: () => S.files[S.cur].text.length, setText() {}, setSelection() {}, selection: () => ({from: 0}), focus() {}};
+  S.editor = {getText: () => S.files[S.cur].text, size: () => S.files[S.cur].text.length, lineCount: () => 1, selectedSize: () => 0, setText() {}, setSelection() {}, selection: () => ({from: 0}), focus() {}};
   for (const [name] of tree) S.files[name] = {text: "x", saved: "x"};
   context.api.stoppable = async () => true;
   const belongs = {"parts/20-methods.md": "report.md", "chapters/10-intro.md": "thesis.md"};
@@ -298,7 +298,7 @@ class WebApp(unittest.TestCase):
   S.project = {main: null, tree: [{name: "a.md", kind: "markdown"}]};
   S.cur = "a.md"; S.tabs = ["a.md"]; S.view = "html"; S.settings = {};
   const f = S.files["a.md"] = {text, saved: text, original: text};
-  S.editor = {getText: () => text, size: () => S.editor.getText().length, setText: t => { text = t; shown.push("text"); }, setSyntax: () => shown.push("colours"), forgetDocument() {}, selection: () => ({from: 0, to: 0}), setSelection() {}};
+  S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText: t => { text = t; shown.push("text"); }, setSyntax: () => shown.push("colours"), forgetDocument() {}, selection: () => ({from: 0, to: 0}), setSelection() {}};
   Object.assign(context.api, {live: async () => live, peekFile: async () => ({text: disk, mtime: "1", hash: disk}), restoreFileVersion() {}, lastRender: {live: true},
     pdfUrl: () => "/api/raw?path=a.pdf&v=2", renderLive: async (p, t, unchanged, force) => { rendered.push([t, force]); return "<p>" + t + "</p>"; }});
   await reload();
@@ -419,7 +419,7 @@ assert.match(treeNote({treeTruncated: 0}), /first 0 /, "0 is a limit, not an abs
   S.cur = "a.md"; S.tabs = [S.cur]; S.settings.diskCheckMs = "2000";
   S.project = {tree: [{name: "a.md", kind: "markdown"}]};
   const f = S.files[S.cur] = {text, saved: "old", original: "old"};
-  S.editor = {getText: () => text, size: () => S.editor.getText().length, setText(t) { text = t; }, forgetDocument() {},
+  S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText(t) { text = t; }, forgetDocument() {},
     setSelection() {}, selection: () => ({from: 2})};
   context.api.live = async () => true;
   context.api.peekFile = async () => disk;
@@ -464,7 +464,7 @@ S.settings = {autosaveDelayMs: "1000", outsideMarks: "1", outsideWholeFilePercen
 (async () => {
   const f = tab("a.md", "one\ntwo\nthree\nfour\nfive\n"); S.cur = "a.md";
   let text = "one, mine\ntwo\nthree\nfour\nfive\n", times = 0;
-  S.editor = {getText: () => text, size: () => S.editor.getText().length, setText(t) { text = t; }, forgetDocument() {}, setSelection() {}, selection: () => ({from: 0, to: 0})};
+  S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText(t) { text = t; }, forgetDocument() {}, setSelection() {}, selection: () => ({from: 0, to: 0})};
   disk["a.md"] = "one\ntwo\nthree, theirs\nfour\nfive\n";
   context.before = () => { if (times++ === 1) disk["a.md"] = "one\ntwo\nthree, theirs\nfour\nfive, theirs\n"; };      // and again while the merged text is saved
   await save();
@@ -486,7 +486,7 @@ S.settings = {autosaveDelayMs: "1000", outsideMarks: "1", outsideWholeFilePercen
   context.setTimeout = (fn, ms) => { if (ms === 1000) timer = fn; return 1; };
   for (const p of ["a.md", "b.md", "c.md"]) tab(p, p[0]);
   S.cur = "a.md";
-  S.editor = {getText: () => text, size: () => S.editor.getText().length, setText(t, p) { text = t; box = p; }, forgetDocument() {}, setSelection() {}, selection: () => ({from: 0, to: 0}), setSyntax() {}, focus() {}, composing: () => S.composing,
+  S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText(t, p) { text = t; box = p; }, forgetDocument() {}, setSelection() {}, selection: () => ({from: 0, to: 0}), setSyntax() {}, focus() {}, composing: () => S.composing,
     outside: {count: p => ({taken: 0, both: both[p] || 0}), waiting: p => Array.from({length: both[p] || 0}, (_, i) => String(i)), marks: p => places[p] || [], take: (p, edits, marks) => { taken.push([p, marks.length]); }, keepMine: p => { delete both[p]; }}};
   text = "a, mine"; S.files["b.md"].text = "b, mine"; S.files["c.md"].text = "c, mine"; both["c.md"] = 1;
   saveSoon(); S.composing = true; await timer(); assert.deepEqual(writes, [], "not in the middle of a composed character");
@@ -523,7 +523,7 @@ let text = "a", both = {}, asked = [], answers = []; const timers = {}, refuse =
 context.setTimeout = (fn, ms) => { if (ms === 20) setTimeout(fn, 1); else timers[ms] = fn; return 1; };
 context.confirm = q => { asked.push(q); return answers.length ? answers.shift() : true; };
 S.settings.autosaveRetryMs = "5000";
-S.editor = {getText: () => text, size: () => S.editor.getText().length, setText(t) { text = t; }, forgetDocument(p) { delete both[p]; }, setSelection() {}, selection: () => ({from: 0, to: 0}), setSyntax() {}, focus() {},
+S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText(t) { text = t; }, forgetDocument(p) { delete both[p]; }, setSelection() {}, selection: () => ({from: 0, to: 0}), setSyntax() {}, focus() {},
   outside: {count: p => ({taken: 0, both: both[p] || 0}), waiting: p => Array.from({length: both[p] || 0}, (_, i) => String(i)), marks: () => [], take() {}, keepMine: p => { delete both[p]; }}};
 const notice = () => { renderNotice(); const box = document.querySelector("#outsideNotice"); return box.hidden ? null : {says: box.children[0].textContent, buttons: box.children.slice(1).map(b => b.textContent), press: name => box.children.find(b => b.textContent === name).on.click()}; };
 const said = () => document.querySelector("#toast").textContent;
@@ -610,7 +610,7 @@ const plainOf = v => JSON.parse(JSON.stringify(v));
         self.run_js(r'''
 (async () => {
   let text = "";
-  S.editor = {getText: () => text, size: () => S.editor.getText().length, setText(t) { text = t; },
+  S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText(t) { text = t; },
     setSelection() {}, selection: () => ({from: 0}), focus() {}};
   S.project = {main: null, mainCandidates: [], tree: []};
   showProjectStart();

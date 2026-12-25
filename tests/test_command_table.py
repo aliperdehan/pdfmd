@@ -73,6 +73,25 @@ class CommandTable(unittest.TestCase):
         done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "place-cases.json")], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_what_the_status_bar_counts_in_the_page(self):
+        """The Mac editor runs the same cases (`--smoke-insert`): in one piece, in pieces of one unit, and without `Intl.Segmenter` those that an old browser gets right."""
+        script = """
+        if (process.argv[3] === 'old') Intl.Segmenter = undefined;
+        require(process.argv[1] + '/js/counts.js'); const assert = require('assert'), { counts } = require(process.argv[2]);
+        for (const [text, breaks, words, characters, why] of counts) {
+            const whole = AppCounts.count(text), parts = AppCounts.counter(); let at = 0;
+            while (at < text.length) at = parts.add(text, at, 1);
+            for (const c of [whole, parts]) { assert.deepEqual([c.breaks, c.words], [breaks, words], why); if (process.argv[3] !== 'old') assert.equal(c.characters, characters, why); else assert.ok(Math.abs(c.characters - characters) <= 4, why); }
+        }
+        const lines = text => AppCounts.lines(AppCounts.count(text), text);
+        assert.deepEqual(['', 'a', 'a\\n', 'a\\nb', '\\n'].map(lines), [0, 1, 1, 2, 1]);
+        """.replace("\\\\", "\\")
+        for browser in ("new", "old"):
+            with self.subTest(browser=browser):
+                done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "count-cases.json"), browser], capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_the_mac_asks_every_window_about_its_menu_items(self):
         """AppKit calls `validateMenuItem` only of a class that says it has one: without the protocol's name it is dead code (no ticks, no titles)."""
         found = 0

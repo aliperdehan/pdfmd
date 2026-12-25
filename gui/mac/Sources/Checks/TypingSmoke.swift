@@ -26,6 +26,7 @@ enum TypingSmoke {
             tabs(dir)
             wraps(dir, pictures)
             zoom(dir)
+            counts(dir)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -93,6 +94,47 @@ enum TypingSmoke {
         let took = Date().timeIntervalSince(began)
         print(String(format: "     300,000 lines: Zoom In %.2f s", took))
         big.close()
+    }
+
+    /// The numbers of the status bar: after typing, deleting, jumping and selecting at random they are those of a count from the start.
+    private static func counts(_ dir: URL) {
+        let one = "# A heading\n\nSome *words*, 3.14 and an e\u{301}clair 😀 here.\n- жаңа сөз 👍🏽\n"
+        for (name, end, slice) in [("LF", "\n", 1_000_000), ("LF in steps", "\n", 1000), ("CRLF in steps", "\r\n", 1000)] {
+            set(["statusSliceChars": slice, "statusDelayMs": 0])
+            let w = open(dir, "counts-\(engine)-\(name).md", String(repeating: one, count: 80).replacingOccurrences(of: "\n", with: end)), tv = w.tv, stats = w.c.stats!
+            var seed: UInt64 = 11, wrong: [String] = []
+            func random(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int(seed >> 33) % max(n, 1) }
+            func whole(_ at: Int) -> Int { let ns = tv.string as NSString; return at >= ns.length ? ns.length : ns.rangeOfComposedCharacterSequence(at: at).location - (at > 0 && ns.character(at: at) == 10 && ns.character(at: at - 1) == 13 ? 1 : 0) }
+            for turnNumber in 0..<250 {
+                let length = (tv.string as NSString).length, at = whole(random(length + 1))
+                switch random(6) {
+                case 0: tv.setSelectedRange(NSRange(location: at, length: 0))
+                case 1: tv.setSelectedRange(NSRange(location: at, length: whole(min(length, at + random(random(4) == 0 ? 3000 : 60))) - at))
+                case 2: tv.insertText("word 😀\(end)", replacementRange: tv.selectedRange())
+                case 3: tv.insertText("x", replacementRange: tv.selectedRange())
+                case 4: tv.deleteBackward(nil)
+                default: tv.textStorage?.replaceCharacters(in: NSRange(location: at, length: whole(min(length, at + random(40))) - at), with: "new\(end)")       // not at the caret
+                }
+                let ns = tv.string as NSString, sel = tv.selectedRange(), all = Counts.of(ns), before = Counts.of(ns, NSRange(location: 0, length: sel.location)), part = Counts.of(ns, sel)
+                let start = ns.range(of: "\n", options: .backwards, range: NSRange(location: 0, length: sel.location)), line = start.location == NSNotFound ? 0 : start.location + 1
+                let want: [Int?] = [all.breaks + 1, all.words, all.characters, before.breaks + 1, before.characters, Counts.of(ns, NSRange(location: line, length: sel.location - line)).characters + 1]
+                    + (sel.length > 0 ? [part.breaks + (ns.character(at: NSMaxRange(sel) - 1) == 10 ? 0 : 1), part.words, part.characters] : [nil, nil, nil])
+                var got: [Int?] = []
+                let until = Date().addingTimeInterval(1)
+                repeat {
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.001))
+                    got = [stats.whole?.lines, stats.whole?.words, stats.whole?.characters, stats.caretLine, stats.before, stats.column, stats.selected?.lines, stats.selected?.words, stats.selected?.characters]
+                } while (got != want || stats.lines == nil) && Date() < until && wrong.count < 3
+                if got != want { wrong.append("\(turnNumber): \(got) not \(want)") }
+            }
+            check("status bar, \(name): 250 random edits and places", wrong.isEmpty, wrong.first ?? "")
+            w.close()
+        }
+        set([:])
+        let w = open(dir, "said-\(engine).md", "one 😀 two\nthree\n")
+        w.tv.setSelectedRange(NSRange(location: 7, length: 4)); turn()
+        check("what the bar says", w.c.statusBar.texts.left == "Lines: 3 (1)   Characters: 16 (4)   Words: 3 (1)   Location: 6   Line: 1   Column: 7", w.c.statusBar.texts.left)
+        w.close()
     }
 
     /// What is put into a file with Windows (or old Mac) line ends has them too.
