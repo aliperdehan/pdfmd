@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.61; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.62; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -593,7 +593,8 @@ Not built. The viewer's own notes on PDFs, better than Skim's. Design from 2026-
 Partly built: Build is a job of the server (3.35.98: a file and an engine, a PDF), and so is an export (3.35.201: a file, a format and an
 output). The page's Checks, History and Settings values are fixtures.
 - The export table is one file, `lib/pdfmd_serve/formats.json`, which `GET /api/formats` answers with. A request names a format, never pdfmd's
-  words, so that a page cannot pass an option (a filter, a path of a program). The Swift table has the same rows and is to read this file.
+  words, so that a page cannot pass an option (a filter, a path of a program). The Mac app carries a copy of the
+  file (`gui/mac/build.sh`) and makes its menu and `colophon export` from it (Colophon 0.5.62).
 - Still open: the Windows window builds through the server's job instead of its own hook.
 - Then `GET /api/checks` (line, column, kind, message from `pdfmd --check`, which drives squiggles and the outline),
   the engines that are there (browsers are

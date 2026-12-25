@@ -1,6 +1,6 @@
 import Cocoa
 
-/// One thing File > Export As can write. The table below is data: the menu, `colophon export --list` and the smoke test all read it, and
+/// One thing File > Export As can write. The table is data: the menu, `colophon export --list` and the smoke test all read it, and
 /// what each item does is only a pdfmd command line (`words`), so nothing here is a converter.
 struct ExportFormat: Equatable {
     let id: String           // what `colophon export FILE ID` takes: "docx", "pdf", "pdf:typst", "md" ...
@@ -21,71 +21,41 @@ struct ExportFormat: Equatable {
 }
 
 enum ExportTable {
-    /// Every format, in menu order. `-t` is always written (also for PDF): an explicit target beats the extension of `-o`, and a `-t html` the
-    /// user keeps in "pdfmd options for a build" is taken out of an export's words (`ExportArguments.withoutTarget`).
+    /// Every format, in menu order, read once from the table that the server and the page use too (`lib/pdfmd_serve/formats.json`). `-t` is
+    /// always written there (also for PDF): an explicit target beats the extension of `-o`, and a `-t html` the user keeps in "pdfmd options
+    /// for a build" is taken out of an export's words (`ExportArguments.withoutTarget`).
     static let all: [ExportFormat] = {
-        var list: [ExportFormat] = []
-        func add(_ path: [String], _ rows: [(id: String, title: String, ext: String)], engine: String? = nil, words: (String) -> [String] = { ["-t", $0] }) {
-            for r in rows { list.append(ExportFormat(id: r.id, title: r.title, ext: r.ext, words: words(r.id), engine: engine, path: path)) }
+        guard let file = tableFile() else {
+            FileHandle.standardError.write(Data("pdfmdedit: the export table formats.json was not found: Export As is empty\n".utf8))
+            return []
         }
-        // 1. standalone Markdown: pdfmd's own `--merge` (no -t: pdfmd refuses any target together with it)
-        list.append(ExportFormat(id: "md", title: "Markdown (standalone)", ext: "md", words: ["--merge"], engine: nil, path: []))
-        // 2. PDF, by engine
-        list.append(ExportFormat(id: "pdf", title: "Auto", ext: "pdf", words: ["-t", "pdf"], engine: nil, path: ["PDF"]))
-        func pdf(_ path: [String], _ family: (id: String, title: String)?, _ engines: [(id: String, title: String)]) {
-            if let family { list.append(ExportFormat(id: "pdf:" + family.id, title: family.title, ext: "pdf", words: ["-t", "pdf", "-e", family.id], engine: nil, path: path)) }
-            for e in engines { list.append(ExportFormat(id: "pdf:" + e.id, title: e.title, ext: "pdf", words: ["-t", "pdf", "-e", e.id], engine: e.id, path: path)) }
+        do {
+            return try rows(Data(contentsOf: file))
+        } catch {
+            FileHandle.standardError.write(Data("pdfmdedit: the export table \(file.path) cannot be read (\(error.localizedDescription)): Export As is empty\n".utf8))
+            return []
         }
-        pdf(["PDF", "LaTeX"], ("tex", "Any"), [("lualatex", "LuaLaTeX"), ("xelatex", "XeLaTeX"), ("pdflatex", "pdfLaTeX"), ("latexmk", "latexmk"), ("tectonic", "Tectonic")])
-        pdf(["PDF"], nil, [("typst", "Typst")])
-        pdf(["PDF", "HTML"], ("html", "Any HTML"), [("weasyprint", "WeasyPrint"), ("wkhtmltopdf", "wkhtmltopdf"), ("pagedjs-cli", "Paged.js"), ("prince", "Prince")])
-        pdf(["PDF", "HTML"], ("browser", "Any browser"), [])
-        for b in [("chrome", "Chrome"), ("chromium", "Chromium"), ("edge", "Edge"), ("brave", "Brave")] {
-            list.append(ExportFormat(id: "pdf:" + b.0, title: b.1, ext: "pdf", words: ["-t", "pdf", "-e", b.0], engine: nil, path: ["PDF", "HTML"]))   // pdfmd's report does not list browsers
-        }
-        pdf(["PDF", "Others"], nil, [("soffice", "LibreOffice"), ("calibre", "Calibre"), ("context", "ConTeXt"), ("groff", "groff"), ("pdfroff", "pdfroff"), ("inkmd", "inkmd (built in)"), ("md2pdf", "md2pdf")])
-        // 3. the two that people mean most often
-        add([], [("docx", "Word (.docx)", "docx")])
-        add([], [("html", "HTML (.html)", "html")])
-        // 3b. the pages cut to their ink (`--crop`), one submenu below HTML: a PDF stays vector with every page cut to its own ink; without
-        // `--crop` a picture is the whole page
-        list.append(ExportFormat(id: "pdf-cropped", title: "PDF", ext: "pdf", words: ["-t", "pdf", "--crop"], engine: nil, path: ["Cropped"]))
-        list.append(ExportFormat(id: "svg-cropped", title: "SVG", ext: "svg", words: ["-t", "svg", "--crop"], engine: nil, path: ["Cropped"]))
-        list.append(ExportFormat(id: "png-cropped", title: "PNG", ext: "png", words: ["-t", "png", "--crop"], engine: nil, path: ["Cropped"]))
-        // 4. everything else pdfmd writes, by kind
-        add(["Others", "Documents"], [("odt", "OpenDocument text (.odt)", "odt"), ("rtf", "Rich Text (.rtf)", "rtf"), ("fodt", "Flat OpenDocument (.fodt)", "fodt"),
-                                       ("icml", "InDesign (.icml)", "icml")])
-        add(["Others", "Documents"], [("doc", "Word 97 (.doc, through LibreOffice)", "doc")], engine: "soffice")
-        add(["Others", "Slides"], [("pptx", "PowerPoint (.pptx)", "pptx"), ("revealjs", "reveal.js (.html)", "html"), ("slidy", "Slidy (.html)", "html"),
-                                   ("slideous", "Slideous (.html)", "html"), ("s5", "S5 (.html)", "html"), ("dzslides", "DZSlides (.html)", "html"),
-                                   ("beamer", "Beamer (LaTeX source, .tex)", "tex")])
-        list.append(ExportFormat(id: "slides-pdf", title: "Beamer slides (PDF)", ext: "pdf", words: ["-t", "pdf", "-p"], engine: nil, path: ["Others", "Slides"]))
-        add(["Others", "E-books"], [("epub", "EPUB (.epub)", "epub"), ("epub2", "EPUB 2 (.epub)", "epub"), ("fb2", "FictionBook (.fb2)", "fb2")])
-        add(["Others", "E-books"], [("azw3", "Kindle AZW3 (.azw3)", "azw3"), ("mobi", "Mobipocket (.mobi)", "mobi"), ("kepub", "Kobo (.kepub.epub)", "kepub.epub"),
-                                    ("lit", "Microsoft Reader (.lit)", "lit"), ("lrf", "Sony LRF (.lrf)", "lrf"), ("pdb", "Palm (.pdb)", "pdb"), ("rb", "Rocket eBook (.rb)", "rb"),
-                                    ("snb", "Shanda Bambook (.snb)", "snb"), ("tcr", "TCR (.tcr)", "tcr"), ("pmlz", "Palm Markup (.pmlz)", "pmlz"),
-                                    ("htmlz", "Zipped HTML (.htmlz)", "htmlz"), ("txtz", "Zipped text (.txtz)", "txtz")], engine: "calibre")
-        add(["Others", "Web"], [("html4", "HTML 4 (.html)", "html"), ("html5", "HTML 5 (.html)", "html")])
-        list.append(ExportFormat(id: "html:self-contained", title: "HTML, one file with the pictures and style inside", ext: "html",
-                                 words: ["-t", "html", "--self-contained"], engine: nil, path: ["Others", "Web"]))
-        add(["Others", "Plain text and Markdown"], [("txt", "Plain text (.txt)", "txt"), ("ascii", "ASCII text (.txt)", "txt"), ("gfm", "GitHub Markdown, flat (.md)", "md"),
-                                                    ("gfm+raw", "GitHub Markdown with raw HTML (.md)", "md"), ("markdown", "Pandoc Markdown (.md)", "md"),
-                                                    ("markdown_strict", "Original Markdown (.md)", "md"), ("markdown_mmd", "MultiMarkdown (.md)", "md"),
-                                                    ("markdown_phpextra", "PHP Markdown Extra (.md)", "md"), ("commonmark", "CommonMark (.md)", "md"),
-                                                    ("commonmark_x", "CommonMark with extensions (.md)", "md"), ("djot", "Djot (.dj)", "dj")])
-        add(["Others", "Markup"], [("latex", "LaTeX source (.tex)", "tex"), ("typst", "Typst source (.typ)", "typ"), ("context", "ConTeXt source (.tex)", "tex"),
-                                   ("texinfo", "Texinfo (.texi)", "texi"), ("rst", "reStructuredText (.rst)", "rst"), ("org", "Org mode (.org)", "org"),
-                                   ("asciidoc", "AsciiDoc (.adoc)", "adoc"), ("textile", "Textile (.textile)", "textile"), ("mediawiki", "MediaWiki (.wiki)", "wiki"),
-                                   ("dokuwiki", "DokuWiki (.txt)", "txt"), ("jira", "Jira (.txt)", "txt"), ("xwiki", "XWiki (.txt)", "txt"), ("zimwiki", "ZimWiki (.txt)", "txt"),
-                                   ("muse", "Muse (.muse)", "muse"), ("man", "man page (.1)", "1"), ("ms", "groff ms (.ms)", "ms"), ("haddock", "Haddock (.haddock)", "haddock"),
-                                   ("markua", "Markua (.md)", "md"), ("t2t", "txt2tags (.t2t)", "t2t"), ("vimdoc", "Vim help (.txt)", "txt"), ("bbcode", "BBCode (.bbcode)", "bbcode"), ("ansi", "ANSI terminal text (.ans)", "ans")])
-        add(["Others", "XML and data"], [("docbook", "DocBook (.xml)", "xml"), ("jats", "JATS (.xml)", "xml"), ("tei", "TEI (.xml)", "xml"), ("opml", "OPML (.opml)", "opml"),
-                                         ("json", "Pandoc AST (.json)", "json"), ("native", "Pandoc native (.native)", "native"), ("csljson", "CSL JSON (.json)", "json"),
-                                         ("ipynb", "Jupyter notebook (.ipynb)", "ipynb"), ("bibtex", "BibTeX (.bib)", "bib"), ("biblatex", "BibLaTeX (.bib)", "bib")])
-        add(["Others", "Pictures"], [("png", "PNG (.png)", "png"), ("jpg", "JPEG (.jpg)", "jpg"), ("tiff", "TIFF (.tiff)", "tiff"), ("svg", "SVG (.svg)", "svg"),
-                                     ("eps", "EPS (.eps)", "eps"), ("ps", "PostScript (.ps)", "ps")])
-        return list
     }()
+
+    /// The app carries a copy beside its page (`build.sh`); a build folder reads the checkout's.
+    static func tableFile() -> URL? {
+        var places = [Bundle.main.resourceURL?.appendingPathComponent("formats.json")]
+        if let page = WebStudioController.webRoot() {
+            places.append(page.deletingLastPathComponent().appendingPathComponent("formats.json"))
+            places.append(page.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lib/pdfmd_serve/formats.json"))
+        }
+        return places.compactMap { $0 }.first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// A table with a row that lacks something is refused as a whole: a menu with a silent gap would hide the mistake.
+    static func rows(_ data: Data) throws -> [ExportFormat] {
+        struct Row: Decodable {
+            let id: String, title: String, `extension`: String, menu: [String], pdfmd: [String], needs: String?
+        }
+        return try JSONDecoder().decode([Row].self, from: data).map {
+            ExportFormat(id: $0.id, title: $0.title, ext: $0.extension, words: $0.pdfmd, engine: $0.needs, path: $0.menu)
+        }
+    }
 
     static func format(_ id: String) -> ExportFormat? { all.first { $0.id == id } }
 

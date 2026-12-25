@@ -24,6 +24,9 @@ enum ExportSmoke {
         // 1. the table
         let all = ExportTable.all
         check("the table has rows", all.count > 80, "\(all.count)")
+        check("the table is a file, the app's copy or the checkout's", ExportTable.tableFile()?.lastPathComponent == "formats.json", ExportTable.tableFile()?.path ?? "none")
+        check("a row without its words refuses the table", (try? ExportTable.rows(Data(#"[{"id":"a","title":"A","extension":"a","menu":[]}]"#.utf8))) == nil
+              && (try? ExportTable.rows(Data(#"[{"id":"a","title":"A","extension":"a","menu":[],"pdfmd":["-t","a"],"needs":null}]"#.utf8)))?.count == 1)
         check("every id is there once", Set(all.map(\.id)).count == all.count)
         check("every row has a title and an extension", all.allSatisfy { !$0.title.isEmpty && !$0.ext.isEmpty })
         check("every row but the standalone Markdown names its target with -t", all.filter { $0.id != "md" }.allSatisfy { $0.words.first == "-t" })

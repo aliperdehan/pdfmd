@@ -13,6 +13,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/pdfmdedit "$APP/Contents/MacOS/pdfmdedit"
 rsync -a --exclude node_modules --exclude demo --exclude tools --exclude "*.md" --exclude "*.py" --exclude .gitignore --exclude __pycache__ --exclude build.sh --exclude "package*.json" --exclude entry.js ../web/ "$APP/Contents/Resources/web/"   # the web studio's page (pdfmd ships it too, as the package pdfmd_web)
+cp ../../lib/pdfmd_serve/formats.json "$APP/Contents/Resources/formats.json"   # the export table, the same as the server's
 cp Resources/pdfmd.icns "$APP/Contents/Resources/pdfmd.icns"
 cp Resources/colophon "$APP/Contents/Resources/colophon"   # the command line: ln -s it into a folder on the PATH
 chmod +x "$APP/Contents/Resources/colophon"   # made by ../../scripts/build_brand.py --render

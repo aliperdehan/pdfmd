@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.206a — 2026-12-26 — Colophon 0.5.62
+
+Pre-edit state: commit `f82cf17d`.
+
+- The Mac app had a table of its own for Export As, with the same 111 rows as the server's
+  and the page's. It now reads that one file, `lib/pdfmd_serve/formats.json`: `build.sh`
+  puts a copy into the app, and a program run from its build folder reads the checkout's.
+  A new format is written once.
+- A table that is missing or has an incomplete row leaves Export As empty and says why on stderr.
+- `colophon export --list --json` gave the same bytes before and after. Tests:
+  `--smoke-export` checks where the table comes from and that an incomplete row is
+  refused. `build.sh` itself was not run; GitHub's `gui` job runs it.
+
 ## v3.35.206 — 2026-12-26
 
 Pre-edit state: commit `0c66652f`.
