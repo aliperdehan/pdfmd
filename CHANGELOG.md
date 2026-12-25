@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.124 — 2026-12-25 — a file of the current folder is named without a detour on Windows
+
+Pre-edit state: commit `b7d61f2e`.
+
+- Fix: **with `json-paths: typed` a file of the current folder could be named by a
+  detour.** On Windows a folder has two names when the user's name is long
+  (`RUNNER~1` and `runneradmin`). The terminal stood in one, pdfmd had the file by the
+  other, and the build record said `..\..\runneradmin\...\doc.md` for `doc.md`. Now the
+  real folders are compared when the short way leads out of the current folder; the same
+  holds for a folder reached through a link. A file that lies outside keeps its `../`.
+- Found by GitHub's Windows machines, in two tests of `--check --json` (3.35.122).
+- Test: `test_result.test_a_folder_with_two_names_is_still_the_current_one` (a link
+  stands for the second name, both ways round). On Windows itself the two tests of
+  `test_check` show it; they had not run there yet when this was written.
+
 ## v3.35.123j — 2026-12-25 — Colophon 0.5.13
 
 Pre-edit state: commit `4f248ce4`.

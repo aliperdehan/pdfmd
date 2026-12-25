@@ -123,7 +123,11 @@ class Result:
             if absolute in self.typed:
                 return self.typed[absolute]
             try:
-                return os.path.relpath(absolute, self.cwd)
+                relative = os.path.relpath(absolute, self.cwd)
+                if relative.startswith(os.pardir):       # the same folder under two names (a link, Windows' short RUNNER~1)?
+                    real = os.path.relpath(os.path.realpath(absolute), os.path.realpath(self.cwd))
+                    relative = relative if real.startswith(os.pardir) else real
+                return relative
             except ValueError:  # another Windows drive
                 pass
         if self.mode == "home":

@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -786,6 +787,23 @@ with patch.object(Path, 'home', return_value=Path.cwd()):
                 warning = next(item for item in result["warnings"] if item["id"] == "asset-large")
                 self.assertEqual(warning["source"], source)
                 self.assertIn(str(self.folder / "chapter.md"), warning["message"])
+
+    def test_a_folder_with_two_names_is_still_the_current_one(self):
+        """v3.35.124: the terminal stood in Windows' short RUNNER~1, the file had the long name: ..\\..\\runneradmin\\..., not doc.md."""
+        with mock.patch.object(sys, "path", [str(ROOT), str(ROOT / "lib"), *sys.path]):
+            from pdfmd_result import Result as Record
+        real, link = self.folder / "real", self.folder / "link"
+        (real / "parts").mkdir(parents=True)
+        try:
+            link.symlink_to(real, target_is_directory=True)
+        except OSError as error:
+            self.skipTest(f"no links here: {error}")
+        for here, there in ((link, real), (real, link)):
+            record = Record()
+            record.mode, record.cwd = "typed", here
+            self.assertEqual(Path(record.path(there / "doc.md")).as_posix(), "doc.md")
+            self.assertEqual(Path(record.path(there / "parts" / "b.md")).as_posix(), "parts/b.md")
+            self.assertEqual(Path(record.path(self.folder / "other.md")).as_posix(), "../other.md")      # really outside
 
     def test_standalone_ocr_and_text_read_use_config_and_cli_path_forms(self):
         self.write("scan.pdf", "")
