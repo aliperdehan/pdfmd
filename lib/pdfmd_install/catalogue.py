@@ -9,12 +9,13 @@ from pdfmd_config.destinations import PYTHON_KINDS, destination, font_targets, p
 
 
 def file_plan(files):
-    """Sizes are unpacked bytes from the local catalogue, including licence files."""
+    """Sizes are unpacked bytes from the local catalogue, including licence files. A fifth item says whether the installer
+    would skip the file, where it checks more than its existence."""
     lines = ["File | Bytes | Target | State"]
     sizes, missing = [], []
-    for name, size, folder, previous in files:
+    for name, size, folder, previous, *skipped in files:
         sizes.append(size)
-        if (folder / name).is_file():
+        if skipped[0] if skipped else (folder / name).is_file():
             state = "present (skip)"
         elif previous and (previous / name).is_file():
             state = f"old default (skip) {previous}"
@@ -38,6 +39,18 @@ def font_files(keys):
         for key in packages:
             for item in install.PACKAGES[key]["files"]:
                 yield item["name"], item.get("size"), root / key, previous[0] / key if previous else None
+
+
+def ocr_files(names):
+    """The language files `--install ocr:NAMES` would fetch, in its order: those named, then English and the orientation model.
+    An older default folder does not count, since the installer looks only at the chosen one."""
+    from pdfmd_unicode import tessdata
+
+    folder = core.tessdata_directory()
+    have = tessdata.installed(folder)
+    codes = tessdata.resolve(names.split(","))
+    for code in dict.fromkeys((*codes, *tessdata.ALWAYS)):
+        yield f"{code}.traineddata", tessdata.LANGUAGES[code][1], folder, None, code in have
 
 
 def table(request: str = "") -> str:
@@ -145,4 +158,11 @@ def table(request: str = "") -> str:
             raise UsageError(f"Cannot read the bundled Eisvogel template: {error}") from None
     if keys:
         lines += ["", file_plan(font_files(keys))]
+    group, _, names = request.partition(":")
+    if group == "ocr" and names.strip():
+        from pdfmd_unicode import tessdata
+        try:
+            lines += ["", file_plan(ocr_files(names))]
+        except tessdata.UnknownLanguage as error:
+            raise UsageError(f"No Tesseract language called {error.args[0]!r}. `pdfmd --install ocr` lists them.") from None
     return "\n".join(lines)

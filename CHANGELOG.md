@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.120 — 2026-12-25 — `--install ocr:LANG --dry-run` lists the files
+
+Pre-edit state: commit `4b83e73d`.
+
+- **`--install ocr:LANG --dry-run` lists the files and their sizes**, as it does for
+  fonts: one row per language file with its bytes, the target folder and whether it is
+  there, then the total and the missing bytes. English and the orientation model, which
+  every OCR install brings, are in the list. Before, the preview showed only the row of
+  the table.
+- The state is what the installer will do: a file that was cut short, or that pdfmd has no
+  record of, counts as missing, because it is fetched again. A language Tesseract does not
+  have is an error in the preview too (exit status 1; it was accepted without a word).
+- Nothing is fetched or written; `--install ocr` and `ocr:` still list the languages.
+- Tests: tests/test_install_dirs.py, with an ISO code, a name, a repeated language and an
+  unknown one.
+
 ## v3.35.119 — 2026-12-25 — `--doctor` names `pdfmd --install` for the PDF tools
 
 Pre-edit state: commit `468f6b78`.

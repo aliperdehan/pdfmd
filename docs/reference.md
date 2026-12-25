@@ -1023,6 +1023,11 @@ catalogue lacks a size. The missing total skips files already present there or
 in the original default folder. The preview neither downloads nor writes files.
 An explicit install still refreshes whole packages in the chosen folder.
 
+`pdfmd --install ocr:rus,kaz --dry-run` does the same for Tesseract's language files, with
+English and the orientation model (`osd`), which always come along. A file that is there
+but is not whole counts as missing, because the install fetches it again. An unknown
+language is an error.
+
 Both Typst report routes include managed fonts. With `report-build: patch`,
 `typst-report-fonts` warns when the added search directory may change the layout.
 

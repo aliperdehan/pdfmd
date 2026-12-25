@@ -1,5 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
-True as of pdfmd 3.35.119 (2026-12-25, `PDFMD_TEX_BIN`, the doctor's advice).
+True as of pdfmd 3.35.120 (2026-12-25, `PDFMD_TEX_BIN`, the doctor's advice, the OCR dry run).
 True as of pdfmd 3.35.90 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.50 (2026-12-14, PDF tool installers).
 True as of pdfmd 3.35.47 (2026-12-14, offline Eisvogel installation).
@@ -104,6 +104,8 @@ D274. A dry run for fonts:NAME or emoji reads the package catalogue and checks
 each file in the chosen and original locations. The plan counts unpacked bytes,
 skipping existing files in its missing total. A real refresh still replaces a
 package as a unit. Remote styles and kits have no local catalogue of their files.
+`ocr:LANG` has the same plan (`ocr_files()`), with `eng` and `osd` added as the installer adds them. Its files count as
+present only in the chosen folder, recorded and of the pinned size, which is what the installer skips.
 
 Read a managed asset from the chosen folder first, then the original default.
 The first fallback in a command emits `install-dir-fallback`. Do not migrate files.
@@ -289,11 +291,6 @@ creates Releases; no Release for an earlier tag. A draft is safe; do not rely on
 Zenodo archives it). One DOI per patch was rejected: records cannot be deleted. The Release is made on the day a release
 candidate becomes `4.0.0` (docs-and-4.0.md, "Release candidates before 4.0.0"). Suggested: switch Zenodo's connection off
 after it, so that a later Release makes no second DOI by accident.
-
-### Per-file dry run for OCR languages
-Not built. The agreed per-file plan (D274) also covers other kinds that can list their files, where cheap. Today fonts,
-emoji and Eisvogel have it. `lib/pdfmd_unicode/_tessdata_catalog.py` holds the size of every language file, so
-`--install ocr:LANG --dry-run` can use `file_plan()`; `eng` and `osd` are always added.
 
 ### Install presets
 Not built. Decided (2026-12-02): five presets over the `--install` table, `Everything`, `Light`, `Agent`, `Notes` and

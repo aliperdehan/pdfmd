@@ -718,7 +718,7 @@ def build_parser() -> argparse.ArgumentParser:
         parser.add_argument("--" + key, metavar="DIR", help=description)
     parser.add_argument("--install", nargs="?", const="", type=core.install_kind, metavar="KIND",
                         help="alone: list every kind, size, source, target and removal; with KIND, install an optional piece for pdfmd to use. "
-                             "Add --dry-run to show the target without fetching. For fonts:NAME it lists files, sizes and missing bytes. "
+                             "Add --dry-run to show the target without fetching. For fonts:NAME and ocr:LANG it lists files, sizes and missing bytes. "
                              "PDF tools show the command too. Use pikepdf (pip), qpdf, mutool (also mupdf), ghostscript or poppler. "
                              "System installs (brew, winget or the Windows Ghostscript installer) choose their own folder "
                              "and need confirmation or --yes. "

@@ -17,6 +17,7 @@ import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import pdfmd  # noqa: E402
+from pdfmd_base import UsageError  # noqa: E402
 import pdfmd_config as config  # noqa: E402
 from pdfmd_config import limits  # noqa: E402
 
@@ -100,6 +101,33 @@ class Destinations(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()) as err:
             fallback(old)
         self.assertIn(str(old), err.getvalue())
+
+    def test_ocr_plan_lists_the_files_the_installer_would_fetch(self):
+        """v3.35.120: the named languages, then eng and osd; only a whole, recorded file is skipped."""
+        from pdfmd_install.catalogue import table
+        from pdfmd_unicode import tessdata
+
+        sizes = {code: tessdata.LANGUAGES[code][1] for code in ("rus", "kaz", "eng", "osd")}
+        folder = self.root / "ocr"
+        folder.mkdir()
+        for code, size in (("rus", sizes["rus"]), ("kaz", 5)):               # kaz: cut short
+            with (folder / f"{code}.traineddata").open("wb") as file:
+                file.truncate(size)
+        (folder / tessdata.MANIFEST).write_text('{"languages": {"rus": {}, "kaz": {}}}', encoding="utf-8")
+        before = sorted(folder.iterdir())
+        with mock.patch.object(pdfmd, "INSTALL_DIRS_CLI", {"ocr-data-dir": folder}), \
+                mock.patch.object(tessdata, "_download", side_effect=AssertionError("network")):
+            plan = table("ocr: Russian,kk,rus")
+            rows = [line for line in plan.splitlines() if ".traineddata" in line]
+            self.assertEqual(rows, [f"{code}.traineddata | {sizes[code]} | {folder} | {state}" for code, state in
+                                    (("rus", "present (skip)"), ("kaz", "missing"), ("eng", "missing"), ("osd", "missing"))])
+            self.assertIn(f"Total: {sum(sizes.values())} bytes    Missing: {sum(sizes.values()) - sizes['rus']} bytes", plan)
+            self.assertEqual(table("ocr:eng").count("eng.traineddata"), 1)
+            for bare in ("ocr", "ocr:"):
+                self.assertNotIn("traineddata |", table(bare))
+            with self.assertRaisesRegex(UsageError, "No Tesseract language called 'klingon'"):
+                table("ocr:rus,klingon")
+        self.assertEqual(sorted(folder.iterdir()), before)
 
     def test_font_plan_uses_catalogue_and_both_locations_without_writing(self):
         from pdfmd_install.catalogue import table
