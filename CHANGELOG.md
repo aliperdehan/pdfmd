@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.125c — 2026-12-25 — tests only
+
+Pre-edit state: commit `72df2129`.
+
+- Tests only: `test_colophon_studio_reopen` compiles a part of `Studio.swift` against
+  stand-ins, and its stand-in for the result pane had no `live` since Colophon 0.5.15, so it
+  no longer compiled. It has it now, and checks as well that a pane that shows the live view
+  is not rendered again. All fourteen test modules that compile Swift were run: the other
+  thirteen passed.
+
 ## v3.35.125b — 2026-12-25 — Colophon 0.5.16
 
 Pre-edit state: commit `0f940e99`.

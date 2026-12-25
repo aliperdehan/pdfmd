@@ -74,6 +74,7 @@ import Darwin
 class HTML { var url: URL? }
 class Pane {
     var html = HTML()
+    var live: String?
     func showMode(_ pdf: Bool, hasPDF: Bool) {}
 }
 class StudioController {
@@ -93,7 +94,11 @@ let studio = StudioController()
 studio.apply()
 if studio.calls != 1 { exit(1) }
 studio.apply()
-exit(studio.calls == 1 ? 0 : 2)
+if studio.calls != 1 { exit(2) }
+studio.pane = Pane()
+studio.pane?.live = "the live page is there"
+studio.apply()
+exit(studio.calls == 1 ? 0 : 3)
 '''
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
