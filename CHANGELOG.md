@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.191 — 2026-12-25 — an absolute path to an SVG no longer stops LaTeX, with the build cache
+
+Pre-edit state: commit `11460c5e`.
+
+- Fix: **with `--cache`, `![n](/folder/plain.svg)` stopped LaTeX ("File
+  `plain_svg-tex.pdf' is missing")**, an old fault. The SVG becomes a PDF, as one with a
+  relative path does. Inkscape's drawing in `svg-inkscape/` stays in use when it is there.
+- Without `rsvg-convert` the name stays as written, as before. A missing SVG with an
+  ordinary absolute path stays as written too.
+- Tests: `tests/test_cache_missing_images.py`: two absolute SVG paths, one with a space
+  and `.SVG`, with pdflatex and lualatex; one with Inkscape's drawing.
+
 ## v3.35.190 — 2026-12-25 — code beside \md{} that both readers call code is code again
 
 Pre-edit state: commit `9e9e1edf`.
@@ -22,7 +34,7 @@ Pre-edit state: commit `9e9e1edf`.
 - Corrected: a quote right under a paragraph is no quote for Pandoc, so indented code or a
   fence in it is not certain; 3.35.188 called it code.
 - Compared with Pandoc 3.13: no text that it keeps as raw TeX was called code, but for the
-  known one (see 3.35.188), in some 28000 random texts that hold the macro, 15000 of them
+  known one (see 3.35.188), in some 34000 random texts that hold the macro, 21000 of them
   made of fences, lists and quotes without empty lines.
 - Tests: `tests/test_md_macro.py`: 19 places that are code and 9 that are not, each
   against Pandoc; an HTML build with a list and a heading without empty lines.

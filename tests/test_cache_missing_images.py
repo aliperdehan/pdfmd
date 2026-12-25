@@ -469,6 +469,19 @@ class Builds(unittest.TestCase):
                 self.assertEqual(self.forms(), forms)
 
     @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
+    def test_an_absolute_path_to_an_svg(self):
+        self.drawing("img/plain.svg", 20)
+        self.drawing("img/b c/Two.SVG", 40)
+        folder = quote((self.root / "img").as_posix())
+        for engine in ("pdflatex", "lualatex"):
+            with self.subTest(engine=engine):
+                self.build(f"![One]({folder}/plain.svg)\n\nText ![two]({folder}/b%20c/Two.SVG){{width=1cm}}.\n", engine, "--strict")
+                self.assertEqual(self.forms(), [15, 30])
+        self.drawn("plain", 60)                                     # Inkscape's drawing stays in use
+        self.build(f"![One]({folder}/plain.svg)\n", "pdflatex")
+        self.assertEqual(self.forms(), [45])
+
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
     def test_a_finished_drawing_of_an_svg_from_the_resource_path(self):
         self.drawn("there", 60)
         self.drawing("img/there.svg", 20)

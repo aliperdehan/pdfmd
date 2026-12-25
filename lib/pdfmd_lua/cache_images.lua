@@ -279,11 +279,18 @@ local function described(image)
   return pandoc.Span(image.caption, pandoc.Attr(image.identifier, {"image"}))
 end
 
--- an absolute path with such a name: a copy, or the drawing of an SVG
+-- whether Inkscape's drawing of an SVG is there, for LaTeX's svg package
+local function has_drawing(name)
+  local inkscape = inkscape_folder:gsub("/+$", "") .. "/" .. pandoc.path.filename(name):sub(1, -5)
+  return is_file(inkscape .. "_svg-tex.pdf") or is_file(inkscape .. "_svg-raw.pdf")
+end
+
+-- an absolute path that TeX cannot read, or one to an SVG without a drawing: a copy, or the drawing
 local function from_absolute(image, name)
-  if not stops_tex(name) then return nil end
+  local unreadable = stops_tex(name)
+  if not unreadable and (not name:lower():match("%.svg$") or has_drawing(name)) then return nil end
   local folder, extension = by_pandoc({"."}, name)
-  if not folder then return described(image) end
+  if not folder then return unreadable and described(image) or nil end
   local path = name .. extension
   if path:lower():match("%.svg$") then
     local pdf = drawing(path)
@@ -311,8 +318,7 @@ local function with_folder(image)
   local same = folder == place and extension == suffix
   if extension == "" and name:lower():match("%.svg$") then
     -- LaTeX's svg package shows an SVG only through a PDF that Inkscape made: one that is there already stays in use
-    local inkscape = inkscape_folder:gsub("/+$", "") .. "/" .. pandoc.path.filename(name):sub(1, -5)
-    local finished = is_file(inkscape .. "_svg-tex.pdf") or is_file(inkscape .. "_svg-raw.pdf")
+    local finished = has_drawing(name)
     if same and finished then return nil end
     -- one from another folder is written with its folder below; not where it would be copied, under a name that has no drawing
     local path

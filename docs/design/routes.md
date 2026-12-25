@@ -1,5 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.35.189 (2026-12-25, absolute picture paths that TeX cannot read, with the build cache).
+True as of pdfmd 3.35.191 (2026-12-25, absolute paths of pictures and SVG files, with the build cache).
 True as of pdfmd 3.35.187 (2026-12-25, a space in the value of a Pandoc option).
 True as of pdfmd 3.35.186 (2026-12-25, `-r --recursive` and closed folders).
 True as of pdfmd 3.35.185 (2026-12-25, an assembled file among the files of an assembly).
@@ -477,7 +477,7 @@ The document's cache folder has the document's name; for `HW #1.md` the files go
 (3.35.136), where the converted SVGs are.
 
 An SVG file goes the same way as an SVG in a `data:` address below (3.35.135): the writer gives it to `\includesvg`, which
-needs Inkscape and a shell escape. Drawings that Inkscape left in `svg-inkscape/` stay in use, also for an SVG that the resource path finds (3.35.138),
+needs Inkscape and a shell escape. One with an absolute path is converted too (3.35.191). Drawings that Inkscape left in `svg-inkscape/` stay in use, also for an SVG that the resource path finds (3.35.138),
 and so do those in the folder that `inkscapepath=` names in the document's TeX (3.35.140). Without `rsvg-convert` the
 other converters of lib/pdfmd_images have already replaced an SVG beside the document; one found only through the resource
 path stops the engine, as it does without the cache.
