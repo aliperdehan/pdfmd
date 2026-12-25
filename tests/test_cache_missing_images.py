@@ -283,6 +283,59 @@ class Builds(unittest.TestCase):
     def test_a_data_picture_with_lualatex(self):
         self.check_data("lualatex")
 
+    def drawing(self, name, side=20):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}"><rect width="{side}" height="{side}"/></svg>',
+                        encoding="utf-8")
+
+    def forms(self):
+        if pdfmd.pypdf is None:
+            self.skipTest("needs pypdf")
+        return sorted({round(float(item.get_object()["/BBox"][2])) for page in pdfmd.pypdf.PdfReader(str(self.work / "doc.pdf")).pages
+                       for item in page["/Resources"].get("/XObject", {}).values() if item.get_object()["/Subtype"] == "/Form"})
+
+    def check_svg_files(self, engine):
+        if not shutil.which("rsvg-convert"):
+            self.skipTest("needs rsvg-convert")
+        self.drawing("work/here.svg", 20)
+        self.drawing("img/there.SVG", 40)
+        text = "![One](here.svg)\n\nText ![two](there.SVG){width=1cm} and ![three](./here.svg).\n"
+        self.build(text, engine, "--strict", "--resource-path=" + os.pathsep.join((".", "../img")))
+        self.assertEqual(self.forms(), [15, 30])
+
+    def test_svg_files_with_pdflatex(self):
+        self.check_svg_files("pdflatex")
+
+    def test_svg_files_with_lualatex(self):
+        self.check_svg_files("lualatex")
+
+    def test_an_svg_that_inkscape_has_drawn_stays_its_own(self):
+        if not shutil.which("rsvg-convert"):
+            self.skipTest("needs rsvg-convert")
+        self.drawing("work/here.svg", 20)
+        self.drawing("work/svg-inkscape/other.svg", 60)
+        drawn = self.work / "svg-inkscape" / "here_svg-tex.pdf"
+        subprocess.run(["rsvg-convert", "-f", "pdf", "-o", str(drawn), str(drawn.with_name("other.svg"))], check=True)
+        drawn.with_name("here_svg-tex.pdf_tex").write_text("\\includegraphics{svg-inkscape/here_svg-tex.pdf}", encoding="utf-8")
+        self.build("![One](here.svg)\n", "pdflatex")
+        self.assertEqual(self.forms(), [45])
+
+    @unittest.skipIf(os.name == "nt", "a folder of links to the tools")
+    def test_an_svg_that_nothing_converts_stops_as_without_the_cache(self):
+        tools = self.root / "tools"
+        tools.mkdir()
+        for name in ("pandoc", "pdflatex", "kpsewhich"):
+            if shutil.which(name):
+                (tools / name).symlink_to(shutil.which(name))
+        self.drawing("img/there.svg")
+        with mock.patch.dict(os.environ, {"PATH": f"{tools}:/usr/bin:/bin"}):
+            if shutil.which("rsvg-convert"):
+                self.skipTest("rsvg-convert is one of the system's own tools")
+            for options in ([], ["--no-cache"]):
+                done = self.build("![One](there.svg)\n", "pdflatex", "--resource-path=../img", *options, code=1)
+                self.assertIn("svg Error", done.stdout + done.stderr)
+
     def test_an_svg_data_picture(self):
         svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><text y="15">Zq</text></svg>'
         said = self.build(f"![One]({self.data('image/svg+xml', svg)})\n", "pdflatex").stdout

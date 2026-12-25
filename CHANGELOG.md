@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.135 — 2026-12-25 — the cache shows SVG files as the build without it does
+
+Pre-edit state: commit `4b620697`.
+
+- Fix: **an SVG file named in a Markdown image stopped the build with `--cache` when
+  `rsvg-convert` is installed** ("File `m_svg-tex.pdf' is missing"). Pandoc converts it
+  only when it makes the PDF itself; into a `.tex` it writes `\includesvg`, which needs
+  Inkscape and a shell escape. One found only through `--resource-path` was replaced by
+  its description until 3.35.129 and stopped the build since.
+- The filter of 3.35.130 now converts it with `rsvg-convert` and Pandoc's options, as it
+  does an SVG in a `data:` address, and puts the PDF into the document's cache folder.
+- Unchanged: an SVG for which Inkscape's PDF is already in `svg-inkscape/` beside the
+  document; without `rsvg-convert`, the other converters for an SVG beside the document,
+  and the engine's error for one found only through the resource path, as without the
+  cache.
+- Changed for a TeX set up with a general shell escape and Inkscape, but no drawing made
+  yet: `rsvg-convert` draws the SVG, as without the cache.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.134 — 2026-12-25 — the cache never writes an image folder that TeX cannot read
 
 Pre-edit state: commit `5309a00a`.

@@ -68,6 +68,13 @@ local function copy(contents, extension)
   return path
 end
 
+-- an SVG as a PDF, as Pandoc does it for a PDF of its own; nil without rsvg-convert or when it fails
+local function svg_to_pdf(contents)
+  local dpi = tostring(math.floor(PANDOC_WRITER_OPTIONS.dpi or 96))
+  local done, pdf = pcall(pandoc.pipe, "rsvg-convert", {"-f", "pdf", "-a", "--dpi-x", dpi, "--dpi-y", dpi}, contents)
+  return done and pdf ~= "" and pdf or nil
+end
+
 local types = {["image/png"] = ".png", ["image/jpeg"] = ".jpg", ["image/jpg"] = ".jpg", ["application/pdf"] = ".pdf"}
 local warned = {}
 
@@ -75,10 +82,9 @@ local function embedded(image)
   local ok, kind, contents = pcall(pandoc.mediabag.fetch, image.src)
   kind = ok and kind and kind:lower():gsub("%s*;.*", "") or ""
   local extension, problem = types[kind], nil
-  if kind == "image/svg+xml" then      -- as Pandoc does it for a PDF of its own
-    local dpi = tostring(math.floor(PANDOC_WRITER_OPTIONS.dpi or 96))
-    local done, pdf = pcall(pandoc.pipe, "rsvg-convert", {"-f", "pdf", "-a", "--dpi-x", dpi, "--dpi-y", dpi}, contents)
-    if done and pdf ~= "" then contents, extension = pdf, ".pdf" else problem = "rsvg-convert did not turn it into a PDF" end
+  if kind == "image/svg+xml" then
+    local pdf = svg_to_pdf(contents)
+    if pdf then contents, extension = pdf, ".pdf" else problem = "rsvg-convert did not turn it into a PDF" end
   elseif not extension then
     problem = "LaTeX shows PNG, JPEG, PDF and SVG, not " .. (kind ~= "" and kind or "an address without a type")
   end
@@ -100,6 +106,19 @@ local function embedded(image)
   return pandoc.Span(image.caption, pandoc.Attr(image.identifier, {"image"}))
 end
 
+local drawn = {}
+
+-- the PDF of an SVG file: its path in the cache folder, false when that folder cannot take it, nil when there is no PDF
+local function drawing(file)
+  if drawn[file] == nil then
+    local handle = io.open(file, "rb")
+    local pdf = handle and svg_to_pdf(handle:read("a"))
+    if handle then handle:close() end
+    drawn[file] = {path = pdf and (copy(pdf, ".pdf") or false)}
+  end
+  return drawn[file].path
+end
+
 local function with_folder(image)
   if image.src:match("^[Dd][Aa][Tt][Aa]:") then return embedded(image) end
   local name = decoded(image.src)
@@ -107,7 +126,20 @@ local function with_folder(image)
   local folder, extension = by_pandoc(PANDOC_STATE.resource_path or {"."}, name)
   if not folder then return nil end
   local place, suffix = by_latex(settings.latex, name)
-  if folder == place and extension == suffix then return nil end
+  local same = folder == place and extension == suffix
+  if extension == "" and name:lower():match("%.svg$") then
+    -- LaTeX's svg package shows an SVG only through a PDF that Inkscape made: one that is there already stays in use
+    local inkscape = "svg-inkscape/" .. pandoc.path.filename(name):sub(1, -5)
+    if same and (is_file(inkscape .. "_svg-tex.pdf") or is_file(inkscape .. "_svg-raw.pdf")) then return nil end
+    local path = drawing(pandoc.path.join({folder, name}))
+    if path then
+      image.src = path
+      return image
+    elseif path == false then
+      return nil
+    end
+  end
+  if same then return nil end
   if pandoc.path.separator == "\\" then folder = folder:gsub("\\", "/") end
   if not safe(folder) then
     local handle = io.open(pandoc.path.join({folder, name .. extension}), "rb")
