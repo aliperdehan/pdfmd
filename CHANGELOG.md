@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.199 — 2026-12-26
+
+Pre-edit state: commit `f60c6d25`.
+
+- Fixed (Windows with MiKTeX): a `.tex` file in a folder with a `~` in its name (iCloud Drive's
+  `com~apple~CloudDocs`) stopped LuaLaTeX ("I can't find file ..."). MiKTeX's LuaLaTeX turns the
+  backslash of `\string~` on its command line into `/`; TeX Live does not. The engine already runs
+  in the document's folder, so there it is given `./paper.tex`, without the folders. A path
+  without a `~`, and every other system, are unchanged.
+- Found by the Windows run on GitHub.
+- Tests: the name an engine is given on both systems. A document that builds and one
+  that fails were built by hand with both spellings and three engines: the same results.
+- Not verified on Windows yet (GitHub's next run does it). Left: with MiKTeX's LuaLaTeX, a `~` in
+  the name of the file itself, and in the path of the build cache.
+
 ## v3.35.198a — 2026-12-26
 
 Pre-edit state: commit `fc957492`.

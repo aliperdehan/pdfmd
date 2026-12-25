@@ -168,11 +168,16 @@ def tex_argument(path) -> str:
     return str(Path(path).resolve()) if os.name == "nt" else str(path)
 
 
-def tex_file_argument(path) -> str:
+def tex_file_argument(path, folder=None) -> str:
     """The document as it goes on the command line of LuaLaTeX, XeLaTeX or pdfLaTeX, which read it as TeX (``tex_argument``):
     ``\\string~`` is the character `~` itself. latexmk and Tectonic take the plain path. On Windows the folders have their long
-    names, and a `~` that is left is found only when `/` stands between them: in ``\\x\\string~y`` TeX would take ``\\x`` for a command."""
+    names, and a `~` that is left is found only when `/` stands between them: in ``\\x\\string~y`` TeX would take ``\\x`` for a command.
+    MiKTeX's LuaLaTeX turns the ``\\`` of ``\\string`` into `/` as well, so a file in ``folder``, where the engine runs, is named without its path."""
     name = tex_argument(path)
     if "~" not in name:
         return name
-    return (name.replace("\\", "/") if os.name == "nt" else name).replace("~", r"\string~")
+    if os.name == "nt":
+        name = name.replace("\\", "/")
+        if folder is not None and name.rpartition("/")[0] == tex_argument(folder).replace("\\", "/"):
+            name = "./" + name.rpartition("/")[2]
+    return name.replace("~", r"\string~")

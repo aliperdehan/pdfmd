@@ -53,6 +53,14 @@ class Names(unittest.TestCase):
             with self.subTest(system=system, path=path), mock.patch.object(failure, "tex_argument", return_value=path), mock.patch.object(failure.os, "name", system):
                 self.assertEqual(failure.tex_file_argument("any"), given)
 
+    def test_a_file_in_the_folder_the_engine_runs_in(self):
+        """MiKTeX's LuaLaTeX read `C:/x/com\\string~apple/paper.tex` as `C:/x/com/string` (GitHub's Windows job)."""
+        for system, path, folder, given in (("nt", r"C:\com~apple\paper.tex", r"C:\com~apple", "./paper.tex"), ("nt", r"C:\x~1\a~b.tex", r"C:\x~1", r"./a\string~b.tex"),
+                                            ("nt", r"C:\x~1\in\a.tex", r"C:\x~1", r"C:/x\string~1/in/a.tex"), ("nt", r"C:\x\a.tex", r"C:\x", r"C:\x\a.tex"),
+                                            ("posix", "/com~apple/paper.tex", "/com~apple", r"/com\string~apple/paper.tex")):
+            with self.subTest(system=system, path=path), mock.patch.object(failure, "tex_argument", str), mock.patch.object(failure.os, "name", system):
+                self.assertEqual(failure.tex_file_argument(path, folder), given)
+
     def test_the_names_are_read_as_tex_reads_them(self):
         tex = (r"\pandocbounded{\includegraphics[keepaspectratio,alt={A [b] \} {c}}]{gone.png}} \includegraphics{a b.png}"
                r"\includegraphics*[width=1cm] {p\#q\%7B.png} \includesvg[keepaspectratio]{x.svg} \includegraphics[open{y.png}"
