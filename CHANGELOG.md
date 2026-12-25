@@ -1,5 +1,41 @@
 # Changelog — pdfmd.py
 
+## v3.35.208 — 2026-12-26 — Colophon 0.5.67
+
+Pre-edit state: commit `113a6117`.
+
+- A PDF opened from the files of Colophon's page can be marked: a highlighter that follows
+  the letters when it starts on text and paints when it starts elsewhere, a pen, an eraser
+  that takes every mark it is dragged across (one drag is one step for Undo), four colours
+  for each, which are remembered. The page draws the PDF itself with Mozilla's pdf.js
+  (`gui/web/js/pdfview.js`, `js/marks.js`), so it is the same in the browser, the Mac
+  window and the Windows window. Before, a PDF was shown by the browser's own viewer and
+  could not be written on.
+- Marks are standard annotations. They are saved after the pause of `autosaveDelayMs` as
+  an addition after the PDF's own bytes, which stay as they are; undoing all marks gives
+  the old file back. The tab's dot, closing, Save and the native windows' question before
+  they quit count them like unsaved text. A PDF that another program changed is not
+  written over: the marks stay on the screen and the new version is offered.
+- The PDF that a Markdown file of the folder makes takes no marks, since the next build
+  would replace it; Mark Up a Copy opens `NAME-marked.pdf`.
+- New settings of the page, under PDF: `pdfHighlightColors`, `pdfPenColors`, `pdfHighlightWidth`,
+  `pdfHighlightOpacity`, `pdfPenWidth`, `pdfEraserSize`.
+- Fixed: `PUT /api/pdf` refused the second save of a PDF that has a few bytes after its
+  last `%%EOF`, as some programs leave it. The addition itself must still end with
+  `%%EOF`.
+- pdf.js 5.4.54 is vendored in `gui/web/vendor/pdfjs/` (Apache-2.0; 1.4 MB, 430 KB
+  compressed) with a decoder for JPEG 2000 scans that is loaded only when one is met.
+  `build.sh` there rebuilds it; it was run on a local copy of the package (the same files
+  came out), its download was not tried.
+- Constants, not settings: the zoom steps, the largest drawing of a page (2^24 pixels,
+  what Safari can hold), the 0.35 point by which a drawn line is smoothed, one more page
+  drawn above and below the window.
+- Tests: the geometry in Node, the tools on an upright and a turned page in the page's own
+  self-test, the server's part; tried with a real server and Edge: saving, reopening,
+  erasing a mark of the file, a password, a broken file, a JPEG 2000 scan, a turned and
+  cropped page, 1000 pages, a file changed meanwhile. Not built: text notes, find and
+  print. Not verified by hand: the Mac and the Windows window.
+
 ## v3.35.207c — 2026-12-26 — Colophon 0.5.66
 
 Pre-edit state: commit `3353871c`.

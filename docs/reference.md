@@ -4486,3 +4486,7 @@ pdfmd is available under your choice of the MIT License or the Apache License 2.
 Eisvogel 3.5.1 is distributed under the BSD 3-Clause License. The [full licence and
 copyright notice](../lib/pdfmd_config/templates/EISVOGEL-LICENSE) is shipped as
 `pdfmd_config/templates/EISVOGEL-LICENSE` along with the template and its provenance.
+
+The page of `pdfmd --serve` carries CodeMirror 6 (MIT) and Mozilla's pdf.js (Apache License 2.0; it
+shows a PDF and writes the marks in it). Their notices are `LICENSES.txt` in `pdfmd_web/vendor/cm/` and
+`pdfmd_web/vendor/pdfjs/`.
