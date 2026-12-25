@@ -107,7 +107,45 @@ local function embedded(image)
   return pandoc.Span(image.caption, pandoc.Attr(image.identifier, {"image"}))
 end
 
+-- what the document's own TeX says: the header files (as Pandoc or header_merge.lua gets them), header-includes and the raw pieces
+local function own_tex(doc)
+  local texts = {}
+  local function add(text) texts[#texts + 1] = tostring(text) end
+  local variables = PANDOC_WRITER_OPTIONS.variables
+  for _, name in ipairs({"header-includes", "include-before", "include-after"}) do
+    local value = variables[name]
+    for _, item in ipairs(type(value) == "table" and value or {value}) do add(item) end
+    if type(doc.meta[name]) == "string" then add(doc.meta[name]) end
+  end
+  local ok, merged = pcall(pandoc.json.decode, tostring(variables["pdfmd-header-files"] or ""))
+  for _, name in ipairs(ok and type(merged) == "table" and merged.files or {}) do
+    local handle = io.open(name, "rb")
+    if handle then
+      add(handle:read("a"))
+      handle:close()
+    end
+  end
+  local function raw(element)
+    if element.format:match("tex$") then add(element.text) end
+  end
+  doc:walk({RawBlock = raw, RawInline = raw})
+  return ("\n" .. table.concat(texts, "\n")):gsub("([^\\])%%[^\n]*", "%1")      -- without comments
+end
+
+-- whether the TeX uses the svg package and leaves loading it to Pandoc's template
+local function needs_svg_package(tex)
+  if not tex:find("\\includesvg") and not tex:find("\\svgsetup") then return false end
+  for command, names in tex:gmatch("\\(%a+)%s*%b[]%s*{([^{}]*)}") do
+    if (command == "usepackage" or command == "RequirePackage") and ("," .. names:gsub("%s", "") .. ","):find(",svg,", 1, true) then return false end
+  end
+  for command, names in tex:gmatch("\\(%a+)%s*{([^{}]*)}") do
+    if (command == "usepackage" or command == "RequirePackage") and ("," .. names:gsub("%s", "") .. ","):find(",svg,", 1, true) then return false end
+  end
+  return true
+end
+
 local drawn = {}
+local replaced = false      -- an SVG file became a PDF, so Pandoc's writer no longer sees that the document has one
 
 -- the PDF of an SVG file: its path in the cache folder, false when that folder cannot take it, nil when there is no PDF
 local function drawing(file)
@@ -134,6 +172,7 @@ local function with_folder(image)
     if same and (is_file(inkscape .. "_svg-tex.pdf") or is_file(inkscape .. "_svg-raw.pdf")) then return nil end
     local path = drawing(pandoc.path.join({folder, name}))
     if path then
+      replaced = true
       image.src = path
       return image
     elseif path == false then
@@ -162,5 +201,8 @@ function Pandoc(doc)
   local ok, given = pcall(pandoc.json.decode, tostring(PANDOC_WRITER_OPTIONS.variables["pdfmd-cache-images"] or ""))
   if not ok or type(given) ~= "table" or not given.folder then return nil end
   settings = given
-  return doc:walk({Image = with_folder})
+  local tex = own_tex(doc)
+  doc = doc:walk({Image = with_folder})
+  if replaced and needs_svg_package(tex) then doc.meta.svg = true end      -- the variable of Pandoc's template, which loads the package
+  return doc
 end

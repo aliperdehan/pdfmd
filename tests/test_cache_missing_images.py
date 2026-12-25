@@ -315,14 +315,45 @@ class Builds(unittest.TestCase):
     def test_svg_files_with_lualatex(self):
         self.check_svg_files("lualatex")
 
-    def test_an_svg_that_inkscape_has_drawn_stays_its_own(self):
+    def drawn(self, name, side, folder="svg-inkscape"):
+        """What Inkscape leaves for the svg package: an SVG of ``side`` pixels as `NAME_svg-tex.pdf` and its TeX file."""
         if not shutil.which("rsvg-convert"):
             self.skipTest("needs rsvg-convert")
+        self.drawing(f"work/{folder}/{name}-source.svg", side)
+        made = self.work / folder / f"{name}_svg-tex.pdf"
+        subprocess.run(["rsvg-convert", "-f", "pdf", "-o", str(made), str(made.with_name(f"{name}-source.svg"))], check=True)
+        made.with_name(f"{name}_svg-tex.pdf_tex").write_text("\\includegraphics{%s/%s_svg-tex.pdf}" % (folder, name), encoding="utf-8")
+
+    def test_the_documents_own_svg_commands_beside_a_markdown_svg(self):
+        self.drawn("b", 60)
+        self.drawing("work/a.svg", 20)
+        self.drawing("work/b.svg", 60)
+        (self.work / "own.tex").write_text("\\newcommand{\\own}{\\includesvg{b}}\n", encoding="utf-8")
+        front = "---\nheader-includes: |\n  %s\n---\n\n![A](a.svg)\n\n"
+        raw = "```{=latex}\n\\includesvg{b}\n```\n"
+        for text, options, forms in (
+                ("![A](a.svg)\n\n" + raw, [], [15, 45]), ("![A](a.svg)\n\nIn \\includesvg{b} line.\n", [], [15, 45]),
+                (front % r"\newcommand{\pic}[1]{\includesvg{#1}}" + "\\pic{b}\n", [], [15, 45]),
+                (front % r"\AtBeginDocument{\svgsetup{inkscapelatex=false}}", [], [15]),
+                (front % r"\usepackage[inkscape=false]{svg}" + raw, [], [15, 45]),
+                ("![A](a.svg)\n\n```{=latex}\n\\own\n```\n", ["-H", "own.tex"], [15, 45])):
+            with self.subTest(text=text):
+                self.build(text, "pdflatex", *options)
+                self.assertEqual(self.forms(), forms)
+
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
+    def test_the_svg_package_is_loaded_only_for_a_document_that_uses_it(self):
+        self.drawing("work/a.svg", 20)
+        for text, wanted in (("![A](a.svg)\n", False), ("![A](a.svg)\n\n```{=latex}\n% \\includesvg{b}\n```\n", False),
+                             ("![A](a.svg)\n\n```{=latex}\n\\iffalse\\includesvg{b}\\fi\n```\n", True)):
+            with self.subTest(text=text):
+                self.build(text, "pdflatex")
+                tex, = (self.root / "cache").rglob("doc.tex")
+                self.assertEqual("\\usepackage{svg}" in tex.read_text(encoding="utf-8"), wanted)
+
+    def test_an_svg_that_inkscape_has_drawn_stays_its_own(self):
         self.drawing("work/here.svg", 20)
-        self.drawing("work/svg-inkscape/other.svg", 60)
-        drawn = self.work / "svg-inkscape" / "here_svg-tex.pdf"
-        subprocess.run(["rsvg-convert", "-f", "pdf", "-o", str(drawn), str(drawn.with_name("other.svg"))], check=True)
-        drawn.with_name("here_svg-tex.pdf_tex").write_text("\\includegraphics{svg-inkscape/here_svg-tex.pdf}", encoding="utf-8")
+        self.drawn("here", 60)
         self.build("![One](here.svg)\n", "pdflatex")
         self.assertEqual(self.forms(), [45])
 

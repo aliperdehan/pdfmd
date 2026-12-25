@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.137 — 2026-12-25 — the svg package is loaded for a document that uses it beside an SVG picture
+
+Pre-edit state: commit `cf77cc0d`.
+
+- Fix: **with `--cache`, a document with an SVG in a Markdown image and `\includesvg` or
+  `\svgsetup` in its own TeX stopped with "Undefined control sequence"** since 3.35.135.
+  Pandoc's template loads the svg package when the writer sees an SVG, and the filter of
+  the cache had made a PDF of it.
+- When the filter has drawn an SVG file and the document's own TeX (raw blocks and
+  inlines, `header-includes`, header and preamble files) uses one of the two commands, the
+  package is loaded as Pandoc loads it, in the same place. Not when that TeX loads the
+  package itself, and not in any other document, so a plain SVG picture needs no svg
+  package.
+- Not covered: a use that is only in a file which the document's TeX reads (`\input`, a
+  package of its own) or in a custom template.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.136 — 2026-12-25 — pictures in the cache of a document called `HW #1.md`; a folder is no picture for the attached source
 
 Pre-edit state: commit `78617e65`.
