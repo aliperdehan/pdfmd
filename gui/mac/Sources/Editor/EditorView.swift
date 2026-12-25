@@ -37,7 +37,7 @@ func makeEditor(frame: NSRect, highlight: Bool, textKit2: Bool = Settings.int("t
         tv.frame = NSRect(origin: .zero, size: frame.size)
     } else {
         let storage = NSTextStorage()
-        let layout = NSLayoutManager()
+        let layout = LineLook.Layout()
         layout.allowsNonContiguousLayout = true
         storage.addLayoutManager(layout)
         let container = NSTextContainer(size: NSSize(width: frame.width, height: CGFloat.greatestFiniteMagnitude))
@@ -59,6 +59,7 @@ func makeEditor(frame: NSRect, highlight: Bool, textKit2: Bool = Settings.int("t
     tv.isIncrementalSearchingEnabled = true
     tv.font = font
     applyCanvas(tv, scroll)
+    tv.look = LineLook(tv)
     tv.textContainerInset = NSSize(width: 10, height: 8)
     tv.isAutomaticQuoteSubstitutionEnabled = false
     tv.isAutomaticDashSubstitutionEnabled = false
@@ -590,6 +591,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         let tv = parts.textView
         let font = editorFont()
         if tv.font != font { tv.font = font }
+        tv.look?.apply()
         applyCanvas(tv, parts.scroll)
         setWrap(Settings.flag("wrapLines"), tv, parts.scroll)
         tv.isContinuousSpellCheckingEnabled = Settings.flag("spellCheck")

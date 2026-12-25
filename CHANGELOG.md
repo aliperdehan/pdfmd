@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.167a — 2026-12-25 — Colophon 0.5.23
+
+Pre-edit state: commit `af6476b9`.
+
+- New: **every line of the Mac's editor has the same height, 1.3 times the font's own, with
+  the letters in its middle**, as in CotEditor; lines stood about a third closer before. The
+  setting is `lineHeight` (Settings > Editor; an open window follows). 0 gives each line the
+  height its letters need, as until now. An emoji or a Chinese character no longer makes its
+  line higher than the others.
+- The text itself carries nothing of it: TextKit 2 is told the look of a paragraph when it
+  comes near the screen (`LineLook.swift`, which also makes the room for the cards of outside
+  changes now), TextKit 1 the height of each line. 300,000 lines open in half a second as
+  before, a key takes under a millisecond.
+- Tests: the new `pdfmdedit --smoke-typing`, in both text engines: heights of plain, wrapped,
+  empty, emoji and last lines, the letters and the line numbers on one baseline (read from
+  the drawn picture), the setting changed in an open window, undo, a big file.
+- Not verified by hand on screen, nor how the find bar's yellow mark sits on the raised
+  letters.
+
 ## v3.35.167 — 2026-12-25
 
 Pre-edit state: commit `b0adfb1e`.

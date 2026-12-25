@@ -4,6 +4,8 @@ import Cocoa
 final class EditorTextView: NSTextView {
     /// Told which ranges are about to get which text, by typing, Paste, Undo or Replace All alike, and when it is done: what stands at places of the text moves with it.
     weak var follower: TextFollower?
+    /// How its lines stand; the layout only knows it weakly.
+    var look: LineLook?
 
     override func didChangeText() {
         super.didChangeText()

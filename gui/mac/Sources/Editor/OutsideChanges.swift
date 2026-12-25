@@ -6,7 +6,7 @@ import Cocoa
 ///
 /// The cards are views, not text: the paragraph over a card gets a margin below it (TextKit 2: its layout fragment's; TextKit 1: its last line's), so neither the text nor its undo
 /// stack knows of them. Taking the file's changes, Put Back and Use This are ordinary edits, one undo step each, and undo brings the signs back as well.
-final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate, NSLayoutManagerDelegate {
+final class OutsideChanges: NSObject, TextFollower {
     struct Place {
         let id: Int
         let kind: Merge.Mark.Kind
@@ -43,7 +43,6 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
         self.visible = visible
         super.init()
         tv.follower = self
-        if let layout = tv.textLayoutManager { layout.delegate = self } else { tv.layoutManager?.delegate = self }
         let center = NotificationCenter.default
         if let storage = tv.textStorage { center.addObserver(self, selector: #selector(edited(_:)), name: NSTextStorage.didProcessEditingNotification, object: storage) }
         center.addObserver(self, selector: #selector(resized), name: NSView.frameDidChangeNotification, object: tv)
@@ -345,45 +344,17 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
         if new != room {
             let old = room
             room = new
+            tv.look?.room = new.isEmpty ? nil : { [weak self] in self?.room(at: $0) ?? (0, 0) }
             let length = text.length
-            for at in Set(old.keys).union(new.keys) where old[at] != new[at] && at <= length { layOutAgain(text.paragraphRange(for: NSRange(location: max(0, at), length: 0))) }
+            for at in Set(old.keys).union(new.keys) where old[at] != new[at] && at <= length { tv.look?.layOutAgain(text.paragraphRange(for: NSRange(location: max(0, at), length: 0))) }
         }
         settle()
         if !places.isEmpty { DispatchQueue.main.async { [weak self] in self?.settle() } }        // TextKit 2 knows where a paragraph is only once it has laid out what is above it
     }
     private var laidOut: CGFloat = 0
 
-    private func layOutAgain(_ paragraph: NSRange) {
-        guard let storage = tv.textStorage else { return }
-        if let content = tv.textLayoutManager?.textContentManager as? NSTextContentStorage {
-            content.performEditingTransaction { storage.edited(.editedAttributes, range: paragraph, changeInLength: 0) }
-        } else { tv.layoutManager?.invalidateLayout(forCharacterRange: paragraph, actualCharacterRange: nil) }
-        tv.needsDisplay = true
-    }
-
-    private final class Paragraph: NSTextLayoutFragment {
-        var above: CGFloat = 0, below: CGFloat = 0
-        override var topMargin: CGFloat { above }
-        override var bottomMargin: CGFloat { below }
-    }
-
-    func textLayoutManager(_ layout: NSTextLayoutManager, textLayoutFragmentFor location: NSTextLocation, in element: NSTextElement) -> NSTextLayoutFragment {
-        guard !room.isEmpty else { return NSTextLayoutFragment(textElement: element, range: element.elementRange) }
-        let at = layout.offset(from: layout.documentRange.location, to: location), fragment = Paragraph(textElement: element, range: element.elementRange)
-        fragment.below = room[at] ?? 0
-        fragment.above = at == 0 ? room[Self.above] ?? 0 : 0
-        return fragment
-    }
-
-    func layoutManager(_ layout: NSLayoutManager, shouldSetLineFragmentRect rect: UnsafeMutablePointer<NSRect>, lineFragmentUsedRect used: UnsafeMutablePointer<NSRect>,
-                       baselineOffset: UnsafeMutablePointer<CGFloat>, in container: NSTextContainer, forGlyphRange glyphs: NSRange) -> Bool {
-        guard !room.isEmpty else { return false }
-        let line = layout.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil), paragraph = text.paragraphRange(for: NSRange(location: line.location, length: 0))
-        var other = false
-        if line.location == 0, let h = room[Self.above] { rect.pointee.size.height += h; used.pointee.origin.y += h; baselineOffset.pointee += h; other = true }
-        if NSMaxRange(line) == NSMaxRange(paragraph), let h = room[paragraph.location] { rect.pointee.size.height += h; other = true }
-        return other
-    }
+    /// What the lines are told (`LineLook`): the cards that stand under the paragraph that starts at a character, and above the first one.
+    private func room(at paragraph: Int) -> (above: CGFloat, below: CGFloat) { (paragraph == 0 ? room[Self.above] ?? 0 : 0, room[paragraph] ?? 0) }
 
     // MARK: where everything is
 

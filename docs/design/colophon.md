@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.22; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.23; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -370,9 +370,16 @@ This replaces "Studio window of panels" and "Web studio polish" where they diffe
 "Decisions pending": the page is the base, the native windows are optional.
 
 ### Typing like CotEditor
-Not built (the parity seen every second, and one of the main reasons the author has not left CotEditor).
-- A spike on TextKit 2 layout first. Then, in this order: line height 1.3 for all lines (a `lineHeight` setting, glyphs
-  centred; today the font's own, about a third denser); wrapped lines indented to the line's own indent; Tab inserts
+Partly built: the line height (Colophon 0.5.23). It is the parity seen every second, and one of the main reasons the author
+has not left CotEditor.
+- Built: every line has 1.3 times the font's own height (`lineHeight`; 0 = as high as its letters), the letters in its
+  middle, in both text engines, the empty last line and lines with an emoji included. `LineLook.swift` answers what the
+  layout asks when a paragraph comes near the screen, and nothing is stored in the text, so a big file costs nothing
+  (measured: a million lines, 54 million points high, open in 32 ms with it and without). The other looks below go the
+  same way. TextKit 2 puts all the room of a high line above its letters, and `baselineOffset` makes the line lower
+  instead of moving them, so the paragraph draws itself higher. A text container is 10 million points high unless told
+  otherwise, and a longer text stands still.
+- Then, in this order: wrapped lines indented to the line's own indent; Tab inserts
   spaces and a tab is drawn as tab width x space width, on the character grid (settings for width and for spaces; today a
   TAB character with AppKit's stops, and a TAB in YAML front matter is a parse error); Return keeps the indent; Shift
   Right and Shift Left (Cmd-] and Cmd-[); Go to Line (Cmd-L); font bigger and smaller in the editor (today Cmd-+ and Cmd--

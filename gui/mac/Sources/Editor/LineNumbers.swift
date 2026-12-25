@@ -14,12 +14,12 @@ final class LineNumberRuler: NSRulerView {
         let location: Int
     }
 
-    private weak var tv: NSTextView?
+    private weak var tv: EditorTextView?
     private let stats: TextStats
     private var anchor = (loc: 0, line: 1)
     private var label = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
 
-    init(scroll: NSScrollView, textView: NSTextView, stats: TextStats) {
+    init(scroll: NSScrollView, textView: EditorTextView, stats: TextStats) {
         self.tv = textView
         self.stats = stats
         super.init(scrollView: scroll, orientation: .verticalRuler)
@@ -125,6 +125,7 @@ final class LineNumberRuler: NSRulerView {
         let ns = storage.mutableString
         let origin = tv.textContainerOrigin
         let rect = tv.visibleRect.offsetBy(dx: -origin.x, dy: -origin.y)
+        let look = tv.look, raise = look?.raise ?? 0, ascent = look?.baseline ?? (tv.font ?? label).ascender
         var rows: [Row] = []
         func add(_ location: Int, _ baseline: CGFloat) {
             rows.append(Row(line: lineNumber(at: location, of: ns), baseline: baseline + origin.y, location: location))
@@ -139,16 +140,15 @@ final class LineNumberRuler: NSRulerView {
                 if frame.minY > rect.maxY { stoppedEarly = true; return false }
                 let location = tcm.offset(from: tcm.documentRange.location, to: fragment.rangeInElement.location)
                 if let line = fragment.textLineFragments.first {
-                    add(location, frame.minY + line.typographicBounds.minY + line.glyphOrigin.y)
+                    add(location, frame.minY + line.typographicBounds.minY + line.glyphOrigin.y - raise)
                     let end = fragment.textLineFragments.last ?? line   // the empty last line is part of the last fragment's frame
-                    last = (frame.maxY, frame.minY + end.typographicBounds.minY + end.glyphOrigin.y)
+                    last = (frame.maxY, frame.minY + end.typographicBounds.minY + end.glyphOrigin.y - raise)
                 }
                 return true
             }
             // the empty last line after a final line break (or the only line of an empty text) has no fragment of its own
             let endsInBreak = ns.length == 0 || ns.paragraphRange(for: NSRange(location: ns.length, length: 0)).location == ns.length
             if endsInBreak, !stoppedEarly, rows.last?.location != ns.length {
-                let ascent = (tv.font ?? label).ascender
                 let baseline = last?.lastBaseline ?? ascent
                 if baseline - ascent <= rect.maxY, baseline + ascent >= rect.minY { add(ns.length, baseline) }
             }
@@ -158,11 +158,11 @@ final class LineNumberRuler: NSRulerView {
                 let chars = lm.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
                 guard chars.location <= ns.length, ns.paragraphRange(for: NSRange(location: chars.location, length: 0)).location == chars.location else { return }
                 let empty = [10, 13].contains(ns.character(at: chars.location))     // the place of a line break alone is the bottom of its line
-                add(chars.location, empty ? used.minY + (tv.font ?? self.label).ascender : lineRect.minY + lm.location(forGlyphAt: glyphRange.location).y)
+                add(chars.location, empty ? used.minY + ascent : lineRect.minY + lm.location(forGlyphAt: glyphRange.location).y)
             }
             let extra = lm.extraLineFragmentRect
             if extra.height > 0, extra.intersects(rect) {   // the empty last line after a final line break
-                add(ns.length, extra.minY + (tv.font?.ascender ?? label.ascender))
+                add(ns.length, extra.minY + ascent)
             }
         }
         // the anchor stays at the first row, so the next scroll by a little counts a little
