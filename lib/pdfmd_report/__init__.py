@@ -24,11 +24,20 @@ from pdfmd_engines.memory import scoped
 
 @scoped
 def run(core, **options) -> None:
-    with contextlib.ExitStack() as records:
-        _run(core, records=records, **options)
+    unread = []
+    try:
+        with contextlib.ExitStack() as records:
+            _run(core, records=records, unread=unread, **options)
+    except SystemExit as error:
+        if not unread or error.code != core.load_package("pdfmd_profile.degraded").EXIT_CODE:
+            raise                                                      # else written, though degraded: the missing file weighs more
+    for file, _ in unread:
+        emit("error", "run-result", f"FAIL  {core.display_path(file)}  (not in the report)", counted=False)
+    if unread:
+        raise SystemExit(1)
 
 
-def _run(core, *, records,
+def _run(core, *, records, unread,
         args, default_target, embed_request, engines,
         pandoc_options, paths, stamp_overrides,
         target_format, variables) -> None:
@@ -95,9 +104,16 @@ def _run(core, *, records,
         for path in paths:
             if not path.exists():
                 raise UsageError(f"{path}: no such file or directory")
-    files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never)
+    files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
+                                     unread)
+    for _, error in unread:
+        from pdfmd_run.undecodable import message
+
+        emit("error", "input-not-text", message(error) or str(error), file=sys.stderr)
     if target_format == ASSEMBLED_FORMAT:
         files = [file for file in files if not is_assembled_document(file)]
+    if not files and unread:
+        raise SystemExit(1)
     if not files:
         raise UsageError("No Markdown files found for the report")
     records.enter_context(input_scope(files))

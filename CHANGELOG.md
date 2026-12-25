@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.146 — 2026-12-25 — one file that is not UTF-8 text no longer stops a batch or a report
+
+Pre-edit state: commit `0d4e9450`.
+
+- Fix: **one file that is not UTF-8 text stopped a whole batch.**
+  `pdfmd -b a.md bad.md c.md` built nothing and named only the bad file. The others are
+  now built, the bad one ends as `FAIL  bad.md` with the message of 3.35.123
+  (`input-not-text`), and the exit status is 1, as for any other document of a batch that
+  fails. A preamble or a `metadata.yaml` in another encoding fails the documents that read
+  it and no other. With `-j` the message is made in the worker, since the error loses the
+  file's name on its way to the parent.
+- **A report (`-r`) is written without such a file**, which is named at the start and
+  again at the end (`FAIL  bad.md  (not in the report)`), and the exit status is 1. With
+  `--json` the record has the output, `status: failed` and the error `input-not-text`. A
+  file left out with `-i` is not read for this and does not fail the run. A metadata file
+  of the report itself still stops it.
+- `report_sources()` raises as before for a caller that does not ask for the unread files.
+- Tests: `tests/test_undecodable_input.py`: the bad file first, in the middle and last,
+  `-j 1` and `-j 3`, Markdown and reStructuredText, nothing but bad files, a preamble with
+  one and two workers, reports with and without `--json`. Tried by hand as well: a folder,
+  `--to html,docx`, `--stop-at markdown`, a bad `metadata.yaml` in one folder. `--json`
+  with `-b` is refused, as before. When the batch stops for another reason (no Pandoc),
+  the bad files are named too.
+
 ## v3.35.145 — 2026-12-25 — a file used through an embedded note or an `\input` is not called left out
 
 Pre-edit state: commit `d39b88f2`.

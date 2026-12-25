@@ -1,7 +1,7 @@
 """What to say when a file pdfmd reads as text is not UTF-8 text: a Word file called x.md, or text in an older encoding.
 
 `message(error)` finds the file behind a UnicodeDecodeError in the frames of its traceback, since the error itself holds only
-the bytes, and says what the file is and what to do. None when no file was being read: such an error is pdfmd's own fault, and
+the bytes, and says what the file is and what to do; `cause_message` takes the UsageError made from one as well. None when no file was being read: such an error is pdfmd's own fault, and
 its traceback is needed. The core seam reads `display_path` and `OFFICE_INPUT_EXTENSIONS`."""
 
 from __future__ import annotations
@@ -50,6 +50,12 @@ def binary_kind(path: Path, start: bytes) -> tuple[str, str] | None:
                 return what, extension
         return "a ZIP archive, perhaps an Office file", ""
     return None
+
+
+def cause_message(error: BaseException) -> str | None:
+    """`message` for the error, or for the one it was raised from."""
+    cause = error if isinstance(error, UnicodeDecodeError) else error.__cause__
+    return message(cause) if isinstance(cause, UnicodeDecodeError) else None
 
 
 def message(error: UnicodeDecodeError) -> str | None:

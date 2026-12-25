@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -94,6 +95,71 @@ class Undecodable(unittest.TestCase):
                 self.assertEqual((record["status"], record["exit_code"]), ("failed", 1))
                 self.assertEqual((record["error"]["id"], record["error"]["fix"]), ("input-not-text", None))   # fix: a command only
                 self.assertIn(f"{arguments[0]} is not UTF-8 text", record["error"]["message"])
+
+    def built(self) -> list[str]:
+        """The HTML files of the folder, which are then removed."""
+        found = sorted(self.folder.glob("*.html"))
+        for file in found:
+            file.unlink()
+        return [file.name for file in found]
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_batch_builds_the_other_files(self):
+        for name in ("a.md", "c.md"):
+            self.write(name, b"# Fine\n")
+        self.write("bad.md", LATIN)
+        self.write("bad.rst", LATIN)
+        for names in (("bad.md", "a.md", "c.md"), ("a.md", "bad.md", "c.md"), ("a.md", "c.md", "bad.md"), ("a.md", "bad.rst", "c.md")):
+            for jobs in ("1", "3"):
+                with self.subTest(names=names, jobs=jobs):
+                    said = self.run_pdfmd("-b", *names, "--to", "html", "-j", jobs)
+                    bad = next(name for name in names if name.startswith("bad"))
+                    self.assertEqual(said.count(f"{bad} is not UTF-8 text (line 1"), 1, said)
+                    self.assertEqual(self.stdout.count("FAIL  "), 1, self.stdout)
+                    self.assertIn(f"FAIL  {bad}", self.stdout)
+                    self.assertEqual(self.built(), ["a.html", "c.html"])
+        order = [line.split()[1] for line in self.stdout.splitlines() if line.startswith(("OK ", "FAIL"))]
+        self.assertEqual(order, ["a.md", "bad.rst", "c.md"])
+        said = self.run_pdfmd("-b", "bad.md", "bad.rst", "--to", "html")
+        self.assertEqual((said.count("is not UTF-8 text"), self.built()), (2, []))
+        self.run_pdfmd("-b", "a.md", "c.md", "--to", "html", code=0)
+        self.assertEqual(self.built(), ["a.html", "c.html"])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_file_that_only_one_document_reads_fails_that_one(self):
+        self.write("pre.md", b"---\npdfmd-options: {preamble: p.tex}\n---\n\nText.\n")
+        self.write("p.tex", b"% caf\xe9\n")
+        self.write("c.md", b"Text.\n")
+        for jobs in ("1", "2"):                                     # with two, the error comes up in the worker process
+            with self.subTest(jobs=jobs):
+                said = self.run_pdfmd("-b", "pre.md", "c.md", "--to", "latex", "-j", jobs)
+                self.assertEqual(said.count("p.tex is not UTF-8 text (line 1, byte 0xe9)"), 1, said)
+                self.assertIn("FAIL  pre.md", self.stdout)
+                self.assertTrue((self.folder / "c.tex").is_file())
+                (self.folder / "c.tex").unlink()
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_report_leaves_the_file_out_and_fails(self):
+        self.write("a.md", b"---\nchapter: 1\n---\n\nAlpha.\n")
+        self.write("c.md", b"---\nchapter: 3\n---\n\nGamma.\n")
+        for name in ("0.md", "b.md", "z.md"):
+            with self.subTest(name=name):
+                said = self.run_pdfmd("-r", "a.md", self.write(name, LATIN), "c.md", "--to", "html", "-o", "all.html")
+                self.assertEqual(said.count(f"{name} is not UTF-8 text (line 1"), 1, said)
+                self.assertIn(f"FAIL  {name}  (not in the report)", self.stdout)
+                text = (self.folder / "all.html").read_text(encoding="utf-8")
+                self.assertIn("Alpha", text)
+                self.assertIn("Gamma", text)
+                self.assertEqual(self.built(), ["all.html"])
+        said = self.run_pdfmd("-r", "a.md", "b.md", "--to", "html", "-o", "all.html", "--json")
+        record = json.loads(self.stdout)
+        self.assertEqual((record["status"], record["exit_code"], record["error"]["id"]), ("failed", 1, "input-not-text"))
+        self.assertEqual([Path(item["path"]).name for item in record["outputs"]], ["all.html"])
+        self.assertEqual(self.built(), ["all.html"])
+        self.run_pdfmd("-r", "b.md", "z.md", "--to", "html", "-o", "all.html")
+        self.assertEqual(self.built(), [])
+        said = self.run_pdfmd("-r", "a.md", "b.md", "-i", "b.md", "--to", "html", "-o", "all.html", code=0)      # left out by name
+        self.assertNotIn("UTF-8", said)
 
     def test_each_kind_of_file(self):
         for data, what in ((container("ppt/presentation.xml"), "a PowerPoint file, not text. pdfmd goes by the extension: rename it to x.pptx"),

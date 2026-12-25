@@ -625,7 +625,10 @@ def excluded_by_cli(md_path: Path, exclusions: list[str]) -> bool:
 
 
 def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered: bool = False,
-                   recursive: bool = False, include_never: bool = False) -> tuple[list[Path], list[Path]]:
+                   recursive: bool = False, include_never: bool = False,
+                   unread: list | None = None) -> tuple[list[Path], list[Path]]:
+    """(the files of a report in order, the files left out). A file that is not text raises, or goes into ``unread`` as
+    (file, error) when the caller gives that list."""
     # .resolve() for the same reason as find_markdown(): a relative directory
     # plus a file in a subdirectory would otherwise make Pandoc's cwd and its
     # source-file arguments both relative, and doubling up into a bad path.
@@ -633,6 +636,17 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
     discovered = {file.resolve() for path in paths if path.is_dir()
                   for file in (path.rglob("*.md") if recursive else path.glob("*.md"))}
     all_files = sorted(explicit.union(core.skip_never(sorted(discovered - explicit), include_never)))
+    if unread is not None:
+        readable = []
+        for file in all_files:
+            try:
+                has_chapter_field(file)
+            except UnicodeDecodeError as error:
+                if not excluded_by_cli(file, exclusions):
+                    unread.append((file, error))
+                continue
+            readable.append(file)
+        all_files = readable
     excluded = [file for file in all_files if chapter_value(file) is None and has_chapter_field(file)]
     excluded += [file for file in all_files if excluded_by_cli(file, exclusions) and file not in excluded]
     if exclude_unnumbered:

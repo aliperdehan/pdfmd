@@ -118,15 +118,31 @@ def prepare_epubs(core, args, files: list[Path], output: Path | None) -> dict[Pa
     return destinations
 
 
+def not_text(core, file, error):
+    """The failed result of a file that is not UTF-8 text, or that names one; None for any other error."""
+    from pdfmd_run.undecodable import cause_message
+
+    text = cause_message(error)
+    if text is None:
+        return None
+    built = core.Built((file, False, text))
+    built.not_text = True
+    built.log_path = None
+    return built
+
+
 def convert_logged(log_path, positional, options, outputs, chatter):
     with summary.scope() as tally:
         try:
             with transcript.scope(log_path), chatter_scope(chatter), stale.track(outputs):
                 built = bound_core.convert_one(*positional, **options)
                 outputs.failed = not built[1]
-        except SystemExit as error:
-            error.diagnostic_counts = tally.counts
-            raise
+        except (UnicodeDecodeError, SystemExit) as error:
+            built = not_text(bound_core, positional[0], error)      # here: the traceback does not reach the parent process
+            if built is None:
+                if isinstance(error, SystemExit):
+                    error.diagnostic_counts = tally.counts
+                raise
     built.log_path = log_path
     built.diagnostic_counts = tally.counts
     return built
@@ -142,7 +158,17 @@ def start_worker(state, sources, card_path, run_repairs):
     CARD_PATH.set(card_path)
 
 
-def run(core, *,
+def run(core, **options) -> list:
+    unread = {}
+    try:
+        return _run(core, unread=unread, **options)
+    except SystemExit:
+        for failed in unread.values():                  # the run stops for another reason, before the results are shown
+            emit("error", "input-not-text", failed[2], file=sys.stderr)
+        raise
+
+
+def _run(core, *, unread,
         args, embed_request, embeds_preamble, engines,
         metadata_for, pandoc_options, paths, plan_bridge,
         stamp_overrides, stop_at, target_explicit, target_format, variables, cli_export=None) -> list:
@@ -271,6 +297,23 @@ def run(core, *,
                 claimed.update(dict.fromkeys(keys, file))
         return pairs
 
+    # One file that is not text fails alone: its settings are read here, before anything is built.
+    for file in files:
+        if file.suffix.lower() == ".epub":              # read once it is unpacked
+            continue
+        try:
+            file_plan(file)
+        except (UnicodeDecodeError, SystemExit) as error:
+            failed = not_text(core, file, error)
+            if failed is None:
+                raise
+            unread[file] = failed
+    order = {file: index for index, file in enumerate(files)}
+    files = [file for file in files if file not in unread]
+    if not files:
+        selection_note(core, args.batch_original_paths, files, args.batch_skipped, outputs)
+        return list(unread.values())
+
     sources = frozenset(files)
     source_ids = {key for file in files if (key := identity(file)) is not None}
     collisions = []
@@ -391,14 +434,28 @@ def run(core, *,
                 outputs.failed = not built[1]
                 built.log_path = log_path
                 return built
+    def attempt(file, parallel=False):
+        try:
+            return work(file, parallel)
+        except (UnicodeDecodeError, SystemExit) as error:
+            failed = not_text(core, file, error)
+            if failed is None:
+                raise
+            return failed
+
     with input_scope(sources), shared_command_hints():
         if jobs > 1:
             with ProcessPoolExecutor(max_workers=jobs, initializer=start_worker,
                                      initargs=({**worker_state(), "DISPLAY_ALIAS": core.DISPLAY_ALIAS},
                                                sources, engine_card_path(), list(core.BUILD["repaired_run"]))) as executor:
                 # Submitting the first job starts workers, so leave the document tool scope first.
-                futures = [executor.submit(work(file, parallel=True)) for file in files]
-                results = []
+                futures, results = [], list(unread.values())
+                for file in files:
+                    task = attempt(file, parallel=True)
+                    if isinstance(task, core.Built):
+                        results.append(task)
+                    else:
+                        futures.append(executor.submit(task))
                 first_exit = None
                 for future in as_completed(futures):
                     try:
@@ -413,5 +470,7 @@ def run(core, *,
                     raise first_exit
                 results.sort(key=lambda result: result[0].name.casefold())
         else:
-            results = [work(file) for file in files]
+            results = [*unread.values(), *(attempt(file) for file in files)]
+            if unread:
+                results.sort(key=lambda result: order.get(original(result[0]), len(order)))
     return results

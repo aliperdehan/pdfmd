@@ -152,6 +152,7 @@ Use `--page-numbers` when a cropped result should keep them.
   `OK    report.md > report.pdf  (lualatex)`; the engine that made it is in the brackets, and engines that failed
   first are named after it (`(typst; lualatex failed)`).
 - The default exit code is `0` when every file was built and `1` when any failed (the others in a batch are still built).
+  A report is written without an input that is not UTF-8 text, and the exit code is `1`.
   `--exit-degraded` can return `3` if every build succeeded and one used a fallback engine or substitute font. With
   `--strict` a build that printed a warning (an engine that failed and was replaced, a missing glyph, a Pandoc
   `[WARNING]`) counts as failed too: the output is kept, the exit code is `1`. `--check` exits `1` on an error.

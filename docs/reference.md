@@ -166,6 +166,8 @@ The route is chosen by the extension. A Word file called `x.md`, a PDF called `x
 or a text in another encoding than UTF-8 stops the run with `input-not-text`, which names
 the file, says what it is and what to do (rename it, or save it as UTF-8), also with
 `--from docx`. The same goes for a part or a metadata file pdfmd reads on the way.
+In a batch only the document concerned fails: the others are built and the exit status is 1. A report is written
+without the file, which is named, and the exit status is 1 too; `-i FILE` leaves it out on purpose.
 
 A `.typ` (Typst) and an `.html` file are the fourth and fifth (v3.25.6; the package pdfmd_direct): they go
 straight to their engine, with no Pandoc between them -- `typst compile` for the first, and for the second

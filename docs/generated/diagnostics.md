@@ -250,7 +250,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `indent-div-invalid` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
 | `indent-invalid` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
 | `indent-unsupported` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
-| `input-not-text` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
+| `input-not-text` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py), [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py), [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `input-written` | [lib/pdfmd_ranking/choice.py](../../lib/pdfmd_ranking/choice.py) |
 | `install-d2-checksum` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `install-dir-fallback` | [lib/pdfmd_config/destinations.py](../../lib/pdfmd_config/destinations.py) |
@@ -470,7 +470,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `rst-unresolved-roles` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `run-error` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `run-record` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
-| `run-result` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
+| `run-result` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py), [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `scaffold-neighbour` | [lib/pdfmd_parts/__init__.py](../../lib/pdfmd_parts/__init__.py) |
 | `scaffold-skipped` | [lib/pdfmd_parts/__init__.py](../../lib/pdfmd_parts/__init__.py) |
 | `script-font-retry` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |

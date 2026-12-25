@@ -110,11 +110,9 @@ def _run_command(argv, excerpts) -> None:
         try:
             _run_main(tools, document_tools, argv, excerpts)
         except (UnicodeDecodeError, UsageError) as error:
-            cause = error if isinstance(error, UnicodeDecodeError) else error.__cause__
-            text = None
-            if isinstance(cause, UnicodeDecodeError):
-                from .undecodable import message
-                text = message(cause)
+            from .undecodable import cause_message
+
+            text = cause_message(error)
             if text is None:
                 raise
             emit("error", "input-not-text", text, file=sys.stderr)
@@ -1407,7 +1405,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             if verbose_output(args.verbose):
                 for line in core.time_breakdown(result):
                     emit("verbose", None, line)
-            if not ok and error and (export is not None or getattr(result, "picture_export", False)):
+            if not ok and getattr(result, "not_text", False):
+                emit("error", "input-not-text", error, file=sys.stderr, counted=False)
+            elif not ok and error and (export is not None or getattr(result, "picture_export", False)):
                 emit("error", "run-error", error, file=sys.stderr, counted=False)
             else:
                 emit_outcome(error, ok, full_text=getattr(result, "diagnostics", None))
