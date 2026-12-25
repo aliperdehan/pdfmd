@@ -367,8 +367,8 @@ Each step lands by itself, with its tests, and leaves every window usable.
 7. The page redrawn, with the Windows form and no dead controls (its autosave is built, Colophon 0.5.19).
 8. PDF markup, once for every system if the check below passes.
 9. The Settings window.
-10. Windows: a native text control if it is worth it (measured below; open): first a throwaway prototype, then the window.
-    CodeMirror stays until the new editor has proved itself.
+10. Windows keeps CodeMirror as its editor: a native text control was measured (below) and is not built (the author's
+    decision, 25 December 2026).
 
 #### To measure before building on it
 - Step 4: the time from opening the sidebar to a filled one, with the server starting cold. Measured on 25 December 2026: 0.2 s
@@ -394,8 +394,8 @@ Each step lands by itself, with its tests, and leaves every window usable.
   50 MB in 0.11 s and 38 ms; one line of 1 MB in 0.41 s and 125 ms, the only one of the four that is good at it. Its text can be
   read through UI Automation. The page around it was the slow part (50 MB: shown after 4.3 s, 809 ms a key); since
   Colophon 0.5.31 no key copies, counts or reads the whole text (on the Mac, Edge: 542 ms a key before, 1.8 ms after; not
-  measured again on the PC). Of the native controls AvalonEdit is the best one; whether any is worth having beside CodeMirror is open, the
-  author's call. Not measured: input methods (AvalonEdit has an open report on Korean, #437) and a real screen reader (#173).
+  measured again on the PC). Of the native controls AvalonEdit is the best one; its work per key at 50 MB is smaller than CodeMirror's, but it cannot
+  open a very long line and opens big files more slowly. Decided: CodeMirror stays. Not measured: input methods (AvalonEdit has an open report on Korean, #437) and a real screen reader (#173).
 
 This replaces "Studio window of panels" and "Web studio polish" where they differ, and answers the GUI default under
 "Decisions pending": the page is the base, the native windows are optional.
