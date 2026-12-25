@@ -109,6 +109,11 @@ if let i = args.firstIndex(of: "--bench-pdf"), i + 1 < args.count { PDFSmoke.ben
 if args.contains("--live-pdf") { PDFLive.run(args) }
 if args.contains("--live-studio") { StudioLive.run(args) }
 if let i = args.firstIndex(of: "--smoke-save"), i + 1 < args.count { Smoke.save(args[i + 1]); exit(0) }
+// A check without the file it needs, or one that does not exist: never the app itself, on the person's screen.
+if let check = args.first(where: { $0.hasPrefix("--smoke") || $0.hasPrefix("--bench") }) {
+    fputs("colophon: \(check) is no check, or it needs a file (gui/mac/README.md lists them)\n", stderr)
+    exit(2)
+}
 
 let delegate = AppDelegate()
 app.delegate = delegate

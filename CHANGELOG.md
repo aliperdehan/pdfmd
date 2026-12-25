@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.123d — 2026-12-25 — Colophon 0.5.7
+
+Pre-edit state: commit `fdb92b84`.
+
+- Fix: **a check started without the file it needs opened the app itself** (`pdfmdedit
+  --smoke-keys` without its cases): a window on the screen of whoever ran it. A `--smoke`
+  or `--bench` argument that names no check, or lacks its file, now ends with one line and
+  exit status 2.
+- Tests: none; tried by hand with `--smoke-keys` and with an invented name.
+
 ## v3.35.123c — 2026-12-25 — Colophon 0.5.6
 
 Pre-edit state: commit `b82e655a`.
