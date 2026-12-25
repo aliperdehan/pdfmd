@@ -7,6 +7,18 @@ WPF is the frame because it needs no Windows App SDK and no extra installer: a `
 WebView2 runtime that Windows 11 already has is enough. WinUI 3 would add the Windows App SDK runtime and a
 packaging step for no gain in a window that is mostly a WebView2.
 
+## Where things are
+
+`App.xaml` and the project file stay at the top, where the SDK looks for them; the code is in `Sources/`, in folders after the
+Mac app's:
+
+- `App/`: the command line, the settings, the folders for data, the key that opens a folder, and where pdfmd is found.
+- `Window/`: the window, its place on the screen and its light and dark colours. `MainWindow` is one class in four files: the window
+  itself, `.Page` (what it exchanges with the page), `.Build`, and `.Closing` (saving and asking before a folder or the window goes).
+- `Server/`: `pdfmd --serve`, builds, and the job object that ends them with the window.
+- `Page/`: the page's kept settings and the addresses it may open.
+- `Checks/`: `--selftest` and `--smoke`.
+
 ## Build and run
 
     dotnet build gui/win/ColophonWin.csproj
