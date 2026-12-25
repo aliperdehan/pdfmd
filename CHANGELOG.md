@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.183 — 2026-12-25 — no warning about an empty key inside braces or brackets
+
+Pre-edit state: commit `2d6be92c`.
+
+- Fix: **`front-matter-left-out` warned about `a: {: x}`, `a: {b: 1, : x}` and
+  `a: [: x]`**, which Pandoc reads (the value gets a key without a name). With `--strict`
+  the build failed for them.
+- When a block has a real mistake besides, the warning names that one. A brace that is not
+  closed, two commas in a row and `a: x {: y}` are still warned about, as Pandoc refuses
+  them.
+- pdfmd's verdict was compared with Pandoc 3.13's for 700 random blocks of braces,
+  brackets, colons and quotes. Left: a key that begins with a colon and has a name
+  (`a: {:x}`, `a: {:: x}`) is read by Pandoc and still warned about.
+- Tests: `tests/test_reader.py`: seventeen blocks that say nothing and six that do, with
+  both of PyYAML's loaders.
+
 ## v3.35.182 — 2026-12-25 — a no-break space before the front matter no longer hides it
 
 Pre-edit state: commit `da612aa7`.

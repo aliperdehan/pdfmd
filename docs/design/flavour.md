@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.183 (2026-12-25, the empty key inside braces).
 True as of pdfmd 3.35.182 (2026-12-25, a no-break space before front matter).
 True as of pdfmd 3.35.181 (2026-12-25, one section of a part below an embedded note).
 True as of pdfmd 3.35.179 (2026-12-25, `\md{}` in code).
@@ -357,7 +358,6 @@ any change of name add an alias for the old one. Duplicate IDs typed by the auth
 
 ### Known faults of reading
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
-- An empty key inside braces (`a: {: x}`) still warns wrongly.
 - Dropped without a word: a key given twice in one YAML block, and `{{title}}` in the block of a later chapter.
 - `%%comments%%`, tags and links inside a prose block (`:::`) of an Obsidian document stay as typed.
 

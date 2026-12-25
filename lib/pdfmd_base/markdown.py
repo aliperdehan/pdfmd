@@ -17,6 +17,8 @@ PANDOC_READS = {0x85: "x", 0x2028: "x", 0x2029: "x"}
 # A character above U+FFFF written as two escapes, and a key with no name at all (`: x`): Pandoc reads both.
 SURROGATES_RE = re.compile(r"(?<!\\)((?:\\\\)*)\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}")
 EMPTY_KEY_RE = re.compile(r"(?m)^((?: |- )*):(?=[ \n]|\Z)")
+# The same inside braces and brackets. It gets the name `~`, which changes nothing in a quoted text that looks like one.
+EMPTY_FLOW_KEY_RE = re.compile(r"([\[{,] *):(?=[ \n,}\]])")
 YAML_KEY_RE = re.compile(r"[ \t]*\w[\w .-]*:(?:[ \t\r\n]|\Z)")
 
 
@@ -195,7 +197,8 @@ def _pandoc_readings(block: str):
     seen = {block}
     for tab in (" ", "    "):
         plain = SURROGATES_RE.sub(r"\1x", block.replace("\t", tab).translate(PANDOC_READS))
-        for reading in (plain, EMPTY_KEY_RE.sub(r'\1"":', plain)):
+        named = EMPTY_KEY_RE.sub(r'\1"":', plain)
+        for reading in (plain, named, EMPTY_FLOW_KEY_RE.sub(r"\1~ : ", named)):
             if reading not in seen:
                 seen.add(reading)
                 yield reading
