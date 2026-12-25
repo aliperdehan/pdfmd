@@ -29,6 +29,8 @@ public partial class MainWindow : Window
     private bool _closingApproved;
     private bool _leaving;          // the page is being asked, or the question is open: a second close or another folder waits for that answer
     private int _saveCalls;
+    private bool _closed;
+    private bool _pageGone;      // the page's process ended: there is no text left to ask about
     private bool _dirty;
     private string? _folder;
     private string? _currentFile;
@@ -73,6 +75,7 @@ public partial class MainWindow : Window
         {
             await InitializeWebAsync();
         }
+        catch (Exception) when (_closed) { return; }      // the window was closed while WebView2 started
         catch (Exception ex)
         {
             Status("WebView2 could not start.");
@@ -81,6 +84,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_closed) return;
         if (_target.Folder is not null) await OpenFolderAsync(_target.Folder, _target.File);
         else ShowWelcome();
     }
@@ -98,6 +102,7 @@ public partial class MainWindow : Window
         core.WebMessageReceived += OnWebMessage;
         core.NavigationStarting += OnNavigationStarting;
         core.NewWindowRequested += OnNewWindow;
+        core.ProcessFailed += OnProcessFailed;
         core.PermissionRequested += (_, e) => { e.State = CoreWebView2PermissionState.Deny; e.Handled = true; };
         ApplyWebTheme();
         _webReady = true;
@@ -170,6 +175,7 @@ public partial class MainWindow : Window
         {
             _serve = await ServeSession.StartAsync(full, _job, Math.Max(3, _settings.ServerStartTimeoutSeconds), CancellationToken.None,
                                                    Math.Max(1000, _settings.ServerErrorCharacters));
+            if (_closed) { StopServe(); return; }
             _serve.Stopped += OnServeStopped;
             if (_serve.HasExited) OnServeStopped(_serve.ExitCode);   // it ended before anyone was listening
             var url = _serve.Info.Url;
@@ -178,6 +184,7 @@ public partial class MainWindow : Window
                 var relative = file.Replace('\\', '/').TrimStart('/');
                 url += (url.Contains('?') ? "&" : "?") + "open=" + Uri.EscapeDataString(relative);
             }
+            _pageGone = false;
             Web.CoreWebView2.Navigate(url);
             if (_serve.JobWarning is not null)
                 Status("pdfmd --serve is not tied to this window: it keeps running if Colophon crashes (" + _serve.JobWarning + ").");
@@ -186,8 +193,24 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _serve = null;
+            if (_closed) return;
             ShowError("The studio could not start", ex.Message);
             Status("pdfmd --serve did not start.", openButton: true);
+        }
+    }
+
+    /// <summary>WebView2 says that one of its processes ended. Without this the window would show a dead page and say nothing.</summary>
+    private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+    {
+        if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
+        {
+            _pageGone = true;
+            Status("The page crashed. What was not saved is lost. Open the folder again to go on.", openButton: true);
+        }
+        else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+        {
+            _pageGone = true;
+            Status("WebView2 crashed. What was not saved is lost. Close Colophon and start it again.");
         }
     }
 
@@ -482,12 +505,12 @@ public partial class MainWindow : Window
         if (!_webReady) return true;
         // each call has an answer of its own: a build and a window that closes can wait at the same time
         var slot = "window.__left" + (++_saveCalls).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        await EvalAsync(slot + " = null; new Promise(function(done){done(" + call + ")})" +
-            ".then(function(left){" + slot + " = !!left}, function(){" + slot + " = true}); 0");
         var deadline = DateTime.UtcNow.AddSeconds(Math.Max(3, _settings.SaveTimeoutSeconds));
+        await EvalAsync(slot + " = null; new Promise(function(done){done(" + call + ")})" +
+            ".then(function(left){" + slot + " = !!left}, function(){" + slot + " = true}); 0", deadline - DateTime.UtcNow);
         while (DateTime.UtcNow < deadline)
         {
-            var left = await EvalBoolAsync(slot);
+            var left = await EvalBoolAsync(slot, deadline - DateTime.UtcNow);
             if (left is not null) return left == false;
             await Task.Delay(50);
         }
@@ -502,16 +525,34 @@ public partial class MainWindow : Window
         finally { _leaving = false; }
     }
 
+    /// <summary>Whether the page has unsaved changes; null when it gave no answer within <c>PageAnswerSeconds</c>.</summary>
+    private async Task<bool?> PageDirtyAsync()
+    {
+        var raw = await EvalAsync("window.appDirty ? window.appDirty() : null", TimeSpan.FromSeconds(Math.Max(1, _settings.PageAnswerSeconds)));
+        return raw switch { null => null, "true" => true, "false" => false, _ => _dirty };      // "null": a page without appDirty, such as the welcome page
+    }
+
+    /// <summary>A page that hangs can neither save nor say what is unsaved, so only the person can let the window go.</summary>
+    private bool LeaveSilentPage(string what) =>
+        Ask("The page does not answer, so Colophon cannot tell whether everything is saved.\n\n" + what +
+            " anyway? Changes that are not saved are lost.", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    /// <summary>Stands in for the person at the window's questions under <c>--smoke</c>.</summary>
+    internal Func<string, MessageBoxResult>? AnswerForSmoke { get; set; }
+
+    private MessageBoxResult Ask(string text, MessageBoxButton buttons, MessageBoxImage image, MessageBoxResult byDefault = MessageBoxResult.None) =>
+        AnswerForSmoke is not null ? AnswerForSmoke(text) : MessageBox.Show(this, text, "Colophon", buttons, image, byDefault);
+
     private async Task<bool> AskToLeaveAsync(string what)
     {
-        if (!_webReady) return true;
-        var dirty = await EvalBoolAsync("window.appDirty ? window.appDirty() : null");
-        dirty ??= _dirty;
+        if (!_webReady || _pageGone) return true;
+        var dirty = await PageDirtyAsync();
+        if (_pageGone) return true;
+        if (dirty is null) return LeaveSilentPage("Go on with " + what);
         if (dirty != true || await SavePageAsync(SaveWhatThePauseWould)) return true;
 
-        var answer = MessageBox.Show(this,
-            "This project has changes that are not saved.\n\nSave them before " + what + "?",
-            "Colophon", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+        var answer = Ask("This project has changes that are not saved.\n\nSave them before " + what + "?",
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.No) return true;
         return await SavePageAsync(SaveEveryTab);
@@ -519,28 +560,25 @@ public partial class MainWindow : Window
 
     private async Task<bool> ConfirmCloseAsync()
     {
-        if (!_webReady) return true;
-        bool? dirty;
-        try { dirty = await EvalBoolAsync("window.appDirty ? window.appDirty() : null"); }
-        catch { dirty = _dirty; }
-        dirty ??= _dirty;
+        if (!_webReady || _pageGone) return true;
+        var dirty = await PageDirtyAsync();
+        if (_pageGone) return true;
+        if (dirty is null) return LeaveSilentPage("Close");
         if (dirty != true || await SavePageAsync(SaveWhatThePauseWould)) return true;
 
-        var answer = MessageBox.Show(this,
-            "This project has changes that are not saved.\n\nSave every tab with changes before closing?",
-            "Colophon", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+        var answer = Ask("This project has changes that are not saved.\n\nSave every tab with changes before closing?",
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.No) return true;
         if (await SavePageAsync(SaveEveryTab)) return true;
-        MessageBox.Show(this,
-            "Some changes could not be saved, or lines wait for your choice. The window stays open; the page says which.",
-            "Colophon", MessageBoxButton.OK, MessageBoxImage.Error);
+        Ask("Some changes could not be saved, or lines wait for your choice. The window stays open; the page says which.",
+            MessageBoxButton.OK, MessageBoxImage.Error);
         return false;
     }
 
-    internal async Task<bool?> EvalBoolAsync(string script)
+    internal async Task<bool?> EvalBoolAsync(string script, TimeSpan? limit = null)
     {
-        var raw = await EvalAsync(script);
+        var raw = await EvalAsync(script, limit);
         return raw switch
         {
             "true" => true,
@@ -549,10 +587,15 @@ public partial class MainWindow : Window
         };
     }
 
-    internal async Task<string?> EvalAsync(string script)
+    /// <summary>Runs a script in the page. ExecuteScriptAsync itself waits for ever on a page that hangs; with a limit the answer is null then.</summary>
+    internal async Task<string?> EvalAsync(string script, TimeSpan? limit = null)
     {
         if (!_webReady) return null;
-        try { return await Web.CoreWebView2.ExecuteScriptAsync(script); }
+        try
+        {
+            var answer = Web.CoreWebView2.ExecuteScriptAsync(script);
+            return limit is null ? await answer : await answer.WaitAsync(limit.Value > TimeSpan.Zero ? limit.Value : TimeSpan.Zero);
+        }
         catch { return null; }
     }
 
@@ -581,11 +624,14 @@ public partial class MainWindow : Window
             WindowPlacement.Save(this);
         }
         finally { _leaving = false; }
+        // Without a page to ask, nothing above waited and this is still inside the Closing event, where WPF refuses Close().
+        await System.Windows.Threading.Dispatcher.Yield();
         Close();
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        _closed = true;
         FlushPageSettings();
         _theme.Dispose();
         StopServe();

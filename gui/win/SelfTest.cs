@@ -318,6 +318,7 @@ internal static class SelfTest
             True(settings.BuildTimeoutSeconds >= 30, "build timeout");
             True(settings.ServerStartTimeoutSeconds >= 3, "server timeout");
             True(settings.SaveTimeoutSeconds >= 3, "save timeout");
+            Equal(5, settings.PageAnswerSeconds, "page answer seconds");
         });
 
         Check("job: a child job is created and closed", () =>
