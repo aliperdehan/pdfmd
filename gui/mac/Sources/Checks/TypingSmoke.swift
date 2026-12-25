@@ -16,22 +16,24 @@ enum TypingSmoke {
     static func run() {
         NSApplication.shared.setActivationPolicy(.prohibited)
         let args = CommandLine.arguments, pictures = args.firstIndex(of: "--png").flatMap { $0 + 1 < args.count ? URL(fileURLWithPath: args[$0 + 1]) : nil }
+        let only = args.firstIndex(of: "--only").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }        // one part, such as `--only numbers`
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("colophon-smoke-typing-\(getpid())")
         try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         for e in [2, 1] {
             engine = e
             print("TextKit \(e)")
-            lines(dir, pictures)
-            lineEnds(dir)
-            tabs(dir)
-            wraps(dir, pictures)
-            zoom(dir)
-            counts(dir)
-            changedEnds(dir)
-            encodings(dir)
-            numbers(dir)
-            margins(dir)
-            pairs(dir, pictures)
+            let parts: [(String, () -> Void)] = [("lines", { lines(dir, pictures) }),
+                ("lineEnds", { lineEnds(dir) }),
+                ("tabs", { tabs(dir) }),
+                ("wraps", { wraps(dir, pictures) }),
+                ("zoom", { zoom(dir) }),
+                ("counts", { counts(dir) }),
+                ("changedEnds", { changedEnds(dir) }),
+                ("encodings", { encodings(dir) }),
+                ("numbers", { numbers(dir) }),
+                ("margins", { margins(dir) }),
+                ("pairs", { pairs(dir, pictures) })]
+            for (name, check) in parts where only == nil || only == name { check() }
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -92,6 +94,12 @@ enum TypingSmoke {
             let at = NSPoint(x: ruler.convert(NSPoint(x: 4, y: 0), to: nil).x, y: tv.convert(NSPoint(x: 0, y: height), to: nil).y)
             return NSEvent.mouseEvent(with: kind, location: at, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
         }
+        // a posted event goes through the screen's coordinates, and the system may still have the window where it was before it was put in its place
+        check("a posted event comes back with its place", PDFSmoke.wait(5) {
+            let sent = event(.leftMouseDragged, y("five"))
+            NSApp.postEvent(sent, atStart: false)
+            return window.nextEvent(matching: [.leftMouseDragged]).map { abs($0.locationInWindow.y - sent.locationInWindow.y) < 1 } ?? false
+        })
         NSApp.postEvent(event(.leftMouseDragged, y("five")), atStart: false); NSApp.postEvent(event(.leftMouseUp, y("five")), atStart: false)
         ruler.mouseDown(with: event(.leftMouseDown, y("two")))
         check("press, drag and release as the window sends them", tv.selectedRange() == NSRange(location: w.at("two"), length: w.at("six") - w.at("two")), "\(tv.selectedRange())")
@@ -144,30 +152,31 @@ enum TypingSmoke {
             return rep.colorAt(x: Int((box.minX + 1) * scale), y: Int((box.minY + 2) * scale))!.usingColorSpace(.sRGB)!
         }
         select(3)
-        check("the caret after a bracket marks it and its partner", places() == [2, 10] && marks.boxes.count == 2 && fits(), "\(marks.ranges) \(marks.boxes)")
+        check("the caret after a bracket marks it and its partner", PDFSmoke.wait(3) { places() == [2, 10] && marks.boxes.count == 2 && fits() }, "\(marks.ranges) \(marks.boxes)")
         let first = marks.boxes[0], with = ground(first)
         select(1)
-        check("... elsewhere nothing is marked", marks.ranges.isEmpty && marks.isHidden)
+        check("... elsewhere nothing is marked", PDFSmoke.wait(3) { marks.ranges.isEmpty && marks.isHidden })
         check("... and the mark is drawn", ground(first) != with, "\(with)")
+        select(3); _ = PDFSmoke.wait(3) { !marks.ranges.isEmpty }
         select(w.at("1)") + 2)
-        check("a bracket without a partner is not marked", marks.ranges.isEmpty)
+        check("a bracket without a partner is not marked", PDFSmoke.wait(3) { marks.ranges.isEmpty })
         let cat = w.at("cat"), others = [w.at("cats cat") + 5, w.at("**cat") + 2]
         select(cat, 3)
-        check("a selected word marks its other places on the screen", places() == others && fits(), "\(marks.ranges)")
+        check("a selected word marks its other places on the screen", PDFSmoke.wait(3) { places() == others && fits() }, "\(marks.ranges)")
         if let pictures { try? w.picture().representation(using: .png, properties: [:])?.write(to: pictures.appendingPathComponent("pairs-\(engine).png")) }
         tv.scrollToEndOfDocument(nil); turn(); turn()
-        check("... and after scrolling those there", places() == [w.at("the cat") + 4] && fits(), "\(marks.ranges) \(marks.boxes)")
+        check("... and after scrolling those there", PDFSmoke.wait(3) { places() == [w.at("the cat") + 4] && fits() }, "\(marks.ranges) \(marks.boxes)")
         tv.scrollToBeginningOfDocument(nil); turn(); turn()
         select(w.at("e\ncat") + 1)
         tv.insertText("(x)", replacementRange: tv.selectedRange()); turn()
-        check("a bracket that is typed marks its partner at once", places() == [13, 15] && fits(), "\(marks.ranges)")
+        check("a bracket that is typed marks its partner at once", PDFSmoke.wait(3) { places() == [13, 15] && fits() }, "\(marks.ranges)")
         tv.undoManager?.undo(); turn()
         set(["markBrackets": 0, "markSameWords": 0]); w.c.settingsChanged(); turn()
-        select(3); let none = marks.ranges
+        select(3); let none = PDFSmoke.wait(3) { marks.ranges.isEmpty }
         select(cat, 3)
-        check("both can be turned off", none.isEmpty && marks.ranges.isEmpty)
+        check("both can be turned off", none && PDFSmoke.wait(3) { marks.ranges.isEmpty })
         set([:]); w.c.settingsChanged(); turn()
-        check("... and on", places() == others)
+        check("... and on", PDFSmoke.wait(3) { places() == others })
         w.close()
         let long = open(dir, "pairs-long-\(engine).md", "(" + String(repeating: "a line of text\n", count: 300_000))
         let began = Date()

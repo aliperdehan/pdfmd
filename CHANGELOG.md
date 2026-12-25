@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.197b — 2026-12-25
+
+Pre-edit state: commit `139bf0db`.
+
+- Tests only: `--smoke-typing` failed now and then on a busy Mac. A posted mouse event
+  goes through the screen's coordinates and came back 50 points lower while the system
+  still had the new window where it was before it was put in its place; the check waits
+  until an event comes back unchanged. The checks of the marked brackets wait for the
+  marks instead of one turn of the run loop. 48 and 24 runs, eight at a time: no failure
+  (before, 6 of 40). `--only NAME` runs one part of it, such as `--only pairs`.
+
 ## v3.35.197a — 2026-12-25
 
 Pre-edit state: commit `16fff3c6`.
