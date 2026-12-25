@@ -31,7 +31,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
     private(set) var isActive = false
     private(set) var server: FolderServer?
     private var arranging = false           // the list is being put in order by the app, not by the person
-    private var placed = false
+    private var divided: CGFloat = 0        // the height of the sidebar that the line between the two parts was last put for
     private var observers: [NSObjectProtocol] = []
     private var pending: DispatchWorkItem?
     /// For the self-test: how often the outline was worked out.
@@ -73,9 +73,11 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         panes.delegate = self
         panes.addArrangedSubview(part("Files", files, [note, again]))
         panes.addArrangedSubview(part("Outline", outline, []))
-        panes.frame = view.bounds
-        panes.autoresizingMask = [.width, .height]
+        // held at the edges: a frame set here is that of a sidebar still sliding open, and an autoresizing mask keeps the difference for good
+        panes.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(panes)
+        NSLayoutConstraint.activate([panes.leadingAnchor.constraint(equalTo: view.leadingAnchor), panes.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                                     panes.topAnchor.constraint(equalTo: view.topAnchor), panes.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
     }
 
     private func part(_ title: String, _ list: NSTableView, _ below: [NSView]) -> NSView {
@@ -106,13 +108,14 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
 
     override func viewDidLayout() {
         super.viewDidLayout()
-        guard isActive, !placed, panes.bounds.height > 50 else { return }
-        placed = true
+        guard isActive, panes.bounds.height > 50, panes.bounds.height != divided else { return }
+        divided = panes.bounds.height
+        panes.layoutSubtreeIfNeeded()           // before its parts have a place, the line cannot be moved
         panes.setPosition(panes.bounds.height * CGFloat(min(90, max(10, Settings.number("sidebarFilesPercent")))) / 100, ofDividerAt: 0)
     }
 
     func splitViewDidResizeSubviews(_ notification: Notification) {
-        guard NSSplitView.isDragged, placed, panes.bounds.height > 0 else { return }
+        guard NSSplitView.isDragged, divided > 0, panes.bounds.height > 0 else { return }
         Settings.store.set(Double(Int(100 * panes.arrangedSubviews[0].frame.height / panes.bounds.height)), forKey: "sidebarFilesPercent")
     }
 

@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.123a — 2026-12-25 — Colophon 0.5.4
+
+Pre-edit state: commit `6133df5c`.
+
+- Fix: **the Mac's sidebar opened as a strip.** Shown with its sliding movement, the lists
+  kept a size of 26 by 83 points in a sidebar of full height, and the window grew by 83
+  points. They are held at the sidebar's edges now.
+- Fix: the files got 7 to 12 per cent of the sidebar's height instead of the half that the
+  setting says. The line between files and outline is put when the parts have a place, and
+  again when the window's height changes, until it is dragged.
+- Found by looking at the app on a real screen; the headless checks opened the sidebar
+  without the movement.
+- Tests: `--smoke-sidebar` (opened with the movement: the lists fill the sidebar, the
+  window keeps its size; the files' half in three cases).
+
 ## v3.35.123 — 2026-12-25 — a file that is not UTF-8 text is named in a plain message
 
 Pre-edit state: commit `88f3a2f6`.

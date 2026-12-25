@@ -51,6 +51,17 @@ enum SidebarSmoke {
         guard let doc = Smoke.open(dir.appendingPathComponent("report.md")), let c = doc.controller else { print("FAIL open"); exit(1) }
         let side = c.sidebar, tv = c.parts.textView
         check("a new window has no sidebar, and nothing was started", !c.split.sidebarShown && !side.isActive && FolderServer.running == 0 && c.bar.sideItem?.isSelected(at: 0) == false)
+        // opened as a person opens it: it slides out of nothing, and what is put in then must grow with it
+        let before = c.window!.frame
+        c.split.setSidebar(true, animated: true)
+        func fills() -> Bool { side.view.subviews.first.map { $0.frame == side.view.bounds && $0.frame.width > 150 && $0.frame.height > 300 } ?? false }
+        check("sliding open: the lists fill the sidebar", wait(5) { c.window!.layoutIfNeeded(); return fills() }, "\(side.view.subviews.first?.frame ?? .zero) in \(side.view.bounds)")
+        check("... and the window keeps its size", c.window!.frame == before, "\(before) \(c.window!.frame)")
+        func share(_ side: SidebarController) -> Int { guard let panes = side.view.subviews.first as? NSSplitView, panes.frame.height > 0 else { return -1 }; return Int((100 * panes.arrangedSubviews[0].frame.height / panes.frame.height).rounded()) }
+        check("... the files have their half of it", abs(share(side) - 50) <= 1, "\(share(side)) %")
+        c.split.setSidebar(false, animated: true)
+        check("sliding shut: nothing goes on", wait(5) { !side.isActive && FolderServer.running == 0 } && !c.split.sidebarShown)
+        PDFSmoke.wait(0.5) { false }
         let full = c.content.frame.width, started = Bench.now()
         c.bar.pressSidebar(nil)
         check("the button shows it, the window keeps its size", c.split.sidebarShown && side.isActive && c.bar.sideItem?.isSelected(at: 0) == true && Settings.flag("sidebarShown"))
@@ -134,6 +145,14 @@ enum SidebarSmoke {
         if new.windowControllers.isEmpty { new.makeWindowControllers() }
         check("a new document opens with the sidebar, as the last window had it", new.controller!.sidebar.isActive && new.controller!.sidebar.note.stringValue.hasPrefix("Save the document"), new.controller!.sidebar.note.stringValue)
         check("and starts nothing", FolderServer.running == 0)
+        new.controller!.window!.layoutIfNeeded()
+        PDFSmoke.wait(0.3) { false }
+        check("a window that opens with the sidebar gives the files their half too", abs(share(new.controller!.sidebar) - 50) <= 1, "\(share(new.controller!.sidebar)) %")
+        var size = new.controller!.window!.frame
+        size.size.height -= 200
+        new.controller!.window!.setFrame(size, display: false)
+        new.controller!.window!.layoutIfNeeded()
+        check("... and in a lower window as well", abs(share(new.controller!.sidebar) - 50) <= 1, "\(share(new.controller!.sidebar)) %")
         new.close()
         print(failures == 0 ? "SIDEBAR SMOKE OK" : "SIDEBAR SMOKE FAILED (\(failures))")
         exit(failures == 0 ? 0 : 1)
