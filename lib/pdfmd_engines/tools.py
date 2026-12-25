@@ -416,7 +416,7 @@ def tool_folders_off_path() -> list[tuple[str, str]]:
     for name, (file, _) in TOOLS_FOUND.items():
         if FOUND_TOOLS[name][4]:
             found.setdefault(str(Path(file).parent), f"{name} found there")
-    if core.TEX_FOUND_AT is not None:
+    if core.TEX_FOUND_AT is not None and TEX_AHEAD_OF is None:      # with another TeX on PATH, PDFMD_TEX_BIN is enough
         found.setdefault(str(core.TEX_FOUND_AT), "TeX found there")
     return list(found.items())
 
@@ -538,6 +538,7 @@ def use_managed_tools() -> None:
 
 
 TEX_ENGINE_NAMES = ("lualatex", "xelatex", "pdflatex", "latexmk")
+TEX_AHEAD_OF: Path | None = None    # the PATH folder that PDFMD_TEX_BIN's folder was put in front of, for --doctor
 
 
 def tex_install_patterns(system: str | None = None, environ: dict | None = None) -> list[str]:
@@ -568,20 +569,51 @@ def find_tex_directory(patterns: list[str]) -> Path | None:
     for pattern in patterns:
         found += [Path(match) for match in glob.glob(pattern) if Path(match).is_dir()]
     for folder in sorted(found, key=lambda path: str(path), reverse=True):
-        if any((folder / (name + suffix)).is_file() for name in TEX_ENGINE_NAMES for suffix in ("", ".exe")):
+        if holds_tex_engine(folder):
             return folder
     return None
+
+
+def holds_tex_engine(folder: Path) -> bool:
+    return any((folder / (name + suffix)).is_file() for name in TEX_ENGINE_NAMES for suffix in ("", ".exe"))
+
+
+def named_tex_directory() -> Path | None:
+    """The folder `PDFMD_TEX_BIN` names (or the newest one its glob pattern matches), None when it names none or none of
+    them holds a TeX engine. That last case is said once, since the person expects that TeX to be used."""
+    chosen = os.environ.get("PDFMD_TEX_BIN", "").strip()
+    if not chosen:
+        return None
+    place = Path(os.path.abspath(os.path.expanduser(chosen)))
+    folder = place if holds_tex_engine(place) else find_tex_directory([str(place)])
+    if folder is None and "tex-bin-no-engine" not in core.TOOL_WARNED:
+        core.TOOL_WARNED.add("tex-bin-no-engine")
+        what = "holds none of " + ", ".join(TEX_ENGINE_NAMES) if place.is_dir() else "is not a folder"
+        emit("warning", "tex-bin-no-engine", f"WARN  PDFMD_TEX_BIN: {core.display_path(place)} {what}; pdfmd looks for TeX on PATH "
+             "and in its usual places instead", file=sys.stderr)
+    return folder
 
 
 def use_tex_install() -> None:
     """A TeX that is installed but not on PATH (TeX Live's installer on Windows can leave it off, a shell started before
     the install does not have it yet) is used all the same: its folder goes behind PATH, for pdfmd's own runs.
-    `PDFMD_TEX_BIN` names a folder for an install in an unusual place. Nothing is done when a TeX engine is on PATH."""
+    `PDFMD_TEX_BIN` names the folder of the TeX to use: it wins over a TeX on PATH, by going just before the first PATH folder
+    that holds an engine (what stands earlier on PATH stays first). Without it nothing is
+    done when a TeX engine is on PATH."""
+    global TEX_AHEAD_OF
+    named = named_tex_directory()
     if any(path_program(name) for name in TEX_ENGINE_NAMES):
+        if named is None:
+            return
+        entries = os.environ.get("PATH", "").split(os.pathsep)
+        first = next((index for index, entry in enumerate(entries) if entry and holds_tex_engine(Path(entry))), 0)
+        if Path(entries[first]).resolve() == named.resolve():
+            return
+        TEX_AHEAD_OF = Path(entries[first])
+        core.TEX_FOUND_AT = named
+        os.environ["PATH"] = os.pathsep.join([*entries[:first], str(named), *entries[first:]])
         return
-    chosen = os.environ.get("PDFMD_TEX_BIN", "").strip()
-    folder = find_tex_directory([chosen]) if chosen else None
-    folder = folder or find_tex_directory(tex_install_patterns())
+    folder = named or find_tex_directory(tex_install_patterns())
     if folder is None:
         return
     core.TEX_FOUND_AT = folder

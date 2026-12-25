@@ -179,7 +179,7 @@ def install_typst() -> bool:
             archive = Path(temporary.name)
         try:
             core.download_file(url, archive, sha256)
-            emit("note", "install-typst-checksum", f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256
+            emit("note", "install-typst-checksum", f"NOTE  SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256
                   else "NOTE  no checksum was available for this download, so it could not be verified")
             target = extract_executable(archive, executable, destination('typst'))
         finally:
@@ -256,7 +256,7 @@ def install_node() -> bool:
             archive = Path(temporary.name)
         try:
             core.download_file(url, archive, sha256)
-            emit("note", "node-checksum", f"SHA-256 verified ({sha256[:12]}..., as listed by nodejs.org for this release)" if sha256
+            emit("note", "node-checksum", f"NOTE  SHA-256 verified ({sha256[:12]}..., as listed by nodejs.org for this release)" if sha256
                   else "NOTE  no checksum was available for this download, so it could not be verified")
             target = extract_executable(archive, executable, core.tools_directory(),
                                         inside="" if executable == "node.exe" else "bin")
@@ -558,7 +558,7 @@ def install_d2() -> bool:
             archive = Path(temporary.name)
         try:
             core.download_file(asset["browser_download_url"], archive, sha256)
-            emit("note", "install-d2-checksum", f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256
+            emit("note", "install-d2-checksum", f"NOTE  SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256
                   else "NOTE  no checksum was available for this download, so it could not be verified")
             target = extract_executable(archive, executable, destination('diagram'), inside="bin")
         finally:

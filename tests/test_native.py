@@ -740,7 +740,7 @@ class InstallToolsTests(unittest.TestCase):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             self.assertTrue(self.install("typst-x86_64-unknown-linux-musl.tar.xz", "good"))
-        self.assertIn("SHA-256 verified", output.getvalue())
+        self.assertIn("NOTE  SHA-256 verified", output.getvalue())
         self.assertNotIn("no checksum", output.getvalue())
 
     def test_the_missing_pandoc_message_offers_the_installer(self):

@@ -1,5 +1,32 @@
 # Changelog — pdfmd.py
 
+## v3.35.118 — 2026-12-25 — the TeX folder a person names is used, and one without TeX is reported
+
+Pre-edit state: commit `31a81b12`.
+
+- Fix: **the folder `PDFMD_TEX_BIN` names is used even when another TeX is on PATH.** It
+  was read only when PATH had no TeX engine at all, so naming one of two installs did
+  nothing. The folder now goes just before the first PATH folder that holds lualatex,
+  xelatex, pdflatex or latexmk; the folders before that one keep their place, so another
+  program in the named folder (a second Pandoc) hides nothing that stands earlier on PATH.
+  With no TeX on PATH it still goes behind PATH, as before. A leading `~` and a folder
+  with `[` in its name are understood; a glob pattern works as it did.
+- A folder without one of those programs was passed over in silence. It now gives the
+  warning `tex-bin-no-engine` (with `--explain`, and `--mute` takes it), once per run, and
+  pdfmd looks for TeX as if nothing had been named. The warning comes before the build and
+  does not make `--strict` fail.
+- `--doctor` says that the named folder is used before the one on PATH. `--user-path add`
+  does not offer that folder.
+- Fix: the line "SHA-256 verified" of `--install typst` had no `NOTE` in front, while the
+  line for a download without a checksum has one. The same slip in the lines of node and
+  D2 is mended too.
+- Fix: `--doctor` could never show `pdfmd --install math:katex`: the hint belonged to a
+  check that fails only when MathJax is missing too. The line about MathJax alone now
+  names the command.
+- Tests: tests/test_tex_bin.py (`NamedFolder`), tests/test_doctor.py (`MathInWeasyprint`),
+  tests/test_native.py. Tried by hand: a named folder with only xelatex in front of
+  MacTeX, an empty folder, `--strict`, `--mute`. Not checked on Windows.
+
 ## v3.35.117b — 2026-12-25
 
 Pre-edit state: commit `47456ed4`.

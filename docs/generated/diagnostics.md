@@ -533,6 +533,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `template-without-body` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
 | `tex-aux-kept` | [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `tex-bibliography-cache-copy` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
+| `tex-bin-no-engine` | [lib/pdfmd_engines/tools.py](../../lib/pdfmd_engines/tools.py) |
 | `tex-cache-child-fallback` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |
 | `tex-cache-directory` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |
 | `tex-error-cause` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |

@@ -249,7 +249,8 @@ You can also install the tools through your system:
   start; a TeX distribution (MacTeX, TeX Live) gives the best results and
   is what you need for LaTeX packages and math-heavy documents.
   A TeX Live or MiKTeX that is installed but not on `PATH` (Windows: `C:\texlive\2026\bin\windows`) is found in its usual
-  places and used for pdfmd's own runs; `PDFMD_TEX_BIN` names a folder for an install somewhere else, and `pdfmd --doctor` says where it found one.
+  places and used for pdfmd's own runs; `PDFMD_TEX_BIN` names the folder of the TeX to use, for an install somewhere else or to
+  choose one of several (it wins over the TeX on `PATH`), and `pdfmd --doctor` says where it found one.
   **Windows:** the installers of Pandoc, Typst, Tesseract, LibreOffice, Graphviz and Poppler, and `npm install -g` for Mermaid, often leave
   their folder off `PATH`. pdfmd looks in the usual install folders (and the registry's App Paths) and uses what it finds, and
   `pdfmd --doctor` says so. For an install somewhere else, name it in `pdfmd --setup` (section "Tool locations") or in the

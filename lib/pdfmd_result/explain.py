@@ -642,6 +642,9 @@ def catalogue():
     add("typst-font-fallback",
         "Typst cannot see the preferred font family, so pdfmd chose Typst's bundled Libertinus Serif.",
         "Set TYPST_FONT_PATHS or --font-path to a folder that holds the font, or run pdfmd --install fonts.")
+    add("tex-bin-no-engine",
+        "PDFMD_TEX_BIN names a folder without lualatex, xelatex, pdflatex or latexmk, so pdfmd looks for TeX elsewhere.",
+        "Name the folder that holds the programs themselves (for example /usr/local/texlive/2026/bin/x86_64-linux), or unset it.")
     add("tool-path-unusable",
         "A PATH entry for a tool exists but cannot be run (for example a link without .exe on Windows).",
         "Remove or rename the entry, or name the real tool with the tool-path setting or flag.")

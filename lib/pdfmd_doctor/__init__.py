@@ -260,7 +260,11 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, fix: bool = Fals
     if "typst" in engines and core.load_package("pdfmd_install").typst_too_old():
         engines.remove("typst")
     native = core.available_native_engines()
-    if core.TEX_FOUND_AT is not None:
+    from pdfmd_engines import tools as engine_tools
+    if core.TEX_FOUND_AT is not None and engine_tools.TEX_AHEAD_OF is not None:
+        line("tex-location", None, f"TeX named by PDFMD_TEX_BIN: {core.TEX_FOUND_AT}; pdfmd uses it before the one on PATH "
+                   f"({engine_tools.TEX_AHEAD_OF})")
+    elif core.TEX_FOUND_AT is not None:
         line("tex-location", None, f"TeX found at {core.TEX_FOUND_AT}, which is not on PATH; pdfmd uses it for its own runs "
                    "(add the folder to PATH to use it elsewhere, or set PDFMD_TEX_BIN for another place)")
     line("pdf-engines", bool(engines), "PDF engines: " + (", ".join(engines) if engines else "none"),
@@ -321,16 +325,15 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, fix: bool = Fals
                     f"for what MathJax cannot read (node {jax[0]})")
         elif jax:
             said = (f"typeset by MathJax {jax[1].name} (fonts {', '.join(core.mathjax_fonts(jax[1]))}; node {jax[0]}), "
-                    "a formula it cannot read is printed as text")
+                    "a formula it cannot read is printed as text (pdfmd --install math:katex adds KaTeX for those)")
         elif runtime:
             said = (f"typeset by KaTeX {runtime[1].name} (node {runtime[0]}); MathJax typesets more of it "
                     "(pdfmd --install math:mathjax)")
         else:
             said = "printed as text, no MathJax or KaTeX"
         line("weasyprint-math", bool(jax or runtime), "math in WeasyPrint's PDFs: " + said,
-             "pdfmd --install math:mathjax" if not jax else "pdfmd --install math:katex",
-             "MathJax, for math in WeasyPrint's PDFs (WeasyPrint itself prints it as text)" if not jax
-             else "KaTeX, behind MathJax, for what it cannot read")
+             "pdfmd --install math:mathjax",
+             "MathJax, for math in WeasyPrint's PDFs (WeasyPrint itself prints it as text)")
     try:
         import pdfmd_direct as direct
         browsers = [name for name in direct.BROWSER_NAMES if direct.find_browser(name, core.which)]

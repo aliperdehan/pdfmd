@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.118 (2026-12-25, `PDFMD_TEX_BIN`).
 True as of pdfmd 3.35.90 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.50 (2026-12-14, PDF tool installers).
 True as of pdfmd 3.35.47 (2026-12-14, offline Eisvogel installation).
@@ -43,6 +44,10 @@ deduplicates installers and disables prompts. External commands are refused.
   each file must still match its pinned checksum. `download-tls-fallback: off` (machine setup only) forbids it.
 - `pymd2pdf` owns the command name `md2pdf` too. `pdfmd --install math` puts pdfmd's own `md2pdf` launcher back after
   pip (`preserve_md2pdf_launcher`); a direct `pip install "pdfmd-cli[math]"` does not pass through that step.
+- `PDFMD_TEX_BIN` names the bin folder of the TeX to use (a glob pattern works too). It wins over a TeX on PATH:
+  `use_tex_install()` puts it just before the first PATH folder with a TeX engine; what stands earlier on PATH stays first. With no
+  TeX on PATH it goes behind PATH. A folder without lualatex, xelatex, pdflatex or latexmk gives `tex-bin-no-engine`, and pdfmd
+  looks on PATH and in the usual places. `--doctor` names the folder that was put first.
 - `--uninstall` covers only fonts, OCR languages and kits installed by pdfmd (`uninstall_kind`). The bare `--install`
   table names a removal route for every kind.
 
@@ -305,14 +310,6 @@ An edit of the same size within a second of a compile, such as a version bump, l
 reporting the old version until the `.pyc` is deleted. Options, to decide with the author: the launcher compares
 `PDFMD_VERSION` in the source with the cached module, or `pdfmd.py` gets a hash-based `.pyc` (`CHECKED_HASH`). Either
 touches the launcher and tests/test_launcher.py.
-
-### Small faults in the installer and `--doctor`
-Not fixed; read in the code, minor.
-- `PDFMD_TEX_BIN` is ignored when any TeX engine is on PATH, and a folder without an engine is passed over without a
-  word (`use_tex_install()`, lib/pdfmd_engines/tools.py). A user who names a folder expects it to win, or a note.
-- `--install typst`: the note for a verified download has no `NOTE` in front, the one for an unverified download has.
-- `--doctor`: the hint `pdfmd --install math:katex` can never be shown. A line prints its hint only when its check fails,
-  and that check fails only when MathJax is missing too, which gives the other hint.
 
 ### Updating the tools `--install` put in place
 Not built. Kits record their source and commit, and `--upgrade` knows where pdfmd itself came from; no release record

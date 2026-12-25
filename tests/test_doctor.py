@@ -252,6 +252,32 @@ pdfmd.main()
         apply.assert_called_once_with(json.loads(output.getvalue())["missing"])
 
 
+class MathInWeasyprint(unittest.TestCase):
+    def report(self, jax, katex):
+        import contextlib
+        import io
+        sys.path.insert(0, str(ROOT))
+        import pdfmd
+        real = pdfmd.which
+        shown = io.StringIO()
+        with mock.patch.object(pdfmd, "which", lambda name: "/x/weasyprint" if name == "weasyprint" else real(name)), \
+                mock.patch.object(pdfmd, "mathjax_runtime", return_value=("node", Path("mathjax-4")) if jax else None), \
+                mock.patch.object(pdfmd, "mathjax_fonts", return_value=("stix2",)), \
+                mock.patch.object(pdfmd, "katex_runtime", return_value=("node", Path("katex-0")) if katex else None), \
+                contextlib.redirect_stdout(shown):
+            pdfmd.doctor_report()
+        return next(row for row in shown.getvalue().splitlines() if "math in WeasyPrint's PDFs" in row)
+
+    def test_mathjax_alone_names_the_command_that_adds_katex(self):
+        """v3.35.118: the hint stood behind a check that cannot fail while MathJax is there."""
+        said = self.report(True, False)
+        self.assertTrue(said.startswith("OK    "), said)
+        self.assertIn("(pdfmd --install math:katex adds KaTeX for those)", said)
+        self.assertNotIn("--install", self.report(True, True))
+        self.assertIn("pdfmd --install math:mathjax", self.report(False, True))
+        self.assertTrue(self.report(False, False).startswith("MISS  "))
+
+
 class ReaderThroughCore(unittest.TestCase):
     def test_a_patch_of_pdfmd_find_batchocr_reaches_the_doctor(self):
         """v3.33.49: pdfmd_doctor imported find_batchocr from pdfmd_routing itself, so a patch of pdfmd.find_batchocr missed it."""
