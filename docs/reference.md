@@ -175,7 +175,8 @@ With `--strict` (or `strict: true` in the settings) a report is not written with
 written, an existing output stays as it was, and the exit status is 1. `-b --strict` still builds the others.
 Both hold for any path given to `-r` that cannot be a chapter (`report-file-unusable`): one that does not exist, a
 link that leads nowhere, a file that cannot be opened, a file that is not `.md`, a folder called `x.md` without
-Markdown files. In a folder given to `-r`, a file that cannot be opened counts too; a folder called `x.md` does not.
+Markdown files. In a folder given to `-r`, a file that cannot be opened counts too; a folder called
+`x.md` and the lock link Emacs makes (`.#x.md`) do not.
 A folder given to `-r` that cannot be opened counts as well. One without a Markdown file gets the warning
 `report-folder-empty` (exit status 0), and with `--strict` the report is not written; `-i FOLDER` leaves it out.
 With `--json`, a path that does not exist is a usage error: nothing is built and the exit status is 2.

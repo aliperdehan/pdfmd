@@ -296,6 +296,21 @@ class Undecodable(unittest.TestCase):
                 self.assertEqual(self.built(), [] if strict else ["all.html"])
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_the_lock_of_emacs_is_no_chapter(self):
+        self.write("in/z.md", b"Zed.\n")
+        self.write("in/sub/y.md", b"Why.\n")
+        for name, target in (("in/.#z.md", "someone@host.123"), ("in/sub/.#y.md", "y.md")):               # dead, and one that leads somewhere
+            self.link(name, target)
+        for options in ((), ("--recursive",)):
+            with self.subTest(options=options):
+                said = self.run_pdfmd("-r", "in", *options, "--strict", "--to", "html", "-o", "all.html", code=0)
+                self.assertNotIn(".#", said + self.stdout)
+        self.unusable("in/.#z.md", "a link to a file that does not exist", "in/z.md", "in/.#z.md")       # named: like any other
+        self.write("in/.#real.md", b"Real.\n")                                                          # no link: a file like any other
+        self.run_pdfmd("-r", "in", "--to", "html", "-o", "all.html", code=0)
+        self.assertIn("Real", (self.folder / "all.html").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_links_that_lead_nowhere(self):
         self.write("in/z.md", b"Zed.\n")
         for name, target, reason in (("in/dead.md", "gone.md", "a link to a file that does not exist"), ("in/loop.md", "loop.md", "")):

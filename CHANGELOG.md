@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.159 — 2026-12-25 — the lock link of Emacs is no chapter
+
+Pre-edit state: commit `61a48410`.
+
+- Fix: **`pdfmd -r .` failed while a chapter was open in Emacs with unsaved changes.** The
+  editor marks it with a link `.#x.md` that leads nowhere, which since 3.35.152 counted as
+  a chapter that cannot be opened: exit status 1, and nothing written with `--strict`.
+- A link whose name starts with `.#` that is found in a folder is no chapter and is passed
+  over without a word. Named on the command line it is treated like any other path, and a
+  real file of such a name is still a chapter. `-b` never listed such dead links.
+- Tests: `tests/test_undecodable_input.py`: a dead lock, one that leads to a file, with and
+  without `--recursive`, named, and a real file (skipped where no link can be made).
+
 ## v3.35.158 — 2026-12-25 — a folder that gives no chapter is named
 
 Pre-edit state: commit `a6e6d7c0`.
