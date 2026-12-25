@@ -182,6 +182,8 @@
       versions[p] = versionOf(r, versions[p]); if (wanted[p] === chosen) delete wanted[p]; return r;
     },
     commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
+    hints: async () => (await call("GET", "/api/hints")).seen,
+    seeHint: id => call("PUT", "/api/hints", { seen: id }),             // null: none was read
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
     outline: async p => (await call("GET", "/api/outline?path=" + encodeURIComponent(p))).items,
     renderLive: async (p, text, unchanged, force) => {
@@ -223,6 +225,8 @@
   // ---- the API: one function per planned endpoint -----------------------------------------------------------------------------
   const fixture = {
     project: () => later(F.project),                                   // GET /project
+    hints: () => later(store.get("hints", [])),                                                       // GET /hints: the first-time explanations this person has read
+    seeHint: id => { store.set("hints", id ? [...store.get("hints", []), id] : []); return later({}); },  // PUT /hints {seen}
     chooseMain: name => later(Object.assign(F.project, { main: name || F.project.mainByRule || F.project.main, mainByRule: F.project.mainByRule || F.project.main, mainPinned: !!name })),       // PUT /project {main}; null = no pin
     readFile: p => later(F.files[p]),                                  // GET /file?path=
     peekFile: p => later(F.files[p]),

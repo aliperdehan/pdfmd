@@ -325,7 +325,7 @@ class Core:
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
                  heading_ids: Optional[Callable] = None,
                  max_files: int | None = None, max_file_bytes: int | None = None,
-                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pins: Path | None = None):
+                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pins: Path | None = None, hints: Path | None = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -346,6 +346,8 @@ class Core:
         self.lock = threading.Lock()
         self.pins = pins                        # the folder that remembers which main document was pinned; None: until the server ends
         self.session_pin: str | None = None
+        self.hints = hints                      # the file that remembers which first-time explanations this person has read; None: until the server ends
+        self.session_hints: list[str] = []
         self.opened_main: str | None = None     # the main document since the folder was opened
         self.opened_why = ""
 
@@ -610,6 +612,33 @@ class Core:
             return project_path(self.root, str(path))[1]
         except (ApiError, OSError, RuntimeError, ValueError):
             return None
+
+    # What a window explains once to each person: the names of the explanations that were read. Which there are is the window's matter.
+    def _hints(self) -> list[str]:
+        if self.hints is None:
+            return self.session_hints
+        try:
+            kept = json.loads(self.hints.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return [name for name in kept if isinstance(name, str)] if isinstance(kept, list) else []
+
+    def read_hints(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`GET /api/hints`: the first-time explanations this person has read."""
+        return 200, {"seen": self._hints()}
+
+    def see_hint(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`PUT /api/hints {seen}`: one more was read; null forgets them all, so that each is shown again."""
+        name = body.get("seen")
+        if "seen" not in body or not (name is None or isinstance(name, str) and HINT_NAME.fullmatch(name)):
+            raise ApiError(400, "seen", "`seen` is the name of an explanation (letters, digits and hyphens), or null")
+        with self.lock:
+            seen = [] if name is None else list(dict.fromkeys([*self._hints(), name]))
+            self.session_hints = seen
+            if self.hints is not None:
+                self.hints.parent.mkdir(parents=True, exist_ok=True)
+                self.write_bytes(self.hints, json.dumps(seen).encode("utf-8"))
+            return 200, {"seen": seen}
 
     def formats(self, query: dict, body: dict) -> tuple[int, dict]:
         """`GET /api/formats`: what Export As offers, in menu order. `pdfmd` holds the words each one is made with, `needs` the program it takes."""
@@ -922,9 +951,12 @@ ROUTES: dict = {
     ("GET", "/api/document"): Core.document,
     ("GET", "/api/outline"): Core.outline,
     ("GET", "/api/formats"): Core.formats,
+    ("GET", "/api/hints"): Core.read_hints,
+    ("PUT", "/api/hints"): Core.see_hint,
     ("POST", "/api/render"): Core.render,
     ("POST", "/api/build"): Core.start_build,
 }
+HINT_NAME = re.compile(r"[a-z0-9-]{1,64}")
 JOB_ROUTE = re.compile(r"/api/job/([0-9a-f]+)")      # `/events` below it is a stream, which only the HTTP shell can answer
 JOB_METHODS = {"GET": Core.job_state, "DELETE": Core.stop_job}
 

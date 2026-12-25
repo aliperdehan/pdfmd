@@ -132,7 +132,6 @@ is low priority.
 
 - [ ] Fix: a file opened in the studio gets a wrong path when the project folder's path occurs twice in it [colophon.md: Known faults]
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
-- [ ] Decide: how Colophon explains what is not obvious once to each person, first for the main document [colophon.md: The main document stays]
 - [ ] Decide where Colophon's pin stands in the ranking, then let a bare `pdfmd` follow it, with a way to turn it off [colophon.md: The main document stays]
 - [ ] The Mac's studio window forgets the page's own settings when it closes [colophon.md: Known faults]
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]

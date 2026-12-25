@@ -415,6 +415,24 @@
       await window.appOpen(other); $("#buildMore").click(); check("the menu beside Build has it ticked", clickMenuHas("✓ Pin as the Main Document")); window.appCloseMenus();
       window.appCommand("file.pinMain"); await sleep(60); check("the command takes the pin away again", S.project.main === was && !S.project.mainPinned); await window.appOpen(cur); }
 
+    // the line that explains something once: it names the key in force, goes for good when it was read, and Settings brings it back
+    { const box = $("#hint"), was = { project: window.api.project, build: window.api.build, seen: S.hintsSeen }, main = S.project.main, cur = S.cur, other = S.project.tree.find(n => n.kind === "markdown" && n.name !== main && !n.name.includes("/")).name, words = () => box.querySelector("span").textContent, press = label => [...box.querySelectorAll("button")].find(b => b.textContent === label).click(), whole = S.files[other]?.whole;
+      const shown = () => !box.hidden && box.getClientRects().length === 1, mainStaysNow = async () => { window.appCommand("file.save"); await sleep(80); }; S.hintsSeen = []; await window.appOpen(other); S.files[other].whole = null; window.api.project = async () => ({ ...S.project, mainByRule: main }); await mainStaysNow();
+      check("a saved file that takes nobody's place says nothing", box.hidden);
+      window.api.project = async () => ({ ...S.project, mainByRule: other }); await mainStaysNow();
+      check("the first file that would have become the main document explains it, with the key", shown() && words() === `${main} stays the main document. Saving ${other} does not change what Build the Whole Document (${MAC ? "⇧⌘↩" : "Ctrl+Shift+Enter"}) makes.`, words());
+      window.appKeys({ "file.buildWhole": MAC ? "⌥⌘J" : "ctrl+alt+J" }); check("... a changed key is named at once", words().includes(MAC ? "⌥⌘J" : "Ctrl+Alt+J"), words());
+      window.appKeys({ "file.buildWhole": "none" }); check("... and without a key the menu is", words().includes("Build the Whole Document, in the menu beside Build, makes"), words()); window.appKeys({});
+      await window.appOpen(main); check("the line belongs to its file", box.hidden); await window.appOpen(other); check("... and waits there until it is read", shown());
+      press("Got It"); await mainStaysNow(); check("read once, it does not come again", box.hidden && S.hintsSeen.join() === "main-stays");
+      S.hintsSeen = []; await mainStaysNow(); press("Use " + other); await sleep(60); check("its button makes that file the main document", box.hidden && S.project.main === other && S.project.mainPinned); window.appCommand("file.pinMain"); await sleep(60);
+      S.hintsSeen = []; S.files[other].whole = main; await mainStaysNow(); check("a part of the main document needs no such line", box.hidden);
+      window.api.build = async () => ({ ok: true, output: "x.pdf", seconds: 1, shown: false }); window.appCommand("file.build"); await soon(shown);
+      check("a build of a part alone names the whole document", shown() && words().startsWith("Build made this part only. Build the Whole Document (") && words().endsWith(`makes ${main}.`), words()); press("Got It");
+      $("#rail [data-panel=settings]").click(); await sleep(40); $$("#side .stabs button").find(b => b.textContent === "Editor").click(); await sleep(40); const again = $("#hintsAgain"), could = !again.disabled; again.click(); await sleep(40);
+      check("Settings has them shown again", could && !S.hintsSeen.length && $("#hintsAgain").disabled);
+      Object.assign(window.api, { project: was.project, build: was.build }); S.hintsSeen = was.seen; S.files[other].whole = whole; $("#rail [data-panel=files]").click(); await window.appOpen(cur); }
+
     // a nested menu never lies over the row it belongs to, and a file's row has its own menu
     { $("#buildMore").click(); const parent = $$(".popover .mi.sub").find(r => r.textContent.startsWith("Export As")); parent.dispatchEvent(new MouseEvent("mouseenter")); const over = (a, b) => a.left < b.right - 3 && b.left < a.right - 3 && a.top < b.bottom - 1 && b.top < a.bottom - 1, box = r => r.getBoundingClientRect(), subs = () => $$(".popover");
       check("Export As beside Build opens beside its row", subs().length === 2 && !over(box(subs()[1]), box(parent)) && box(subs()[1]).left >= 4 && box(subs()[1]).right <= innerWidth - 5, JSON.stringify([box(subs()[1]), box(parent)]));

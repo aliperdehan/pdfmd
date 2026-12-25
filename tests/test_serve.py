@@ -233,6 +233,31 @@ class Handlers(Folder):
         (folder / "b.md").unlink()
         self.assertEqual(ask(session), (None, False, None))
 
+    def test_an_explanation_is_read_once_by_a_person_and_not_once_in_a_folder(self):
+        from pdfmd_serve.commands import serve_core
+
+        self.addCleanup(os.chdir, Path.cwd())
+        file = self.root.parent / "data" / "hints.json"
+        first = serve_core(self.root)
+        self.assertTrue(str(first.hints).endswith(os.path.join("studio", "hints.json")))
+        first.hints = file
+        self.assertEqual(first.handle("GET", "/api/hints")[1]["seen"], [])
+        for name in ("main-stays", "part-only", "main-stays"):
+            status, answer = first.handle("PUT", "/api/hints", {"seen": name})
+        self.assertEqual((status, answer["seen"]), (200, ["main-stays", "part-only"]))
+        other = serve_core(self.root / "sub")
+        other.hints = file
+        self.assertEqual(other.handle("GET", "/api/hints")[1]["seen"], ["main-stays", "part-only"])
+        for body in ({}, {"seen": ""}, {"seen": 5}, {"seen": "../x"}, {"seen": "a" * 65}):
+            with self.subTest(body=body):
+                self.assertEqual(other.handle("PUT", "/api/hints", body)[1]["code"], "seen")
+        self.assertEqual(other.handle("PUT", "/api/hints", {"seen": None})[1]["seen"], [])
+        for broken in ("", "{}", "[5"):
+            file.write_text(broken, encoding="utf-8")
+            self.assertEqual(first.handle("GET", "/api/hints")[1]["seen"], [], broken)
+        self.assertEqual(self.core.handle("PUT", "/api/hints", {"seen": "main-stays"})[1]["seen"], ["main-stays"], "without a file: until the server ends")
+        self.assertEqual(self.get("/api/hints")[1]["seen"], ["main-stays"])
+
     def test_what_can_be_pinned(self):
         self.core.pins = self.root.parent / "pins"
         self.assertEqual(self.core.handle("PUT", "/api/project", {"main": "sub/n.md"})[1]["main"], "sub/n.md")
