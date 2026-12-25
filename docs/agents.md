@@ -320,6 +320,10 @@ so use it only with sources you trust. It is available through the CLI only.
 Success returns `{"ok":true,"result":...}` with the full `--json` receipt,
 including `result.api`. Failure returns `ok: false` and `error` with exit 1.
 When a build ran, its receipt remains in `result` with its own `exit_code`.
+For another format send `{"file":"report.md","format":"docx","output":"report.docx"}`
+with an `id` of `GET /api/formats`, which also names the pdfmd options of each
+format. An output that exists is refused with `exists` until the request has
+`"replace":true`; the source is never overwritten.
 
 `pdfmd-options.excerpts` names the record file relative to the file setting it;
 `off` disables discovery. Otherwise it is the nearest `excerpts.json` beside the

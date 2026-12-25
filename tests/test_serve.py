@@ -196,6 +196,56 @@ class Handlers(Folder):
                 self.assertEqual(session.handle("GET", f"/api/file?path={name}")[0], 403)
         self.assertEqual(session.handle("GET", "/api/project")[1]["mainCandidates"], ["other.md", "report.md"])
 
+    def test_the_main_document_stays_when_another_file_is_saved(self):
+        from pdfmd_serve.commands import serve_core
+
+        def ask(session, target="/api/project", method="GET", body=None):
+            status, answer = session.handle(method, target, body)
+            self.assertEqual(status, 200, answer)
+            return answer["main"], answer["mainPinned"], answer["mainByRule"]
+
+        folder = self.root / "two"
+        folder.mkdir()
+        self.addCleanup(os.chdir, Path.cwd())
+        for name, age in (("a.md", 100), ("b.md", 200)):
+            (folder / name).write_text("# " + name + "\n", encoding="utf-8")
+            os.utime(folder / name, (1_700_000_000 - age,) * 2)
+        session = serve_core(folder)
+        self.assertEqual(ask(session), ("a.md", False, "a.md"))
+        os.utime(folder / "b.md", (1_700_000_100,) * 2)
+        self.assertEqual(ask(session), ("a.md", False, "b.md"), "b.md was saved: pdfmd alone would take it now")
+        self.assertEqual(session.handle("POST", "/api/file", {"path": "new.md", "text": ""})[0], 201)
+        self.assertEqual(ask(session), ("a.md", False, "new.md"), "a new empty file")
+        (folder / "new.md").unlink()
+        self.assertEqual(ask(serve_core(folder)), ("b.md", False, "b.md"), "a folder that is opened anew")
+        self.assertEqual(ask(session, "/api/project?main=newest"), ("b.md", False, "b.md"), "the setting that asks the rule each time")
+
+        self.assertEqual(ask(session, method="PUT", body={"main": "a.md"}), ("a.md", True, "b.md"))
+        self.assertEqual(ask(session, "/api/project?main=newest"), ("a.md", True, "b.md"), "a pin is above the setting")
+        self.assertEqual(ask(serve_core(folder)), ("a.md", True, "b.md"), "and is known to the next server")
+        (folder / "a.md").rename(folder / "c.txt")
+        lost = session.handle("GET", "/api/project")[1]
+        self.assertEqual((lost["main"], lost["mainPinned"], lost["mainPinLost"]), ("b.md", False, "a.md"))
+        (folder / "c.txt").rename(folder / "a.md")
+        self.assertEqual(ask(session), ("a.md", True, "b.md"), "a file that comes back is the main document again")
+        self.assertEqual(ask(session, method="PUT", body={"main": None}), ("b.md", False, "b.md"))
+        (folder / "a.md").unlink()
+        (folder / "b.md").unlink()
+        self.assertEqual(ask(session), (None, False, None))
+
+    def test_what_can_be_pinned(self):
+        self.core.pins = self.root.parent / "pins"
+        self.assertEqual(self.core.handle("PUT", "/api/project", {"main": "sub/n.md"})[1]["main"], "sub/n.md")
+        self.assertEqual(self.core.handle("PUT", "/api/project", {"main": "sub/../report.md"})[1]["main"], "report.md")
+        for body in ({}, {"main": ""}, {"main": 5}, {"main": "refs.bib"}, {"main": "sub"}, {"main": "gone.md"}, {"main": "../x.md"}, {"main": "a\0.md"}):
+            with self.subTest(body=body):
+                status, answer = self.core.handle("PUT", "/api/project", body)
+                self.assertEqual((status, answer["code"]), (400, "main"))
+        file = next((self.root.parent / "pins").iterdir())
+        for broken in ("", "[]", '{"main": 5}', '{"folder": "/elsewhere", "main": "sub/n.md"}'):
+            file.write_text(broken, encoding="utf-8")
+            self.assertEqual(self.get("/api/project")[1]["mainPinned"], False, broken)
+
     def test_non_utf8_file_is_skipped_before_ranking(self):
         session = self.tied_session()
         (self.root / "binary.md").write_bytes(b"Text.\n\xff")
@@ -204,7 +254,7 @@ class Handlers(Folder):
         self.assertEqual(project["mainCandidates"], ["other.md", "report.md"])
         self.assertEqual(session.handle("PUT", "/api/project", {"main": "binary.md"})[0], 400)
 
-    def test_empty_folders_and_tied_main_choices_are_session_only(self):
+    def test_empty_folders_and_a_tie_that_is_settled_once(self):
         from pdfmd_serve.commands import serve_core
 
         folder = self.root / "empty"
@@ -223,9 +273,12 @@ class Handlers(Folder):
         _, project = session.handle("GET", "/api/project")
         self.assertIsNone(project["main"])
         self.assertEqual(project["mainCandidates"], ["alpha.md", "beta.md"])
-        self.assertEqual(session.handle("PUT", "/api/project", {"main": "excluded.md"})[0], 400)
         self.assertEqual(session.handle("PUT", "/api/project", {"main": "beta.md"})[0], 200)
         self.assertEqual(session.handle("GET", "/api/project")[1]["main"], "beta.md")
+        again = serve_core(folder).handle("GET", "/api/project")[1]
+        self.assertEqual((again["main"], again["mainPinned"]), ("beta.md", True), "the next server knows it too")
+        self.assertEqual(sorted(path.name for path in folder.iterdir()), [".pdfmd", "alpha.md", "beta.md", "excluded.md"], "nothing is written into the folder")
+        self.assertIsNone(session.handle("PUT", "/api/project", {"main": None})[1]["main"])
         self.assertIsNone(serve_core(folder).handle("GET", "/api/project")[1]["main"])
         bare = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--which"], cwd=folder,
                               env={**os.environ}, capture_output=True, text=True, encoding="utf-8")

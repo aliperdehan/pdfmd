@@ -30,6 +30,8 @@ tree = [{"name": n, "kind": {"md": "markdown", "bib": "bib", "yaml": "metadata"}
 project = {
     "name": "demo", "root": "demo", "main": "report.md",
     "mainWhy": "has a title, a bibliography and the most text",
+    "mainPinned": False,
+    "mainByRule": "report.md",
     "mainCandidates": [],
     "discovered": [{"role": "metadata", "file": "metadata.yaml"}, {"role": "bibliography", "file": "refs.bib"}],
     "tree": tree,
@@ -59,7 +61,7 @@ for name in files:
         # sourcepos wraps every word in a span of its own: keep the position of the blocks, drop the word wrappers
         preview[name] = re.sub(r'<span data-wrapper="1" data-pos="[^"]*">(.*?)</span>', r"\1", html, flags=re.S)
 
-exports = json.loads(run("colophon", "export", "--list", "--json"))
+exports = json.loads((Path(__file__).resolve().parents[3] / "lib" / "pdfmd_serve" / "formats.json").read_text(encoding="utf-8"))
 schema = []
 for s in json.loads(run("colophon", "settings", "list", "--json")):
     for k in ("value", "changed"):

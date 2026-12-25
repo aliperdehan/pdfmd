@@ -76,6 +76,14 @@ class Result(unittest.TestCase):
                 self.assertIs(reply["ok"], False)
                 self.assertTrue(reply["error"]["message"])
 
+        done = build(file="chapter.md", format="pdf:inkmd", output="sub/named.pdf")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.folder / "sub/named.pdf").is_file())
+        for more, said in (({}, "already"), ({"replace": True}, None)):
+            reply = json.loads(build(file="chapter.md", format="pdf:inkmd", output="sub/named.pdf", **more).stdout)
+            self.assertEqual(reply["ok"], said is None, reply)
+            self.assertIn(said or "", (reply.get("error") or {}).get("message", ""))
+
         self.write("bad.md", "---\npdfmd-options: {json-paths: nowhere}\n---\nHello\n")
         done = build(file="bad.md", engine="inkmd")
         reply = json.loads(done.stdout)

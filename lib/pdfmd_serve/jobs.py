@@ -66,7 +66,7 @@ class Job:
 
     @staticmethod
     def _failed(ident: str, message: str) -> dict:
-        return {"ok": False, "result": None, "error": {"id": ident, "message": message, "fix": None, "summary": message}, "pdf": None, "place": None}
+        return {"ok": False, "result": None, "error": {"id": ident, "message": message, "fix": None, "summary": message}, "pdf": None, "outputs": [], "place": None}
 
     def _stopped(self) -> dict:
         return {**self._failed("build-stopped", "The build was stopped."), "stopped": True}
@@ -74,11 +74,12 @@ class Job:
     def _answer(self, printed: str) -> dict:
         record = json.loads(printed)
         error = record["error"]
-        pdf = next((name for item in record.get("outputs", ()) if item.get("format") == "pdf" and (name := self.locate(item["path"]))), None)
+        made = [(item.get("format"), name) for item in record.get("outputs", ()) if (name := self.locate(item["path"]))]      # those in the project
+        pdf = next((name for kind, name in made if kind == "pdf"), None)
         # a failure is where the first located warning is; a build that another engine had to make says it in its notice
         place = next(({"file": name, "line": item["line"]} for item in (record.get("warnings", ()) if error else [record.get("notice") or {}])
                       if item.get("line") and item.get("source") and (name := self.locate(item["source"]))), None)
-        return {"ok": error is None, "result": record, "error": error, "pdf": pdf, "place": place}
+        return {"ok": error is None, "result": record, "error": error, "pdf": pdf, "outputs": [name for _, name in made], "place": place}
 
     @property
     def running(self) -> bool:

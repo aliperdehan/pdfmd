@@ -5,11 +5,14 @@
   const S = window.__app, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const slow = +((location.hash.match(/slow(\d+)/) || [])[1] || 1);   // #selftest-slow4: a real window that WebKit throttles (not the headless run) needs longer waits
   const sleep = ms => new Promise(r => setTimeout(r, ms * slow));
+  const soon = async (what, ms = 3000) => { for (let i = 0; i < ms / 20 && !what(); i++) await sleep(20); };      // waits for what is to happen, not for a time that a busy machine misses
   const out = window.__selftest = []; let fails = 0;      // open to the Mac's check, which says how far a run came that did not end
   const check = (name, ok, extra) => { out.push((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  " + (extra || ""))); if (!ok) fails++; };
   const MAC = /Mac/.test(navigator.platform), MOD = MAC ? { metaKey: true } : { ctrlKey: true };
   const setting = k => S.settings[k], closeAll = () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-  const renderNow = async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", ...MOD, bubbles: true })); await sleep(150); };
+  // renders under way: on a slow machine one that was asked for before may come in long after, over what a check has put into the view
+  let renders = 0; { const render = api.renderLive; api.renderLive = async (...a) => { renders++; try { return await render(...a); } finally { renders--; } }; }
+  const renderNow = async () => { clearTimeout(S.renderTimer); document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", ...MOD, bubbles: true })); await sleep(150); for (let i = 0; i < 100 && renders; i++) await sleep(20); await sleep(10); };
   const menuTexts = () => $$(".popover .mi").map(m => m.firstChild.textContent);
   const clickMenuHas = label => $$(".popover .mi").some(x => x.firstChild.textContent === label);
   const clickMenu = label => { const m = $$(".popover .mi").find(x => x.firstChild.textContent.replace(/^✓ /, "") === label); m && m.click(); return !!m; };
@@ -152,7 +155,7 @@
     S.editor.setSelection(t0.length); inText("ç", "KeyC", { altKey: true }); const fenced = S.editor.getText(); inText("z", "KeyZ"); await sleep(20);
     check("a key with Alt puts in a code block, on lines of its own, and Undo is the editor's own", fenced === t0 + "\n\n```\n\n```" && S.editor.getText() === t0, JSON.stringify(S.editor.getText().slice(-12)));
     $$(".menu").find(b => b.dataset.menu === "file").click();
-    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Build,Build the Whole Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
+    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Build,Build the Whole Document,Pin as the Main Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
     closeAll();
 
     // links in the live view: a click must never leave the page
@@ -312,8 +315,8 @@
 
       await fresh(); away(); await look(); const clean = !$(".tab.on .dot"); yes = () => false; window.appCommand("file.closeTab"); await sleep(60);
       check("closing the tab of a file that is gone asks, also without changes: the text is nowhere else", clean && asked.length === 1 && S.tabs.includes(name) && window.appDirty() && /only in this tab/.test(notice()), JSON.stringify([asked, notice()]));
-      S.editor.replaceRange(0, 0, "Typed. "); wait(true); await sleep(200); const kept = files[name].text === textOf(); api.peekFile = real.peek; await look(); await sleep(250);
-      check("a file that is back is saved by itself, and not before", kept && files[name].text === "Typed. " + textOf() && !notice() && !window.appDirty(), files[name].text.slice(0, 20) + notice());
+      S.editor.replaceRange(0, 0, "Typed. "); wait(true); await sleep(200); const kept = files[name].text === textOf(); api.peekFile = real.peek; await look(); await soon(() => !window.appDirty());
+      check("a file that is back is saved by itself, and not before", kept && files[name].text === "Typed. " + textOf() && !notice() && !window.appDirty(), JSON.stringify([kept, window.appDirty(), files[name].text.slice(0, 20), notice()]));
 
       await fresh(); away(); await look(); const left = JSON.parse(JSON.stringify(window.appCheckpoint())); left.tabs.forEach(([p, f]) => { if (p === name) f.closing = f.saving = true; });
       await window.appRestoreTabs(left); window.appResume(); await sleep(120); button("Write It Again"); await sleep(120);
@@ -396,7 +399,21 @@
     check("PDF has a dropdown in a dropdown", $$(".popover").length === 3 && $$(".popover")[2].textContent.includes("Typst") && $$(".popover")[2].textContent.includes("LaTeX"), $$(".popover")[2] && $$(".popover")[2].textContent.slice(0, 80));
     const docx = $$(".popover .mi").find(m => m.firstChild.textContent === "Word (.docx)"); docx.click(); await sleep(50);
     check("a format opens a dialog with the exact pdfmd command (of the file in front)", $("dialog[open] pre.cmd").textContent === "pdfmd " + S.cur + " -t docx -o " + S.cur.replace(/\.md$/, ".docx"), $("dialog[open] pre.cmd") && $("dialog[open] pre.cmd").textContent);
-    check("... and says that the page does not run it", /cannot export yet/.test($("dialog[open]").textContent) && $$("dialog[open] .btn").map(b => b.textContent).join() === "Copy command,Close"); $$("dialog[open] .btn")[1].click();
+{ const d = $("#dialog"), field = $("#exportName"), go = $("#exportGo"), says = $("#exportSays"), out = S.cur.replace(/\.md$/, ".docx"), type = v => { field.value = v; field.dispatchEvent(new Event("input")); }, tall = d.offsetHeight, view = S.view;
+      check("... whose field has the name without its ending selected", document.activeElement === field && field.value.slice(field.selectionStart, field.selectionEnd) === out.slice(out.lastIndexOf("/") + 1, -5));
+      type(S.cur); go.click(); await sleep(60); check("an export over the document itself is refused, and the dialog says so", d.open && /the document itself/.test(says.textContent) && go.textContent === "Export", says.textContent);
+      type(""); check("without a name there is no Export", go.disabled); type(out); check("... and a new name clears what was said", !go.disabled && !says.textContent && d.offsetHeight === tall);
+      go.click(); await sleep(250); check("Export makes the file, says so, and leaves the result beside the text alone", !d.open && $("#stBuild").textContent.startsWith("exported " + out) && !S.building && S.view === view && S.project.tree.some(n => n.name === out), $("#stBuild").textContent);
+      const again = () => { $("#buildMore").click(); clickMenu("Export As"); $$(".popover .mi").find(m => m.firstChild.textContent === "Word (.docx)").click(); }; again(); await sleep(50);
+      $("#exportGo").click(); await sleep(60); check("a file that is there is replaced only after a second press", d.open && $("#exportGo").textContent === "Replace" && $("#exportSays").textContent === out + " is there already.", $("#exportSays").textContent);
+      $("#exportGo").click(); await sleep(250); check("... which replaces it", !d.open && $("#stBuild").textContent.startsWith("exported " + out)); S.project.tree = S.project.tree.filter(n => n.name !== out); $("#log").textContent = ""; }
+
+    // the main document and its pin
+    { $("#rail [data-panel=files]").click(); await sleep(60); const was = S.project.main, cur = S.cur, rowOf = p => $$("#side .row").find(r => r.querySelector(".pin") && r.querySelector(".name").textContent === p.split("/").pop()), pin = p => rowOf(p).querySelector(".pin"), other = S.project.tree.find(n => n.kind === "markdown" && n.name !== was && !n.name.includes("/")).name;
+      check("the main document has its word and a pin in the list, other documents a hidden pin", rowOf(was).querySelector(".meta").textContent === "main" && getComputedStyle(pin(was)).opacity === "0.55" && getComputedStyle(pin(other)).opacity === "0" && pin(other).offsetWidth === 18);
+      pin(other).click(); await sleep(60); check("a press on a pin makes that file the main document, and opens nothing", S.project.main === other && S.project.mainPinned && pin(other).getAttribute("aria-pressed") === "true" && rowOf(other).textContent.includes("main") && !rowOf(was).textContent.includes("main") && S.cur === cur, S.project.main);
+      await window.appOpen(other); $("#buildMore").click(); check("the menu beside Build has it ticked", clickMenuHas("✓ Pin as the Main Document")); window.appCloseMenus();
+      window.appCommand("file.pinMain"); await sleep(60); check("the command takes the pin away again", S.project.main === was && !S.project.mainPinned); await window.appOpen(cur); }
 
     // settings: the schema, platforms, validation
     $("#rail [data-panel=settings]").click(); await sleep(60);
@@ -426,8 +443,8 @@
       const calm = async () => { await sleep(40); while (S.find.busy()) await sleep(20); await sleep(20); };
       const type = async (f, t) => { f.value = t; f.dispatchEvent(new Event("input")); await calm(); }, hit = async (f, key, more = {}) => { f.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more })); await calm(); };
       const marks = () => $$("#editor .cm-found").map(m => m.textContent).join("|"), now = () => $$("#editor .cm-found-now").length, put = async t => { S.editor.setSelection(0, text().length); S.editor.replaceSelection(t, false); S.editor.setSelection(0); await sleep(30); };
-      const pause = S.settings.statusDelayMs, slow = S.settings.autosaveDelayMs; S.settings.statusDelayMs = "20"; S.settings.autosaveDelayMs = "0";
-      if (slow === 1) window.Worker = null;      // the headless run has a clock of its own, which no worker keeps up with: the bar searches in the page
+      const pause = S.settings.statusDelayMs, saves = S.settings.autosaveDelayMs; S.settings.statusDelayMs = "20"; S.settings.autosaveDelayMs = "0";
+      if (slow === 1 && location.protocol === "file:") window.Worker = null;      // the headless run from the disk has a clock of its own, which no worker keeps up with: the bar searches in the page
       await window.appOpen("notes.md"); await sleep(60); const before = text(); await put("One two one\ntwo ONE\nx one\n");
       window.appCommand("edit.find"); await sleep(60);
       { const real = window.Worker; let asked = 0; window.Worker = class { constructor() { asked++; setTimeout(() => this.onerror({ preventDefault() {} }), 30); } postMessage() {} terminate() {} };
@@ -460,7 +477,7 @@
       window.appCommand("view.plainBox"); await sleep(60); await put("one two one"); await type(what, "one"); const plainly = says(); by.value = "1"; $("#findReplaceAll").click(); await calm();
       check("the plain text box is searched and changed too", plainly === "1 of 2" && text() === "1 two 1", plainly + JSON.stringify(text()));
       await hit(what, "Escape"); window.appCommand("view.codeMirror"); await sleep(60); await put(before); await type(what, ""); by.value = "";
-      S.settings.statusDelayMs = pause; S.settings.autosaveDelayMs = slow; for (const p of S.tabs.filter(p => !order.includes(p))) await window.appCloseTab(p); await window.appOpen(start); await sleep(60); }
+      S.settings.statusDelayMs = pause; S.settings.autosaveDelayMs = saves; for (const p of S.tabs.filter(p => !order.includes(p))) await window.appCloseTab(p); await window.appOpen(start); await sleep(60); }
 
     // Windows' number keys: the window has no menu bar that would have them, a browser keeps them for its own tabs
     { const host = window.__colophonHost, start = S.cur, key = (n, more) => { const e = new KeyboardEvent("keydown", { key: "" + n, code: "Digit" + n, ctrlKey: true, bubbles: true, cancelable: true, ...more }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };

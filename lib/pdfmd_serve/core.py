@@ -93,6 +93,15 @@ class ApiError(Exception):
         self.status, self.code, self.message, self.extra = status, code, message, extra
 
 
+PAGE_PICTURES = {"png", "jpg", "tiff", "svg", "eps", "ps"}      # formats that hold one page: a longer document becomes a folder of numbered files
+
+
+def export_formats() -> list[dict]:
+    """The export table, `formats.json`: one row for each thing Export As can write."""
+    from importlib import resources
+    return json.loads((resources.files(__package__) / "formats.json").read_text(encoding="utf-8"))
+
+
 def project_path(root: Path, name: str) -> tuple[Path, str]:
     """Share the direct routes' canonical boundary with main-file discovery."""
     target = (root / name).resolve()
@@ -316,7 +325,7 @@ class Core:
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
                  heading_ids: Optional[Callable] = None,
                  max_files: int | None = None, max_file_bytes: int | None = None,
-                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None):
+                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pins: Path | None = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -335,7 +344,10 @@ class Core:
         self.job = None                         # the running build, or the last one
         self.closed = False
         self.lock = threading.Lock()
-        self.session_main: str | None = None
+        self.pins = pins                        # the folder that remembers which main document was pinned; None: until the server ends
+        self.session_pin: str | None = None
+        self.opened_main: str | None = None     # the main document since the folder was opened
+        self.opened_why = ""
 
     # ---- dispatch ---------------------------------------------------------------------------------------------------------------
 
@@ -425,29 +437,78 @@ class Core:
         except (ApiError, OSError, RuntimeError, ValueError):
             return None
 
-    def _main(self) -> tuple[str | None, str, list[str]]:
+    def _there(self, name: object) -> bool:
+        """A project name that still stands for a file of the project."""
+        return isinstance(name, str) and self._project_name(self.root / name) == name
+
+    def _main(self, newest: bool = False, ranked: tuple | None = None) -> tuple[str | None, str, list[str]]:
+        """The main document: the pinned one, else the one the folder was opened with, else what pdfmd's rule takes (`ranked`, asked when it is
+        needed). The rule takes the newest of equals, so without this every save could make another file the main document. `newest`: the
+        rule alone, as a bare `pdfmd` has it."""
+        pinned = self._pinned()
+        if self._there(pinned):
+            return pinned, "pinned as the main document of this folder", []
+        if not newest and self._there(self.opened_main):
+            return self.opened_main, self.opened_why, []
+        main, why, names = ranked or self._ranked()
+        self.opened_main, self.opened_why = main, why
+        return main, why, names
+
+    def _ranked(self) -> tuple[str | None, str, list[str]]:
         main, why, *tie = self.pick_main(self.root)
-        names = list(dict.fromkeys(n for path in (tie[0] if tie else []) if (n := self._project_name(path)) is not None))
-        selected = self.session_main
-        if selected is not None and self._project_name(Path(selected)) == selected:
-            return selected, "chosen for this Studio session", []
-        return self._project_name(main), why, names
+        return self._project_name(main), why, list(dict.fromkeys(n for path in (tie[0] if tie else []) if (n := self._project_name(path)) is not None))
+
+    # The pin is kept outside the folder, in a file for each folder: two servers of different folders never write the same one.
+    def _pin_file(self) -> Path | None:
+        return self.pins / (hashlib.sha256(str(self.root).encode("utf-8", "surrogatepass")).hexdigest()[:16] + ".json") if self.pins else None
+
+    def _pinned(self) -> str | None:
+        file = self._pin_file()
+        if file is None:
+            return self.session_pin
+        try:
+            kept = json.loads(file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return kept.get("main") if isinstance(kept, dict) and kept.get("folder") == str(self.root) and isinstance(kept.get("main"), str) else None
+
+    def _pin(self, name: str | None) -> None:
+        file, self.session_pin = self._pin_file(), name
+        if file is None:
+            return
+        if name is None:
+            file.unlink(missing_ok=True)
+            return
+        file.parent.mkdir(parents=True, exist_ok=True)
+        self.write_bytes(file, json.dumps({"folder": str(self.root), "main": name}, ensure_ascii=False).encode("utf-8", "surrogatepass"))
 
     def project(self, query: dict, body: dict) -> tuple[int, dict]:
-        main, why, candidates = self._main()
+        """`GET /api/project[?main=newest]`. `mainPinned`: the main document is pinned; `mainPinLost`: the pinned one, when it is not there any
+        more; `mainByRule`: the one pdfmd's rule takes now."""
+        ranked, pinned = self._ranked(), self._pinned()
+        main, why, candidates = self._main(query.get("main") == "newest", ranked)
         tree, cut = self.tree()
         return 200, {"name": self.root.name, "root": self.display(self.root), "main": main, "mainWhy": why,
+                     "mainPinned": main is not None and main == pinned, "mainByRule": ranked[0], **({"mainPinLost": pinned} if pinned and not self._there(pinned) else {}),
                      "mainCandidates": candidates, "discovered": self.discover(self.root, self.root / main if main else None),
                      "tree": tree, **({"treeTruncated": self.max_files} if cut else {})}
 
     def choose_main(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`PUT /api/project {main}` pins a Markdown file of the project as its main document; null takes the pin away, and pdfmd's rule chooses anew."""
         name = body.get("main")
+        if "main" not in body or not (name is None or isinstance(name, str) and name):
+            raise ApiError(400, "main", "`main` is a Markdown file of the project, or null")
         with self.lock:
-            main, _, candidates = self._main()
-            already_chosen = main is not None and name == main == self.session_main
-            if not isinstance(name, str) or (name not in candidates and not already_chosen):
-                raise ApiError(400, "main", "choose one of the project's tied main files")
-            self.session_main = name
+            if name is not None:
+                try:
+                    path, name = self.resolve(name)
+                    fits = path.is_file() and kind_of(name) == "markdown" and is_utf8(path.read_bytes())
+                except (ApiError, OSError):
+                    fits = False
+                if not fits:
+                    raise ApiError(400, "main", "the main document must be a readable Markdown file of this project")
+            self._pin(name)
+            self.opened_main = name
             return self.project(query, body)
 
     def read_file(self, query: dict, body: dict) -> tuple[int, dict]:
@@ -550,26 +611,56 @@ class Core:
         except (ApiError, OSError, RuntimeError, ValueError):
             return None
 
-    def start_build(self, query: dict, body: dict) -> tuple[int, dict]:
-        """`POST /api/build {file, engine?}`: starts pdfmd on a file of the project and answers at once with the job's id (202). One build at
-        a time: a second one is refused (409) with the id of the one that runs."""
-        if self.build_command is None:
-            raise ApiError(501, "no_build", "this server cannot build")
-        if body.keys() - {"file", "engine"}:
-            raise ApiError(400, "body", "a build takes `file` and an optional `engine`")
+    def formats(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`GET /api/formats`: what Export As offers, in menu order. `pdfmd` holds the words each one is made with, `needs` the program it takes."""
+        return 200, {"formats": export_formats()}
+
+    def build_request(self, body: dict) -> tuple[Path, str, dict]:
+        """The source, the engine and, for an export, its words and its output, all checked: what a request may ask of pdfmd is the name of an
+        engine or of a format, never an option. An export writes no file that is there already unless `replace` says so, and never its source."""
+        if not isinstance(body, dict) or body.keys() - {"file", "engine", "format", "output", "replace"}:
+            raise ApiError(400, "body", "a build takes `file` and an optional `engine`, or `format`, `output` and an optional `replace`")
         source, name = self.resolve(body.get("file"))
         engine = body.get("engine", "")
         if not isinstance(engine, str) or not re.fullmatch(r"(?:[A-Za-z0-9][\w.+-]*)?", engine):      # a path would run a program of the folder
             raise ApiError(400, "body", "`engine` must be the name of an engine")
         if not source.is_file():
             raise ApiError(404, "no_file", f"{name} is not a file of this project")
+        if "format" not in body:
+            if body.keys() & {"output", "replace"}:
+                raise ApiError(400, "body", "`output` and `replace` belong to an export: name its `format`")
+            return source, engine, {}
+        row = next((row for row in export_formats() if row["id"] == body["format"]), None)
+        if row is None:
+            raise ApiError(400, "format", "`format` must be an `id` of GET /api/formats")
+        if engine:
+            raise ApiError(400, "body", "a `format` names its engine itself (`pdf:typst`)")
+        if not isinstance(body.get("replace", False), bool):
+            raise ApiError(400, "body", "`replace` is true or false")
+        output, shown = self.resolve(body.get("output"))
+        if output == source or output.exists() and output.samefile(source):
+            raise ApiError(400, "output_is_source", f"{shown} is the document itself: choose another name")
+        if output == self.root or output.is_dir():
+            raise ApiError(400, "output", f"{shown} is a folder: name a file")
+        pages = output.with_suffix("")          # a picture of several pages becomes a folder of that name
+        there = shown if output.exists() else pages.relative_to(self.root).as_posix() + "/" if row["extension"] in PAGE_PICTURES and pages.is_dir() else None
+        if there and not body.get("replace"):
+            raise ApiError(409, "exists", f"{there} is there already", exists=there)
+        return source, "", {"words": tuple(row["pdfmd"]), "output": output}
+
+    def start_build(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`POST /api/build {file, engine?}` or `{file, format, output, replace?}`: starts pdfmd on a file of the project and answers at once with
+        the job's id (202). One build at a time: a second one is refused (409) with the id of the one that runs."""
+        if self.build_command is None:
+            raise ApiError(501, "no_build", "this server cannot build")
+        source, engine, export = self.build_request(body)
         from .jobs import Job
         with self.lock:
             if self.closed:
                 raise ApiError(503, "closing", "the server is ending")
             if self.job is not None and self.job.running:
                 raise ApiError(409, "build_running", "a build is running: wait for it or stop it", job=self.job.id)
-            self.job = Job(self.build_command(source, engine), self.root, self._name_of)
+            self.job = Job(self.build_command(source, engine, **export), self.root, self._name_of)
             return 202, {"job": self.job.id}
 
     def find_job(self, ident: str):
@@ -830,6 +921,7 @@ ROUTES: dict = {
     ("POST", "/api/file"): Core.create_file,
     ("GET", "/api/document"): Core.document,
     ("GET", "/api/outline"): Core.outline,
+    ("GET", "/api/formats"): Core.formats,
     ("POST", "/api/render"): Core.render,
     ("POST", "/api/build"): Core.start_build,
 }

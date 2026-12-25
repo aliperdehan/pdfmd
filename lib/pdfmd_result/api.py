@@ -19,9 +19,12 @@ def failure(ident, message):
     return {"ok": False, "error": {"id": ident, "message": message, "fix": None, "summary": message}}
 
 
-def build_command(source: Path, engine: str = "", profile: str | None = None) -> list[str]:
-    """The pdfmd that is running, asked for one PDF and its record on stdout (its progress goes to stderr)."""
-    command = [sys.executable, str(Path(core.__file__).resolve()), "--json", "--to", "pdf"]
+def build_command(source: Path, engine: str = "", profile: str | None = None, words: tuple = ("--to", "pdf"), output: Path | None = None) -> list[str]:
+    """The pdfmd that is running, asked for one file and its record on stdout (its progress goes to stderr): the PDF, or what the `words` of an
+    export format make, written as `output`."""
+    command = [sys.executable, str(Path(core.__file__).resolve()), "--json", *words]
+    if output is not None:
+        command.append("--out=" + str(output))
     if engine:
         command.append("--engine=" + engine)
     if profile:
@@ -29,9 +32,9 @@ def build_command(source: Path, engine: str = "", profile: str | None = None) ->
     return [*command, str(source)]
 
 
-def build(source: Path, engine: str, profile: str | None):
+def build(source: Path, engine: str, profile: str | None, **export):
     try:
-        done = subprocess.run(build_command(source, engine, profile), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        done = subprocess.run(build_command(source, engine, profile, **export), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               env={**os.environ, "PDFMD_NO_PROMPT": "1"})
         receipt = json.loads(done.stdout)
     except (OSError, ValueError) as error:

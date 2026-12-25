@@ -156,6 +156,7 @@ body[data-file=off] #status > :not(.grow, #stBuild, #stCore) { visibility: hidde
 /* side panels */
 .panel { padding: 8px 0; } .panel h3 { margin: 10px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); font-weight: 600; }
 .row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 6px; padding: 2px 8px; border-radius: var(--r); cursor: pointer; } .row:hover { background: var(--hover); } .row.on { background: var(--active); }
+.row .pin { flex: none; width: 18px; height: 18px; padding: 1px; margin-left: auto; border: 0; border-radius: 3px; background: none; cursor: pointer; opacity: 0; } .row .meta + .pin { margin-left: 0; } .row:hover .pin, .row .pin:focus-visible, .row.main .pin { opacity: .55; } .row .pin:hover, .row .pin.on { opacity: 1; } .row .pin.on .i { color: var(--accent); }
 .row.on::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--accent); }
 .row .i { color: var(--dim); } .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row .meta { margin-left: auto; color: var(--dim); font-size: 11px; }
 .panel input[type=search] { width: calc(100% - 24px); margin: 4px 12px 8px; }
@@ -182,6 +183,6 @@ body[data-file=off] #status > :not(.grow, #stBuild, #stCore) { visibility: hidde
 .symgrid { display: grid; grid-template-columns: repeat(8, 30px); gap: 2px; padding: 2px; } .symgrid button { height: 30px; font-size: 16px; padding: 0; } .symgrid button:hover { background: var(--accent); color: var(--accent-fg); }
 #toast { position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%); z-index: 30; background: var(--fg); color: var(--bg); padding: 7px 14px; border-radius: 8px; font-size: 12.5px; }
 dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); padding: 16px 18px; min-width: 420px; max-width: 760px; box-shadow: 0 12px 40px rgba(0,0,0,.3); } dialog::backdrop { background: rgba(0,0,0,.35); }
-dialog h2 { margin: 0 0 8px; font-size: 15px; } dialog pre.cmd { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre-wrap; }
+dialog h2 { margin: 0 0 8px; font-size: 15px; } #exportName { width: 100%; box-sizing: border-box; margin: 4px 0 0; } #exportSays { min-height: 18px; margin: 4px 0; color: var(--bad); } dialog pre.cmd { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre-wrap; }
 dialog input[aria-invalid=true] { border-color: var(--bad); } dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 pre.diff { margin: 0; font: 12px/1.5 var(--mono); max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); } pre.diff div { padding: 0 8px; white-space: pre-wrap; } pre.diff .a { background: var(--add); } pre.diff .d { background: var(--del); } pre.diff .h { color: var(--accent); }

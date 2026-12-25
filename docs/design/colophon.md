@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.56; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.59; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -53,11 +53,10 @@ destinations follow the containment and trust rules in [security.md](security.md
     parseable URL, the HTTP scheme and the expected local authority; a failed check returns `origin` (403). A request
     target that cannot be parsed returns `request-target` (400) through the HTTP handler or the direct API.
   - Studio checks open files on a timer and offers to keep dirty tabs or reload them. An empty folder offers to create its
-    first file. When the ranking leaves a tie, Studio offers to choose the main file and the server remembers it for the
-    session (D207 #32). The ranking reads only canonical, in-project, regular UTF-8 files outside the API's private
+    first file. When the ranking leaves a tie, Studio offers to choose the main file, which pins it (D207 #32). The ranking reads only canonical, in-project, regular UTF-8 files outside the API's private
     folders, and takes the front matter, the generated-file check and the modification time from one checked read.
 - The one-shot CLI accepts `--api POST /api/build` with a project file and an optional engine and wraps the JSON build
-  receipt. Over HTTP the same request starts a job, and the studio's Build uses it (3.35.98): the lines come live, a failure
+  receipt. Over HTTP the same request starts a job, and the studio's Build and Export As use it (3.35.98, 3.35.201): the lines come live, a failure
   offers the line, Stop ends the build. The Windows shell still builds through its own hook.
 - The Mac shell accepts loopback HTTP from the server's readiness announcement. The settings table controls the rolling
   restart budget (one per 60 seconds by default) and the separate 8-second shell tool discovery timeout.
@@ -249,7 +248,7 @@ editor's preview pane already does. Nothing native is laid over the page.
 - **A folder** opens in the native window where there is one; Window, Switch to Studio still opens the page.
 
 #### The page redrawn
-Built in Colophon 0.5.56, except that Export As still shows the command instead of running it.
+Built in Colophon 0.5.56, its Export As in 0.5.58.
 - One row at the top: the sidebar button, the menus, then Build with its menu and the result button. In the Mac's window, whose
   menus are in the menu bar, an Insert button stands before Build. No title: the tabs name the file, the window the project.
 - No formatting toolbar and no rail. The sidebar has a head with Files, Search and Settings; Symbol... is a row of Insert.
@@ -261,7 +260,25 @@ Built in Colophon 0.5.56, except that Export As still shows the command instead 
   being made while it is. Build is off where there is nothing to build.
 - The menus work by the keys (arrows, Return, Esc) and close on a second press; `appCloseMenus()` closes them for a window that
   draws its own title bar.
+- Export As asks for the file's name, in the project's folder, and shows the pdfmd command; the server runs it as a job, as it runs a
+  build, also in the Windows window. A file that is there is replaced only after a second press (Replace). What was made is said at the
+  bottom; the result beside the text stays. A failure or a stop is said above the log.
 - One icon set, drawn for the page (`gui/web/css/icons.css`). The text and the result have one ground, the bars another.
+
+#### The main document stays
+Partly built (3.35.202, Colophon 0.5.59); the first-time hint is left, and how it looks is open.
+- Colophon keeps the main document it opened the folder with, until the person chooses another one. A new file or a save changes nothing.
+  A bare `pdfmd` in a folder goes on taking the newest of equals, which is right there. Open: should it pass over an empty file?
+- The setting `mainDocument`: `keep` (default), or `newest` (pdfmd's rule is asked again each time, as before).
+- Any readable Markdown file of the folder can be pinned: with the pin at its row in Files, or "Pin as the Main Document" in File and beside Build
+  for the open file. A second time takes the pin away, and pdfmd's rule chooses anew. The pin stands above the setting and is remembered
+  after Colophon is closed, in pdfmd's data folder (`studio/main/`, one file for each folder), never in the folder itself. When the pinned file is
+  gone, the page says so once and the next one holds; when it comes back, it is the main document again.
+- `GET /api/project` says `mainPinned`, `mainByRule` (what pdfmd's rule takes now) and `mainPinLost`; `PUT` with `main` pins, with null it unpins.
+- What is not obvious is explained once to each person, the first time it matters; this holds for every such feature, not for this one alone.
+  Not built. Proposed, not agreed: one line above the text with what happened and a button to change it, no window over the work; a
+  feature's hint is remembered as seen, and Settings can show them all again. For the main document: when another file would have taken its
+  place (`mainByRule` is another one).
 
 #### Changes made by another program
 Built in the Mac's text window (Colophon 0.5.18) and in the page (0.5.19). The page's plain text box has no marks: it takes
@@ -336,7 +353,8 @@ the lines, and asks for one of the versions where both changed the same lines.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
   the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build
   at a time, no time limit: Stop ends it, and so does the end of the server. Stop interrupts pdfmd first, so that it
-  removes its working files, and kills what is left, browsers in sessions of their own included. The Windows host hook goes in step 7.
+  removes its working files, and kills what is left, browsers in sessions of their own included. The Windows window still
+  builds through its own hook; its exports are the server's already.
 - The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line
   (built, Colophon 0.4.27; the line is still read where a pdfmd before 3.34.207 gives no record).
 - A failed build lists its problems in the strip: a sentence, the line when pdfmd knows it, Go to Line, Show Log (built in
@@ -381,7 +399,7 @@ Each step lands by itself, with its tests, and leaves every window usable.
 4. Mac: the one window with sidebar, result and the new bar.
 5. Changes made by another program: the cases, then the Mac window, then the page.
 6. Mac: "Typing like CotEditor" and "Find and Replace" as designed below.
-7. The page redrawn, with the Windows form and no dead controls (built, Colophon 0.5.56; its Export is left).
+7. The page redrawn, with the Windows form and no dead controls (built, Colophon 0.5.56 to 0.5.58).
 8. PDF markup, once for every system if the check below passes.
 9. The Settings window.
 10. Windows keeps CodeMirror as its editor: a native text control was measured (below) and is not built (the author's
@@ -563,16 +581,16 @@ Not built. The viewer's own notes on PDFs, better than Skim's. Design from 2026-
   resident, a middle page 482 ms at 1x, 194 ms at 4x, 944 ms at 16x.
 
 ### Studio connected to the core
-Partly built: Build is a job of the server (3.35.98: a file and an engine, a PDF). The page's Checks, History, Settings
-values and export table are fixtures. Export As shows the pdfmd command to copy and says that the page cannot run it yet.
-- Still open for builds: a format and arguments. As designed: `POST /api/build` with them; job events (server-sent: log lines, state,
-  result with output, seconds and engine); deleting a job kills the process tree. The answer keeps the shape the Windows
-  host hook already gives the page (`ok`, `seconds`, `output`).
+Partly built: Build is a job of the server (3.35.98: a file and an engine, a PDF), and so is an export (3.35.201: a file, a format and an
+output). The page's Checks, History and Settings values are fixtures.
+- The export table is one file, `lib/pdfmd_serve/formats.json`, which `GET /api/formats` answers with. A request names a format, never pdfmd's
+  words, so that a page cannot pass an option (a filter, a path of a program). The Swift table has the same rows and is to read this file.
+- Still open: the Windows window builds through the server's job instead of its own hook.
 - Then `GET /api/checks` (line, column, kind, message from `pdfmd --check`, which drives squiggles and the outline),
-  `/api/formats` (one export table owned by pdfmd, which replaces the Swift one), the engines that are there (browsers are
+  the engines that are there (browsers are
   not listed by `--check-dependencies`, so they look available when they are not), `/api/settings` and its schema,
   `/api/history`, `/api/search`, the last build record of a file (`/api/build/last`), and installs as jobs with a
-  streamed log. JSON forms of the export list and of `--check-dependencies` are needed first.
+  streamed log. A JSON form of `--check-dependencies` is needed first.
 - One event stream for settings changed, a file changed on disk and job state.
 - The page's "Stop on first error" and "Clear cache" build entries are samples. Also wished: opening a standalone
   Markdown file or a PDF with attached source as a project (unpacked into a folder), and a list of recent projects kept
@@ -883,9 +901,7 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 ### Known faults
 Read from the code; not run unless said.
 - The main file changes under the person's hands: pdfmd's rule for a folder with several documents of the same rank is "the newest
-  one", so a new empty file becomes the main file, and so does any other one when it is saved. For a bare `pdfmd` in a folder this
-  is right. The author's call: may Colophon keep the main file it opened the folder with until another one is chosen
-  (recommended), and should pdfmd itself pass over an empty file?
+  one", so a new empty file becomes the main file, and so does any other one when it is saved. Decided, see "The main document stays".
 - `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
   the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
 - A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.

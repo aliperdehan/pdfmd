@@ -49,9 +49,10 @@ saved by itself again. A save, or a look at a file, that pdfmd's server has not 
 `serverAnswerMs` (5,000 ms; 0 = no limit) counts as failed and is tried again.
 A file with old Mac line ends (a lone CR) is not touched by opening it; the first edit gives it
 line feeds. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
-Build runs pdfmd on the project's main file as a job of the server: every open file is saved first, the lines appear in the Log as they come, Build becomes
+Build runs pdfmd on the file in front (with Shift: on the whole document) as a job of the server: every open file is saved first, the lines appear in the Log as they come, Build becomes
 Stop, a failure starts with "Go to line N" when pdfmd knows the place, and the PDF is shown when it is inside the project.
-Everything else (history, checks, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.
+Export As is such a job too: the dialog asks for the file's name, and a file that is there is replaced only after a second press.
+Everything else (history, checks, settings values) is still fixtures in either mode: those endpoints come in later slices.
 In Colophon’s native editor, opening a symlink opens its target, a UTF-8 BOM survives
 saves and reverts, and caret movement and edits keep CRLF pairs together. Studio saves
 use the file endpoint above. The native editor’s separate preview pane stores each
@@ -68,14 +69,15 @@ A project is listed up to `serve-max-files` files and folders; `GET /api/project
 `treeTruncated` with the limit, and the files panel says so. An empty folder offers to create a Markdown file. When the ranking leaves a tie,
 `GET /api/project` supplies the eligible names in `mainCandidates`. Ranking reads
 only in-project UTF-8 files outside the API's private folders. The chooser
-sends `PUT /api/project` with `{"main":"name.md"}`. The running Studio server holds
-the selection in memory for its session. Bare pdfmd uses its ranking as usual.
+sends `PUT /api/project` with `{"main":"name.md"}`, as the pin in the files list and "Pin as the Main Document" do:
+any readable Markdown file of the project is taken and remembered for the folder in pdfmd's data folder (`studio/main/`); null takes the
+pin away. Without a pin the main document stays the one the folder was opened with (setting `mainDocument`). Bare pdfmd uses its ranking as usual.
 
 The placeholder `APP` stands for the product name (undecided).
 
 ## What is in it
-- **Overleaf's layout, free**: one row with the menus, Build (its menu has the engines, the log and Export As, the same table as the Mac app's, from
-  `colophon export --list --json`) and a button each for the sidebar and the result; the sidebar (Files and outline, Search, Settings); tabs of open files; the
+- **Overleaf's layout, free**: one row with the menus, Build (its menu has the engines, the log and Export As, the table
+  `lib/pdfmd_serve/formats.json`) and a button each for the sidebar and the result; the sidebar (Files and outline, Search, Settings); tabs of open files; the
   result (Live, PDF, Log); five layouts in View (both, editor only, result only, in a browser tab, focus), a resizable splitter, light and dark from the system.
   The menus work by the keys too. Up to 700 px of width the result stands under the text.
 - **The live view** (setting `renderMode`: auto, instant, watch or manual; their numbers are settings): headings, text, lists and tables render while you type, and an
@@ -95,7 +97,7 @@ The placeholder `APP` stands for the product name (undecided).
 - **One syntax table** (`syntax/syntaxes.json`, v3.32.44; more rules, languages and file types in 3.32.45; italic and a role's `style` in 3.32.47): what is coloured (rules: a pattern and a role) and the roles with their colours, written once and read by this editor (`syntax/engine.js`, inside `codemirror.js`) and by the Mac app's. `syntax/cases.json` holds the expected colours; `tests/test_syntax_table.py` (a Python copy of the engine, and `engine.js` under node) and `pdfmdedit --smoke-syntax` run them, so the three engines (ICU, JavaScript, Python) cannot drift. The file's header lists the common subset of regular expressions.
 
 ## What is real and what is a stand-in
-Real: the export table, the settings schema, the pandoc render of the demo, `fixtures/report.pdf` (made by pdfmd). Stand-in (marked "sample"): the demo's build run, the history,
+Real: the export table, the settings schema, the pandoc render of the demo, `fixtures/report.pdf` (made by pdfmd). Stand-in (marked "sample"): the demo's build run and exports, the history,
 the checks, the live render of an edited text. Not here: files on disk, git, click in the PDF to the source (later), math and citations in the live view of an edited text.
 
 ## Files
@@ -106,7 +108,7 @@ the checks, the live render of an edited text. Not here: files on disk, git, cli
   `codemirror.js`), `LICENSES.txt`.
 - The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{build, openFolder, keys, openFolderLabel, answerSeconds, tabs, line(), done()}`. `tabs: true` says that the window draws the tabs: the page hides its own row, its state message also carries `open: [{path, dirty, conflict}]` in the order of the tabs and `look: {dark, back, text, dim, line, accent}`, and the window calls `appOpen(path)`, `appCloseTab(path)` and `appMoveTab(path, index)`. With it, `api.build` asks the window to run pdfmd (`NATIVE.post({type:"command", command:"build", file, engine})`), prints the lines the window sends back and ends with `{ok, seconds, output}`; `api.pdfUrl()` is then the built PDF (`/api/raw`), and File gets an Open Folder entry. A window that draws its own title bar calls `appCloseMenus()` on a press there. Without `__colophonHost` the page behaves as before. The server's own build job (`POST /api/build`) is to replace this call.
 - `js/selftest.js`: open `index.html#selftest`; it drives the page like a person and writes `ok` / `FAIL` lines into `#selftest`. Headless:
-  `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'` (114 checks).
+  `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'`.
 
 ## Findings that the core (S1) must answer
 - Pandoc's source positions exist only for the `commonmark` and `gfm` readers, **not** for pdfmd's own `markdown` reader, and then without citations: the live view

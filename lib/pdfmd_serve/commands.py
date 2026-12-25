@@ -186,7 +186,7 @@ def serve_core(folder: Path):
                 metadata_order=core.pandoc_metadata_order, title_options=title_options,
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
                 max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),
-                build_command=build_command, document_of=serve_document_of)
+                build_command=build_command, document_of=serve_document_of, pins=core.data_root() / "studio" / "main")
 
 
 def page_folder() -> Path:
@@ -227,16 +227,8 @@ def _build_answer(project, raw, profile):
     from pdfmd_result.api import build, failure
 
     try:
-        body = parse_body(raw or b"")
-        if not isinstance(body, dict) or body.keys() - {"file", "engine"}:
-            return failure("body", "Supply a JSON object with file and an optional engine.")
-        source, _ = project.resolve(body.get("file"))
-        if not source.is_file():
-            return failure("no_file", "Name an existing source file in this project.")
-        engine = body.get("engine", "")
-        if not isinstance(engine, str) or "\0" in engine:
-            return failure("body", "The engine must be a string.")
-        return build(source, engine, profile)
+        source, engine, export = project.build_request(parse_body(raw or b""))
+        return build(source, engine, profile, **export)
     except ApiError as error:
         return failure(error.code, error.message)
     except (OSError, RuntimeError, ValueError) as error:

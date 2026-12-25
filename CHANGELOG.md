@@ -1,5 +1,94 @@
 # Changelog — pdfmd.py
 
+## v3.35.202 — 2026-12-26 — Colophon 0.5.59
+
+Pre-edit state: commit `cadd728e`.
+
+- The main document of a folder stays the one Colophon opened the folder with. pdfmd's
+  rule takes the newest of equals, and the server asked it again each time, so a saved
+  side note or a new empty file became the main document, and "Build the Whole Document"
+  made another PDF without a word. Setting `mainDocument`: `keep` (default), or `newest`
+  for the behaviour until now.
+- It can be pinned: with the pin at a file's row in Files, or "Pin as the Main Document"
+  in File and in the menu beside Build. Any readable Markdown file of the folder will do,
+  also in a subfolder; before, only a tie could be settled, and only until the server
+  ended. A second time takes the pin away. The pin is remembered in pdfmd's data folder
+  (`studio/main/`), nothing is written into the folder. When the pinned file is gone the
+  page says so and pdfmd's rule chooses; when it is back, it holds again.
+- `PUT /api/project` takes `{"main": null}` too, and no longer only the names of a tie (a file with
+  `priority: never` may be pinned: the person asked for it). `GET /api/project` adds `mainPinned`,
+  `mainByRule` and `mainPinLost`, and takes `?main=newest`. A bare `pdfmd` keeps its rule.
+- The first-time explanation the author wished for is not built: its look is open. In the
+  Mac's studio window the setting starts anew with each window, as all of the page's own
+  do; the pin does not.
+- Tests: another file saved, a new empty file, the folder opened anew, the pin over the
+  setting, for the next server, with its file gone and back, broken pin files, what cannot
+  be pinned; the list, the menu and the command in the self-test. Not looked at by hand in
+  the Mac's and the Windows window.
+
+## v3.35.201a — 2026-12-26
+
+Pre-edit state: commit `af59d581`.
+
+- The page's self-test waits until a file that came back is saved, up to 3 s, instead of
+  looking after 250 ms: Firefox on GitHub's Mac had written the text and not yet marked it
+  as saved. The check says now which of its parts failed.
+
+## v3.35.201 — 2026-12-26 — Colophon 0.5.58
+
+Pre-edit state: commit `a0c56b1c`.
+
+- Export As in the page (a browser, the Mac's studio window, Windows) makes the file.
+  Before, it showed the command to copy. The dialog has the file's name, the command and
+  Export; the server runs it as a job, so the lines come live and Stop ends it. What was
+  made is said at the bottom and in the list of files; the result beside the text stays. A
+  failure offers its line, as a build's does.
+- `POST /api/build` takes `format` and `output` besides `file` (and `replace`), over HTTP
+  and through `--api`; `GET /api/formats` lists the formats, from
+  `lib/pdfmd_serve/formats.json`, the table the page and the Mac app had each for
+  themselves (the Mac's own copy follows). A request names a format, not pdfmd's words, so
+  it can pass no option. An output that is there already is refused (409 `exists`) until
+  `replace` is true, also the folder that the pages of a picture go into; the document
+  itself is always refused. The `end` event of a job names all files that were made
+  (`outputs`).
+- GitHub Markdown of `a.md` is proposed as `a.gfm.md`, because `a.md` is the document.
+- `--api POST /api/build` checks `engine` as the server does: a path is refused there too now.
+- Tests: the refusals (outside the project, `.git`, a folder, the document by another
+  spelling, an unknown format, options), replacing, the page's side in Node, the dialog in
+  the self-test, a real export through `--api`. Tried in Edge with a real server: Word,
+  two pages as PNG, groff, a stopped and a failed export. Not tried by hand in the Mac's
+  and the Windows window. A format whose program is missing is still offered and fails
+  with pdfmd's message.
+
+## v3.35.200f — 2026-12-26 — Colophon 0.5.57
+
+Pre-edit state: commit `9c7fd090`.
+
+- Colophon for Windows: a press in the title bar (its free part, a tab, a button of the
+  window) closes the menus of the page. The page hears only of presses in the page, so a
+  menu stayed open. The window calls the page's `appCloseMenus()` for the presses WPF
+  hears of and for those that Windows keeps to itself.
+- Its smoke check of the page's other look asks the page for its colour instead of
+  comparing with fixed ones, which were wrong after the redrawing.
+- Checked on Windows 10: `--selftest` 42 of 42, `--smoke` 43 of 43, with two new checks (a
+  press on the tabs, a press on the frame) that failed without the call; by hand the
+  menus, a build from the new row and the bar's colours in both looks. Written on the
+  Windows PC, taken over from the branch `gui-win`.
+
+## v3.35.200e — 2026-12-26
+
+Pre-edit state: commit `8c8de82e`.
+
+- The page's self-test waits for the live views that are still being made before it puts
+  links of its own into the view. In Firefox on GitHub's Windows machine a view that was
+  asked for before came in late and took the links away, and the test stopped ("no
+  exception ... press"). Tried on a copy whose live views come 260 ms late: the old test
+  stops at the same place, the new one goes on.
+- Its find-bar checks were meant to search without the worker in the headless run from the disk,
+  whose clock no worker keeps up with. A second variable of the same name hid the condition, so the
+  worker was used after all and two checks failed when the Mac was busy ("Stopped after 5 s"). Runs
+  over HTTP (GitHub's browsers) and in the Mac's window go on using the worker.
+
 ## v3.35.200d — 2026-12-26 — Colophon 0.5.56
 
 Pre-edit state: commit `50dea511`.
