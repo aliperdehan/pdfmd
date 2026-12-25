@@ -142,6 +142,20 @@ class _LinkedNote:
     verifiable: dict = field(default_factory=dict)      # false for blocks where the reader has no anchors for them
 
 
+def _unread_reason(error, note, root):
+    if isinstance(error, UnicodeDecodeError):
+        return "is not UTF-8 text (save it as UTF-8)"
+    if isinstance(error, FileNotFoundError):
+        return "is not there any more"
+    if isinstance(error, PermissionError):
+        return "may not be read (its permissions refuse it)"
+    if isinstance(error, (OSError, RuntimeError, ValueError)):
+        return f"cannot be read ({getattr(error, 'strerror', None) or error})"
+    if not note.is_relative_to(root):
+        return "is outside the vault or folder of this document (a link without the heading works)"
+    return "is in a folder that pdfmd does not read, such as .git (a link without the heading works)"
+
+
 class Links:
     def __init__(self, sources, texts, reader, target, output, title_auto, metadata_files):
         self.sources = [path.resolve() for path in sources]
@@ -242,12 +256,27 @@ class Links:
                  f"WARN  {core.display_path(path)}: wikilink {kind} not found in {core.display_path(note)}: {shown}",
                  file=sys.stderr, source=path)
 
+    def tell_unread(self, path, note, reason):
+        """Say once per note why the links to its headings and blocks stay text."""
+        try:
+            info = note.stat()                      # one note, however a link spells its name on this disk
+            key = "unread", (info.st_dev, info.st_ino) if info.st_ino else note
+        except (OSError, ValueError):
+            key = "unread", note
+        if key in self.told:
+            return
+        self.told.add(key)
+        emit("warning", "wikilink-note-unread",
+             f"WARN  {core.display_path(path)}: a wikilink to a heading or block of {core.display_path(note)} stays text, "
+             f"because the note {reason}", file=sys.stderr, source=path)
+
     def read_linked_note(self, path, note):
         api = core.load_package("pdfmd_serve.core")
         root = (core.vault_root(self.sources[0]) or self.sources[0].parent).resolve()
         try:
             note, _ = api.project_path(root, str(note))
             if not note.is_file():
+                self.tell_unread(path, note, "is not there any more")
                 return None
             if path not in self.external_reads:
                 from pdfmd_config.limits import read_budget
@@ -257,7 +286,8 @@ class Links:
             if payload is None:
                 return _LinkedNote(None, [], root)
             raw = payload.decode("utf-8-sig")
-        except (api.ApiError, OSError, RuntimeError, ValueError):
+        except (api.ApiError, OSError, RuntimeError, ValueError) as error:
+            self.tell_unread(path, note, _unread_reason(error, note, root))
             return None
         from pdfmd_reader.controls import repair_controls
 

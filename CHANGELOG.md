@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.144 — 2026-12-25 — a linked note that cannot be read is named
+
+Pre-edit state: commit `cea6c52a`.
+
+- **A linked note that cannot be read is named.** In the Obsidian flavour a link to a
+  heading or block of another note (`[[Note#Heading]]`) needs that note's text. When it
+  was outside the vault or the document's folder, in a folder pdfmd does not read (`.git`,
+  `node_modules`), not UTF-8 or without read permission, the link stayed plain text and
+  nothing said so. There is now one warning per note, `wikilink-note-unread`, with the
+  note and the reason.
+- The links themselves come out as before; a link to such a note without a heading worked
+  and works. Like the other wikilink warnings it makes a `--strict` build fail unless it
+  is muted, so a build with `--strict` that has such a link now fails.
+- A note over the read limit has its own message (`auxiliary-read-limit`) and gets no second one.
+- Tests: `tests/test_wikilinks.py`: outside, private folder, Latin-1 (twice, under two
+  spellings of the name), no read permission; `--strict` and `--mute`; no warning for
+  links that work, a link in code, or a link without a heading. Not tested: a note that
+  disappears during the build.
+
 ## v3.35.143 — 2026-12-25 — blank lines may stand before the front matter
 
 Pre-edit state: commit `8fedf7b8`.

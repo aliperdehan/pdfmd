@@ -461,7 +461,7 @@ def catalogue():
         "File ranking or an explicit selection affected which input was chosen.",
         "Use --which to review the candidates and name the intended source explicitly.")
     add("note-embed-selector-unverified note-embed-unresolved wikilink-heading-missing "
-        "wikilink-note-ambiguous wikilink-note-missing",
+        "wikilink-note-ambiguous wikilink-note-missing wikilink-note-unread",
         "An embedded note or its selected section could not be resolved reliably.",
         "Check the note path and the exact heading or block identifier.")
     add("note-embed-total-limit wikilink-embed-depth wikilink-target-embed-depth",

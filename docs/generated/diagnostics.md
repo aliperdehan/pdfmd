@@ -585,6 +585,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `wikilink-metadata-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-note-ambiguous` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-note-missing` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
+| `wikilink-note-unread` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-target-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wordcraft-alpha` | [lib/pdfmd_kits/engine.py](../../lib/pdfmd_kits/engine.py) |
 | `writer-engine-ignored` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |

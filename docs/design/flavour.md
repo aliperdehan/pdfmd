@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.35.143 (2026-12-25, blank lines before the front matter).
+True as of pdfmd 3.35.144 (2026-12-25, linked notes that cannot be read).
 True as of pdfmd 3.35.110 (2026-12-25, line blocks and indented code in the reader detector).
 True as of pdfmd 3.35.109 (2026-12-25, raw blocks and the reader).
 True as of pdfmd 3.35.108 (2026-12-25, one front-matter rule for every setting lookup).
@@ -260,7 +260,9 @@ Partly built. Resolution of `[[Note]]`, `[[Note#Heading]]`, `[[#^block]]` and `[
 flavour (lib/pdfmd_obsidian/links.py). A note is looked for as written beside the linking note, beside the first input
 and at the vault root, then by a unique file name anywhere below the vault (`.md` and `.markdown` only). Since 3.35.111:
 a name that several notes share stays text with the warning `wikilink-note-ambiguous`, which names them; a heading or a
-block that the note does not have stays text with `wikilink-heading-missing`; a name that is no note but a file
+block that the note does not have stays text with `wikilink-heading-missing`; a link to a heading of a note that cannot
+be read (outside the vault or the document's folder, in a private folder such as `.git`, not UTF-8, no permission) stays
+text with one `wikilink-note-unread` per note, which says why (3.35.144); a name that is no note but a file
 (`[[paper.pdf#page=3]]`), looked for in the same places, is a link to that file, and in a vault never to one outside it.
 A link to the heading that became the note's title, or to one that a partial build leaves out, stays text without a
 warning, since the note has it. What is left:

@@ -172,6 +172,39 @@ class Build(unittest.TestCase):
         self.assertEqual(warnings, [])
         self.assertEqual(html.count("<a href="), 3, html)
 
+    def test_a_note_that_cannot_be_read_is_told_once_with_the_reason(self):
+        (self.directory / "Out.md").write_text("## H\n", encoding="utf-8")
+        private = self.directory / "vault" / "node_modules" / "Kept.md"
+        latin = self.directory / "vault" / "Latin.md"
+        private.parent.mkdir(parents=True)
+        private.write_text("## H\n", encoding="utf-8")
+        latin.write_bytes("## Caf\u00e9\n".encode("latin-1"))
+        files = {"Fine.md": "## H\n\nText. ^b\n"}
+        text = ("[[../Out#H]], [[../Out#^b|twice]], [[../Out]], [[Latin#H]], [[latin#Other]], [[Latin]], [[node_modules/Kept#H]], "
+                "[[Fine#H]], [[Fine#^b]].\n\n[[../Out#H]] `[[../Out#H]]`\n")
+        html, warnings, code = self.vault(text, files=files)
+        self.assertEqual([identifier for identifier, _ in warnings], ["wikilink-note-unread"] * 3, warnings)
+        for (_, message), name, reason in zip(warnings, ("Out.md", "Latin.md", "Kept.md"),
+                                              ("is outside the vault or folder", "is not UTF-8 text", "in a folder that pdfmd does not read")):
+            self.assertRegex(message, f"(?s)n\\.md: a wikilink to a heading or block of .*{name} stays text.*{reason}")
+        self.assertEqual(code, 0)
+        self.assertIn("<p>../Out &gt; H, twice, <a", html)
+        self.assertEqual(html.count("<a href="), 4, html)                 # the links without a heading, and those to Fine
+        self.assertNotEqual(self.vault("[[Latin#H]]\n", "--strict")[2], 0)
+        self.assertEqual(self.vault("[[Latin#H]]\n", "--strict", "--mute", "wikilink-note-unread")[2], 0)
+        self.assertEqual(self.vault("[[Latin]], [[../Out]], [[Fine#H]].\n", "--strict")[1:], ([], 0))
+
+    @unittest.skipIf(os.name == "nt" or getattr(os, "geteuid", lambda: 1)() == 0, "needs file permissions that hold")
+    def test_a_note_without_read_permission_is_told(self):
+        locked = self.directory / "vault" / "Locked.md"
+        locked.parent.mkdir()
+        locked.write_text("## H\n", encoding="utf-8")
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o600)
+        _, warnings, _ = self.vault("[[Locked#H]]\n")
+        self.assertEqual([identifier for identifier, _ in warnings], ["wikilink-note-unread"], warnings)
+        self.assertIn("its permissions refuse it", warnings[0][1])
+
     def test_a_heading_left_out_of_a_partial_build_is_not_missing(self):
         html, warnings, code = self.vault("---\ntitle: T\n---\n\n## One\n\n[[#Two]]\n\n## Two\n\nText.\n", files={})
         self.assertEqual((warnings, html.count('href="#two"')), ([], 1))
