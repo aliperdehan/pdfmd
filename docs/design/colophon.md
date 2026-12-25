@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.52; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.53; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -860,10 +860,10 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 
 ### Known faults
 Read from the code; not run unless said.
-- The page: Ctrl+1 to Ctrl+8 and Ctrl+9 (last tab) do nothing in the Windows window. The commands are in `app.js` (`tab1` to `tab8`,
-  `tabLast`), the Mac's menu calls them, but `commands.json` gives them no key (seen on Windows, 26 December 2026).
-- The page: in a folder with several documents and no main file chosen, New Tab makes `untitled.md`, which then counts as the main
-  file, and the question for the main file is gone (seen once on Windows; the cause was not looked for).
+- The main file changes under the person's hands: pdfmd's rule for a folder with several documents of the same rank is "the newest
+  one", so a new empty file becomes the main file, and so does any other one when it is saved. For a bare `pdfmd` in a folder this
+  is right. The author's call: may Colophon keep the main file it opened the folder with until another one is chosen
+  (recommended), and should pdfmd itself pass over an empty file?
 - `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
   the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
 - A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.

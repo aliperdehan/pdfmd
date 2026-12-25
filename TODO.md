@@ -132,7 +132,7 @@ is low priority.
 
 - [ ] Fix: a file opened in the studio gets a wrong path when the project folder's path occurs twice in it [colophon.md: Known faults]
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
-- [ ] Fix: Ctrl+1 to Ctrl+9 do nothing in the page, and a new file becomes the main one unasked [colophon.md: Known faults]
+- [ ] Decide: may the main file change while Colophon is open (a new or a saved file becomes it) [colophon.md: Known faults]
 - [ ] The Mac's studio window forgets the page's own settings when it closes [colophon.md: Known faults]
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]
 - [ ] Find and Replace with regular expressions (Find All, Replace All) [colophon.md: Find and Replace]

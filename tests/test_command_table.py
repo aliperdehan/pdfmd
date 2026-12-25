@@ -27,10 +27,16 @@ class CommandTable(unittest.TestCase):
         self.assertEqual([item for item, times in placed.items() if times > 1], [])
         for ident, command in TABLE["commands"].items():
             self.assertTrue(command["title"].strip(), ident)
-            self.assertLessEqual(set(command), {"title", "mac", "win", "setting", "in", "text", "wraps", "block", "lines", "heading", "shift"}, ident)
+            self.assertLessEqual(set(command), {"title", "mac", "win", "setting", "in", "text", "wraps", "block", "lines", "heading", "shift", "winNumbers"}, ident)
             self.assertTrue(set(command.get("in", KINDS)) <= set(KINDS) and command.get("in", KINDS), ident)
         self.assertLessEqual(set(TABLE["noAppMenu"]), set(next(menu["items"] for menu in TABLE["menus"] if menu["id"] == "app")))
         self.assertLessEqual(set(TABLE["noAppMenu"].values()), {menu["id"] for menu in TABLE["menus"]} - {"app"})
+
+    def test_the_number_keys_of_the_windows_window_are_free(self):
+        """`winNumbers`: Ctrl+1 to Ctrl+9 choose a tab there, and no command has one of them."""
+        self.assertEqual({ident: command["winNumbers"] for ident, command in TABLE["commands"].items() if "winNumbers" in command}, {"window.tabs": "Ctrl"})
+        keys = {ident: command.get("win", command.get("mac", "")) for ident, command in TABLE["commands"].items() if set(command.get("in", KINDS)) & {"studio", "browser"}}
+        self.assertEqual([ident for ident, key in keys.items() if re.fullmatch(r"(?:⌘|Ctrl\+)[1-9]", key) and ident != "view.fitPage"], [])
 
     def test_the_mac_does_every_command(self):
         actions = re.findall(r'^        "([\w.]+)": \("\w+:?", \d+\),$', MAC, re.M)

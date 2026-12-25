@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.199e — 2026-12-26 — Colophon 0.5.53
+
+Pre-edit state: commit `576b32d7`.
+
+- Fixed: the live view could show a file that is no longer in front. A slow answer for the file
+  before was drawn over the one of the file now open, and stayed. An answer for another file, or
+  one that comes after the answer to a newer text, is left out now.
+- New (Windows): Ctrl+1 to Ctrl+8 open that tab and Ctrl+9 the last one, as on the Mac. In a
+  browser these keys stay the browser's. An own shortcut on one of them goes first.
+  They stand in the shared table of commands (`winNumbers`).
+- Both were found on Windows. Tests: the page's self-test (5 new checks, 4 failing before). Not
+  tried in the Windows window.
+
 ## v3.35.199d — 2026-12-26 — Colophon 0.5.52
 
 Pre-edit state: commit `4244fcdf`.
