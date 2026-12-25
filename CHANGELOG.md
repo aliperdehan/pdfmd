@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.201a — 2026-12-26
+
+Pre-edit state: commit `af59d581`.
+
+- The page's self-test waits until a file that came back is saved, up to 3 s, instead of
+  looking after 250 ms: Firefox on GitHub's Mac had written the text and not yet marked it
+  as saved. The check says now which of its parts failed.
+
 ## v3.35.201 — 2026-12-26 — Colophon 0.5.58
 
 Pre-edit state: commit `a0c56b1c`.

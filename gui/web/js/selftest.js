@@ -5,6 +5,7 @@
   const S = window.__app, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const slow = +((location.hash.match(/slow(\d+)/) || [])[1] || 1);   // #selftest-slow4: a real window that WebKit throttles (not the headless run) needs longer waits
   const sleep = ms => new Promise(r => setTimeout(r, ms * slow));
+  const soon = async (what, ms = 3000) => { for (let i = 0; i < ms / 20 && !what(); i++) await sleep(20); };      // waits for what is to happen, not for a time that a busy machine misses
   const out = window.__selftest = []; let fails = 0;      // open to the Mac's check, which says how far a run came that did not end
   const check = (name, ok, extra) => { out.push((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  " + (extra || ""))); if (!ok) fails++; };
   const MAC = /Mac/.test(navigator.platform), MOD = MAC ? { metaKey: true } : { ctrlKey: true };
@@ -314,8 +315,8 @@
 
       await fresh(); away(); await look(); const clean = !$(".tab.on .dot"); yes = () => false; window.appCommand("file.closeTab"); await sleep(60);
       check("closing the tab of a file that is gone asks, also without changes: the text is nowhere else", clean && asked.length === 1 && S.tabs.includes(name) && window.appDirty() && /only in this tab/.test(notice()), JSON.stringify([asked, notice()]));
-      S.editor.replaceRange(0, 0, "Typed. "); wait(true); await sleep(200); const kept = files[name].text === textOf(); api.peekFile = real.peek; await look(); await sleep(250);
-      check("a file that is back is saved by itself, and not before", kept && files[name].text === "Typed. " + textOf() && !notice() && !window.appDirty(), files[name].text.slice(0, 20) + notice());
+      S.editor.replaceRange(0, 0, "Typed. "); wait(true); await sleep(200); const kept = files[name].text === textOf(); api.peekFile = real.peek; await look(); await soon(() => !window.appDirty());
+      check("a file that is back is saved by itself, and not before", kept && files[name].text === "Typed. " + textOf() && !notice() && !window.appDirty(), JSON.stringify([kept, window.appDirty(), files[name].text.slice(0, 20), notice()]));
 
       await fresh(); away(); await look(); const left = JSON.parse(JSON.stringify(window.appCheckpoint())); left.tabs.forEach(([p, f]) => { if (p === name) f.closing = f.saving = true; });
       await window.appRestoreTabs(left); window.appResume(); await sleep(120); button("Write It Again"); await sleep(120);
