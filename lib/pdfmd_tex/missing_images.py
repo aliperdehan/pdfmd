@@ -73,13 +73,13 @@ def named_missing(log: str, names: list[str]) -> set[str]:
 
 def findable(name: str, tex: str, cwd: Path, env: dict | None, extensions=("", *TRIED)) -> bool:
     """Whether LaTeX finds the image ``name`` from ``cwd``: as it is or with one of ``extensions``, there, in the folders of
-    TEXINPUTS and `\\graphicspath`, or in the TeX tree."""
+    TEXINPUTS and `\\graphicspath`, or in the TeX tree. TeX looks for a name that starts with `./` or `../` only from ``cwd``."""
     paths = GRAPHICS_PATH.findall(tex)
     prefixes = ["", *re.findall(r"\{([^{}]*)\}", paths[-1])] if paths else [""]
     folders = [cwd, *(cwd / folder.rstrip("/") for folder in ((env or os.environ).get("TEXINPUTS") or "").split(os.pathsep) if folder)]
     wanted = [prefix + name + extension for prefix in prefixes for extension in extensions]
     try:
-        if any((folder / file).is_file() for folder in folders for file in wanted):
+        if any((folder / file).is_file() for file in wanted for folder in (folders[:1] if file.startswith(("./", "../")) else folders)):
             return True
     except (OSError, ValueError):
         return False

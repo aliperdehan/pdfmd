@@ -44,8 +44,9 @@ local function by_pandoc(folders, name)
   end
 end
 
--- where LaTeX finds it: each extension in every folder before the next
+-- where LaTeX finds it: each extension in every folder before the next; `./x` and `../x` only in its working folder, the last one
 local function by_latex(folders, name)
+  if name:match("^%.%.?/") then folders = {folders[#folders]} end
   for _, extension in ipairs({"", table.unpack(settings.extensions)}) do
     local folder = first(folders, name .. extension)
     if folder then return folder, extension end

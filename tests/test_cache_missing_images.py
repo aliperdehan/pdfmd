@@ -77,6 +77,9 @@ class Names(unittest.TestCase):
             self.assertEqual(missing(), ["gone.png", "deep.png", "other"])
             self.assertEqual(missing(r"\graphicspath{{x/}{figs/}}" + tex), ["gone.png", "other"])
             self.assertEqual(missing(env={"TEXINPUTS": f"{self.folder / 'figs'}{os.pathsep}"}), ["gone.png", "other"])
+            env = {"TEXINPUTS": f"{self.folder / 'figs'}{os.pathsep}"}
+            self.assertEqual(missing(r"\includegraphics{./deep.png}\includegraphics{./pic}\includegraphics{gone.png}", env),
+                             ["./deep.png", "gone.png"], "TEXINPUTS is not searched for ./x")
             self.assertEqual(missing(log="! Undefined control sequence.\n"), [], "another failure is left alone")
 
     def test_a_picture_that_is_there_but_cannot_be_read_is_not_missing(self):
@@ -213,6 +216,27 @@ class Builds(unittest.TestCase):
         self.assertEqual(self.sides(), [22, 21])
         self.build(text, "pdflatex", "--resource-path=" + os.pathsep.join((".", "../../img")))
         self.assertEqual(self.sides(), [23, 21])
+
+    def test_a_name_that_starts_with_a_dot_beside_a_metadata_folder(self):
+        # TeX searches no folder of its path for `./x` and `../x`: the engine's working folder is metadata/
+        self.picture("img/a.png", 21)
+        self.picture("work/own.png", 22)
+        self.picture("work/two.png", 23)
+        self.picture("work/metadata/two.png", 24)
+        self.picture("work/img/a.png", 25)
+        (self.work / "metadata" / "metadata.yaml").write_text("lang: en\n", encoding="utf-8")
+        for text, sides in (("![a](../img/a.png)\n\n![b](./own.png)\n\n![c](./own)\n", {21, 22}), ("![d](./two.png)\n", {23})):
+            with self.subTest(text=text):
+                self.build(text, "pdflatex", "--strict")
+                self.assertEqual(set(self.sides()), sides)
+
+    def test_a_missing_name_that_starts_with_a_dot(self):
+        self.picture("work/own.png", 22)
+        self.picture("work/metadata/x.png", 24)
+        (self.work / "metadata" / "metadata.yaml").write_text("lang: en\n", encoding="utf-8")
+        said = self.build("![a](../gone.png)\n\n![b](./own.png)\n", "pdflatex").stdout
+        self.assertIn(WARNING.format("../gone.png"), said)
+        self.assertEqual(self.sides(), [22])
 
     def test_a_missing_picture_beside_one_of_the_resource_path_and_a_changed_one(self):
         self.picture("img/in.png", 21)

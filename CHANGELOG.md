@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.133 — 2026-12-25 — the cache finds `./x` and `../x` beside a `metadata/` folder
+
+Pre-edit state: commit `bef9408e`.
+
+- Fix: **with `--cache`, `![C](./a.png)` and `![C](../img/a.png)` stopped the build ("File
+  not found") in a document beside a `metadata/` folder**, whose build runs in that
+  folder; until 3.35.129 the description took the picture's place. TeX does not search its
+  path (`TEXINPUTS`, which has the document's folder) for a name that starts with `./` or
+  `../`; pdfmd assumed that it does, when it compared Pandoc's folder with LaTeX's and
+  when it looked for missing images. Such a name is now looked up in the working folder
+  only, so the image is written with the document's folder.
+- When `metadata/` has a picture of the same name, the PDF showed that one without a
+  warning. It shows the document's own now, as without the cache.
+- This corrects the entry of 3.35.130, which says that the folder is written whenever
+  LaTeX would find nothing, or another file, and that an image both find in the same place
+  keeps its name: neither was true of these names.
+- Tried: pdfLaTeX. Not Windows.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.132 — 2026-12-25 — an image named without its extension: other formats, folders, the attached source
 
 Pre-edit state: commit `ee4a6848`.
