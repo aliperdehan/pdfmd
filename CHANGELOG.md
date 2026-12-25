@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.142 — 2026-12-25 — tables and pictures between two rules are read
+
+Pre-edit state: commit `70cf0f35`.
+
+- Fix: **tables and pictures between two `---` rules at the top of a file were passed
+  over.** Pandoc takes `---` and then a blank line as a rule, and since 3.35.108 so do the
+  lookups of settings; the scans for tables, `.csv` blocks, drawn tables and pictures
+  still took everything up to the second rule for YAML. A drawn table there came out as
+  text, a separator with a wrong dash was named (`table-unparsed`) but not repaired, and a
+  picture was not found.
+- One rule now: `FRONT_LINES_RE` in `lib/pdfmd_base/markdown.py` is built from the pattern
+  of 3.35.108 and allows what a scan has to pass over besides (blank lines and a byte
+  order mark first, an empty block). `lib/pdfmd_tables/` (`scan.py`, `ascii.py`,
+  `prepass.py`, `settings.py`) and `lib/pdfmd_images/scan.py` use it.
+- Real front matter is skipped as before, now also by `find_tables` and the picture scan
+  when blank lines or a byte order mark come first.
+- Tests: `OneFrontMatterRule` in `tests/test_reader.py`: six scans over two rules (spaces
+  after the dashes, a line of spaces, `...` as the end, an empty block first, a YAML block
+  in the middle) and over front matter (LF, CRLF, a byte order mark, blank lines first);
+  prose between rules makes no table. Built to HTML before and after: a document with a
+  drawn table and a wrong separator between two rules, and one with real front matter and
+  a second block in the middle, whose output is the same byte for byte. Not changed:
+  `lib/pdfmd_serve/`.
+
 ## v3.35.141 — 2026-12-25 — an unchanged SVG is drawn once for the cache
 
 Pre-edit state: commit `bcae1e96`.

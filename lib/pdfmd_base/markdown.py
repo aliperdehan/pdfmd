@@ -15,6 +15,8 @@ FRONT_BLOCK_RE = re.compile(r"(?ms)\A\ufeff?(?:[ \t]*\n)*(?:---[ \t]*\n(?=[ \t]*
 FRONT_MATTER = (r"---[ \t]*\r?\n(?=[ \t]*\S)(?!(?:---|\.\.\.)[ \t]*\r?(?:\n|$))"
                 r"(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)")
 FRONT_MATTER_RE = re.compile(r"\A" + FRONT_MATTER, re.DOTALL)
+# The same block for the scans that pass over it: blank lines and a byte order mark may come first, and an empty block counts.
+FRONT_LINES_RE = re.compile(r"\A\ufeff?(?:[ \t]*\r?\n)*(?:" + FRONT_MATTER + r"|---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$))", re.DOTALL)
 # A metadata file is YAML from its first line, so a blank line after its `---` changes nothing there.
 METADATA_FENCE_RE = re.compile(r"\A---[ \t]*\r?\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)", re.DOTALL)
 DISPLAY_MATH = r"(?<![\\$])(?:\\\\)*\$\$.*?(?<![\\$])(?:\\\\)*\$\$"
@@ -100,6 +102,16 @@ def front_block_end(text: str) -> int:
     """End of leading YAML or TOML, including its closing delimiter."""
     front = FRONT_BLOCK_RE.match(text)
     return front.end() if front else 0
+
+
+def front_line_count(lines: list[str]) -> int:
+    """How many of a document's lines its YAML front matter takes, with the blank lines before it."""
+    first = next((line for line in lines if line.strip("\ufeff \t\r")), "")
+    if not first.lstrip("\ufeff").startswith("---"):
+        return 0
+    text = "\n".join(lines)
+    front = FRONT_LINES_RE.match(text)
+    return text.count("\n", 0, front.end()) + (text[front.end() - 1] != "\n") if front else 0
 
 
 def image_reference_targets(text: str):

@@ -100,12 +100,11 @@ def has_styled_table(source: Path) -> bool:
         return False
     if "table-style" not in text:
         return False
-    from pdfmd_base.markdown import PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
+    from pdfmd_base.markdown import FRONT_LINES_RE, PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
     from pdfmd_check.lint import blank_matches, mask_code
-    from .prepass import FRONT
     from .scan import caption_parts, find_csv_blocks, find_tables, parse_attributes
 
-    visible, _ = mask_code(blank_matches(FRONT, text), container_fences=True)
+    visible, _ = mask_code(blank_matches(FRONT_LINES_RE, text), container_fences=True)
     containers = []
     paragraph_open = False
     lines = []

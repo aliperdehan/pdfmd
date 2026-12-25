@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from pdfmd_base.markdown import front_line_count
+
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 PIPE_RE = re.compile(r"(?<!\\)\|")
 PIPE_SEPARATOR_RE = re.compile(r"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$")
@@ -172,13 +174,7 @@ def content_lines(lines: list[str]):
     code, nor HTML comments."""
     fence = None
     comment = False
-    start = 0
-    if lines and lines[0].strip() == "---":
-        for index in range(1, len(lines)):
-            if lines[index].strip() in ("---", "..."):
-                start = index + 1
-                break
-    for index in range(start, len(lines)):
+    for index in range(front_line_count(lines), len(lines)):
         line = lines[index]
         if comment:
             comment = "-->" not in line
@@ -386,11 +382,11 @@ def find_csv_blocks(text: str) -> list[CsvBlock]:
 
 def csv_file_references(text: str):
     """Find source attributes for the paths that Pandoc's CSV divs can request."""
-    from pdfmd_base.markdown import PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
+    from pdfmd_base.markdown import FRONT_LINES_RE, PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
     from pdfmd_check.lint import blank_matches, mask_code
-    from .prepass import FRONT, LITERAL
+    from .prepass import LITERAL
 
-    text, _ = mask_code(blank_matches(FRONT, text), container_fences=True)
+    text, _ = mask_code(blank_matches(FRONT_LINES_RE, text), container_fences=True)
     containers = []
     paragraph = False
     for line in blank_matches(LITERAL, text).splitlines():

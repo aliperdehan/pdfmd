@@ -8,7 +8,7 @@ from itertools import groupby
 from math import gcd
 
 from pdfmd_base import UsageError, core
-from pdfmd_base.markdown import (ATX_START_RE, LIST_MARKER_RE, PARAGRAPH_BOUNDARY_RE, continue_containers,
+from pdfmd_base.markdown import (ATX_START_RE, FRONT_LINES_RE, LIST_MARKER_RE, PARAGRAPH_BOUNDARY_RE, continue_containers,
                                  open_containers)
 from pdfmd_log import emit
 
@@ -25,7 +25,6 @@ LITERAL = re.compile(
     r"|^ *\\begin\{(?P<env>[\w*]+)\}.*?(?:\\end\{(?P=env)\}|\Z)"
     r"|(?i:^ *<(?P<tag>pre|script|style|textarea|xmp|iframe)\b.*?(?:</(?P=tag)\s*>|\Z))"
 )
-FRONT = re.compile(r"\A\ufeff?(?:[ \t]*\r?\n)*---[ \t]*\r?\n.*?^(?:---|\.\.\.)[ \t]*\r?$", re.M | re.S)
 REPAIR_MODES = ("pandoc", "header", "widest")
 MARKDOWN_READERS = frozenset({"markdown", "markdown_strict", "markdown_mmd", "markdown_phpextra", "gfm",
                               "commonmark_x", "commonmark"})
@@ -36,7 +35,7 @@ def visible_lines(text: str, reader: str | None = None, *, loose_fences: bool = 
     """Keep line indices while blanking the places whose text is literal or hidden."""
     from pdfmd_check.lint import blank_matches, mask_code
 
-    prose = blank_matches(FRONT, text)
+    prose = blank_matches(FRONT_LINES_RE, text)
     gfm = reader_family(reader) == "gfm"
     prose, _ = mask_code(prose, list_fences=not gfm, container_fences=gfm or container_fences,
                          container_indents=gfm or container_fences, raw_divs=gfm, loose_fences=loose_fences)
@@ -70,7 +69,7 @@ def pipe_contexts(text: str, reader: str | None):
         fenced_lines = set()
         # The opening fence fixes the container. Deeper quote markers in
         # its body are literal and must be masked before splitting by depth.
-        mask_code(blank_matches(FRONT, text), container_fences=True, fenced_lines=fenced_lines)
+        mask_code(blank_matches(FRONT_LINES_RE, text), container_fences=True, fenced_lines=fenced_lines)
         for number in fenced_lines:
             visible[number - 1] = ""
     containers = []

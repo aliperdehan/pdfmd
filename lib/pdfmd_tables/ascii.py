@@ -41,7 +41,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from pdfmd_base.markdown import ATX_START_RE
+from pdfmd_base.markdown import ATX_START_RE, front_line_count
 
 from . import box
 
@@ -347,13 +347,9 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
     repairs: list[Repair] = []
     changed = False                       # a caption or a `#+` line was taken from a table that needed no repair
     index = 0
-    # front matter: a `---` on the first line up to the next `---` / `...`
-    if lines and lines[0].rstrip("\r") == "---":
-        for closing in range(1, len(lines)):
-            if lines[closing].rstrip("\r") in ("---", "..."):
-                out.extend(lines[:closing + 1])
-                index = closing + 1
-                break
+    if front := front_line_count(lines):
+        out.extend(lines[:front])
+        index = front
 
     def record_shift(end: int) -> None:
         # At this original line boundary, all earlier replacements are in out.

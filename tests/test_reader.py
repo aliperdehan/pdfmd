@@ -585,6 +585,48 @@ class OneFrontMatterRule(unittest.TestCase):
             path.write_text("\n---\n\nchapter: x\n\n---\n\nText.\n", encoding="utf-8")
             self.assertFalse(pdfmd.has_chapter_field(path))
 
+    def scans(self, text):
+        """The lines at which each scan of tables and pictures finds something."""
+        from pdfmd_images.scan import find_references
+        from pdfmd_tables.ascii import repair_ascii_tables
+        from pdfmd_tables.prepass import visible_lines
+        from pdfmd_tables.scan import csv_file_references, find_csv_blocks, find_tables
+
+        return {
+            "tables": [table.start for table in find_tables(text)],
+            "csv blocks": len(find_csv_blocks(text)),
+            "csv files": len(list(csv_file_references(text))),
+            "drawn tables": len(repair_ascii_tables(text)[1]),
+            "visible": [index for index, line in enumerate(visible_lines(text)) if "one" in line],
+            "pictures": [reference.line for reference in find_references(text)],
+        }
+
+    CONTENT = ("| one | two |\n|---|---|\n| 1 | 2 |\n\n![a](a.png)\n\n::: {.csv file=\"a.csv\"}\n:::\n\n"
+               "+-----------+\n| a | b |\n+-----------+\n| 1 | 2 |\n+-----------+\n")
+
+    def test_scans_read_the_text_between_two_rules(self):
+        nothing = {"tables": [], "csv blocks": 0, "csv files": 0, "drawn tables": 0, "visible": [], "pictures": []}
+        for newline in ("\n", "\r\n"):
+            for bom in ("", "\ufeff"):
+                for start, end in (("---\n\n", "\n---\n"), ("---  \n \n", "\n---\n"), ("---\n\n", "\n...\n"),
+                                   ("---\n---\n\n", "\n---\n"), ("---\n\n", "\n---\ntitle: T\n---\n")):
+                    with self.subTest(start=start, end=end, newline=newline, bom=bom):
+                        found = self.scans(bom + (start + self.CONTENT + end).replace("\n", newline))
+                        lines = start.count("\n")
+                        self.assertEqual(found["visible"], [lines])
+                        self.assertEqual(found["tables"][0], lines)
+                        self.assertEqual(found["pictures"], [lines + 5])
+                        self.assertEqual((found["csv blocks"], found["csv files"], found["drawn tables"]), (1, 1, 1))
+                for start, end in (("---\nabstract: |\n", "\n---\n"), ("---\nabstract: |\n", "\n...\n"),
+                                   ("\n \t\n---\nabstract: |\n", "\n---"), ("---\n", "---  \n")):
+                    with self.subTest("front matter", start=start, end=end, newline=newline, bom=bom):
+                        self.assertEqual(self.scans(bom + (start + self.CONTENT + end).replace("\n", newline)), nothing)
+
+    def test_two_rules_around_prose_make_no_table(self):
+        for text in ("---\n\nWords.\n\n---\n\nMore.\n", "---\n\n- a\n- b\n\n---\n", "---\n\n---\n\n---\n"):
+            with self.subTest(text):
+                self.assertEqual(self.scans(text)["tables"], [])
+
     def test_a_metadata_file_may_have_a_blank_line_after_its_dashes(self):
         """Pandoc reads a metadata file as YAML from its first line."""
         from pdfmd_page import frontmatter_margin_geometry_options

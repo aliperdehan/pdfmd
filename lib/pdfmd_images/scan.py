@@ -7,6 +7,8 @@ import html
 import re
 from dataclasses import dataclass
 
+from pdfmd_base.markdown import front_line_count
+
 IMAGE_RE = re.compile(r"!\[")
 DEFINITION_RE = re.compile(r"^ {0,3}\[((?:[^\]\\]|\\.)+)\]:\s*")
 GRAPHICS_RE = re.compile(r"""\\includegraphics\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}""")
@@ -31,15 +33,9 @@ class ImageReference:
 
 def _content_lines(lines: list[str]):
     """(index, line) outside the front matter, fenced code and HTML comments."""
-    start = 0
-    if lines and lines[0].strip() == "---":
-        for index in range(1, len(lines)):
-            if lines[index].strip() in ("---", "..."):
-                start = index + 1
-                break
     fence = None
     comment = False
-    for index in range(start, len(lines)):
+    for index in range(front_line_count(lines), len(lines)):
         line = lines[index]
         if comment:
             comment = "-->" not in line
