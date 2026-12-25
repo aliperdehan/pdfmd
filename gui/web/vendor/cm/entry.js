@@ -28,19 +28,31 @@ const syntaxState = StateField.define({
   create: () => ({compiled: null, name: "markdown"}),
   update(value, tr) { for (const e of tr.effects) if (e.is(setSyntax)) return e.value; return value },
 })
-// What the whole text decides: where a front matter ends and which lines open or close a fence (parity). Recomputed when the text or the syntax changes.
-function regionsOf(state) {
-  const {compiled, name} = state.field(syntaxState)
+// What the whole text decides: where a front matter ends and which lines open or close a fence (parity). An edit reads the lines from its first change to its last again;
+// the fences above stay, those below move along. All lines are read when the syntax or the front matter changes.
+function regionsOf(state, tr, before) {
+  const {compiled, name} = state.field(syntaxState), doc = state.doc
   if (!compiled) return {front: 0, fences: []}
   const syntax = compiled.syntaxes[name], fm = syntax.frontMatter
-  const front = fm ? Engine.frontMatterEnd(compiled, name, state.doc.sliceString(0, fm.open.length + fm.scan)) : 0
-  const fences = []
-  if (syntax.fence) { let at = 0; for (const line of state.doc.iterLines()) { if (at >= front && Engine.isFenceLine(compiled, name, line)) fences.push(at); at += line.length + 1 } }
+  const front = fm ? Engine.frontMatterEnd(compiled, name, doc.sliceString(0, fm.open.length + fm.scan)) : 0
+  if (!syntax.fence) return {front, fences: []}
+  let first = 1, last = doc.lines, above = [], below = []
+  if (before && before.front === front) {
+    let from = Infinity, to = 0
+    tr.changes.iterChangedRanges((a, b) => { from = Math.min(from, a); to = Math.max(to, b) })
+    const old = tr.startState.doc, start = old.lineAt(from).from, end = old.lineAt(to).to, by = doc.length - old.length
+    first = doc.lineAt(start).number; last = doc.lineAt(end + by).number
+    above = before.fences.filter(at => at < start); below = before.fences.filter(at => at > end).map(at => at + by)
+  }
+  const fences = above
+  let at = doc.line(first).from
+  for (const line of doc.iterLines(first, last + 1)) { if (at >= front && Engine.isFenceLine(compiled, name, line)) fences.push(at); at += line.length + 1 }
+  for (const f of below) fences.push(f)
   return {front, fences}
 }
 const regions = StateField.define({
-  create: regionsOf,
-  update(value, tr) { return tr.docChanged || tr.effects.some(e => e.is(setSyntax)) ? regionsOf(tr.state) : value },
+  create: state => regionsOf(state),
+  update(value, tr) { return tr.effects.some(e => e.is(setSyntax)) ? regionsOf(tr.state) : tr.docChanged ? regionsOf(tr.state, tr, value) : value },
 })
 function colourMarks(view) {
   const state = view.state, {compiled, name} = state.field(syntaxState)
@@ -139,7 +151,7 @@ window.AppEditorCM = function (parent, initial) {
         tabs.of(tabLook()), tabKeys, hangLimit, hang, markdown(), syntaxState, regions, colours, look, marks, outside,
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap]),
         EditorView.updateListener.of(u => {
-          if (u.docChanged && !silent) changeFn(u.state.doc.toString())
+          if (u.docChanged && !silent) changeFn()
           if (u.selectionSet || u.docChanged) selectionFn(selection())
           if (u.startState.field(places) !== u.state.field(places)) outsideFn()
         }),
@@ -176,6 +188,7 @@ window.AppEditorCM = function (parent, initial) {
       if (documentKey === key) documentKey = null
     },
     getText: () => view.state.doc.toString(),
+    size: () => view.state.doc.length,
     setIndent(width, spaces, wrapped = wrap) { indent = {width, spaces}; wrap = wrapped; view.dispatch({effects: [tabs.reconfigure(tabLook()), setHang.of(wrap)]}) },
     onChange(fn) { changeFn = fn },
     onSelection(fn) { selectionFn = fn },

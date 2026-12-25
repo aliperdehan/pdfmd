@@ -1,6 +1,6 @@
 // THE EDITOR CONTRACT. The page talks to an editor only through these members, so the editor behind them can change (the vendored
 // CodeMirror 6 here, a plain textarea as the fallback, the native TextKit 2 editor in a Mac panel later) without touching the UI:
-//   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  onChange(fn(text))  onSelection(fn({from,to,line,col}))  selection()  setSelection(from,to)
+//   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  size()  onChange(fn())  onSelection(fn({from,to,line,col}))  selection()  setSelection(from,to)
 //   setSyntax(table, name)  (colours: the table is syntax/syntaxes.json, name one of its syntaxes; a plain textarea cannot colour)
 //   outside {take(key, edits, marks, text), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
 //   setIndent(width, spaces, wrapped)  (how wide a tab is, whether Tab puts in spaces, and how far in the rows of a wrapped line go at most, in per cent of the width;
@@ -20,7 +20,7 @@
       kind: "textarea",
       setText(t) { ta.value = t; },
       forgetDocument() { /* a textarea has no saved CodeMirror state */ },
-      getText: () => ta.value,
+      getText: () => ta.value, size: () => ta.value.length,
       onChange(fn) { changeFn = fn; }, onSelection(fn) { selFn = fn; },
       selection: sel,
       setSelection(a, b) { ta.focus(); ta.setSelectionRange(a, b == null ? a : b); selFn(sel()); },

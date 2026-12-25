@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.30; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.31; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -392,8 +392,9 @@ Each step lands by itself, with its tests, and leaves every window usable.
 
   CodeMirror itself, wrapping, in WebView2 on the same PC (typing: to the next frame): 1 MB opens in 31 ms and types in 17 ms;
   50 MB in 0.11 s and 38 ms; one line of 1 MB in 0.41 s and 125 ms, the only one of the four that is good at it. Its text can be
-  read through UI Automation. The page around it was the slow part (50 MB: shown after 4.3 s, 809 ms a key, most of it the
-  word count). Of the native controls AvalonEdit is the best one; whether any is worth having beside CodeMirror is open, the
+  read through UI Automation. The page around it was the slow part (50 MB: shown after 4.3 s, 809 ms a key); since
+  Colophon 0.5.31 no key copies, counts or reads the whole text (on the Mac, Edge: 542 ms a key before, 1.8 ms after; not
+  measured again on the PC). Of the native controls AvalonEdit is the best one; whether any is worth having beside CodeMirror is open, the
   author's call. Not measured: input methods (AvalonEdit has an open report on Korean, #437) and a real screen reader (#173).
 
 This replaces "Studio window of panels" and "Web studio polish" where they differ, and answers the GUI default under

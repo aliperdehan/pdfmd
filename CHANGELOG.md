@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.170h — 2026-12-25 — Colophon 0.5.31
+
+Pre-edit state: commit `20d2b5ec`.
+
+- Fixed: **typing in a big file was slow in the page** (and so in the Windows window): every key
+  copied the whole text twice, built a list of all its words to count them, and read all its
+  lines to find the code fences. Now the text stays in the editor until somebody asks for it, a
+  long text is counted after a pause and in steps, and only the lines an edit touches are read
+  for fences. In Edge on the Mac, median of 15 keys: 50 MB 542 ms before, 1.8 ms after; 1 MB
+  11 ms and 7 ms. The Windows session had measured 809 ms at 50 MB on a slow PC.
+- New settings of the page, with the Mac's names: `statusSliceChars` (1,000,000: a text up to this
+  many characters is counted at every key; 0 = always all at once) and `statusDelayMs` (250).
+- Tests: tests/test_web.py compares the fences kept through 3,000 random edits with a reading of
+  the whole text; the self-test of the page checks that a key takes no copy of a long text, that
+  the count follows, and that undo to the saved text takes the dot off the tab.
+- Not covered: a selection still copies the text when `mirrorSource` is on, a save and the live
+  view need it whole, and the plain text box counts its lines from a copy.
+
 ## v3.35.170g — 2026-12-25 — Colophon 0.5.30
 
 Pre-edit state: commit `5a8f0798`.

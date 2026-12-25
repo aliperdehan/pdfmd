@@ -190,6 +190,17 @@
     check("a file changed on disk is shown again in a tab that has no changes", S.editor.getText().includes("Changed by another program.") && S.files["notes.md"].saved === S.editor.getText());
     check("... with its colours, its word count and its outline", said("heading").includes("# Lab notes") && parseInt($("#stWords").textContent) === wordsBefore + 7 && $("#side").textContent.includes("Its heading"), [said("heading"), wordsBefore, $("#stWords").textContent].join(" | "));
     // ---- a file that another program changes: merged, marked, put back (js/merge.js; the editor's part is vendor/cm/outside.js)
+    // a long text: nothing copies or counts it at a key
+    {
+      const words = () => parseInt($("#stWords").textContent), was = words(), take = S.editor.getText, text = take(), kept = { ...S.settings }; let taken = 0;
+      S.settings.statusSliceChars = "20"; S.settings.statusDelayMs = "60"; S.settings.autosaveDelayMs = "0"; S.editor.getText = () => { taken++; return take(); };
+      S.editor.replaceRange(0, 0, "three more words "); const atOnce = [words(), taken, !!$(".tab.on .dot")];
+      await sleep(400); const later = words();
+      S.editor.undo(); await sleep(400); const back = [words(), !!$(".tab.on .dot")];
+      S.editor.getText = take; Object.assign(S.settings, kept);
+      check("a long text is counted after a pause, and no key copies it", atOnce[0] === was && atOnce[1] === 0 && atOnce[2] && later === was + 3, JSON.stringify([was, atOnce, later]));
+      check("... and undo to the saved text takes the dot away", back[0] === was && !back[1] && take() === text, JSON.stringify(back));
+    }
     const disk = async t => { window.FIXTURES.files["notes.md"].text = t; window.appCommand("checkDisk"); await sleep(250); };
     const rows = [...Array(40)].map((_, i) => "Row " + (i + 1) + "."), textOf = (change = {}) => rows.map((r, i) => (i + 1 in change ? change[i + 1] : r)).filter(r => r !== null).join("\n") + "\n";
     const outside = () => S.editor.outside.marks("notes.md"), cardsNow = () => $$("#editor .cm-card"), press = (card, label) => $$("button", card).find(b => b.textContent === label).click();

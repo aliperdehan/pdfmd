@@ -29,7 +29,9 @@
   const flag = k => setting(k) === "1";
   const num = k => +setting(k);
   const file = () => S.files[S.cur];
-  const isDirty = f => f.text !== f.saved;
+  // An open file. While it is typed in its text stays in the editor (`ahead`) and is taken out, as one string, when somebody asks for it: with a big file that is too slow for every key.
+  const opened = f => { let text = f.text; return Object.defineProperty({ ...f, ahead: false }, "text", { enumerable: true, get() { if (this.ahead) this.text = S.editor.getText(); return text; }, set(t) { text = t; this.ahead = false; } }); };
+  const isDirty = f => f.ahead && S.editor.size() !== f.saved.length || f.text !== f.saved;
   const lineStarts = text => { const a = [0]; for (let i = 0; i < text.length; i++) if (text[i] === "\n") a.push(i + 1); return a; };
 
   // ---------- menus: one component for every dropdown, nested ones included ("a dropdown in a dropdown") -------------------------
@@ -115,7 +117,7 @@
       S.cur = path; await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
       return;
     }
-    if (!S.files[path]) { const text = asText((await api.readFile(path)).text); S.files[path] = { text, saved: text, sel: Math.min(S.left[path] || 0, text.length), original: text }; }
+    if (!S.files[path]) { const text = asText((await api.readFile(path)).text); S.files[path] = opened({ text, saved: text, sel: Math.min(S.left[path] || 0, text.length), original: text }); }
     await showViewer(null);          // after the read: a file that is refused leaves the window as it was
     if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
     if (!S.tabs.includes(path)) S.tabs.push(path);
@@ -187,7 +189,7 @@
     const box = $("#tabs"); box.textContent = "";
     for (const p of S.tabs) {
       const f = S.files[p], on = p === S.cur;
-      const tab = el("div", { className: "tab" + (on ? " on" : ""), title: f.conflict ? p + " changed on disk" : p }, p, !f.view && (on ? S.editor.getText() !== f.saved : isDirty(f)) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", textContent: "✕", title: "Close" }));
+      const tab = el("div", { className: "tab" + (on ? " on" : ""), title: f.conflict ? p + " changed on disk" : p }, p, !f.view && isDirty(f) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", textContent: "✕", title: "Close" }));
       tab.addEventListener("click", e => { if (e.target.classList.contains("x")) closeTab(p); else if (!on) openFile(p); });
       box.append(tab);
     }
@@ -286,16 +288,30 @@
     if (m !== "auto") return m;
     return S.editor.lineCount() <= num("renderAutoMaxLines") ? "instant" : "watch";
   }
-  function onEdit(text) {
-    const f = file(); if (!f) return; f.text = text;
+  function onEdit() {
+    const f = file(); if (!f) return; f.ahead = true;
     f.anew = null;                                // the offer to put back a file that was written anew: it would take this edit out too
     renderTabs(); saveSoon();
-    $("#stWords").textContent = words(text) + " words";
+    countWords();
     const mode = effectiveMode();
     if (mode === "instant") { clearTimeout(S.renderTimer); S.renderTimer = setTimeout(() => renderLive(), num("renderDelayMs")); }
     else banner(mode === "watch" ? "Live view follows the saved text (render: watch). Save to update it." : "Live view is older than the text (render: manual). " + keyLabel("view.reload") + " renders it.");
   }
-  const words = t => (t.trim().match(/\S+/g) || []).length;
+  // The words in the status bar. Like the Mac's counts: a text of up to `statusSliceChars` characters at once, a longer one after a pause and in steps, so that no key waits.
+  const isSpace = c => c === 32 || c >= 9 && c <= 13 || c === 160 || c >= 0x1680 && (c === 0x1680 || c >= 0x2000 && c <= 0x200a || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000 || c === 0xfeff);
+  function countWords() {
+    const step = num("statusSliceChars") > 0 ? num("statusSliceChars") : Infinity, of = S.cur; let text, at = 0, n = 0, inWord = false;
+    const go = () => {
+      text ??= file().text;
+      for (const end = Math.min(text.length, at + step); at < end; at++) { const space = isSpace(text.charCodeAt(at)); if (!space && !inWord) n++; inWord = !space; }
+      if (at < text.length) { S.countTimer = setTimeout(go, 0); return; }
+      $("#stWords").textContent = n + " words"; S.countedFor = of;
+    };
+    clearTimeout(S.countTimer);
+    if (S.editor.size() <= step) { go(); return; }
+    if (S.countedFor !== of) $("#stWords").textContent = "";       // the number of another file; this file's last one stays until the new one is there
+    S.countTimer = setTimeout(go, num("statusDelayMs"));
+  }
   function banner(msg) { const b = $("#liveBanner"); b.hidden = !msg; b.textContent = msg || ""; }
   // A CSV file's preview is its table (the same cells a document's `.csv` block would show); another file that is not Markdown has none.
   function csvRows(text) {
@@ -696,7 +712,7 @@
     splitter.addEventListener("pointerdown", e => { splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag"); const move = ev => onMove(ev); const up = () => { splitter.classList.remove("drag"); splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); }; splitter.addEventListener("pointermove", move); splitter.addEventListener("pointerup", up); });
   }
 
-  function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { $("#stWords").textContent = words(f.text) + " words"; renderLive(); } }
+  function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { countWords(); renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   // Everything the page does, by its name in commands.json.
@@ -786,7 +802,7 @@
       S.files = Object.create(null);
       for (const [p, f, version, marks] of checkpoint.tabs) {
         S.tabs.push(p);
-        S.files[p] = { ...f, saving: false, closing: false };
+        S.files[p] = opened({ ...f, saving: false, closing: false });
         api.restoreFileVersion(p, version);
         if (marks?.length && S.editor.outside) S.editor.outside.take(p, [], marks, f.text);      // the other program's lines are nowhere but here
       }
@@ -826,8 +842,7 @@
   // The text beside its marks: what the page shows of it is made anew.
   function textTaken(path) {
     if (path !== S.cur) return;
-    const text = S.files[path].text;
-    $("#stWords").textContent = words(text) + " words";
+    countWords();
     if (S.panel === "files") renderSide();       // the outline
     renderLive(false, true);
   }
