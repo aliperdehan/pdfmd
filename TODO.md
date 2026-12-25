@@ -125,7 +125,7 @@ is low priority.
 ## Faults of pdfmd seen in passing
 
 - [ ] Fix: wrong lines in messages after an embed, `\md{}` in indented code, a no-break space before front matter, keys dropped without a word [flavour.md: Known faults of reading]
-- [ ] Fix: the cache stops at `%`, `#`, `{` in names; `-b` passes over `.MD`; `-r` passes over closed folders without a word; `--restore` after `--attach-source` [routes.md: Known faults of the cache, folders and names]
+- [ ] Fix: `-b` passes over `.MD`; `-r` passes over closed folders without a word; `--restore` after `--attach-source` [routes.md: Known faults of the cache, folders and names]
 
 ## Colophon, agreed on 2026-11-16, in this order
 

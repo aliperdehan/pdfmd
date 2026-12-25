@@ -1,5 +1,6 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
 True as of pdfmd 3.35.176 (2026-12-25, Pandoc's warnings with the build cache).
+True as of pdfmd 3.35.177 (2026-12-25, file names that TeX cannot read, with the build cache).
 True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.63 (2026-12-14, the second glyph build only for filters).
 True as of pdfmd 3.35.57 (2026-12-14, verify sweep of the 3gd and 3fg reproductions).
@@ -427,7 +428,6 @@ Touches lib/pdfmd_routing, README, reference and security.md.
 
 ### Known faults of the cache, folders and names
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
-- With `--cache` a picture whose file name has `%`, `#` or `{`, and a document whose name has `%`, stop LaTeX.
 - `\graphicspath` in a preamble under `metadata/` works with `--cache` and not with `--no-cache`.
 - `--resource-path=.:r x.md`: the option's value before the document's name is taken for a file.
 - `-b FOLDER` passes over `B.MD` without a word (`-r` takes it since 3.35.165).
@@ -467,6 +467,10 @@ command line, the defaults files and pdfmd's own folders in Pandoc's order) and 
 working folder; a name that starts with `./` or `../` only in the working folder, 3.35.133). Where the two differ, the
 image is written with its folder; a picture from a folder whose name TeX cannot read (`%`, `#` ...) is copied into the cache
 folder, or keeps its name when that folder's name is no better. An image that both find in the same place keeps its name.
+A picture whose own name has a character that stops TeX (`%`, `#`, `{`, `}`, `^`, `"`, a backslash) is copied the same way
+(3.35.177), one that is missing gives way to its description at once, and a document whose name has `%`, `~`, `"` or a
+backslash has a cache folder without it (`folder_stem()`). A `%` in the path of the cache itself (`XDG_CACHE_HOME`) still stops
+LaTeX, and so does an image that raw LaTeX names.
 The document's cache folder has the document's name; for `HW #1.md` the files go into the cache's shared `images` folder
 (3.35.136), where the converted SVGs are.
 

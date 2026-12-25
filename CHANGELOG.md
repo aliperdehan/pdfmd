@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.177 — 2026-12-25 — the build cache takes file names that TeX cannot read
+
+Pre-edit state: commit `4de29ce2`.
+
+- Fix: **with `--cache` a picture called `a%b.png`, `a#b.png` or `a{b.png` stopped LaTeX**
+  (also `}`, `^`, `"`, a backslash). It is copied into the cache folder under a name of
+  its own now, as a picture from such a folder already was. This holds for absolute paths
+  and for names without an extension too.
+- Fix: a missing picture with such a name stopped LaTeX as well. Its description takes its
+  place, with Pandoc's warning.
+- Fix: **with `--cache` a document called `100%.md` or `a~b.md` could not be built**,
+  because its cache folder had that name. The folder is written without `%`, `~`, `"` and
+  backslash now, plus a part of the name's hash. Every other document keeps its folder;
+  `a~b.md` starts a new one.
+- A document that was moved finds its cache also when its name has `[` or `*`.
+- Tried with and without the cache: `%`, `%20`, `#`, `{`, `}`, `^`, `$`, `&`, `~`, `_`, a
+  space and an accent in the name of a picture and of the document, a picture in the
+  folder `q%#`, an SVG called `z100%.svg`.
+- Left: a `%` in the path of the cache folder itself, and an image that raw LaTeX names.
+- Tests: `tests/test_cache_missing_images.py`, `tests/test_cache_location.py`; names that
+  TeX reads stay as written.
+
 ## v3.35.176 — 2026-12-25 — the build cache passes on Pandoc's warnings
 
 Pre-edit state: commit `0d352339`.

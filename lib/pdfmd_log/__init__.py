@@ -99,6 +99,7 @@ LUA_WARNING_FILTERS.update({
     "csv-widths": "csv_table.lua",
     "csv-widths-unread": "csv_table.lua",
     "data-image": "cache_images.lua",
+    "asset-skipped": "cache_images.lua",
     "diagram-cache-outside": "diagram.lua",
     "diagram-disabled": "diagram.lua",
     "diagram-draw": "diagram.lua",

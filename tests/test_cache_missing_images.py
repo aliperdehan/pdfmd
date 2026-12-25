@@ -14,6 +14,7 @@ import unittest
 import zlib
 from pathlib import Path
 from unittest import mock
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -189,6 +190,47 @@ class Builds(unittest.TestCase):
         self.assertNotIn("not found", json.dumps(record))
         self.assertNotIn("Could not fetch", self.build("![One](gone.png)\n", "pdflatex", "--mute", "asset-skipped").stdout)
         self.assertIn("gone.png", self.build("![One](gone.png)\n", "pdflatex", "--strict", code=1).stdout)
+
+    def test_pictures_whose_names_tex_cannot_read(self):
+        marks = "%#{}^" + ("" if os.name == "nt" else '"\\')
+        lines = []
+        for number, mark in enumerate(marks):
+            self.picture(f"work/a{mark}b.png", 21 + number)
+            lines.append(f"![C](a{quote(mark)}b.png)")
+        self.picture("work/a%20b.png", 40)
+        lines += ["![in a line](a%2520b.png) here", "![no extension](a%23b)", f"![absolute]({quote((self.work / 'a%b.png').as_posix())})"]
+        self.build("\n\n".join(lines) + "\n", "pdflatex", "--strict")
+        self.assertEqual(set(self.sides()), {*range(21, 21 + len(marks)), 40})
+        self.build("![C](a%25b.png)\n", "lualatex", "--strict")
+        self.assertEqual(self.sides(), [21])
+
+    def test_other_names_stay_as_written(self):
+        names = ("a b", "a~b", "a&b", "a_b", "a\u00e9b", "a$b")
+        for name in names:
+            self.picture(f"work/{name}.png", 21)
+        done = subprocess.run([PANDOC, "-t", "latex", *missing_images.search_arguments(self.root / "cache", self.work, self.work)],
+                              input="\n\n".join(f"![C]({quote(name)}.png)" for name in names), cwd=self.work,
+                              capture_output=True, encoding="utf-8", env={**os.environ})
+        self.assertNotIn("picture-", done.stdout)
+        self.assertEqual(done.stdout.count("includegraphics"), len(names), done.stdout + done.stderr)
+
+    def test_a_missing_picture_whose_name_tex_cannot_read(self):
+        text = "![One](go%25ne.png)\n\n![Here](pic.png)\n"
+        plain, cached = (json.loads(self.build(text, "pdflatex", "--json", switch).stdout) for switch in ("--no-cache", "--cache"))
+        for key in ("degraded", "warnings"):
+            self.assertEqual([(item["id"], item.get("message", item.get("text"))) for item in cached[key]],
+                             [(item["id"], item.get("message", item.get("text"))) for item in plain[key]])
+        self.build(text, "pdflatex", "--strict", code=1)
+        self.assertNotIn("Could not fetch", self.build(text, "pdflatex", "--mute", "asset-skipped").stdout)
+        self.assertEqual(self.build(text, "pdflatex").stdout.count("Could not fetch resource"), 1)
+        self.assertEqual(self.sides(), [10])
+
+    def test_documents_whose_names_tex_cannot_read(self):
+        for name in ("100%.md", "a%20b.md", "a~b.md"):
+            for location in ("global", "document"):
+                with self.subTest(name=name, location=location):
+                    self.build("![C](pic.png)\n", "pdflatex", "--strict", "-o", "doc.pdf", "--cache-location", location, name=name)
+                    self.assertEqual(self.sides(), [10])
 
     def warned(self, text, engine, *options, code=0):
         said = self.build(text, engine, *options, code=code).stdout

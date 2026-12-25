@@ -174,6 +174,22 @@ class Moving(CacheCase):
         self.assertEqual(json.loads((target / pdfmd.CACHE_MANIFEST).read_text(encoding="utf-8"))["path"], str(moved))
         self.assertTrue(notes and notes[0][0] == "CACHE")
 
+    def test_a_name_that_tex_cannot_read_gets_a_folder_that_it_can(self):
+        folder = self.document("lab").parent
+        local = folder / ".cache" / "pdfmd"
+        names = ["a%b", "a~b", "a-b", "a#b", "report"]
+        folders = [pdfmd.cache_directory(folder / f"{name}.md", local).name for name in names]
+        self.assertEqual(len(set(folders)), len(names))
+        self.assertEqual(folders[2:], names[2:])
+        self.assertFalse(set("%~") & set("".join(folders)))
+        doc = folder / "a[1]%b.md"
+        doc.write_text("# One\n", encoding="utf-8")
+        old = self.build(doc)
+        moved = folder.parent / doc.name
+        doc.rename(moved)
+        self.assertTrue((pdfmd.cache_directory(moved) / "report.aux").is_file())
+        self.assertFalse(old.exists())
+
     def test_an_edit_before_the_move_is_found_by_the_folder_name(self):
         doc = self.document("downloads/lab")
         self.build(doc)

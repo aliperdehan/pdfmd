@@ -59,6 +59,11 @@ local function safe(path)
   return not path:find("[%%#{}$&^\\]")
 end
 
+-- a picture's own name that stops the engine; `&`, `$` and `~` do not, the writer escapes them
+local function stops_tex(name)
+  return name:find("[%%#{}^\\\"]") ~= nil
+end
+
 -- where the file made from `source` lies in the cache folder; nil when TeX could not read the name
 local function cached(source, extension)
   return safe(settings.folder) and settings.folder .. "/picture-" .. pandoc.utils.sha1(source) .. extension or nil
@@ -257,12 +262,30 @@ local function drawing(file)
   return drawn[file].path
 end
 
+-- the picture `path` as a copy in the cache folder; nil keeps the name as written
+local function copied(image, path, extension)
+  local handle = io.open(path, "rb")
+  local copy_path = handle and copy(handle:read("a"), extension)
+  if handle then handle:close() end
+  if not copy_path then return nil end
+  image.src = copy_path
+  return image
+end
+
 local function with_folder(image)
   if image.src:match("^[Dd][Aa][Tt][Aa]:") then return embedded(image) end
   local name = decoded(image.src)
-  if name == "" or name:match("^%a[%w+.-]+:") or name:match("^//") or pandoc.path.is_absolute(name) then return nil end
+  if name == "" or name:match("^%a[%w+.-]+:") or name:match("^//") then return nil end
+  if pandoc.path.is_absolute(name) then
+    return stops_tex(name) and is_file(name) and not name:lower():match("%.svg$") and copied(image, name, name:match("%.%w+$") or "") or nil
+  end
   local folder, extension = by_pandoc(PANDOC_STATE.resource_path or {"."}, name)
-  if not folder then return nil end
+  if not folder then
+    if not stops_tex(name) then return nil end      -- LaTeX may find it, in its own tree
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:cache_images.lua:asset-skipped] " or "",
+                    "[WARNING] Could not fetch resource " .. image.src .. ": replacing image with description\n")
+    return pandoc.Span(image.caption, pandoc.Attr(image.identifier, {"image"}))
+  end
   local place, suffix = by_latex(settings.latex, name)
   local same = folder == place and extension == suffix
   if extension == "" and name:lower():match("%.svg$") then
@@ -281,15 +304,12 @@ local function with_folder(image)
       return nil
     end
   end
-  if same then return nil end
+  local unreadable = stops_tex(name .. extension)
+  if same and not unreadable then return nil end
   if pandoc.path.separator == "\\" then folder = folder:gsub("\\", "/") end
-  if not safe(folder) then
-    local handle = io.open(pandoc.path.join({folder, name .. extension}), "rb")
-    local path = handle and copy(handle:read("a"), extension ~= "" and extension or name:match("%.%w+$") or "")
-    if handle then handle:close() end
-    if not path then return nil end      -- the name as written: its description takes its place, where the folder would stop TeX
-    image.src = path
-    return image
+  if unreadable or not safe(folder) then
+    -- when it cannot be copied, the name stays as written: its description takes its place, where the folder would stop TeX
+    return copied(image, pandoc.path.join({folder, name .. extension}), extension ~= "" and extension or name:match("%.%w+$") or "")
   end
   -- `img/a.png` would be looked for in every folder of TeX's path, `./img/a.png` is not
   if not pandoc.path.is_absolute(folder) and not folder:match("^%.%.?/") and folder ~= ".." then

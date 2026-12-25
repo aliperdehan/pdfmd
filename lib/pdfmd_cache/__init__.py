@@ -16,8 +16,10 @@ Pandoc working folder and the places a read-only home redirects (it reads pdfmd 
 from __future__ import annotations
 
 import atexit
+import glob
 import hashlib
 import os
+import re
 import shutil
 import stat
 import sys
@@ -256,7 +258,7 @@ def adopt_moved_cache(source: Path, target: Path, root: Path, note=None) -> bool
     here = str(source.resolve())
     fingerprint = source_fingerprint(source)
     exact, by_name = [], []
-    for candidate in root.glob(f"*-{source.stem}"):
+    for candidate in root.glob(f"*-{glob.escape(folder_stem(source.stem))}"):
         try:
             manifest = json.loads((candidate / core.CACHE_MANIFEST).read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -281,15 +283,22 @@ def adopt_moved_cache(source: Path, target: Path, root: Path, note=None) -> bool
     return True
 
 
+def folder_stem(stem: str) -> str:
+    """The document's name for its cache folder. TeX takes no `%`, `~`, `"` or backslash in the path of the `.tex` that lies there:
+    such a name is written without them, with a part of its hash to keep `a%b` and `a-b` apart."""
+    clean = re.sub(r'[%~"\\]', "-", stem)
+    return stem if clean == stem else f"{clean}-{hashlib.sha1(stem.encode('utf-8')).hexdigest()[:8]}"
+
+
 def cache_directory(source: Path, root: Path | None = None, note=None) -> Path:
     """One folder per document. In the global cache it is keyed by the document's absolute path (two
     reports both called report.md must not share an .aux), and a moved document finds its folder again
     by what the folder recorded; in a document's own `.cache/pdfmd` the stem is enough."""
     root = root or core.cache_root()
     if root != core.cache_root():
-        return root / source.stem
+        return root / folder_stem(source.stem)
     digest = hashlib.sha1(str(source.resolve()).encode("utf-8")).hexdigest()[:10]
-    target = root / f"{digest}-{source.stem}"
+    target = root / f"{digest}-{folder_stem(source.stem)}"
     if not target.exists() and root.is_dir():
         adopt_moved_cache(source, target, root, note)
     return target
