@@ -127,6 +127,9 @@ def catalogue():
     add("report-file-unusable",
         "A path given to -r, or a file found in its folder, cannot be a chapter: it is missing, cannot be opened or is no Markdown file.",
         "Correct the path or the file's permissions, or leave the file out on purpose with -i FILE.")
+    add("report-folder-empty",
+        "A folder given to -r has no Markdown file, so nothing of it is in the report; --strict then writes nothing.",
+        "Correct the path, add --recursive when the chapters are in folders below it, or leave the folder out with -i FOLDER.")
     add("report-strict-unread",
         "A report would lack a file that cannot be used, and --strict does not let a report drop one.",
         "Repair the file or its path, leave it out on purpose with -i FILE, or run without --strict.")

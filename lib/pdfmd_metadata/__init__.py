@@ -625,12 +625,16 @@ def excluded_by_cli(md_path: Path, exclusions: list[str]) -> bool:
     return False
 
 
+NO_CHAPTER_INSIDE = "a folder with no Markdown (.md) file in it"
+
+
 def unusable_reason(path: Path) -> str | None:
     """Why a path cannot be a chapter of a report, before anything is read from it; None when it can be opened."""
     try:
         info = path.stat()
         if S_ISDIR(info.st_mode):
-            return "a folder with no Markdown (.md) file in it"
+            with os.scandir(path):
+                return NO_CHAPTER_INSIDE
         if path.suffix.lower() != ".md":
             return "a chapter of a report is a Markdown (.md) file"
         if not S_ISREG(info.st_mode):
@@ -645,11 +649,11 @@ def unusable_reason(path: Path) -> str | None:
 
 def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered: bool = False,
                    recursive: bool = False, include_never: bool = False,
-                   unread: list | None = None) -> tuple[list[Path], list[Path]]:
+                   unread: list | None = None, empty: list | None = None) -> tuple[list[Path], list[Path]]:
     """(the files of a report in order, the files left out). A file that is not text raises, or goes into ``unread`` as
     (file, error) when the caller gives that list, and so does (file, reason) for one that cannot be opened and for a path
     that was named and is no chapter: missing, not Markdown, a folder ``x.md`` without any. The error is None for one left out by name (``exclusions``): nothing is
-    missing then, but the caller still must not write over it."""
+    missing then, but the caller still must not write over it. ``empty`` gets the named folders without a Markdown file."""
     # .resolve() for the same reason as find_markdown(): a relative directory
     # plus a file in a subdirectory would otherwise make Pandoc's cwd and its
     # source-file arguments both relative, and doubling up into a bad path.
@@ -661,8 +665,13 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
             continue
         inside = [file for file in (path.rglob("*.md") if recursive else path.glob("*.md")) if not os.path.isdir(file)]
         found += inside
-        if not inside and path.suffix.lower() == ".md":
-            unusable[path.absolute()] = unusable_reason(path)
+        if inside:
+            continue
+        reason = unusable_reason(path)
+        if reason != NO_CHAPTER_INSIDE or path.suffix.lower() == ".md":        # it cannot be opened, or has a chapter's name
+            unusable[path.absolute()] = reason
+        elif empty is not None and path not in empty and not excluded_by_cli(path, exclusions):
+            empty.append(path)
     if unread is not None:                                 # the others raise where they are read
         for file in (*named, *found):
             if reason := unusable_reason(file):

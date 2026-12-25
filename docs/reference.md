@@ -176,6 +176,8 @@ written, an existing output stays as it was, and the exit status is 1. `-b --str
 Both hold for any path given to `-r` that cannot be a chapter (`report-file-unusable`): one that does not exist, a
 link that leads nowhere, a file that cannot be opened, a file that is not `.md`, a folder called `x.md` without
 Markdown files. In a folder given to `-r`, a file that cannot be opened counts too; a folder called `x.md` does not.
+A folder given to `-r` that cannot be opened counts as well. One without a Markdown file gets the warning
+`report-folder-empty` (exit status 0), and with `--strict` the report is not written; `-i FOLDER` leaves it out.
 With `--json`, a path that does not exist is a usage error: nothing is built and the exit status is 2.
 
 A `.typ` (Typst) and an `.html` file are the fourth and fifth (v3.25.6; the package pdfmd_direct): they go

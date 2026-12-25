@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from pdfmd_base import UsageError, result_event
-from pdfmd_log import emit, emit_outcome
+from pdfmd_log import emit, emit_outcome, is_muted
 
 BUILDS = ("route", "patch")
 DEFAULT_BUILD = "route"
@@ -94,6 +94,14 @@ def name_missing(core, missing: list) -> None:
             emit("error", "input-not-text", message(error) or str(error), file=sys.stderr)
         else:
             emit("error", "report-file-unusable", f"{core.display_path(file)}: {error}", file=sys.stderr)
+
+
+def name_empty(core, folders: list[Path]) -> list[Path]:
+    """Warn about the folders given that hold no chapter; return those --strict counts, none when the warning is muted."""
+    for folder in folders:
+        emit("warning", "report-folder-empty", f"WARN  {core.display_path(folder)}: no Markdown (.md) file in this folder, so the report "
+             "has nothing from it", file=sys.stderr, source=folder)
+    return [] if is_muted("report-folder-empty") else folders
 
 
 def keep_unread(core, unread: list[Path], output: Path, target_format: str) -> None:

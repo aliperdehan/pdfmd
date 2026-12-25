@@ -110,8 +110,9 @@ def _run(core, *, records, unread,
         for path in paths:
             if not path.exists():
                 raise UsageError(f"{path}: no such file or directory")
+    empty = []
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
-                                     unread)
+                                     unread, empty)
     if target_format == ASSEMBLED_FORMAT:
         files = [file for file in files if not is_assembled_document(file)]
     if not files and missing(unread):
@@ -182,6 +183,7 @@ def _run(core, *, records, unread,
         unread[:] = [(file, error) for file, error in unread if route.is_chapter_name(file) or not route.is_one_of(file, own)]
         unread_files = [file for file in unread_files if route.is_chapter_name(file)]
     route.name_missing(core, missing(unread))
+    lacking = [*(file for file, _ in missing(unread)), *route.name_empty(core, empty)]
     report_build = route.resolve_build(core, files[0], metadata_files)
     result_event("route", f"report-{report_build}")
     if report_build == "patch" and target_format != "pdf":
@@ -197,9 +199,9 @@ def _run(core, *, records, unread,
     if not preview:
         stale.remember_build(output, export, sources=[*files, *unread_files])
         route.keep_unread(core, unread_files, output, target_format)
-    if missing(unread) and resolve_strict(files[0], metadata_files):
+    if lacking and resolve_strict(files[0], metadata_files):
         emit("error", "report-strict-unread", f"FAIL  REPORT  {display_path(output)}: --strict stopped it, because it would lack "
-             f"{', '.join(display_path(file) for file, _ in missing(unread))}; nothing was written", file=sys.stderr)
+             f"{', '.join(map(display_path, lacking))}; nothing was written", file=sys.stderr)
         raise SystemExit(1)
     if not core.which("pandoc"):
         raise SystemExit(core.PANDOC_MISSING)

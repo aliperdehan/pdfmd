@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.158 — 2026-12-25 — a folder that gives no chapter is named
+
+Pre-edit state: commit `a6e6d7c0`.
+
+- Fix: **a folder given to `-r` that gave no chapter was dropped without a word**, with
+  `--strict` too.
+- One that cannot be opened now has the rule of a file that cannot be read: it is named
+  with the reason, the report is made without it and the exit status is 1; with
+  `--strict` nothing is written.
+- One without a Markdown file gets the new warning `report-folder-empty`. The report is
+  made and the exit status is 0. With `--strict` nothing is written and an earlier output
+  stays, unless the warning is muted. `-i FOLDER` leaves the folder out on purpose. A
+  folder with a chapter's name (`bad.md`) stays a failure, as since 3.35.152.
+- To know: the shell puts every folder on the command line of `pdfmd -r *`, so a folder
+  of pictures is named, and `--strict` stops there. `pdfmd -r .` looks at the files only.
+- Not covered: with `--recursive`, a closed folder below the one given is still passed
+  over without a word.
+- Tests: `tests/test_undecodable_input.py`: a folder without Markdown, given twice, with
+  chapters only below it, `--recursive`, `-i`, `--mute`, alone; a closed folder (not on
+  Windows, not for root).
+
 ## v3.35.157 — 2026-12-25 — no warning about YAML that only PyYAML refuses
 
 Pre-edit state: commit `f0161d06`.

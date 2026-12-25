@@ -42,7 +42,7 @@ class Undecodable(unittest.TestCase):
 
     def write(self, name: str, data: bytes) -> str:
         path = self.folder / name
-        path.parent.mkdir(exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
         return name
 
@@ -214,7 +214,7 @@ class Undecodable(unittest.TestCase):
 
     def link(self, name: str, target: str) -> str:
         path = self.folder / name
-        path.parent.mkdir(exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         try:
             path.symlink_to(target)
         except OSError:                                                         # Windows without the right to make links
@@ -317,6 +317,34 @@ class Undecodable(unittest.TestCase):
                 self.unusable("in/closed.md", "Permission denied", *paths)
         self.run_pdfmd("-r", "in", "-i", "closed.md", "--strict", "--to", "html", "-o", "all.html", code=0)
         self.assertIn("is the source itself", self.run_pdfmd("-r", "in", "-i", "closed.md", "--to", "gfm", "-o", "in/closed.md"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_folder_that_gives_no_chapter_is_said(self):
+        self.write("a.md", b"Alpha.\n")
+        self.write("pictures/one.txt", b"1\n")
+        self.write("deep/in/x.md", b"Ex.\n")
+        output = self.folder / "all.html"
+        for paths, options, warned in ((("a.md", "pictures"), (), True), (("a.md", "pictures", "./pictures"), (), True), (("a.md", "deep"), (), True),
+                                       (("a.md", "deep"), ("--recursive",), False), (("a.md", "pictures"), ("-i", "pictures"), False),
+                                       (("a.md", "pictures"), ("--mute", "report-folder-empty"), False)):
+            with self.subTest(paths=paths, options=options):
+                said = self.run_pdfmd("-r", *paths, *options, "--to", "html", "-o", "all.html", code=0)
+                self.assertEqual(said.count("no Markdown (.md) file in this folder"), warned, said)
+                output.write_bytes(b"an earlier build")
+                self.run_pdfmd("-r", *paths, *options, "--to", "html", "-o", "all.html", "--strict", code=int(warned))
+                self.assertEqual(output.read_bytes() == b"an earlier build", warned)
+        self.assertIn("No Markdown files found", self.run_pdfmd("-r", "pictures", "--to", "html"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "permissions do not stop this user")
+    def test_a_folder_without_permission(self):
+        self.write("z.md", b"Zed.\n")
+        closed = (self.folder / self.write("closed/in.md", b"In.\n")).parent
+        closed.chmod(0)
+        self.addCleanup(closed.chmod, 0o700)
+        self.unusable("closed", "Permission denied", "z.md", "closed")
+        self.assertIn("closed: Permission denied", self.run_pdfmd("-r", "closed", "--to", "html", "-o", "none.html"))
+        self.run_pdfmd("-r", "z.md", "closed", "-i", "closed", "--strict", "--to", "html", "-o", "all.html", code=0)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_a_folder_named_like_a_chapter_is_passed_over(self):
