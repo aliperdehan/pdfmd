@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.200c — 2026-12-26 — Colophon 0.5.55
+
+Pre-edit state: commit `6ccf2950`.
+
+- Find and Replace in the Mac's own editor, with the rules and the bar the page has since 0.5.54: a
+  field with match case, whole words and regular expression, the count, previous, next, a list of
+  every match, and a second row with Replace and Replace All (one step for Undo). It takes the place
+  of the system's find bar, which had no regular expressions and began with the last search of any
+  program. Return, Shift+Return, Option+Return and Esc do the same as on the page; the Find items of
+  the Edit menu and ⇧⌘H lead to it. New: `Editor/Find.swift` (what a match is),
+  `FindBar.swift`, `FindField.swift`, `FindMarks.swift`.
+- A text is searched as if all its lines ended in a line feed, and the places are taken back to the
+  file's own: in a file with Windows line ends `\s` would otherwise stand for half a line end. A
+  replacement gets the file's own line ends.
+- The search runs beside the window and is stopped after `findSeconds` (5); the list shows
+  `findListMost` (1000) matches. Both are new rows in the Mac's settings; the pause after an edit is
+  `statusDelayMs`. Constants, for looks only: 20 characters before and 80 after a match in the list,
+  a field of at most 6 rows, the list at most 30 % of the window's height, the buttons under their
+  field below 480 points.
+- The PDF viewer no longer offers Find and Replace after a search.
+- Checks: `--smoke-find` (new; in the workflow too) runs the 28 shared cases with all three kinds of
+  line ends and then the bar in a window that is not shown. Not verified by hand on screen yet.
+
 ## v3.35.200b — 2026-12-26
 
 Pre-edit state: commit `e44f1f00`.

@@ -19,7 +19,7 @@ extension Settings {
         switch key {
         case "lineNumberMinDigits", "statusSliceChars", "pdfContentsOpenLevels", "pdfReloadRetries",
              "popFormatKeep", "popErrorsListed", "popPdfmdLines", "popLogLookahead", "highlightMarginLines",
-             "pdfSidebarWidth", "pdfThumbnailWidth", "popPngScale", "popInkScale", "studioRestartLimit":
+             "findListMost", "pdfSidebarWidth", "pdfThumbnailWidth", "popPngScale", "popInkScale", "studioRestartLimit":
             upper = intMax
         case "statusDelayMs", "highlightDelayMs", "scrollDelayMs", "htmlReloadDebounceMs", "htmlCoverMs",
              "studioPreviewDelayMs", "studioScrollDelayMs", "pdfReloadDebounceMs", "pdfReloadCoverMs",
@@ -27,7 +27,7 @@ extension Settings {
             // Dispatch converts milliseconds (including Int milliseconds) to signed 64-bit nanoseconds.
             upper = (Double(Int64.max) / 1_000_000).nextDown
         case "studioRenderTimeout", "studioServerTimeout", "buildTimeout", "buildStopGrace", "toolDiscoveryTimeout",
-             "popTimeoutS", "popPdfmdTimeoutS", "popFormatTimeoutS":
+             "popTimeoutS", "popPdfmdTimeoutS", "popFormatTimeoutS", "findSeconds":
             upper = (Double(Int64.max) / 1_000_000_000).nextDown
         case "popWarmWaitS":
             upper = (intMax / 10).nextDown // waitIdle converts seconds * 10 to an Int loop count

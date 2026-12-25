@@ -98,6 +98,7 @@ if let i = args.firstIndex(of: "--smoke-prefs"), i + 1 < args.count { PrefsSmoke
 if let i = args.firstIndex(of: "--smoke-pdf"), i + 1 < args.count { PDFSmoke.run(args[i + 1]); exit(0) }
 if let i = args.firstIndex(of: "--smoke-build"), i + 1 < args.count { BuildSmoke.run(args[i + 1], real: args.contains("--real")); exit(0) }
 if let i = args.firstIndex(of: "--smoke-keys"), i + 1 < args.count { Smoke.keys(args[i + 1]); exit(0) }
+if let i = args.firstIndex(of: "--smoke-find"), i + 1 < args.count { FindSmoke.run(args[i + 1], i + 2 < args.count && !args[i + 2].hasPrefix("-") ? args[i + 2] : nil) }
 if let i = args.firstIndex(of: "--smoke-insert"), i + 1 < args.count { InsertSmoke.run(args[i + 1]) }
 if let i = args.firstIndex(of: "--smoke-sidebar"), i + 1 < args.count { SidebarSmoke.run(args[i + 1]) }
 if let i = args.firstIndex(of: "--smoke-merge"), i + 1 < args.count { MergeSmoke.run(args[i + 1]) }

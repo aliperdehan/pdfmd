@@ -9,6 +9,15 @@ final class EditorTextView: NSTextView {
     /// What ends a line of its file: Return and pasted lines put in the same, or the file would have two kinds.
     var lineBreak: () -> String = { "\n" }
 
+    /// The Edit menu's Find items, by their tags.
+    var finder: ((Int) -> Void)?
+    override func performTextFinderAction(_ sender: Any?) {
+        if let finder { finder((sender as? NSMenuItem)?.tag ?? 1) } else { super.performTextFinderAction(sender) }
+    }
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        finder != nil && item.action == #selector(performTextFinderAction(_:)) ? FindBar.tags.contains(item.tag) : super.validateUserInterfaceItem(item)
+    }
+
     /// Return starts the new line as far in as the one it ends. Of a line that holds nothing but that space none is left behind.
     override func insertNewline(_ sender: Any?) {
         guard isEditable, let text = textStorage?.mutableString else { return }
@@ -37,6 +46,23 @@ final class EditorTextView: NSTextView {
         didChangeText()
         setSelectedRange(e.selection)
         scrollRangeToVisible(e.selection)
+    }
+    /// Several edits (rising), as one step for Undo; false when nothing may be changed now. The text between them is written once, however many they are.
+    func make(_ edits: [(range: NSRange, put: String)]) -> Bool {
+        guard let storage = textStorage, let first = edits.first, let last = edits.last, isEditable, !hasMarkedText() else { return false }
+        breakUndoCoalescing()
+        guard shouldChangeText(inRanges: edits.map { NSValue(range: $0.range) }, replacementStrings: edits.map(\.put)) else { return false }
+        storage.beginEditing()
+        if edits.count < 100 { for e in edits.reversed() { storage.replaceCharacters(in: e.range, with: e.put) } } else {
+            let whole = NSUnionRange(first.range, last.range), out = NSMutableString(), text = storage.mutableString
+            var at = whole.location
+            for e in edits { out.append(text.substring(with: NSRange(location: at, length: e.range.location - at))); out.append(e.put); at = NSMaxRange(e.range) }
+            storage.replaceCharacters(in: whole, with: out as String)
+        }
+        storage.endEditing()
+        didChangeText()
+        breakUndoCoalescing()
+        return true
     }
     /// Tab, Shift+Tab and Backspace, where they know of tabs (`Insert.key`). Its rules read lines by their line feeds, which a file of the old Mac has none of.
     private func press(_ key: String) -> Bool {

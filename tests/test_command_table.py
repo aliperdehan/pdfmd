@@ -119,7 +119,7 @@ class CommandTable(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "needs node")
     def test_find_and_replace_in_the_page(self):
-        """The Mac editor runs the same cases (`--smoke-insert`)."""
+        """The Mac editor runs the same cases (`--smoke-find`)."""
         script = """
         require(process.argv[1] + '/js/find.js'); const assert = require('assert'), { cases } = require(process.argv[2]);
         for (const [text, words, flags, shown, by, after, why] of cases) {

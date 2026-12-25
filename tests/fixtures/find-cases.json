@@ -1,5 +1,5 @@
 {
- "about": "Find and Replace, read by gui/web/js/find.js (tests/test_command_table.py) and the Mac's Find.swift (--smoke-insert): [text, what is looked for, flags (r = regular expression, c = case counts, w = whole words), the text with every match in ⟦⟧ or null for an error, what is put in or null, the text after Replace All, why]. On the Mac each runs with Windows line ends too.",
+ "about": "Find and Replace, read by gui/web/js/find.js (tests/test_command_table.py) and the Mac's Find.swift (--smoke-find): [text, what is looked for, flags (r = regular expression, c = case counts, w = whole words), the text with every match in ⟦⟧ or null for an error, what is put in or null, the text after Replace All, why]. On the Mac each runs with Windows line ends too.",
  "cases": [
   ["one two one", "one", "", "⟦one⟧ two ⟦one⟧", "1", "1 two 1", "plain"],
   ["One ONE", "one", "", "⟦One⟧ ⟦ONE⟧", null, null, "case does not count"],

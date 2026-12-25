@@ -38,6 +38,7 @@ jobs:
           "$app" --smoke-syntax
           "$app" --smoke-keys ../../tests/fixtures/shortcut-cases.json
           "$app" --smoke-insert ../../tests/fixtures/insert-cases.json
+          "$app" --smoke-find ../../tests/fixtures/find-cases.json
           "$app" --smoke-typing
           "$app" --smoke-sidebar ../../tests/fixtures/outline-cases.json
           "$app" --smoke-merge ../../tests/fixtures/merge-cases.json
