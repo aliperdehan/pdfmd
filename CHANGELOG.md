@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.200 — 2026-12-26
+
+Pre-edit state: commit `d4c7d470`.
+
+- Fixed: Tectonic 0.17 built no document that goes through Pandoc ("the argument '--outdir
+  <outdir>' cannot be used multiple times"). Pandoc gives Tectonic an output folder, and pdfmd
+  gave it a second one, to keep the engine's log for the build record. pdfmd leaves it out now.
+  The record then has what Tectonic prints, without the versions of the LaTeX packages.
+- Tests: `tests/test_build_log.py` (failed before). Built with Tectonic 0.17.0 on a Mac: a small
+  document with and without the cache, and all 43 examples of the kits that name Tectonic, which
+  all failed before. Not tried: an older Tectonic, Linux, Windows.
+
 ## v3.35.199e — 2026-12-26 — Colophon 0.5.53
 
 Pre-edit state: commit `576b32d7`.

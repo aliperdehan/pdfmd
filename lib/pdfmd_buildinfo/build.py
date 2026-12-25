@@ -143,10 +143,9 @@ def recorded_pandoc_tex(run, command: list[str], target: Path, engine: str):
     from pdfmd_config.pandoc_defaults import option_values
 
     output_options = {"-output-directory", "--output-directory", "-outdir", "--outdir"}
-    if engine == "tectonic":
-        output_options.add("-o")
     engine_options = option_values(command, "--pdf-engine-opt")
-    if (any(option.partition("=")[0] in output_options for option in engine_options)
+    # Pandoc gives Tectonic an `--outdir` of its own, and Tectonic 0.17 stops at a second one: its log goes with Pandoc's folder
+    if (engine == "tectonic" or any(option.partition("=")[0] in output_options for option in engine_options)
             or option_values(command, "--defaults", "-d")):
         result = run(command, target)
         record_tex((result.stdout or "") + "\n" + (result.stderr or ""))
@@ -156,11 +155,7 @@ def recorded_pandoc_tex(run, command: list[str], target: Path, engine: str):
     except OSError:
         return run(command, target)
     with scratch as folder:
-        option = "--outdir=" if engine == "tectonic" else "-output-directory="
-        options = [f"--pdf-engine-opt={option}{Path(folder).as_posix()}"]
-        if engine == "tectonic":
-            options.append("--pdf-engine-opt=--keep-logs")
-        result = run([*command, *options], target)
+        result = run([*command, f"--pdf-engine-opt=-output-directory={Path(folder).as_posix()}"], target)
         for log in sorted(Path(folder).glob("*.log")):
             record_tex_log(log)
         record_tex((result.stdout or "") + "\n" + (result.stderr or ""))

@@ -278,6 +278,17 @@ class TexDetails(unittest.TestCase):
                 else:
                     self.assertEqual(prepared, command)
 
+    def test_tectonic_gets_no_second_output_directory(self):
+        """Pandoc names one itself, and Tectonic 0.17 stops at a second `--outdir`."""
+        from pdfmd_buildinfo.build import recorded_pandoc_tex
+
+        with mock.patch.dict(pdfmd.BUILD, record=[]):
+            command = ["pandoc", "d.md", "--pdf-engine=tectonic"]
+            runner = mock.Mock(return_value=subprocess.CompletedProcess(command, 0, "This is Tectonic, TeX Live 2026", ""))
+            recorded_pandoc_tex(runner, command, Path("out.pdf"), "tectonic")
+            runner.assert_called_once_with(command, Path("out.pdf"))
+            self.assertIn("TeX Live year: 2026", "\n".join(pdfmd.BUILD["record"]))
+
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Builds(unittest.TestCase):
