@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.149 — 2026-12-25 — the check for left-out documents stops no build and stays inside the project
+
+Pre-edit state: commit `865539da`.
+
+- Fix: **an `\input` with a name that no file can have stopped the build.** With a
+  document left over in `parts/`, the check for the warning `parts-skipped` looks for the
+  files that raw TeX reads, and `\input{` with 300 letters ended in `OSError: File name too
+  long` on Python 3.9 to 3.13, for HTML too. Such a name, and one with a null byte, is now
+  no file. A PDF build of such a document ended in the same way without `parts/`; there
+  TeX now says what is wrong.
+- **The check opens only files of the project**: those inside the Obsidian vault or,
+  outside a vault, the document's folder, as for embedded notes. `\input{../secret}`, an
+  absolute path elsewhere and a link that leads out are not opened, so a document that only
+  such a file uses is named as left out. What the build itself reads is not changed.
+- `docs/reference.md` says that a link in a hidden div counts for the warnings about
+  linked notes.
+- Tests: `tests/test_parts_leftovers.py`, with Python 3.9, 3.13 and 3.14: names of 300
+  letters, 2,000 folders and a null byte, as they are and with the errors that other
+  versions raise; three paths that lead out; a link that stays inside; a vault around the
+  document's folder.
+
 ## v3.35.148 — 2026-12-25 — a sentence between two rules is text, not front matter
 
 Pre-edit state: commit `e2c0eade`.

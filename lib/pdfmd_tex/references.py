@@ -43,6 +43,14 @@ def markdown_tex(text: str) -> str:
                      expose_fences=("{=tex}", "{=latex}"))[0]
 
 
+def _is_file(path: Path) -> bool:
+    """`Path.is_file()`, which raises for a name that is too long (before Python 3.14) and for one that no file can have."""
+    try:
+        return path.is_file()
+    except (OSError, ValueError):
+        return False
+
+
 class IncludedPaths:
     def __init__(self, document: Path, cwd: Path, stack: ExitStack, warned: set, *, kit_document=None, metadata=(), no_auto=None):
         self.document = document.resolve()
@@ -110,7 +118,7 @@ class IncludedPaths:
                 kits=self.resource_kits, fallback=directories)
         found = {}
         for folder in dict.fromkeys(directories):
-            match = next((folder / (name + ext) for ext in extensions if (folder / (name + ext)).is_file()), None)
+            match = next((folder / (name + ext) for ext in extensions if _is_file(folder / (name + ext))), None)
             if match is not None:
                 found[folder] = match
             if absolute:
@@ -196,9 +204,15 @@ class _Told(set):
 
 def input_files(text: str, source: Path, document: Path, cwd: Path) -> dict[Path, str]:
     r"""The project's files that raw TeX in the Markdown ``text`` reads with \input, and what those read in turn, with
-    their texts: the files whose own paths `IncludedPaths` would settle for a build."""
+    their texts: the files `IncludedPaths` finds for a build, but only those inside the vault or, outside one, the folder
+    ``document``, which is the boundary of embedded notes. Any other file is not opened, nor is one that a link inside
+    the project leads out to."""
     if not HAS_INPUT.search(text):
         return {}
+    from pdfmd_obsidian.vault import vault_root
+
+    api = core.load_package("pdfmd_serve.core")
+    guard = api.Core(vault_root(source) or document).resolve
     with ExitStack() as stack:
         paths = IncludedPaths(document, cwd, stack, _Told())
         found: dict[Path, str] = {}
@@ -212,8 +226,9 @@ def input_files(text: str, source: Path, document: Path, cwd: Path) -> dict[Path
                 if path is None or path in found:
                     continue
                 try:
+                    guard(str(path))
                     found[path] = path.read_text(encoding="utf-8-sig")
-                except (OSError, UnicodeDecodeError):
+                except (api.ApiError, OSError, RuntimeError, ValueError):       # outside, unreadable, or not text
                     continue
                 queue.append((found[path], path, True))
         return found

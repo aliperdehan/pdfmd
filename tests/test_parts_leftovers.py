@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -80,6 +81,59 @@ class Selection(Case):
         self.write("tables/code.tex", "\\includegraphics{listed.pdf}")
         self.intro.write_text("# Intro\n\n\\input{tables/a}\n\n```\n\\input{tables/code}\n```\n", encoding="utf-8")
         self.assertEqual(self.left(), ["figs/commented.pdf", "figs/idle.pdf", "figs/listed.pdf"])
+
+    def test_an_input_file_outside_the_project_is_not_opened(self):
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        secret = Path(outside.name).resolve() / "secret.tex"
+        secret.write_text("\\includegraphics{one.pdf}", encoding="utf-8")
+        for name in ("one.pdf", "two.pdf"):
+            self.write(f"parts/{name}")
+        self.write("inside.tex", "\\includegraphics{two.pdf}")
+        names = [os.path.relpath(secret, self.root.resolve()).replace(os.sep, "/"), secret.as_posix()]
+        try:
+            (self.root / "link.tex").symlink_to(secret)
+            (self.root / "near.tex").symlink_to(self.root / "inside.tex")
+            names.append("link")
+        except OSError:                                                         # Windows without the right to make links
+            self.write("near.tex", "\\input{inside}")
+        opened, read_text = [], Path.read_text
+
+        def noted(path, *args, **kwargs):
+            opened.append(path.resolve())
+            return read_text(path, *args, **kwargs)
+
+        for name in names:
+            with self.subTest(name=name), mock.patch.object(Path, "read_text", noted):
+                self.intro.write_text(f"# Intro\n\n\\input{{{name}}}\n\n\\input{{near}}\n", encoding="utf-8")
+                self.assertEqual(self.left(), ["one.pdf"])
+                self.assertNotIn(secret, opened)
+
+    def test_a_vault_is_the_boundary_of_an_input_file(self):
+        (self.root / ".obsidian").mkdir()
+        self.write("inside.tex", "\\includegraphics{two.pdf}")
+        self.root /= "paper"
+        self.report = self.write("report.md", "---\npdfmd-options: {parts: auto}\n---\n")
+        self.write("parts/01.md", "\\input{../inside}\n")
+        self.write("parts/two.pdf")
+        self.assertEqual(self.left(), [])
+
+    def test_a_name_that_no_file_can_have_stops_nothing(self):
+        self.write("parts/left.rst")
+        for name in ("x" * 300, "a\0b", "d/" * 2000 + "x", "/" + "y" * 300):
+            for error in (None, OSError(63, "File name too long"), ValueError("embedded null byte")):
+                with self.subTest(name=name[:9], error=error), contextlib.ExitStack() as stack:
+                    self.intro.write_text(f"# Intro\n\n\\input{{{name}}}\n", encoding="utf-8")
+                    if error is not None:                                      # as `Path.is_file()` raises on some versions
+                        from pdfmd_tex import references
+
+                        is_file = Path.is_file
+                        stack.enter_context(mock.patch.object(references.Path, "is_file", lambda path, *rest, **options: (
+                            self.fail_with(error) if name[:9] in str(path) else is_file(path, *rest, **options))))
+                    self.assertEqual(self.left(), ["left.rst"])
+
+    def fail_with(self, error):
+        raise error
 
     def test_files_that_an_embedded_note_uses_are_quiet(self):
         for name in ("plot.pdf", "rows.tex", "second.pdf", "fourth.pdf", "other.pdf", "table.html"):

@@ -2057,6 +2057,7 @@ which fails a `--strict` build unless muted. So does a name that several notes s
 block that the note does not have (`wikilink-heading-missing`), and a link to a heading or block of a note
 that cannot be read (`wikilink-note-unread`, once per note, with the reason: it is outside the vault or the
 document's folder, or it is not UTF-8 text). A link to such a note without a heading works.
+Both warnings also count a link inside a hidden div, although the link is not printed.
 A name that is no note but a file, such as `[[paper.pdf]]` or `[[paper.pdf#page=3|page 3]]`, links to that file.
 An external heading scan uses `wikilink-embed-depth`, which defaults to 0 (read the linked note alone).
 Use `--wikilink-embed-depth 1` to include its direct note embeds, or 2 to include their embeds as well.
