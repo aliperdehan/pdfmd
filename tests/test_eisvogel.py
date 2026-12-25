@@ -281,7 +281,7 @@ with patch.object(pdfmd, "which", find), patch.object(build, "run_engine_command
         if not shutil.which("pdflatex") or not (kpsewhich := shutil.which("kpsewhich")):
             self.skipTest("needs pdflatex and kpsewhich")
         packages = (
-            "scrartcl.cls", "xcolor.sty", "geometry.sty", "amsmath.sty", "amssymb.sty",
+            "scrartcl.cls", "xcolor.sty", "colortbl.sty", "geometry.sty", "amsmath.sty", "amssymb.sty",
             "footnotebackref.sty", "iftex.sty", "fontenc.sty", "inputenc.sty", "textcomp.sty",
             "lmodern.sty", "bookmark.sty", "caption.sty", "mdframed.sty",
             "sourcesans.sty", "sourcecodepro.sty", "scrlayer-scrpage.sty",

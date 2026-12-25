@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.194c — 2026-12-25
+
+Pre-edit state: commit `8cb84df3`.
+
+- Tests only: a server that gets two signals at once may end by the second one, when that
+  comes after the build has ended and the signals are given back (seen once on GitHub's
+  Mac with Python 3.9); the test still asks that the build is gone and has tidied up. The
+  Eisvogel test needs `colortbl.sty` too, which a MiKTeX that could not fetch it stopped
+  at.
+
 ## v3.35.194b — 2026-12-25 — Colophon 0.5.41
 
 Pre-edit state: commit `7de479ff`.

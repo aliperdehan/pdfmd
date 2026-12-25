@@ -312,7 +312,8 @@ sys.exit(run(core, root, announce=lambda info: (core.start_build({}, {"file": "s
                     for number in pair:
                         server.send_signal(number)
                         time.sleep(0.005)
-                    self.assertEqual(server.wait(30), 0)
+                    # The second signal may come when the server has ended its build and given the signals back: it ends the process then.
+                    self.assertIn(server.wait(30), (0, -pair[1]))
                     self.assertFalse((root / ".scratch").exists(), "the build could tidy up")
                     until(lambda: not any(alive(pid) for pid in pids))
                 finally:
