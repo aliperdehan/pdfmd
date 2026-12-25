@@ -94,6 +94,19 @@
     check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Build,Build the Whole Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
     closeAll();
 
+    // links in the live view: a click must never leave the page
+    { await renderNow(); clearTimeout(S.renderTimer);
+      const live = $("#live"), kept = live.innerHTML, was = S.cur, here = location.href;
+      live.innerHTML = "<a id='l1' href='notes.md'>f</a> <a id='l2' href='nowhere.md'>n</a> <a id='l3' href='https://example.org/'>w</a> <a id='l4' href='#far'>j</a> <a id='l5' href='x-app:run'>x</a><div style='height:3000px'></div><p id='far'>far</p>";
+      const press = id => { const e = new MouseEvent("click", { bubbles: true, cancelable: true }); let kept = false; const stop = ev => { kept = ev.defaultPrevented; ev.preventDefault(); }; window.addEventListener("click", stop, { once: true }); $("#" + id).dispatchEvent(e); return kept; };
+      const web = press("l3"), out = $("#l3");
+      check("a web address is left to the browser, in a tab of its own", !web && out.target === "_blank" && out.rel === "noopener");
+      const jumped = press("l4"); check("a link to a place on the page scrolls to it", jumped && $("#liveView").scrollTop > 1000, String($("#liveView").scrollTop));
+      const odd = press("l5"); await sleep(10); check("an address that starts another program is not followed, and it says so", odd && /not opened: x-app/.test($("#toast").textContent), $("#toast").textContent);
+      const none = press("l2"); await sleep(120); check("a file that is not there is named", none && /Not in this folder: nowhere\.md/.test($("#toast").textContent), $("#toast").textContent);
+      const file = press("l1"); await sleep(150); check("a file of the project opens in its tab, and the page stays", file && S.cur === "notes.md" && location.href === here, S.cur);
+      await window.appOpen(was); $$(".tab").length > 1 && window.appCommand("tab2"); await sleep(60); if (S.cur === "notes.md") window.appCommand("closeTab"); await sleep(60); await window.appOpen(was); live.innerHTML = kept; $("#liveView").scrollTop = 0; await sleep(60); }
+
     // render modes and the unfinished bold
     S.editor.setText(S.editor.getText()); const end = S.editor.getText().length; S.editor.setSelection(end); S.editor.replaceSelection("\n\nThis is **not finished", false);
     await sleep(500);

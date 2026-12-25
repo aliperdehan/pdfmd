@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.123j — 2026-12-25 — Colophon 0.5.13
+
+Pre-edit state: commit `4f248ce4`.
+
+- Fix: **a link in the live view took a browser away from Colophon.** Only the Mac app
+  caught such clicks. Now the page does, everywhere: a file of the project opens in its
+  tab, a place on the page is scrolled to, a web address opens in a tab beside this one
+  (on the Mac in the browser). A file that is not in the folder is named in a line, and
+  an address that would start another program is not followed.
+- A file is looked for beside the open one first, then from the top of the folder, as the
+  Mac did; the list of files is asked for again before a file is called missing. A
+  heading named after the file (`notes.md#results`) opens the file only.
+- Tests: the page's self-test (five checks) in the Mac's web view, `--smoke-web`. The
+  other browsers run it on GitHub.
+
 ## v3.35.123i — 2026-12-25 — Colophon 0.5.12
 
 Pre-edit state: commit `b51b7087`.

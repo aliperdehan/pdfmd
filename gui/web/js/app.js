@@ -281,6 +281,29 @@
     S.editor.decorate([{ from: starts[r[0] - 1], to: end(r[1]) }]);
   });
 
+  // A link in the live view: a place on this page is scrolled to, a file of the project opens in its tab, a web address in another tab. Left alone, a browser would leave Colophon.
+  async function followLink(e) {
+    const a = e.target.closest && e.target.closest("#live a[href]"); if (!a || e.defaultPrevented || e.button) return;
+    const href = a.getAttribute("href");
+    if (/^(https?:|\/\/)/i.test(href)) { a.target = "_blank"; a.rel = "noopener"; return; }          // the browser's own way, in a tab beside this one (the Mac app hands it to the browser)
+    if (/^mailto:/i.test(href)) return;
+    e.preventDefault();
+    const jump = id => { const n = id && document.getElementById(id); if (n && $("#live").contains(n)) n.scrollIntoView(); };
+    if (href.startsWith("#")) { jump(decoded(href.slice(1))); return; }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) { toast("This kind of link is not opened: " + href.split(":")[0] + ":"); return; }
+    // beside this file first, then from the top of the folder: pandoc reads the parts of a document from there
+    const seen = base => { const u = new URL(href, "http://project/" + base.split("/").map(encodeURIComponent).join("/")); return { path: decoded(u.pathname.slice(1)), place: decoded(u.hash.slice(1)) }; };
+    const places = [seen(S.cur), seen("")];
+    const find = () => places.find(t => S.project.tree.some(n => n.name === t.path));
+    try {
+      if (!find()) S.project = await api.project();                    // another program may have made it since
+      const to = find() || (S.project.treeTruncated != null ? places[1] : null);        // a list that was cut short proves nothing
+      if (!to) toast("Not in this folder: " + places[1].path); else if (to.path === S.cur) jump(to.place); else await (S.editor.openFile || openFile)(to.path);
+    } catch (err) { toast("Could not open " + places[1].path + ": " + err.message); }
+  }
+  const decoded = s => { try { return decodeURIComponent(s); } catch { return s; } };
+  document.addEventListener("click", followLink);
+
   // ---------- toolbar and insert templates --------------------------------------------------------------------------------------
   // What Insert and Format put in stands in the command table, what they do to the text in js/insert.js.
   function insert(id) {
