@@ -174,6 +174,18 @@ class Fixtures(unittest.TestCase):
 
 
 class Cases(unittest.TestCase):
+    def test_a_theme_colour_is_the_one_coteditor_shows(self):
+        sys.path.insert(0, str(SYNTAX.parent / "tools"))
+        try:
+            import sync_syntax_fixture
+        finally:
+            sys.path.pop(0)
+        # right: what macOS makes of the number in its calibrated RGB space (NSColor(calibratedRed:green:blue:alpha:) asked for sRGB)
+        for written, seen in (("#000000", "#000000"), ("#ffffff", "#ffffff"), ("#1f1f1f", "#292929"), ("#E5E5E5", "#eaeaea"), ("#0000ff", "#0433ff"), ("#d4a046", "#ddaf57"), ("#333333b3", "#424242")):
+            got = sync_syntax_fixture.shown(written)
+            steps = [abs(int(got[i:i + 2], 16) - int(seen[i:i + 2], 16)) for i in (1, 3, 5)]
+            self.assertLessEqual(max(steps), 1, f"{written} gives {got}, macOS {seen}")
+
     def test_the_demo_carries_the_themes(self):
         sys.path.insert(0, str(SYNTAX.parent / "tools"))
         try:

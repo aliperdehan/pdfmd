@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.123i — 2026-12-25 — Colophon 0.5.12
+
+Pre-edit state: commit `b51b7087`.
+
+- Fix: **a theme now looks as it does in CotEditor.** Its files name colours in an older
+  RGB space of macOS ("calibrated"), and Colophon took the numbers for sRGB: the dark
+  Anura's background was #1f1f1f where CotEditor shows #292929, and every other colour
+  was a little darker as well. Theme colours are converted when a theme is read, on the
+  Mac and in the web page alike. A colour of your own (`color.heading` ...) is sRGB, as
+  before.
+- **The window behind the sidebar and the bar has the theme's background**, not the
+  system's grey, so the text is no longer a panel of another shade. With `themeWindow` or
+  `themeCanvas` off the window is the system's, as before. The sidebar itself stays the
+  darker glass that macOS draws.
+- The conversion is the colour profile's gamma and matrix, the same numbers in both
+  places. Against macOS itself: 578 colours, 568 the same, ten off by one step of 255.
+- Not compared with a dark CotEditor window side by side: that its numbers are calibrated
+  is read from its program, not from a picture.
+- Tests: tests/test_syntax_table.py, `--smoke-web` (page and Mac give the same for every
+  theme).
+
 ## v3.35.123h — 2026-12-25 — Colophon 0.5.11
 
 Pre-edit state: commit `c0df1bab`.

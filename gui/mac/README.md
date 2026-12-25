@@ -181,7 +181,7 @@ They are app settings, not `pdfmd --setup` rows yet. `textKit` chooses the text 
 
 The studio's page draws its text in the same colours (Settings are the Mac's in this app; elsewhere the page's own Colours tab).
 Themes are CotEditor's `.cottheme` files (plain JSON): the editor reads them as they are, so CotEditor's themes and any
-theme made for it work here. `../web/themes/` holds copies of CotEditor's thirteen built-in themes (Apache 2.0, see
+theme made for it work here, in the colours CotEditor shows (it reads the numbers as calibrated RGB, not sRGB: `parseThemeHex`). `../web/themes/` holds copies of CotEditor's thirteen built-in themes (Apache 2.0, see
 `NOTICE.txt` there); the editor also looks in `~/Library/Application Support/pdfmdedit/Themes`, in CotEditor's own
 folder and in CotEditor.app, so nothing needs CotEditor installed. `pdfmdedit --themes` lists them.
 

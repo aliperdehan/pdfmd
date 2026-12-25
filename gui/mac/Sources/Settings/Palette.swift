@@ -120,6 +120,10 @@ enum Palette {
         return window == system ? nil : NSAppearance(named: window ? .darkAqua : .aqua)
     }
 
+    /// What a window that holds the text is filled with: the theme's canvas, so that sidebar and bar, which let it through, are of one colour with the text; the system's grey when
+    /// the theme does not colour the window.
+    static var windowBackground: NSColor { canvas && Settings.flag("themeWindow") && lightTheme != nil ? background : .windowBackgroundColor }
+
     /// These colours for the studio's page (`window.__colophonColours`, in the shape that `gui/web/js/colours.js` makes): both appearances, null = the page's own.
     static func forPage() -> String {
         func look(_ dark: Bool) -> [String: Any] {

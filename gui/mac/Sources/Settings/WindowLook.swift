@@ -9,12 +9,17 @@ final class WindowLook {
     /// `changed` runs after each change of the system's appearance or of the settings, when the window has its new look.
     init(_ window: NSWindow, changed: @escaping () -> Void) {
         let apply = { [weak window] in
-            window?.appearance = Palette.windowAppearance
+            if let window { WindowLook.paint(window) }
             changed()
         }
         system = NSApplication.shared.observe(\.effectiveAppearance) { _, _ in apply() }
         settings = NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { _ in apply() }
+        WindowLook.paint(window)
+    }
+
+    private static func paint(_ window: NSWindow) {
         window.appearance = Palette.windowAppearance
+        window.backgroundColor = Palette.windowBackground      // what the glass of the sidebar and of the bar lies on
     }
 
     deinit { settings.map(NotificationCenter.default.removeObserver) }

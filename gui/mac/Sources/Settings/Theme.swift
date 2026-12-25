@@ -22,6 +22,18 @@ struct Theme {
         return NSColor(srgbRed: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: alpha)
     }
 
+    /// A theme file's colour as CotEditor shows it. CotEditor reads the numbers in the "calibrated" RGB space of older Macs (`colorWithCalibratedRed`), not in sRGB: its #1f1f1f is
+    /// #292929 on the screen. The profile's gamma and matrix, to sRGB; the same numbers as `shown` in `gui/web/tools/sync_syntax_fixture.py`, so that window and page agree to the last digit.
+    static func parseThemeHex(_ hex: String) -> NSColor? {
+        guard let c = parseHex(hex) else { return nil }
+        let l = [c.redComponent, c.greenComponent, c.blueComponent].map { pow($0, 1.8) }
+        let out = [[1.0252, -0.0265, 0.0013], [0.0194, 0.9480, 0.0326], [-0.0018, -0.0014, 1.0032]].map { row -> CGFloat in
+            let v = min(1, max(0, row[0] * l[0] + row[1] * l[1] + row[2] * l[2]))
+            return v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - 0.055
+        }
+        return NSColor(srgbRed: out[0], green: out[1], blue: out[2], alpha: c.alphaComponent)
+    }
+
     /// Where themes are looked for, in this order: the editor's own folder, CotEditor's folder (so a theme the author made there
     /// works as it is), the copies bundled with the app, and CotEditor.app itself when it is installed.
     static var folders: [URL] {
@@ -55,7 +67,7 @@ struct Theme {
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         func entry(_ key: String) -> (color: NSColor?, system: Bool) {
             let e = json[key] as? [String: Any]
-            return ((e?["color"] as? String).flatMap(parseHex), (e?["usesSystemSetting"] as? Bool) ?? false)
+            return ((e?["color"] as? String).flatMap(parseThemeHex), (e?["usesSystemSetting"] as? Bool) ?? false)
         }
         var categories: [String: NSColor] = [:]
         for c in categoryNames { if let col = entry(c).color { categories[c] = col } }

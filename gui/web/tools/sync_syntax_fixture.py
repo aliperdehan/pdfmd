@@ -8,12 +8,23 @@ HERE = Path(__file__).resolve().parent.parent
 CATEGORIES = ("attributes", "characters", "commands", "comments", "keywords", "numbers", "strings", "types", "values", "variables")
 
 
+def shown(code):
+    """A theme file's colour as CotEditor shows it, "#rrggbb" in sRGB: CotEditor reads the numbers in the "calibrated" RGB space of older Macs, so its #1f1f1f is #292929 on the
+    screen. The profile's gamma and matrix; the same numbers as `parseThemeHex` in gui/mac/Sources/Settings/Theme.swift."""
+    light = [(int(code[i:i + 2], 16) / 255) ** 1.8 for i in (1, 3, 5)]
+    out = "#"
+    for row in ((1.0252, -0.0265, 0.0013), (0.0194, 0.9480, 0.0326), (-0.0018, -0.0014, 1.0032)):
+        v = min(1.0, max(0.0, sum(a * b for a, b in zip(row, light))))
+        out += "%02x" % round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+    return out
+
+
 def themes():
     """name -> {category or part of the canvas: "#rrggbb"}; what a theme leaves to the system is not in it."""
     found = {}
     for path in sorted((HERE / "themes").glob("*.cottheme")):
         theme = json.loads(path.read_text(encoding="utf-8"))
-        found[path.stem] = {key: theme[key]["color"].lower()[:7] for key in ("text", "background", "insertionPoint", "selection", *CATEGORIES)
+        found[path.stem] = {key: shown(theme[key]["color"]) for key in ("text", "background", "insertionPoint", "selection", *CATEGORIES)
                             if theme.get(key, {}).get("color") and not theme[key].get("usesSystemSetting")}
     return found
 
