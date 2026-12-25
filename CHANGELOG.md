@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.198 — 2026-12-26
+
+Pre-edit state: commit `0d7b1c7d`.
+
+- Fixed: on a computer without JetBrains Mono, every document built through LuaLaTeX, or with the
+  build cache through any LaTeX engine, was told which font its code gets ("JetBrains Mono is not
+  installed; using ... for code"), one without any code too, and the build record listed it as
+  `font-substituted`. The font is asked for only when the document has code.
+- Fixed: fonts installed during a run were not seen by the same run for the text and the code font:
+  the list of answers to forget named two functions that no longer keep one.
+- Found by the Windows run on GitHub, where a cached and an uncached build of the same document
+  gave different warnings.
+- Tests: documents with and without code, with LuaLaTeX and for a `.tex` file (four of eight cases
+  failed before), and the forgotten answers of three functions. Tried by hand with pdfLaTeX and
+  the cache.
+
 ## v3.35.197b — 2026-12-25
 
 Pre-edit state: commit `139bf0db`.
