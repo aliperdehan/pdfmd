@@ -172,7 +172,7 @@ internal static class Smoke
             await window.EvalAsync("window.__lines=[];window.__res=null;window.api.build({file:'sample.md',engine:'typst'}," +
                 "function(l){window.__lines.push(l)}).then(function(r){window.__res=r})");
             checks.Check("a build with an engine passes -e to pdfmd and succeeds",
-                await WaitUntilBool(window, "window.__res!==null && window.__res.ok===true && /.-e.\\s+.?typst/.test(window.__lines.join(' '))", true, 120),
+                await WaitUntilBool(window, "window.__res!==null && window.__res.ok===true && /\\s.?-e.?\\s+.?typst/.test(window.__lines.join(' '))", true, 120),
                 "res=" + await EvalString(window, "JSON.stringify(window.__res)") + " lines=" + await EvalString(window, "window.__lines.join(' | ')"));
             await window.EvalAsync("window.__lines=[];window.__res=null;window.api.build({file:'missing.md',engine:''}," +
                 "function(l){window.__lines.push(l)}).then(function(r){window.__res=r})");
