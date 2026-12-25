@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.166b — 2026-12-25 — Colophon 0.5.21
+
+Pre-edit state: commit `3141125f`.
+
+- Fix: **the Mac's window could stand still for good right after a change of the file was
+  taken.** To know which lines are on the screen, the window asked AppKit for the paragraph
+  at its lower edge. Below the end of a short text AppKit estimates where that is, and after
+  some edits the estimate never came to an end. The window now walks from the first line it
+  shows to the last, and asks only for heights inside the text (the highlighter and the line
+  numbers).
+- Fix: after undo and redo a place that waits for a choice could cover a line too many or
+  too few when the program had changed the lines right beside it, so Use This would have
+  replaced the wrong ones; a mark beside it could be missing after redo. Undo now maps such
+  places by its exact edits.
+- Fix: a mark at the empty last line stayed when that line was joined to the one before it,
+  and the marks were not placed again after undo of typing, of which AppKit tells nobody.
+- Found by a random test, now part of `pdfmdedit --smoke-outside`: 250 rounds in each text
+  engine of changes from outside, typing, undo and redo.
+- Known and left: a place whose own version is a single empty line can cover none after undo
+  (18 of 45,000 random texts in the page, which has the same rules).
+- Not verified by hand on screen.
+
 ## v3.35.166a — 2026-12-25 — Colophon 0.5.20
 
 Pre-edit state: commit `3a50105c`.

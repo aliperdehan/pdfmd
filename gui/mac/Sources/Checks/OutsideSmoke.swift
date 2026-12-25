@@ -29,6 +29,7 @@ enum OutsideSmoke {
             // the watcher is off: each change is read when the check says so (`reloadFile`), not a moment later
             set(["textKit": engine, "reloadOnDiskChange": 0, "lineNumbers": 1, "statusBar": 1, "wrapLines": 1])
             all(dir, engine, pictures)
+            walks(dir, engine)
         }
         set(["textKit": 2, "reloadOnDiskChange": 0])
         long(dir)
@@ -334,6 +335,62 @@ enum OutsideSmoke {
         w = open(dir, "typed\(engine).md", start)
         w.disk(other); w.type("Mine. ", at: 0)
         check("the first letter that is typed ends the offer", w.c.strip.isHidden && w.text == "Mine. " + other, w.c.strip.text)
+        w.close()
+    }
+
+    /// Random texts, changes of the file and typing, then a walk through undo and redo: a place that waits for a choice waits at every step, and an undone change leaves it at its own lines.
+    private static func walks(_ dir: URL, _ engine: Int) {
+        var seed: UInt64 = 7
+        func turn() { RunLoop.current.run(mode: .default, before: Date()) }       // each step is an event of its own, as for a person: its undo group closes
+        func rnd(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int((seed >> 33) % UInt64(n)) }
+        func line() -> String { ["a", "b", "c", "", "dd", "ee \(rnd(5))", "x\(rnd(1000))"][rnd(7)] }
+        func some(_ n: Int) -> [String] { (0..<rnd(n)).map { _ in line() } }
+        func vary(_ t: String) -> String {
+            var l = t.components(separatedBy: "\n")
+            for _ in 0..<rnd(4) { let at = rnd(l.count + 1); l.replaceSubrange(at..<min(l.count, at + rnd(3)), with: some(3)) }
+            return l.joined(separator: "\n")
+        }
+        let w = open(dir, "walk\(engine).md", "start\n")
+        func file(_ t: String) { try! Data(t.utf8).write(to: w.url); w.doc.diskChanged(asked: true); turn() }
+        func type(_ s: String, _ r: NSRange) { w.tv.insertText(s, replacementRange: r); w.tv.breakUndoCoalescing(); turn() }
+        func lines(_ p: OutsideChanges.Place) -> [String] {
+            var l = (w.text as NSString).substring(with: p.range).components(separatedBy: "\n")
+            if p.gone { return [] }
+            if !p.last { l.removeLast() }
+            return l
+        }
+        var wrong: [String] = [], undone = 0, steps = 0
+        for round in 0..<250 {
+            var disk = (some(9) + [""]).joined(separator: "\n")
+            try! Data(disk.utf8).write(to: w.url); w.doc.loadFromDisk(w.url)
+            for _ in 0..<(1 + rnd(4)) {
+                if rnd(2) == 0 { disk = vary(disk); file(disk) }
+                else { let n = (w.text as NSString).length, from = rnd(n + 1); type(["", "q", "\n", "u\nv", "\n\n"][rnd(5)], NSRange(location: from, length: min(n - from, rnd(2) == 0 ? 0 : rnd(6)))) }
+            }
+            let before = w.text
+            disk = vary(disk); file(disk)
+            let after = w.text, now = w.out.places.filter { $0.kind == .both }, own = now.map(lines)
+            if after != before {
+                undone += 1
+                w.tv.undoManager?.undo(); turn()
+                if w.text != before { wrong.append("\(round): undo gives \(w.text.debugDescription), not \(before.debugDescription)") }
+                for (p, l) in zip(now, own) where l != [""] {
+                    guard let q = w.out.places.first(where: { $0.id == p.id }) else { wrong.append("\(round): a place went"); continue }
+                    if lines(q) != l { wrong.append("\(round): \(l) is \(lines(q)) in \(before.debugDescription), was in \(after.debugDescription)") }
+                }
+                w.tv.undoManager?.redo(); turn()
+                if w.text != after || w.out.places.filter({ $0.kind == .both }).map(lines) != own { wrong.append("\(round): redo gives \(w.text.debugDescription) \(w.out.places)") }
+            }
+            for _ in 0..<rnd(9) {
+                if rnd(3) == 0 { w.tv.undoManager?.redo() } else { w.tv.undoManager?.undo() }
+                turn()
+                steps += 1
+                let size = (w.text as NSString).length
+                if now.contains(where: { p in !w.out.places.contains { $0.id == p.id } }) { wrong.append("\(round): lost on the way"); break }
+                if w.out.places.contains(where: { NSMaxRange($0.range) > size }) { wrong.append("\(round): a place outside the text"); break }
+            }
+        }
+        check("250 random walks through undo and redo lose no place that waits (\(undone) changes undone, \(steps) steps)", wrong.isEmpty && undone > 50, "\(wrong.count): " + wrong.prefix(4).joined(separator: "; "))
         w.close()
     }
 

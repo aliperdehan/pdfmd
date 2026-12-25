@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.20; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.21; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -263,7 +263,8 @@ the lines, and asks for one of the versions where both changed the same lines.
   (the Mac's window, 0.5.20).
 - Undo takes back what is in the text, never a place that waits for a choice: the file has the other program's lines still,
   and without the place the next save would write over them unseen. Only redo of Use This makes that choice again (the Mac's
-  window, 0.5.20).
+  window, 0.5.20). A step of undo knows its exact edits, so such a place stands at its own lines afterwards (the Mac's
+  window, 0.5.21; 500 random walks in `--smoke-outside`).
 - Saving compares the content on disk, not its time (built for the server and the page, 3.35.96). A difference is merged first and then saved, so autosave cannot
   overwrite an agent. A save that finds lines that both changed writes nothing and shows the two versions; the next one is
   meant. The page saves by itself `autosaveDelayMs` after the last key and when its window loses the focus; a tab or window

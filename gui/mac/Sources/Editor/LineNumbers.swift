@@ -131,7 +131,7 @@ final class LineNumberRuler: NSRulerView {
         }
         if let tlm = tv.textLayoutManager, let tcm = tlm.textContentManager {   // TextKit 2
             // asked of the scroll position, like the highlighter does (the layout controller's viewport lags behind a scroll)
-            let start = tlm.textLayoutFragment(for: CGPoint(x: 1, y: max(0, rect.minY)))?.rangeInElement.location ?? tcm.documentRange.location
+            let start = tlm.fragment(near: rect.minY)?.rangeInElement.location ?? tcm.documentRange.location
             var stoppedEarly = false
             var last: (maxY: CGFloat, lastBaseline: CGFloat)?   // the last fragment's bottom, and where its last line's baseline is
             tlm.enumerateTextLayoutFragments(from: start, options: [.ensuresLayout]) { fragment in

@@ -117,8 +117,13 @@ final class Highlighter: NSObject, NSTextStorageDelegate {
             let tcm = tlm.textContentManager!
             let origin = tv.textContainerOrigin
             let rect = tv.visibleRect.offsetBy(dx: -origin.x, dy: -origin.y)
-            guard let top = tlm.textLayoutFragment(for: CGPoint(x: 1, y: max(0, rect.minY))),
-                  let bottom = tlm.textLayoutFragment(for: CGPoint(x: 1, y: max(0, rect.maxY - 1))) ?? Optional(top) else { return nil }
+            guard let top = tlm.fragment(near: rect.minY) else { return nil }
+            // the last one is walked to, not asked for by its place (see `fragment(near:)`)
+            var bottom = top
+            tlm.enumerateTextLayoutFragments(from: top.rangeInElement.location, options: [.ensuresLayout]) { f in
+                bottom = f
+                return f.layoutFragmentFrame.maxY < rect.maxY
+            }
             let start = tcm.offset(from: tcm.documentRange.location, to: top.rangeInElement.location)
             let end = tcm.offset(from: tcm.documentRange.location, to: bottom.rangeInElement.endLocation)
             return NSRange(location: start, length: max(0, end - start))
@@ -277,5 +282,13 @@ final class Highlighter: NSObject, NSTextStorageDelegate {
         } else {
             tv.layoutManager?.addTemporaryAttribute(.foregroundColor, value: c, forCharacterRange: r)
         }
+    }
+}
+
+extension NSTextLayoutManager {
+    /// The paragraph at a height of the text. A height outside the text is not asked for: AppKit estimates where such a point is, and after some edits that never came to an end (the window stood still, Colophon 0.5.21).
+    func fragment(near y: CGFloat) -> NSTextLayoutFragment? {
+        let end = usageBoundsForTextContainer.maxY - 1
+        return y <= 0 || end <= 0 ? textLayoutFragment(for: documentRange.location) : textLayoutFragment(for: CGPoint(x: 1, y: min(y, end)))
     }
 }

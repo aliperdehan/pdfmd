@@ -18,11 +18,10 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
         let old: [String], theirs: [String]
         var open: Bool
 
-        /// They have a line in common, or stand at the same one.
-        func meets(_ other: Place) -> Bool {
-            if range.location == other.range.location { return true }
-            return range.location < NSMaxRange(other.range) && other.range.location < NSMaxRange(range)
-        }
+        /// They have a line in common.
+        func crosses(_ other: Place) -> Bool { range.location < NSMaxRange(other.range) && other.range.location < NSMaxRange(range) }
+        /// The order of places that start at the same character.
+        var rank: Int { !gone ? 1 : last ? 2 : 0 }
     }
 
     private(set) var places: [Place] = []
@@ -165,7 +164,7 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
     private func remember(undo: Step, redo: Step) {
         tv.undoManager?.registerUndo(withTarget: self) { me in
             switch undo {
-            case .edits(let edits): me.exact = edits
+            case .edits(let edits): me.exact = edits; me.done = false; me.lengthBefore = me.text.length
             case .places(let list, let chosen): me.go(to: list, chosen: chosen)
             }
             me.remember(undo: redo, redo: undo)
@@ -175,10 +174,10 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
     /// The places of another moment, and with them every place that waits for a choice now. Undo takes back what is in the text; the file has the other program's lines still, and without
     /// their place the next save would write over lines that nobody has decided about.
     private func go(to list: [Place], chosen: Set<Int>) {
-        exact = nil
-        let waiting = places.filter { $0.kind == .both && !chosen.contains($0.id) }
-        let rest = list.filter { p in !waiting.contains { $0.id == p.id || $0.meets(p) } }
-        show((rest + waiting).sorted { ($0.range.location, $0.gone ? 0 : 1) < ($1.range.location, $1.gone ? 0 : 1) })
+        exact = nil; done = false
+        let others = places.filter { p in p.kind == .both && !chosen.contains(p.id) && !list.contains { $0.id == p.id } }       // what the list has is where it was at that moment
+        let kept = list.filter { p in !others.contains { $0.crosses(p) || p.kind == .both && $0.range.location == p.range.location } }
+        show((kept + others).sorted { ($0.range.location, $0.rank) < ($1.range.location, $1.rank) })
     }
 
     // MARK: what the user does with a place
@@ -225,7 +224,8 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
     // MARK: places follow the typing
 
     private var coming: [(NSRange, Int)]?       // the edits that are about to be made; nil = not told
-    private var exact: [(NSRange, Int)]?        // the same, as a step of undo or redo knows them
+    private var exact: [(NSRange, Int)]?        // the same, as a step of undo or redo knows them: whole lines, and never those of a place that waits
+    private var lengthBefore = 0                // of the text before that step
     private var done = false                    // they are in the places already
 
     func textWillChange(_ ranges: [NSRange], _ strings: [String]) {
@@ -237,6 +237,7 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
     @objc private func edited(_ note: Notification) {
         guard let storage = note.object as? NSTextStorage, storage.editedMask.contains(.editedCharacters), !(places.isEmpty && room.isEmpty) else { return }
         if exact != nil || coming != nil, done { return }
+        if exact == nil, coming == nil { DispatchQueue.main.async { [weak self] in self?.textChanged() } }      // undo of typing: AppKit tells of it neither before nor after
         let edits = exact ?? coming ?? [(NSRange(location: storage.editedRange.location, length: storage.editedRange.length - storage.changeInLength), storage.editedRange.length)]
         done = true
         places = follow(places, edits)
@@ -263,15 +264,32 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
 
     /// The places after the edits (rising; the text has them already). Taken lines that were edited are no longer a place; what both changed keeps what is written into it.
     private func follow(_ list: [Place], _ edits: [(NSRange, Int)]) -> [Place] {
-        let now = text
-        return list.compactMap { place in
+        let now = text, lineBreak = exact != nil && now.range(of: "\r\n").location != NSNotFound ? 2 : 1
+        return list.compactMap { place -> Place? in
             var p: Place? = place
-            for (r, n) in edits.reversed() { p = p.flatMap { Self.follow($0, r, n) } }
+            for (r, n) in edits.reversed() { p = p.flatMap { exact != nil && $0.kind == .both ? Self.pass($0, r, n, lengthBefore, lineBreak) : Self.follow($0, r, n) } }
             guard let q = p, NSMaxRange(q.range) <= now.length else { return nil }
             // the line break before it is gone: its first line is another one now
-            if q.kind == .taken, q.range.location > 0, q.range.location < now.length || !q.last, ![10, 13].contains(now.character(at: q.range.location - 1)) { return nil }
+            if q.kind == .taken, q.range.location > 0, !(q.gone && q.last), ![10, 13].contains(now.character(at: q.range.location - 1)) { return nil }
             return q
+        }.sorted { $0.range.location < $1.range.location }      // one that grew can start before its neighbour now
+    }
+
+    /// The same for undo and redo of whole lines beside a place that waits: what comes at its edge is not in it. At the end of the text an edit starts with the line break before its lines.
+    private static func pass(_ place: Place, _ r: NSRange, _ n: Int, _ length: Int, _ lineBreak: Int) -> Place {
+        var p = place
+        let a = p.range.location, b = NSMaxRange(p.range), from = r.location, to = NSMaxRange(r), delta = n - r.length, tail = to == length && from > 0
+        if p.gone, p.last { p.range.location += delta; return p }
+        if tail, !p.gone, !p.last, from >= a, from < b {        // the lines after it go, and its last line break with them
+            if n == 0 { p.range.length = from - a; p.last = true }
+            return p
         }
+        if tail, from == b, p.last {                            // lines come after it
+            if n > 0 { p.range.length += lineBreak; p.last = false }
+            return p
+        }
+        if to <= a { p.range.location += delta; return p }
+        return from >= b ? p : follow(p, r, n) ?? p
     }
 
     private static func follow(_ place: Place, _ r: NSRange, _ n: Int) -> Place? {
@@ -282,7 +300,7 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
         if from > b || from == b && !p.last && (a < b || p.gone) { return p }                                                               // after it
         if p.gone, from == a || to == a { return p }                                                                                       // beside a place without lines
         guard p.kind == .both else { return nil }
-        let start = min(a, from), end = max(b, to) + delta
+        let start = min(a, from), end = p.gone ? start : max(b, to) + delta
         p.range = NSRange(location: start, length: max(0, end - start))
         if p.range.length == 0, !p.last { p.gone = true }
         return p
