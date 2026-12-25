@@ -374,8 +374,24 @@ Each step lands by itself, with its tests, and leaves every window usable.
   to the server's address, 0.02 s to the list of files, 0.05 s for the login shell the app starts it in. So the server starts
   when the sidebar is first opened, not before.
 - Step 8: that pdf.js writes highlights, ink and text that Edge, Preview and PDFKit show, and what it adds to the wheel.
-- Step 10: AvalonEdit (6.3.1.120, targets up to .NET 8) and Scintilla on a slow PC: opening and typing in a 50 MB file,
-  wrapping, input methods, screen readers, and the licence. If neither passes, CodeMirror stays the Windows editor.
+- Step 10: a text control for Windows, measured on 25 December 2026 (a throwaway WPF program, .NET 10, Windows 10, a slow
+  two-core PC, one run each; the 50 MB file is Markdown with 261,242 lines). No wrap / wrap; "one key" is not the same work
+  in all three, so it ranks nothing:
+
+  | | AvalonEdit 6.3.1.120 | Scintilla5.NET 7.1.1 | RichEdit of Windows 10 |
+  |---|---|---|---|
+  | open 50 MB | 0.83 / 0.86 s | 0.59 / 0.75 s | not in 60 / 90 s |
+  | one key, median | 3.6 / 2.6 ms | 1.6 / 2.0 ms | 1.5 ms (1 MB, wrap) |
+  | jump to the middle | 0.35 s | 0.8 / 0.9 s | |
+  | memory added | 0.5 GB | 0.4 GB | |
+  | open 1 MB, wrap | 0.10 s | 0.15 s | 14.9 s |
+  | one line of 1 MB | not in 35 s | not in 35 s | 5.2 s |
+  | screen reader (UI Automation) | the text | nothing | the text |
+  | licence, last release | MIT, April 2025 | MIT (the wrapper), October 2026 | part of Windows |
+
+  Recommended: AvalonEdit, with CodeMirror for a file that has a very long line; the author has not decided. Not measured:
+  input methods (it has an open report on Korean, #437), a real screen reader (#173), and CodeMirror on the same file. If
+  none is chosen, CodeMirror stays the Windows editor.
 
 This replaces "Studio window of panels" and "Web studio polish" where they differ, and answers the GUI default under
 "Decisions pending": the page is the base, the native windows are optional.
