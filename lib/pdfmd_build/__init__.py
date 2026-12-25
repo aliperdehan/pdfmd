@@ -1763,7 +1763,8 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
             absent.extend(images.missing(log, text, pandoc_cwd, tex_env))
             if not absent:
                 return False
-            core.vprint(verbose, f"AUTO CACHE  {tex_path.stem}: {engine} did not find {', '.join(absent)}; writing the .tex again without")
+            emit("verbose", "CACHE", f"AUTO CACHE  {tex_path.stem}: {engine} did not find {', '.join(absent)}; "
+                                     "writing the .tex again without", shown=verbose)
             with images.said_already():
                 ok = export_tex(engine)[1]
             left_out.extend(images.warnings(absent, text, core.read_text_best_effort(tex_path)) if ok else [])

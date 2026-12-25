@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.169 — 2026-12-25
+
+Pre-edit state: commit `01a95f6d`.
+
+- Fix: the `--verbose` line "AUTO CACHE ... did not find IMAGE; writing the .tex again
+  without" (3.35.128) went straight to the terminal instead of through `emit()`, which
+  every other message of pdfmd takes. The line reads as before.
+- This was the one failure of the test run on GitHub for 3.35.167, in each of its nine
+  finished jobs without Pandoc (`test_emit.OutputSites.test_diagnostics_are_emitted`,
+  which reads all of the source). It had been failing since 3.35.128: the module was not
+  among those run with the changes in between.
+
 ## v3.35.168 — 2026-12-25
 
 Pre-edit state: commit `f5082c26`.
