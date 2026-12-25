@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.138 — 2026-12-25 — Inkscape's finished drawing is used for an SVG of the resource path too
+
+Pre-edit state: commit `5c4bc28e`.
+
+- Fix: with `--cache`, an SVG that only `--resource-path` finds was drawn anew by
+  `rsvg-convert` since 3.35.135, although Inkscape's PDF for it was in `svg-inkscape/`.
+  That PDF is used again, as for an SVG beside the document. An SVG from a folder whose
+  name TeX cannot read is still drawn anew.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.137 — 2026-12-25 — the svg package is loaded for a document that uses it beside an SVG picture
 
 Pre-edit state: commit `cf77cc0d`.

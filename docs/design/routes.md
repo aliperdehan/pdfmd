@@ -436,7 +436,7 @@ The document's cache folder has the document's name; for `HW #1.md` the files go
 (3.35.136), where the converted SVGs are.
 
 An SVG file goes the same way as an SVG in a `data:` address below (3.35.135): the writer gives it to `\includesvg`, which
-needs Inkscape and a shell escape. Drawings that Inkscape left in `svg-inkscape/` stay in use. Without `rsvg-convert` the
+needs Inkscape and a shell escape. Drawings that Inkscape left in `svg-inkscape/` stay in use, also for an SVG that the resource path finds (3.35.138). Without `rsvg-convert` the
 other converters of lib/pdfmd_images have already replaced an SVG beside the document; one found only through the resource
 path stops the engine, as it does without the cache.
 Pandoc's template loads the svg package only when the writer sees an SVG. So when the filter has drawn one and the

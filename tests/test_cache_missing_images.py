@@ -342,6 +342,18 @@ class Builds(unittest.TestCase):
                 self.assertEqual(self.forms(), forms)
 
     @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
+    def test_a_finished_drawing_of_an_svg_from_the_resource_path(self):
+        self.drawn("there", 60)
+        self.drawing("img/there.svg", 20)
+        self.drawing("r%1/there.svg", 20)
+        raw = "\n```{=latex}\n\\includesvg{b}\n```\n"
+        self.drawn("b", 80)
+        self.drawing("work/b.svg", 80)
+        self.build("![One](there.svg)\n" + raw, "pdflatex", "--resource-path=../img")
+        self.assertEqual(self.forms(), [45, 60])
+        self.build("![One](there.svg)\n", "pdflatex", "--resource-path=../r%1")
+        self.assertEqual(self.forms(), [15], "TeX cannot read the folder, so the SVG is drawn")
+
     def test_the_svg_package_is_loaded_only_for_a_document_that_uses_it(self):
         self.drawing("work/a.svg", 20)
         for text, wanted in (("![A](a.svg)\n", False), ("![A](a.svg)\n\n```{=latex}\n% \\includesvg{b}\n```\n", False),

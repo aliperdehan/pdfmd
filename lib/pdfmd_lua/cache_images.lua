@@ -169,8 +169,11 @@ local function with_folder(image)
   if extension == "" and name:lower():match("%.svg$") then
     -- LaTeX's svg package shows an SVG only through a PDF that Inkscape made: one that is there already stays in use
     local inkscape = "svg-inkscape/" .. pandoc.path.filename(name):sub(1, -5)
-    if same and (is_file(inkscape .. "_svg-tex.pdf") or is_file(inkscape .. "_svg-raw.pdf")) then return nil end
-    local path = drawing(pandoc.path.join({folder, name}))
+    local finished = is_file(inkscape .. "_svg-tex.pdf") or is_file(inkscape .. "_svg-raw.pdf")
+    if same and finished then return nil end
+    -- one from another folder is written with its folder below; not where it would be copied, under a name that has no drawing
+    local path
+    if not finished or not safe(folder) then path = drawing(pandoc.path.join({folder, name})) end
     if path then
       replaced = true
       image.src = path
