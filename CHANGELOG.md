@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.200e — 2026-12-26
+
+Pre-edit state: commit `8c8de82e`.
+
+- The page's self-test waits for the live views that are still being made before it puts
+  links of its own into the view. In Firefox on GitHub's Windows machine a view that was
+  asked for before came in late and took the links away, and the test stopped ("no
+  exception ... press"). Tried on a copy whose live views come 260 ms late: the old test
+  stops at the same place, the new one goes on.
+- Its find-bar checks were meant to search without the worker in the headless run from the disk,
+  whose clock no worker keeps up with. A second variable of the same name hid the condition, so the
+  worker was used after all and two checks failed when the Mac was busy ("Stopped after 5 s"). Runs
+  over HTTP (GitHub's browsers) and in the Mac's window go on using the worker.
+
 ## v3.35.200d — 2026-12-26 — Colophon 0.5.56
 
 Pre-edit state: commit `50dea511`.

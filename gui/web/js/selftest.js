@@ -9,7 +9,9 @@
   const check = (name, ok, extra) => { out.push((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  " + (extra || ""))); if (!ok) fails++; };
   const MAC = /Mac/.test(navigator.platform), MOD = MAC ? { metaKey: true } : { ctrlKey: true };
   const setting = k => S.settings[k], closeAll = () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-  const renderNow = async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", ...MOD, bubbles: true })); await sleep(150); };
+  // renders under way: on a slow machine one that was asked for before may come in long after, over what a check has put into the view
+  let renders = 0; { const render = api.renderLive; api.renderLive = async (...a) => { renders++; try { return await render(...a); } finally { renders--; } }; }
+  const renderNow = async () => { clearTimeout(S.renderTimer); document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", ...MOD, bubbles: true })); await sleep(150); for (let i = 0; i < 100 && renders; i++) await sleep(20); await sleep(10); };
   const menuTexts = () => $$(".popover .mi").map(m => m.firstChild.textContent);
   const clickMenuHas = label => $$(".popover .mi").some(x => x.firstChild.textContent === label);
   const clickMenu = label => { const m = $$(".popover .mi").find(x => x.firstChild.textContent.replace(/^✓ /, "") === label); m && m.click(); return !!m; };
@@ -426,8 +428,8 @@
       const calm = async () => { await sleep(40); while (S.find.busy()) await sleep(20); await sleep(20); };
       const type = async (f, t) => { f.value = t; f.dispatchEvent(new Event("input")); await calm(); }, hit = async (f, key, more = {}) => { f.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more })); await calm(); };
       const marks = () => $$("#editor .cm-found").map(m => m.textContent).join("|"), now = () => $$("#editor .cm-found-now").length, put = async t => { S.editor.setSelection(0, text().length); S.editor.replaceSelection(t, false); S.editor.setSelection(0); await sleep(30); };
-      const pause = S.settings.statusDelayMs, slow = S.settings.autosaveDelayMs; S.settings.statusDelayMs = "20"; S.settings.autosaveDelayMs = "0";
-      if (slow === 1) window.Worker = null;      // the headless run has a clock of its own, which no worker keeps up with: the bar searches in the page
+      const pause = S.settings.statusDelayMs, saves = S.settings.autosaveDelayMs; S.settings.statusDelayMs = "20"; S.settings.autosaveDelayMs = "0";
+      if (slow === 1 && location.protocol === "file:") window.Worker = null;      // the headless run from the disk has a clock of its own, which no worker keeps up with: the bar searches in the page
       await window.appOpen("notes.md"); await sleep(60); const before = text(); await put("One two one\ntwo ONE\nx one\n");
       window.appCommand("edit.find"); await sleep(60);
       { const real = window.Worker; let asked = 0; window.Worker = class { constructor() { asked++; setTimeout(() => this.onerror({ preventDefault() {} }), 30); } postMessage() {} terminate() {} };
@@ -460,7 +462,7 @@
       window.appCommand("view.plainBox"); await sleep(60); await put("one two one"); await type(what, "one"); const plainly = says(); by.value = "1"; $("#findReplaceAll").click(); await calm();
       check("the plain text box is searched and changed too", plainly === "1 of 2" && text() === "1 two 1", plainly + JSON.stringify(text()));
       await hit(what, "Escape"); window.appCommand("view.codeMirror"); await sleep(60); await put(before); await type(what, ""); by.value = "";
-      S.settings.statusDelayMs = pause; S.settings.autosaveDelayMs = slow; for (const p of S.tabs.filter(p => !order.includes(p))) await window.appCloseTab(p); await window.appOpen(start); await sleep(60); }
+      S.settings.statusDelayMs = pause; S.settings.autosaveDelayMs = saves; for (const p of S.tabs.filter(p => !order.includes(p))) await window.appCloseTab(p); await window.appOpen(start); await sleep(60); }
 
     // Windows' number keys: the window has no menu bar that would have them, a browser keeps them for its own tabs
     { const host = window.__colophonHost, start = S.cur, key = (n, more) => { const e = new KeyboardEvent("keydown", { key: "" + n, code: "Digit" + n, ctrlKey: true, bubbles: true, cancelable: true, ...more }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };
