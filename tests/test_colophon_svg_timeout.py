@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from swift_support import compile_swift  # noqa: E402
 from colophon_timeout_support import converter_run, write_converter
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -81,9 +82,8 @@ dispatchMain()
         cls.env = os.environ.copy()
         cls.env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
         cls.binary = root / 'test'
-        compile_result = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), str(root / 'BuildRunner.swift'), str(ROOT / 'gui/mac/Sources/Editor/BuildWatcher.swift'), str(ROOT / 'gui/mac/Sources/Pop/PopPDFTools.swift'), '-o', str(cls.binary)], capture_output=True, text=True, encoding="utf-8", env=cls.env, timeout=120)
-        if compile_result.returncode:
-            raise AssertionError(compile_result.stdout + compile_result.stderr)
+        compile_swift(root, root / 'main.swift', root / 'BuildRunner.swift', ROOT / 'gui/mac/Sources/Editor/BuildWatcher.swift',
+                      ROOT / 'gui/mac/Sources/Pop/PopPDFTools.swift', output=cls.binary, env=cls.env)
 
     def run_converter(self, name, mode):
         with tempfile.TemporaryDirectory() as folder:

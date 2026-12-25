@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from swift_support import compile_swift  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -52,6 +53,6 @@ exit(viewer.matches.count == 1 && !viewer.searching ? 0 : 2)
             (root / 'main.swift').write_text(shim + callbacks + main, encoding="utf-8")
             env = os.environ.copy()
             env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
-            subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)
+            compile_swift(root, env=env)
             result = subprocess.run([str(root / 'test')], capture_output=True, text=True, encoding="utf-8", timeout=10, env=env)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

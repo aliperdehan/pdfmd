@@ -11,6 +11,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from swift_support import compile_swift  # noqa: E402
 from colophon_timeout_support import converter_run, write_converter
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -61,7 +62,7 @@ exit(kill(pid, 0) == -1 && errno == ESRCH ? 0 : 1)
             _, settings = write_converter(root, 'fake-tool', 'timeout')
             env = {**os.environ, **settings, 'CLANG_MODULE_CACHE_PATH': str(root / 'clang'),
                    'HOME': str(root), 'ZDOTDIR': str(root)}
-            subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)
+            compile_swift(root, env=env)
             with (root / 'output').open('w+', encoding="utf-8") as output:
                 with converter_run([str(root / 'test'), str(root / 'pid')], root, env, stdout=output, stderr=output) as process:
                     status = process.wait(timeout=12)

@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from swift_support import compile_swift  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -129,9 +130,7 @@ if mode == "cli" {
         cls.env = os.environ.copy()
         cls.env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
         cls.binary = root / 'test'
-        result = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), *sources, str(root / 'main.swift'), '-o', str(cls.binary)], capture_output=True, text=True, encoding="utf-8", env=cls.env, timeout=120)
-        if result.returncode:
-            raise AssertionError(result.stdout + result.stderr)
+        compile_swift(root, *sources, root / 'main.swift', output=cls.binary, env=cls.env)
 
     def run_mode(self, mode):
         result = subprocess.run([str(self.binary), mode], capture_output=True, text=True, encoding="utf-8", env=self.env, timeout=10)

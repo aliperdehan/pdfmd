@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from swift_support import compile_swift  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -49,7 +50,7 @@ print(PdfmdTool.aboutHead())
             (root / 'main.swift').write_text('import Foundation\nimport Darwin\n' + stub + words + (ROOT / 'gui/mac/Sources/Editor/BuildWatcher.swift').read_text(encoding="utf-8") + build + tool + main, encoding="utf-8")
             env = os.environ.copy()
             env.update(CLANG_MODULE_CACHE_PATH=str(root / 'clang'), HOME=str(root), ZDOTDIR=str(root), COLOPHON_DOMAIN='test')
-            subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)
+            compile_swift(root, env=env)
             result = subprocess.run([str(root / 'test'), command], capture_output=True, text=True, encoding="utf-8", timeout=20, env=env, stdin=subprocess.DEVNULL)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.splitlines(), [command, '9.8.7', 'pdfmd 9.8.7',

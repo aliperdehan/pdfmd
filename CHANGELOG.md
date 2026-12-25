@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.129a — 2026-12-25 — tests that compile Swift wait longer and leave nothing behind
+
+Pre-edit state: commit `121c06f0`.
+
+- Tests only: the 14 modules that compile Swift stopped the compiler after 120 seconds,
+  which a busy machine needs without a fault, and `subprocess.run(timeout=...)` then ended
+  `swiftc` alone and left its `swift-frontend` processes running. They now share
+  tests/swift_support.py: the limit is 600 seconds, or the environment variable
+  `PDFMD_TEST_SWIFT_TIMEOUT` in seconds; the compiler runs in a process group of its own,
+  and the whole group is ended at the limit or when the test is interrupted. A failed
+  compilation shows what the compiler said.
+- The time limits of the compiled programs are unchanged.
+- Tests: tests/test_swift_support.py (with a stand-in for the compiler that starts a child).
+
 ## v3.35.129 — 2026-12-25 — an image named without its extension is found by every writer
 
 Pre-edit state: commit `59bdbad5`.

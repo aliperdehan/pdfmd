@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from swift_support import compile_swift  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -17,8 +18,7 @@ def swift(test, source, *files):
         root = Path(folder)
         (root / 'main.swift').write_text(source, encoding='utf-8')
         env = {**os.environ, 'CLANG_MODULE_CACHE_PATH': str(root / 'clang')}
-        built = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), *map(str, files), '-o', str(root / 'test')], capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL, timeout=120)
-        test.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+        compile_swift(root, root / 'main.swift', *files, env=env)
         done = subprocess.run([str(root / 'test'), str(root)], capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL, timeout=30)
         test.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
