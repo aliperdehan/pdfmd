@@ -483,37 +483,13 @@ MD_MACRO_OWN_RE = re.compile(
     r"|\\Declare(?:Robust)?Command\*?[ \t]*\{?[ \t]*\\md(?![A-Za-z])|\\(?:re)?newenvironment\*?[ \t]*\{md\}")
 
 
-MD_MACRO_CODE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$|`[^`\n]*`", re.MULTILINE | re.DOTALL)
-CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.DOTALL)
-
-
 def without_code(text: str) -> str:
-    """``text`` without fenced, inline and indented code; as it is when it has no `\\md` macro anywhere. An indented line inside an
-    open LaTeX environment or an open brace of a command is LaTeX, not code; nothing of the front matter is code; a fence that is
-    never closed is left as it is."""
+    """``text`` without what is certainly code (md_code.py); as it is when it has no `\\md` macro anywhere."""
     if not MD_MACRO_RE.search(text):
         return text                     # nothing to look for
-    from pdfmd_base.markdown import front_block_end
-    from pdfmd_reader import blocks
+    from . import md_code
 
-    top = front_block_end(text)
-    front, body = text[:top], text[top:]
-    end = "\n\npdfmd-end"
-    scanned = blocks.scan(body + end)
-    lines = body.split("\n")
-    if scanned.unfenced.endswith(end):
-        lines = scanned.unfenced.split("\n")[:len(lines)]
-    kept, environments, braces = [], 0, 0
-    for number, line in enumerate(lines):
-        if number in scanned.code and not environments and not braces:
-            continue
-        kept.append(line)
-        line = CODE_SPAN_RE.sub("", line)
-        environments = max(0, environments + line.count("\\begin{") - line.count("\\end{"))
-        if braces or re.search(r"\\[A-Za-z]+.*\{", line):
-            bare = re.sub(r"\\[{}]", "", line)
-            braces = max(0, braces + bare.count("{") - bare.count("}"))
-    return MD_MACRO_CODE_RE.sub("", CODE_SPAN_RE.sub("", front + "\n".join(kept)))
+    return md_code.without_code(text)
 
 
 def md_macro_in(text: str) -> bool:

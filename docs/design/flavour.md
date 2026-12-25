@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.188 (2026-12-25, `\md{}` near backticks).
 True as of pdfmd 3.35.183 (2026-12-25, the empty key inside braces).
 True as of pdfmd 3.35.182 (2026-12-25, a no-break space before front matter).
 True as of pdfmd 3.35.181 (2026-12-25, one section of a part below an embedded note).

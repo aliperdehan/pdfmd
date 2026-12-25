@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.188 — 2026-12-25 — a real \md{} near backticks is not taken for code
+
+Pre-edit state: commit `d155e4eb`.
+
+- Fix: **the text of `\md{...}` was lost when backticks stood around it**: LaTeX quotes
+  inside a command (`` \textbf{``first'' \md{...} ``second''} ``), a lone backtick in the
+  list items above and below, escaped backticks, backticks in comments, in a `$$` block or
+  in a link. In HTML nothing was said; the LaTeX engines stopped. An indented `\md{x}`
+  right under a heading or a rule is the macro too.
+- The rule now: only what is certainly code is code (`lib/pdfmd_filters/md_code.py`),
+  because a macro taken for code loses its text, and code taken for the macro only makes a
+  document without front matter be read with Pandoc's Markdown. In doubt are a span over
+  two lines, anything inside a LaTeX command or environment, every span of a paragraph
+  with a lone backtick, a table made of columns, and a fence right under a list, a quote
+  or a lone backtick.
+- `\md{x}` in a raw block or a raw span for LaTeX (`{=latex}`) counts as the macro in a
+  document without front matter as well.
+- Compared with Pandoc 3.13 on some 6000 random texts that hold the macro: none that
+  Pandoc keeps as raw TeX is called code. Before 3.35.179 it was about one in eighty.
+- To know, unchanged: a `\md{...}` alone in a paragraph or a list item is a raw block,
+  which only the LaTeX formats print.
+- Tests: `tests/test_md_macro.py`: 21 texts near code, with and without front matter;
+  eleven kinds of code beside other backticks; 120 random texts against Pandoc; three
+  builds.
+
 ## v3.35.187 — 2026-12-25 — a space in the value of a Pandoc option
 
 Pre-edit state: commit `e0df1473`.
@@ -169,7 +194,8 @@ Pre-edit state: commit `227a4d55`.
 - Fix: **a document without front matter that shows `\md{x}` in an indented code block was
   read with Pandoc's Markdown instead of gfm**, because the text was taken for the macro.
   So was one that shows it in a fence of `~~~~` or four backticks, in a fence inside a
-  quote, between double backticks, or in a code span over two lines.
+  quote, or between double backticks. (A code span over two lines is taken for the macro
+  again since 3.35.188, which also repairs a loss of text that this version brought.)
 - What is no code still counts: an indented line that goes on a paragraph, a list item or
   a footnote, one inside an open LaTeX environment or an open brace of a command, the
   front matter, a fence or a backtick that is never closed.

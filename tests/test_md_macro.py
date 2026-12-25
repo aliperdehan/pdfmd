@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import random
+import re
 import shutil
 import subprocess
 import sys
@@ -34,11 +36,50 @@ class Detect(unittest.TestCase):
     def test_every_kind_of_code_is_left_alone(self):
         for text in ("    \\md{x}", "a\n\n    \\md{x}\n\n    \\begin{md}\n", "\t\\md{x}", "- a\n\n      \\md{x}", "- a\n\n        \\md{x}",
                      "> a\n>\n>     \\md{x}", "~~~~\n\\md{x}\n~~~~", "````\n```\n\\md{x}\n````", "> ```\n> \\md{x}\n> ```",
-                     "- a\n\n  ```\n  \\md{x}\n  ```", "`` ` \\md{x} ``", "``\\md{x}``", "`a\n\\md{x}`",
+                     "- a\n\n  ```\n  \\md{x}\n  ```", "`` ` \\md{x} ``", "``\\md{x}``",
                      "---\ntitle: T\n---\n\n    \\md{x}\n", "Use `\\begin{md}`:\n\n    \\md{x}\n"):
             with self.subTest(text=text):
                 self.assertFalse(pdfmd.md_macro_in(text))
                 self.assertTrue(pdfmd.md_macro_in(text + "\n\nThen \\md{y}.\n"))
+
+    # What Pandoc keeps as raw TeX although backticks or an indent stand near it.
+    NEAR_CODE = ("\\textbf{``first'' \\md{some **bold** text} ``second''}", "\\footnote{`a' \\md{x} `b'}", "\\textbf{`\\md{x}`}",
+                 "- the ` key\n- \\md{some **bold** text}\n- the ` key again", "a \\` b\n\\md{x}\nc \\` d", "a \\` b \\md{x} c \\` d",
+                 "<!-- it`s -->\n\\md{x} here\n<!-- `s -->", "<!-- it`s --> \\md{x} <!-- `s -->", "$$\na ` b\n$$\n\\md{x} here ` c",
+                 "$a`b$ \\md{x} $c`d$", "[a](u`v) \\md{x} [b](u`v)", "# H\n    \\md{x}", "***\n    \\md{x}", "`\\md{x}`{=latex}",
+                 "```{=latex}\n\\md{x}\n```", "\\begin{center}\n`a' \\md{x} `b'\n\\end{center}", "| a ` b\n| \\md{x}\n| c ` d",
+                 "<!--\n```\n-->\n\\md{x}\n```", "    \\md{x}\n---\n", "a ` b\n`\\md{x}` c", "\\md{some `code` in it}")
+
+    def test_near_code_is_no_code(self):
+        for text in self.NEAR_CODE:
+            for top in ("", "---\ntitle: T\n---\n\n"):
+                with self.subTest(text=text, top=top):
+                    self.assertTrue(pdfmd.md_macro_in(top + text))
+
+    def test_code_beside_other_backticks_is_code(self):
+        for text in ("Costs $5 and `\\md{x}` and $6", "\\textbf{a} and `\\md{x}`", "Use `a`:\n```\n\\md{x}\n```", "<!-- it`s -->\n\n`\\md{x}`",
+                     "- `a`\n- `\\md{x}`", "a \\` b `\\md{x}`", "\\begin{center}\na\n\\end{center}\n\n`\\md{x}`", "it ` s\n\n`\\md{x}`",
+                     "| a | b |\n|---|---|\n| `\\md{x}` | c |", "`\\foo{` and `\\md{x}` and `}`", "```\n\\foo{\n```\n\n`\\md{x}`\n\n}"):
+            with self.subTest(text=text):
+                self.assertFalse(pdfmd.md_macro_in(text))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_nothing_that_pandoc_keeps_as_tex_is_called_code(self):
+        """A comparison with Pandoc's own reading. Only the texts we call code are given to Pandoc."""
+        pick = random.Random(180)
+        inline = ("a", "`", "``", "`c`", "\\`", "\\md{x}", "\\md{x}", " ", "$", "\\foo{", "}", "``q''", "`r'", "[l](u`v)", "\\{", "it's")
+        lines = ("", "", "", "```", "~~~", "    ```", "- ```", "> ```", "    \\md{x}", "\\md{x}", "---", "***", "$$", "- a", "> b", "\\begin{center}",
+                 "\\end{center}", "Term", ":   def", "[^1]: n")
+        texts = ["\n".join(pick.choice(lines) if pick.random() < 0.5 else pick.choice(("", "", "- ", "> ", "    ", "| ", "# "))
+                           + "".join(pick.choice(inline) for _ in range(pick.randint(1, 6))) for _ in range(pick.randint(2, 7)))
+                 for _ in range(120)] + list(self.NEAR_CODE)
+        for text in texts:
+            if "\\md{" not in text or pdfmd.md_macro_in(text):
+                continue
+            done = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=text, capture_output=True, encoding="utf-8")
+            with self.subTest(text=text):
+                raw = re.findall(r'Raw(?:Inline|Block)\s+\(Format\s+"\w+"\)\s+"((?:[^"\\]|\\.)*)"', done.stdout)
+                self.assertFalse([piece for piece in raw if "\\\\md{" in piece])
 
     def test_an_indented_macro_that_is_no_code(self):
         for text in ("a\n    \\md{x}", "- a\n\n    \\md{x}", "1. a\n\n    \\md{x}", "[^1]: a\n\n    \\md{x}", "   \\md{x}",
@@ -118,6 +159,15 @@ class Build(unittest.TestCase):
         done, tex = self.build("Plain \\textbf{\\md{*em* $x^2$}} text.\n", front=False)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("\\textbf{\\emph{em} \\(x^2\\)}", tex)
+
+    def test_the_macro_between_backticks_is_printed(self):
+        for front in (True, False):
+            for text, to in (("A \\textbf{``first'' \\md{some **bold** text} ``second''}.\n", "html"), ("a \\` b\n\\md{some **bold** text}\nc \\` d\n", "html"),
+                             ("- the ` key\n- \\md{some **bold** text}\n- the ` key again\n", "tex")):        # alone in an item: a raw block, for TeX only
+                with self.subTest(front=front, text=text):
+                    done, page = self.build(text, to, front=front)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertIn("some <strong>bold</strong> text" if to == "html" else "some \\textbf{bold} text", page)
 
     def test_a_document_without_the_macro_hears_nothing_of_it(self):
         for body in ("Plain text.\n", "Shown:\n\n    \\md{x}\n"):
