@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.136 — 2026-12-25 — pictures in the cache of a document called `HW #1.md`; a folder is no picture for the attached source
+
+Pre-edit state: commit `78617e65`.
+
+- Fix: with `--cache` a picture in a `data:` address, or one that had to be copied from a
+  resource folder, was replaced by its description when the document's name has one of
+  `# % & $ ^ ~ { }` (the reference named only `#` and `%`). The document's cache folder
+  has its name, and TeX cannot read a picture there. Such files now go into the cache's
+  shared `images` folder, as converted SVGs do (`tex-safe-cache-dir` when it is set). The
+  description is left for a cache folder that has such a character itself.
+- Fix: `--attach-source` and the asset budget took `sub.png` for `![s](sub/)`, although
+  the PDF does not show it: a name that ends with a slash is a folder.
+- Tests: tests/test_cache_missing_images.py, tests/test_attach.py.
+
 ## v3.35.135 — 2026-12-25 — the cache shows SVG files as the build without it does
 
 Pre-edit state: commit `4b620697`.

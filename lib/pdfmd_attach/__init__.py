@@ -268,6 +268,8 @@ def _referenced_images(visible: str, base: Path, latex: bool, *, allow_reference
         path = reference_path(base, target)
         if path is not None:
             paths = [path]
+        elif target.endswith(("/", "\\")):         # a folder, as in image_extension.lua
+            paths = []
         else:                            # `![b](pic)` for pic.png
             paths = [reference_path(base, os.path.relpath(picture, base)) for picture in pictures_named(base / target)
                      if not definition or allow_reference is None or allow_reference(picture)]

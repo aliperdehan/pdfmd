@@ -26,6 +26,7 @@ NOT_FOUND = (re.compile(r"Error: File [`'\"]([^\n]+?)['\"] (?:not found|is missi
              re.compile(r"Unable to load picture or PDF file ['\"]([^\n]+?)['\"]"))           # XeLaTeX, Tectonic
 GRAPHICS_PATH = re.compile(r"\\graphicspath\s*\{((?:\s*\{[^{}]*\})+)\s*\}")
 COMMAND = re.compile(r"\\include(?:graphics|svg)\*?\s*")
+UNREADABLE = frozenset("%#{}$&^~\\")        # in a file name, for TeX (`safe()` in cache_images.lua)
 TRIED = (*GRAPHIC_EXTENSIONS, *(extension.upper() for extension in GRAPHIC_EXTENSIONS))
 
 
@@ -103,6 +104,11 @@ def search_arguments(folder: Path, document_directory: Path, pandoc_cwd: Path) -
     shipped = pdfmd_lua.path("cache_images")
     if shipped is None:
         return []
+    if UNREADABLE & set(folder.absolute().as_posix()):      # `HW #1.md` has a cache folder of that name: the shared one for pictures
+        shared = core.tex_export_cache("images", output_asset=True)
+        with contextlib.suppress(OSError):
+            shared.mkdir(parents=True, exist_ok=True)
+            folder = shared
     latex = [] if document_directory == pandoc_cwd else [str(document_directory)]           # tex_search_env() puts it first
     given = {"folder": folder.absolute().as_posix(), "latex": [*latex, "."], "extensions": TRIED}
     return ["-V", "pdfmd-cache-images=" + json.dumps(given), "--lua-filter", str(shipped)]

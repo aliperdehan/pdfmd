@@ -2,7 +2,8 @@
 -- resource path; when it only writes the .tex, it writes the name as it stands, and LaTeX looks in other
 -- folders. So an image that Pandoc finds in a folder where LaTeX would not look, or not first, is written with that folder. LaTeX adds
 -- a missing extension itself. The writer variable `pdfmd-cache-images` is a JSON object (lib/pdfmd_tex/missing_images.py): `folder`,
--- the cache folder, for copies and for the pictures of `data:` addresses, which the LaTeX writer leaves out without a word; `latex`, the folders in which LaTeX looks, in its order; `extensions`, those it tries.
+-- the cache folder, for copies and for the pictures of `data:` addresses, which the LaTeX writer leaves out without a word; `latex`,
+-- the folders in which LaTeX looks, in its order; `extensions`, those it tries.
 
 local settings = {}
 local listed = {}
@@ -90,7 +91,7 @@ local function embedded(image)
   end
   local path = extension and copy(contents, extension)
   if extension and not path and not safe(settings.folder) then
-    problem = "the document's name or cache folder has a character that TeX cannot read in a file name"
+    problem = "the cache folder's name has a character that TeX cannot read in a file name"
   end
   if path then
     image.src = path

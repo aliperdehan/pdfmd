@@ -429,8 +429,11 @@ cache has its own `.tex` route (`convert_via_native_bibliography()`), where a mi
 Pandoc uses its resource path only when it makes the PDF itself. So with the cache a last filter
 (lib/pdfmd_lua/cache_images.lua, 3.35.130) looks every image up as Pandoc does (`PANDOC_STATE.resource_path`, which has the
 command line, the defaults files and pdfmd's own folders in Pandoc's order) and as LaTeX does (the document's folder, the
-working folder; a name that starts with `./` or `../` only in the working folder, 3.35.133). Where the two differ, the image is written with its folder; a picture from a folder whose name TeX cannot
-read (`%`, `#` ...) is copied into the cache folder, or keeps its name when that folder's name is no better. An image that both find in the same place keeps its name.
+working folder; a name that starts with `./` or `../` only in the working folder, 3.35.133). Where the two differ, the
+image is written with its folder; a picture from a folder whose name TeX cannot read (`%`, `#` ...) is copied into the cache
+folder, or keeps its name when that folder's name is no better. An image that both find in the same place keeps its name.
+The document's cache folder has the document's name; for `HW #1.md` the files go into the cache's shared `images` folder
+(3.35.136), where the converted SVGs are.
 
 An SVG file goes the same way as an SVG in a `data:` address below (3.35.135): the writer gives it to `\includesvg`, which
 needs Inkscape and a shell escape. Drawings that Inkscape left in `svg-inkscape/` stay in use. Without `rsvg-convert` the
@@ -440,7 +443,7 @@ path stops the engine, as it does without the cache.
 The LaTeX writer leaves out a `data:` address without a word (without the cache Pandoc has made a file of it by then). The
 same filter (3.35.131) writes the picture into the cache folder under the hash of its contents: PNG, JPEG, PDF, and SVG as a
 PDF through `rsvg-convert`. Otherwise the description takes its place, with `data-image`: Pandoc turns GIF into PNG by itself,
-which a filter cannot ask of it, and a document's name with `#` or `%` gives a cache folder that TeX cannot read.
+which a filter cannot ask of it.
 
 ### An image named without its extension
 Built (3.35.129, lib/pdfmd_images/extension.py and lib/pdfmd_lua/image_extension.lua). LaTeX finds `![Cap](pic)` as

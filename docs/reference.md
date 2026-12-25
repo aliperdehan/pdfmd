@@ -2994,8 +2994,11 @@ again. An image that raw LaTeX names is not replaced.
 An image that Pandoc finds through its resource path (`--resource-path`, also in
 a `--defaults` file) is found with the cache too, in the same order of folders.
 A picture given as a `data:` address is shown as well when it is PNG, JPEG, PDF
-or SVG (SVG needs rsvg-convert); of another type, or when the document's name has
-a character that TeX cannot read (`#`, `%`), its description is printed (`data-image`).
+or SVG (SVG needs rsvg-convert); of another type its description is printed
+(`data-image`). The files pdfmd makes for this lie in the document's cache
+folder, or in the cache's shared `images` folder (`tex-safe-cache-dir` when set)
+when the document's name has a character that TeX cannot read in a file name
+(one of `# % & $ ^ ~ { }`, as in `HW #1.md`).
 
 An image named without its extension: `![Cap](pic)` shows `pic.png` in every
 output that shows pictures, and in the live view, when no file is called `pic`

@@ -94,6 +94,9 @@ class Names(unittest.TestCase):
         for folder in (safe, unsafe, self.folder / "r%1"):
             folder.mkdir()
         (self.folder / "r%1" / "a.png").write_bytes(PNG)
+        shared = mock.patch.object(pdfmd, "tex_export_cache", lambda *args, **options: unsafe)       # no better either
+        shared.start()
+        self.addCleanup(shared.stop)
         for cache in (safe, unsafe):
             done = subprocess.run([PANDOC, "-t", "latex", "--resource-path=" + os.pathsep.join((".", "r%1")),
                                    *missing_images.search_arguments(cache, self.folder, self.folder)], input="![](a.png)\n",
@@ -255,7 +258,9 @@ class Builds(unittest.TestCase):
         self.picture("work/r%1/a.png", 21)
         for mark in "#&$^{":
             with self.subTest(mark=mark):
-                self.build("![C](a.png)\n", "pdflatex", "--resource-path=" + os.pathsep.join((".", "r%1")), name=f"x{mark}y.md")
+                self.build(f"![C](a.png)\n\n![D]({self.data('image/png', png(22))})\n", "pdflatex", "--strict", "-o", "doc.pdf",
+                           "--resource-path=" + os.pathsep.join((".", "r%1")), name=f"x{mark}y.md")
+                self.assertEqual(self.sides(), [21, 22])
 
     def test_a_missing_picture_beside_one_of_the_resource_path_and_a_changed_one(self):
         self.picture("img/in.png", 21)

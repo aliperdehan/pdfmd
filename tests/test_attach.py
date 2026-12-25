@@ -1156,10 +1156,11 @@ class PicturesFromThePdf(unittest.TestCase):
 
     def test_a_picture_named_without_its_extension_is_found(self):
         from pdfmd_attach import referenced_images
-        for name in ("pic.PNG", "ref.jpg", "plain", "plain.png", "two.pdf", "two.png", "notes.txt", "in.png"):
+        for name in ("pic.PNG", "ref.jpg", "plain", "plain.png", "two.pdf", "two.png", "notes.txt", "in.png", "sub.png"):
             (self.root / name).write_bytes(b"x")
         (self.root / "in").mkdir()
-        text = ("![a](pic) ![b][r] ![c](plain) ![d](two) ![e](notes) ![f](in) ![g](gone) ![h](gone.png) ![i](./pic)\n\n"
+        (self.root / "sub").mkdir()
+        text = ("![a](pic) ![b][r] ![c](plain) ![d](two) ![e](notes) ![f](in) ![g](gone) ![j](sub/) ![h](gone.png) ![i](./pic)\n\n"
                 "[r]: ref\n")
         found = [path.name for path in referenced_images(text, self.root)]
         self.assertEqual(found, ["pic.PNG", "ref.jpg", "plain", "two.pdf", "two.png", "in.png"])
