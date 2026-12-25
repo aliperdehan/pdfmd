@@ -89,6 +89,19 @@ class Names(unittest.TestCase):
             self.assertEqual(missing_images.missing(log, r"\includegraphics{bad.png}", self.folder, None), [])
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_a_folder_that_tex_cannot_read_is_never_written(self):
+        safe, unsafe = self.folder / "cache", self.folder / "x&y"
+        for folder in (safe, unsafe, self.folder / "r%1"):
+            folder.mkdir()
+        (self.folder / "r%1" / "a.png").write_bytes(PNG)
+        for cache in (safe, unsafe):
+            done = subprocess.run([PANDOC, "-t", "latex", "--resource-path=" + os.pathsep.join((".", "r%1")),
+                                   *missing_images.search_arguments(cache, self.folder, self.folder)], input="![](a.png)\n",
+                                  cwd=self.folder, capture_output=True, encoding="utf-8", env={**os.environ})
+            name, = missing_images.image_names(done.stdout)
+            self.assertEqual(Path(name).parent, safe if cache == safe else Path("."), done.stdout + done.stderr)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_the_filter_replaces_only_the_named_images_as_pandoc_does(self):
         text = "![Cap *it*](a%20b.png \"T\"){#fig:x}\n\n![Here](pic.png) and ![no](a%23b.png)\n"
         done = subprocess.run([PANDOC, "-f", "markdown", "-t", "latex", *missing_images.filter_arguments(["a b.png", "a#b.png"])],
@@ -112,13 +125,13 @@ class Builds(unittest.TestCase):
         self.work.mkdir()
         (self.work / "pic.png").write_bytes(PNG)
 
-    def build(self, text, engine, *options, code=0):
+    def build(self, text, engine, *options, code=0, name="doc.md"):
         if not shutil.which(engine):
             self.skipTest(f"needs {engine}")
-        (self.work / "doc.md").write_text(text, encoding="utf-8")
+        (self.work / name).write_text(text, encoding="utf-8")
         env = {**os.environ, "XDG_CONFIG_HOME": str(self.root / "config"), "XDG_CACHE_HOME": str(self.root / "cache"),
                "XDG_DATA_HOME": str(self.root / "data"), "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
-        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "--cache", "-e", engine, "--no-stamp",
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), name, "--cache", "-e", engine, "--no-stamp",
                                "--no-backup", *options], cwd=self.work, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                               encoding="utf-8")
         self.assertEqual(done.returncode, code, done.stdout + done.stderr)
@@ -237,6 +250,12 @@ class Builds(unittest.TestCase):
         said = self.build("![a](../gone.png)\n\n![b](./own.png)\n", "pdflatex").stdout
         self.assertIn(WARNING.format("../gone.png"), said)
         self.assertEqual(self.sides(), [22])
+
+    def test_a_document_and_a_resource_folder_whose_names_tex_cannot_read(self):
+        self.picture("work/r%1/a.png", 21)
+        for mark in "#&$^{":
+            with self.subTest(mark=mark):
+                self.build("![C](a.png)\n", "pdflatex", "--resource-path=" + os.pathsep.join((".", "r%1")), name=f"x{mark}y.md")
 
     def test_a_missing_picture_beside_one_of_the_resource_path_and_a_changed_one(self):
         self.picture("img/in.png", 21)

@@ -430,7 +430,7 @@ Pandoc uses its resource path only when it makes the PDF itself. So with the cac
 (lib/pdfmd_lua/cache_images.lua, 3.35.130) looks every image up as Pandoc does (`PANDOC_STATE.resource_path`, which has the
 command line, the defaults files and pdfmd's own folders in Pandoc's order) and as LaTeX does (the document's folder, the
 working folder; a name that starts with `./` or `../` only in the working folder, 3.35.133). Where the two differ, the image is written with its folder; a picture from a folder whose name TeX cannot
-read (`%`, `#` ...) is copied into the cache folder. An image that both find in the same place keeps its name.
+read (`%`, `#` ...) is copied into the cache folder, or keeps its name when that folder's name is no better. An image that both find in the same place keeps its name.
 
 The LaTeX writer leaves out a `data:` address without a word (without the cache Pandoc has made a file of it by then). The
 same filter (3.35.131) writes the picture into the cache folder under the hash of its contents: PNG, JPEG, PDF, and SVG as a

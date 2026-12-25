@@ -113,10 +113,9 @@ local function with_folder(image)
     local handle = io.open(pandoc.path.join({folder, name .. extension}), "rb")
     local path = handle and copy(handle:read("a"), extension ~= "" and extension or name:match("%.%w+$") or "")
     if handle then handle:close() end
-    if path then
-      image.src = path
-      return image
-    end
+    if not path then return nil end      -- the name as written: its description takes its place, where the folder would stop TeX
+    image.src = path
+    return image
   end
   -- `img/a.png` would be looked for in every folder of TeX's path, `./img/a.png` is not
   if not pandoc.path.is_absolute(folder) and not folder:match("^%.%.?/") and folder ~= ".." then

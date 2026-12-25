@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.134 — 2026-12-25 — the cache never writes an image folder that TeX cannot read
+
+Pre-edit state: commit `5309a00a`.
+
+- Fix: **a document whose name has `#`, `&`, `$`, `^` or `{`, with a picture in a resource
+  folder whose name TeX cannot read either (`r%1`), stopped the build with `--cache`**
+  ("Missing endcsname inserted"); until 3.35.129 the description took the picture's place.
+  Such a picture is copied into the document's cache folder, whose name has the document's
+  character; when that is not possible the image now keeps its name, and the description
+  and the warning come back.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.133 — 2026-12-25 — the cache finds `./x` and `../x` beside a `metadata/` folder
 
 Pre-edit state: commit `bef9408e`.
