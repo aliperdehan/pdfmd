@@ -1,5 +1,69 @@
 # Changelog — pdfmd.py
 
+## v3.35.206 — 2026-12-26
+
+Pre-edit state: commit `0c66652f`.
+
+- `pdfmd report --dry-run` wrote the PDF: without `--json` the option was ignored for a
+  build. It now says in words what a build would read and write (and whether that file is
+  there already), the engine that is tried first and what was found beside the document,
+  and writes nothing. It is the plan that `--json --dry-run` gives, which is unchanged.
+- One document, or one report with `-r`. Without a name, for a batch and with `-o -` it is
+  refused with a sentence, where it built before. So it is for commands that write and
+  have no preview (`--split`, `--init`, `--clear-cache`, `--trust` and others): "--dry-run
+  has no preview for --split".
+- Not covered: like the JSON plan it needs a source document, so a PDF or an e-book as
+  input is refused.
+- Tests: tests/test_dry_run.py (files and times unchanged, a report, `-q`, the refusals,
+  and a test that makes a new command say whether it writes).
+
+## v3.35.205 — 2026-12-26 — Colophon 0.5.61
+
+Pre-edit state: commit `011feac3`.
+
+- What is not obvious is explained once to each person, in one line above the text, the
+  first time it matters. Two so far: "report.md stays the main document. Saving notes.md
+  does not change what Build the Whole Document (Ctrl+Shift+Enter) makes." with Use
+  notes.md, which pins it, and after a build of a part alone "Build made this part only.
+  Build the Whole Document (...) makes report.md." with Build report.md.
+- The key in the sentence is the one in force: the person's own when they changed it, at
+  once also in a line that is on the screen, and the menu's place when there is none.
+- The line stays with its file until a button is pressed and is then gone for good, in
+  every folder. A notice about changes from outside goes before it. Settings, Editor has
+  "Show the First-Time Explanations Again".
+- `GET /api/hints` and `PUT /api/hints {"seen": NAME or null}` keep the names in pdfmd's data folder
+  (`studio/hints.json`). With an older server the page shows no such line.
+- Tests: the server's file, wrong names and a broken file; in the self-test the sentence,
+  a changed and a removed key, another file, both buttons, a part, Settings; a real server
+  and browser with a file that was saved by itself. Not looked at by hand in the Mac's and
+  the Windows window.
+
+## v3.35.204 — 2026-12-26
+
+Pre-edit state: commit `7dd6c8c2`.
+
+- A PDF that another program holds, or that is write-protected, stops the build at once:
+  "report.pdf cannot be replaced: it is open in another program or write-protected. Close
+  it there and try again." Before, with the automatic engine, the first engine's
+  "permission denied" counted as an engine that cannot be used here, the next one was
+  tried, and copying a browser's PDF into place ended in a Python traceback. Found on
+  Windows with a real lock; the same on a Mac with a write-protected file.
+- The question is asked before the work, for single documents, batches (the others are
+  still built), `.tex` files, HTML, Word and both report modes, with and without Pandoc.
+  It opens the old file for writing and closes it: nothing in it changes. Windows is asked
+  again for `PDFMD_REPLACE_WAIT` seconds.
+- A file that is taken while the build runs stops the engine chain too, in every
+  `engine-fallback` mode.
+- `--json`: the older report mode has the id `output-locked`. `outputs` and
+  `stale_outputs` still list the old file and the status is `degraded` with exit code 1,
+  as after every failed build that leaves one.
+- An engine kit that renamed its PDF over a write-protected file is now refused as the
+  others are. Pictures (`-t png`) and assembled Markdown are renamed into place and still
+  replace such a file on a Mac; Markdown is never asked about.
+- Tests: tests/test_locked_output.py (a free, a new and a refused file, a lock that goes
+  away, the engine chain, a browser's copy, a batch, reports, no Pandoc). Windows' own
+  lock is not tested here.
+
 ## v3.35.203a — 2026-12-26 — Colophon 0.5.60
 
 Pre-edit state: commit `357d2f1f`.

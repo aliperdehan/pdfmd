@@ -291,7 +291,7 @@
         if (f.lost) return no(path + LOST[f.lost] + ".");
         if (f.conflict || unseen(path, seen)) return false;
         text = path === S.cur ? S.editor.getText() : f.text;
-        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; delete f.unsure; return true; } catch (e) {
+        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; delete f.unsure; mainStays(path); return true; } catch (e) {
           const version = JSON.stringify(api.fileVersion(path));
           if (!e.status) f.unsure = [...f.unsure || [], text];
           if (e.status === 409 || e.status === 404) await checkFileDisk(path, f, true);
@@ -663,6 +663,7 @@
   }
   const buildTarget = whole => ((whole || !isDocument(S.cur)) && ((S.files[S.cur] || {}).whole || S.project.main)) || (isDocument(S.cur) ? S.cur : null);
   function buildHint() {
+    renderHint();
     const one = buildTarget(false), all = buildTarget(true);
     $("#buildBtn").disabled = $("#buildFirst").disabled = !S.building && !one;
     $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
@@ -686,6 +687,7 @@
     // built, but another engine had to do it: said above the PDF, which can have the bad formula as raw code
     const note = $("#pdfNote"); note.replaceChildren(); note.hidden = !r.summary;
     if (r.summary) { note.append(el("b", {}, r.summary)); if (r.place) note.append(goButton(r.place)); }
+    if (!whole) hint("part-only", target);
     if (r.shown === false) return;          // a PDF outside the project cannot be shown here
     $("#pdfFrame").src = api.pdfUrl() + "#toolbar=1&view=FitH"; S.builtAt = edits; setView("pdf");
   }
@@ -747,6 +749,8 @@
       const hidden = S.schema.filter(s => s.tab === S.sideTab && !s.platforms.includes(PLATFORM)).length;
       for (const s of S.schema.filter(s => s.tab === S.sideTab && s.platforms.includes(PLATFORM))) panel.append(settingRow(s));
       if (S.sideTab === "Shortcuts") shortcutRows(panel);
+      if (S.sideTab === "Editor" && S.hintsSeen) panel.append(el("div", { className: "field" }, el("button", { className: "btn", id: "hintsAgain", textContent: "Show the First-Time Explanations Again", disabled: !S.hintsSeen.length,
+        onclick: () => { S.hintsSeen = []; api.seeHint(null).catch(() => {}); renderSide(); toast("Each one is shown again when it next matters"); } })));
       if (hidden) panel.append(el("div", { className: "dim small", style: "padding:10px 12px" }, hidden + " setting(s) of this tab only mean something in the Mac app and are not shown here (their stored values are kept)."));
     }
   }
@@ -1101,8 +1105,35 @@
     take(p, f, r, mine);
     return true;
   }
+  // Explained once to each person: a line above the text, the first time something that is not obvious matters. It stays until a button is pressed, and the notice below goes before it.
+  // `holds`: whether it is still so. The sentence names the key in force, which the person may have changed or taken away.
+  const wholeWords = () => titleOf("file.buildWhole") + (keyLabel("file.buildWhole") ? " (" + keyLabel("file.buildWhole") + ")" : ", in the menu beside Build,");
+  const HINTS = {
+    "main-stays": path => ({ holds: !!S.project.main && S.project.main !== path && !S.project.mainPinned, icon: "pin", head: S.project.main + " stays the main document.",
+      text: ` Saving ${path} does not change what ${wholeWords()} makes.`, act: "Use " + path, run: () => pinMain(path) }),
+    "part-only": path => { const all = (S.files[path] || {}).whole; return { holds: !!all && all !== path, icon: "file", head: "Build made this part only.",
+      text: ` ${wholeWords()} makes ${all}.`, act: "Build " + all, run: () => runBuild(true) }; },
+  };
+  function hint(id, path) { if (S.hintsSeen && !S.hintsSeen.includes(id) && !S.hint) { S.hint = { id, path }; renderHint(); } }
+  function hintSeen(id) { S.hintsSeen.push(id); S.hint = null; renderHint(); api.seeHint(id).catch(() => {}); }
+  function renderHint() {
+    const h = S.hint, box = $("#hint"); let now = h && h.path === S.cur ? HINTS[h.id](h.path) : null;
+    if (now && !now.holds) now = S.hint = null;
+    box.hidden = !now; const says = now ? now.head + now.text : ""; if (box.dataset.says === says) return;
+    box.dataset.says = says; if (!now) { box.replaceChildren(); return; }
+    const button = (label, run) => { const b = el("button", { type: "button", className: "btn", textContent: label }); b.addEventListener("click", run); return b; };
+    const words = el("span", {}, el("b", {}, now.head), now.text); words.setAttribute("role", "status");
+    box.replaceChildren(el("div", {}, icon(now.icon), words), button(now.act, () => { hintSeen(h.id); now.run(); }), button("Got It", () => hintSeen(h.id)));
+  }
+  // A file was saved. Only while nobody has read the line: would pdfmd's rule take this file as the main document now?
+  async function mainStays(path) {
+    if (!S.hintsSeen || S.hintsSeen.includes("main-stays") || S.hint || !isDocument(path) || setting("mainDocument") !== "keep" || S.project.mainPinned || path === S.project.main) return;
+    const whole = (S.files[path] || {}).whole; if (whole && whole !== path) return;                 // a part: it is not the main document anyway
+    const p = await api.project().catch(() => null); if (p && p.mainByRule === path && p.main !== path) { S.project = p; hint("main-stays", path); }
+  }
   // The notice over the text: lines that both changed, a file that was written anew, or the plain box's question. And the count in the status bar.
   function renderNotice() {
+    renderHint();
     const f = file(), box = $("#outsideNotice"), n = f && !f.view ? outsideOf(S.cur) : { taken: 0, both: 0 }, all = n.taken + n.both, name = S.cur;
     const count = $("#stOutside"); count.hidden = !all; count.textContent = all === 1 ? "1 change from outside" : all + " changes from outside";
     let says = "", buttons = [];
@@ -1230,6 +1261,7 @@
     takeCommands(commands);
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
+    S.hintsSeen = await api.hints().catch(() => null);                          // null: an older server, which cannot remember it
     window.appColours = colourText; colourText(window.__colophonColours);
     mountEditor(""); markLook();
     $("#createFirstFile").onclick = () => newFile().catch(e => toast(e.message));

@@ -31,7 +31,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import mkdtemp, NamedTemporaryFile
 
-from pdfmd_base import UsageError, core
+from pdfmd_base import UsageError, core, locked_output
 from pdfmd_base import result_event
 from pdfmd_base import noted, timed
 
@@ -120,8 +120,13 @@ def run_engine_command(cmd: list[str], engine: str, output: Path, run_pandoc, pa
                                                  WEASYPRINT_CSS_NOISE.sub("", result.stderr))
         if html is None or result.returncode != 0:
             return result
-        printed = (core.run_browser_print(html, output, engine, page_options(), verbose) if engine in core.BROWSER_ENGINES
-                   else core.run_calibre(html, output, page_options(), verbose, numbered=numbered))
+        try:
+            printed = (core.run_browser_print(html, output, engine, page_options(), verbose) if engine in core.BROWSER_ENGINES
+                       else core.run_calibre(html, output, page_options(), verbose, numbered=numbered))
+        except PermissionError:
+            if not (problem := locked_output(output)):
+                raise
+            printed = subprocess.CompletedProcess([engine], 1, "", problem)      # opened by somebody while the build ran
         return subprocess.CompletedProcess(printed.args, printed.returncode, result.stdout,
                                            (result.stderr or "") + printed.stderr)
 
@@ -1518,6 +1523,9 @@ def _convert_one_recorded(md_path: Path, out_dir: Path | None, presentation: boo
         output_file = core.load_package("pdfmd_routing.output").protected(md_path, planned, target_format, metadata_list)
     from pdfmd_crop.build import prepare as prepare_crop
     try:
+        # Asked before the work: an engine would notice it only at the end, and its failure would look like the engine's own.
+        if output_file is not None and target_format != core.ASSEMBLED_FORMAT and (problem := locked_output(output_file)):
+            return md_path, False, problem
         with prepare_crop(md_path, output_file, metadata_list, target_format, verbose,
                           variables=variables, report=bool(core.REPORT_BUILD.get("files"))) as crop:
             result = _convert_one(md_path, out_dir, presentation, font, engines, variables, slide_level,
@@ -1537,6 +1545,10 @@ def _convert_one_recorded(md_path: Path, out_dir: Path | None, presentation: boo
                 if md_path.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:
                     core.stamp_build(partial, False, md_path, metadata_list, preamble_files or [],
                                      stamp_overrides or {}, output_file, verbose)
+    except PermissionError:
+        if output_file is None or not (problem := locked_output(output_file)):
+            raise
+        return md_path, False, problem                    # opened by somebody while the build ran
     finally:
         core.CALC_SEED = core.CALC_BELOW = None
         dump_text = ""

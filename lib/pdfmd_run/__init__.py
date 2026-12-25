@@ -196,6 +196,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         if pandoc_options or any(key not in allowed and value != baseline.get(key)
                                  for key, value in vars(args).items()):
             parser.error("--doctor --fix cannot be combined with other commands or build options")
+    if args.dry_run:
+        dry_run = core.load_package("pdfmd_result.dry_run")
+        if dry_run.wanted(args, parser):
+            return dry_run.run(argv, _run_command)
     if args.explain is not None:
         from pdfmd_result.explain import explain
 
@@ -209,7 +213,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         tools.callback(PLANNED_METADATA.reset, PLANNED_METADATA.set({}))
         for path in args.path:
             if str(path) == "-" or path.suffix.casefold() in {".pdf", *pdfmd_routing.EBOOK_INPUT_EXTENSIONS}:
-                raise UsageError("--dry-run --json needs a source document, without an input conversion")
+                raise UsageError("--dry-run needs a source document, without an input conversion")
     if args.upgrade:
         from pdfmd_install.provenance import upgrade_command
 

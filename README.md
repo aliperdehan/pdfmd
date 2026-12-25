@@ -110,6 +110,7 @@ config or in a folder's settings (`--setup`, under Messages); `--full-paths` is 
 In a folder with a single Markdown file you do not even need the name: `cd` into the folder and run `pdfmd`. It finds
 the file, its metadata, preamble and filters, and writes the PDF beside it. With several Markdown files, pdfmd ranks
 them by document priority and filename. It normally breaks a tie by choosing the newest and warns which files tied.
+To be sure which one is built, name it: `pdfmd report`. A main document pinned in Colophon counts there only, not for a bare `pdfmd` yet.
 Use `-b` to convert the folder's documents separately or `-r` to join them. `pdfmd --help agent` covers unattended builds. `pdfmd --help` is one short page; `pdfmd --help all`
 is the complete option list and `pdfmd --help tables` (or `source`, `history`, `output` ...) one subject at a time.
 
@@ -2126,6 +2127,7 @@ pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'   # CLI buil
 pdfmd --api GET /api/formats                       # what an export can write: {id, title, extension, menu, pdfmd, needs} for each format
 pdfmd --api POST /api/build '{"file":"report.md","format":"docx","output":"report.docx"}'   # an export; "replace": true writes over a file
 pdfmd --api GET /api/project                       # the folder: main document and why, discovered files, tree
+pdfmd --api PUT /api/hints '{"seen": null}'    # show Colophon's first-time explanations again
 pdfmd --api PUT /api/project '{"main": "report.md"}'    # pin the main document for `--serve` and `--api` (null = no pin); a bare `pdfmd` keeps its own rule
 pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mixedLineEndings, mtime, hash}
 pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "hash": "..."}'     # each line keeps its end; "convertLineEnding": "lf" or "crlf" gives all of them that one

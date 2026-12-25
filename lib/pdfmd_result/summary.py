@@ -8,6 +8,8 @@ from __future__ import annotations
 import os
 import re
 
+from pdfmd_base import LOCKED_OUTPUT
+
 _AT_LINE = re.compile(r"l\.\d+\s")
 _COMMAND = re.compile(r"\\(?:[A-Za-z@]+|[^A-Za-z@\s])")
 # Pandoc's words, Python's and the numbers of Windows (its words are in the language of the system)
@@ -31,7 +33,7 @@ def summary(message, folders=(), outputs=()):
         return None
     locked = _locked(message, outputs)
     if locked is not None:
-        return f"{os.path.basename(locked)} cannot be replaced: it is open in another program or write-protected. Close it there and try again."
+        return LOCKED_OUTPUT.format(os.path.basename(locked))
     tex = next((index for index, line in enumerate(lines) if line.startswith("! ")), None)
     if tex is not None:                              # LaTeX's own mark, below Pandoc's "Error producing PDF."
         text = lines[tex][2:].strip()

@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from pdfmd_base import UsageError, result_event
+from pdfmd_base import UsageError, locked_output, result_event
 
 from pdfmd_report import route, titles
 
@@ -216,6 +216,9 @@ def _run(core, *, records, unread,
     preview = args.json and args.dry_run
     if not preview:
         stale.remember_build(output, export, sources=[*files, *unread_files])
+        if (export is None or export.keep_pdf) and (problem := locked_output(output)):
+            emit("error", "output-locked", f"ERROR  {problem}", file=sys.stderr)
+            raise SystemExit(1)
         if unread_files or left_out:
             writes = route.with_pages(core, route.destinations(core, output, export, target_format), files[0], metadata_files)
             names = [path for _, path in route.destinations(core, place, export, target_format)]

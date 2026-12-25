@@ -192,7 +192,8 @@ A file that pdfmd replaces is written whole beside it first, so a failure leaves
 one as it was. Windows refuses the replacement while another program has the file open, a
 virus scanner or a sync program for instance; pdfmd tries again for 2 seconds there before
 it says so. `PDFMD_REPLACE_WAIT=SECONDS` changes that, 0 switches it off. A read-only file
-is refused at once.
+is refused at once. Before a build starts, pdfmd asks whether the old output can be written
+over: a PDF that another program holds stops the build with its name, and no other engine is tried.
 
 A `.typ` (Typst) and an `.html` file are the fourth and fifth (v3.25.6; the package pdfmd_direct): they go
 straight to their engine, with no Pandoc between them -- `typst compile` for the first, and for the second
@@ -802,7 +803,8 @@ A file name says the same when its siblings are there: `report.final.md`,
 `report.old.md` lose to it; names settle which VERSION of a document, `priority`
 which DOCUMENT, and a `priority` written in any member of such a family switches the
 names off for it. Equal tops: the newest file is built, with a WARN naming them all.
-An exact name (`pdfmd report`) always wins; `--no-auto priority` brings the old list
+An exact name (`pdfmd report`) always wins and is the way to be sure (a main document
+pinned in Colophon is not followed by a bare `pdfmd` yet); `--no-auto priority` brings the old list
 back. The rules are pdfmd_ranking (pure). The words and their order are settings
 (v3.32.10): classes of words on a ladder, `names: family|folder|off`, `by: [priority,
 newest]`, in a `ranking.yaml` (`.pdfmd/` of the folder or any folder above it, or
@@ -2881,7 +2883,12 @@ stderr. This also works for one combined report (`--report`) from source
 documents. Use separate invocations for PDF inputs, batch files or unrelated
 writers. The command needs a file destination.
 
-Add `--dry-run` to preview a named source or combined report. The result
+`pdfmd FILE --dry-run` says what a build of the document would read and write, which engine
+it tries first and what it found beside it, and writes nothing (one document, or one report
+with `-r`). A command that writes and has no preview, such as `--split` or `--init`, refuses
+the option.
+
+With `--json` the preview is the whole plan. The result
 includes `dry_run: true`, the ordered `inputs` in the selected path form,
 the planned `outputs` with null byte counts and the first available engine
 in `engine.chosen` (null for an engine-free writer). `engine.used` stays null.

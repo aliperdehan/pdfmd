@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.60; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.61; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -266,19 +266,27 @@ Built in Colophon 0.5.56, its Export As in 0.5.58.
 - One icon set, drawn for the page (`gui/web/css/icons.css`). The text and the result have one ground, the bars another.
 
 #### The main document stays
-Partly built (3.35.202, Colophon 0.5.59); the first-time hint is left, and how it looks is open.
+Partly built (3.35.202, Colophon 0.5.59; the first-time line in 3.35.205, Colophon 0.5.61); a bare `pdfmd` does not follow the pin yet.
 - Colophon keeps the main document it opened the folder with, until the person chooses another one. A new file or a save changes nothing.
-  A bare `pdfmd` in a folder goes on taking the newest of equals, which is right there. Open: should it pass over an empty file?
+  A bare `pdfmd` in a folder without a pin goes on taking the newest of equals. Open: should it pass over an empty file?
 - The setting `mainDocument`: `keep` (default), or `newest` (pdfmd's rule is asked again each time, as before).
 - Any readable Markdown file of the folder can be pinned: with the pin at its row in Files, or "Pin as the Main Document" in File and beside Build
   for the open file. A second time takes the pin away, and pdfmd's rule chooses anew. The pin stands above the setting and is remembered
   after Colophon is closed, in pdfmd's data folder (`studio/main/`, one file for each folder), never in the folder itself. When the pinned file is
   gone, the page says so once and the next one holds; when it comes back, it is the main document again.
 - `GET /api/project` says `mainPinned`, `mainByRule` (what pdfmd's rule takes now) and `mainPinLost`; `PUT` with `main` pins, with null it unpins.
-- What is not obvious is explained once to each person, the first time it matters; this holds for every such feature, not for this one alone.
-  Not built. Proposed, not agreed: one line above the text with what happened and a button to change it, no window over the work; a
-  feature's hint is remembered as seen, and Settings can show them all again. For the main document: when another file would have taken its
-  place (`mainByRule` is another one).
+- A bare `pdfmd` follows the pin too. Not built; agreed on 2026-12-26 as the default, with a way to turn it off, so that a document written
+  in Colophon and then built from the terminal is the same one. Today the command does not know the pin. Open: its place in the ranking.
+  Proposed: a pin is the person's own word about this folder, so it comes before the whole ranking (`priority`, names, newest) and after
+  everything typed (`pdfmd NAME`, `--newest`, `--all`); it counts only in the very folder it was made for; the build says "pinned in Colophon", and
+  `--which` too; a pinned file that is gone is passed over with a note. Only a pin is shared: "the one the folder was opened with" ends with the
+  window. Naming the file (`pdfmd report`) stays the recommended way in any case.
+- What is not obvious is explained once to each person, the first time it matters: one line above the text, with a button that changes it and
+  Got It, no window over the work. It stays with its file until a button is pressed; a notice about changes from outside goes before it. The
+  sentence names the key in force, the person's own when they changed it, and the menu when there is none. Each line is a row of `HINTS` in
+  `app.js`. Built: `main-stays` (a saved file would have become the main document) and `part-only` (Build made a part alone). What was read is kept
+  for the person, not for the folder, in pdfmd's data folder (`studio/hints.json`; `GET` and `PUT /api/hints`); Settings, Editor shows them all again.
+  The Mac's native text window has no such line: it knows no main document of a folder.
 
 #### Changes made by another program
 Built in the Mac's text window (Colophon 0.5.18) and in the page (0.5.19). The page's plain text box has no marks: it takes
