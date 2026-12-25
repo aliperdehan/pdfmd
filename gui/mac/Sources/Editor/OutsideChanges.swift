@@ -242,8 +242,9 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
     private static func follow(_ place: Place, _ r: NSRange, _ n: Int) -> Place? {
         var p = place
         let a = p.range.location, b = NSMaxRange(p.range), from = r.location, to = NSMaxRange(r), delta = n - r.length
-        if to < a || to == a && (from < a || p.gone && !p.last) && !(p.gone && r.length == 0) { p.range.location += delta; return p }      // before it
-        if from > b || from == b && !(p.last && !p.gone) && (a < b || p.gone) { return p }                                                  // after it
+        if p.gone, p.last { p.range.location += delta; return p }                                                                          // after the last line, wherever that is now
+        if to < a || to == a && (from < a || p.gone) && !(p.gone && r.length == 0) { p.range.location += delta; return p }      // before it
+        if from > b || from == b && !p.last && (a < b || p.gone) { return p }                                                               // after it
         if p.gone, from == a || to == a { return p }                                                                                       // beside a place without lines
         guard p.kind == .both else { return nil }
         let start = min(a, from), end = max(b, to) + delta

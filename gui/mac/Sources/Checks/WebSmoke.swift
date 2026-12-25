@@ -101,10 +101,10 @@ enum WebSmoke {
         check("new tab: a second tab with an untitled file", PDFSmoke.wait(5) { state() == 2 } && (c.state["cur"] as? String)?.hasPrefix("untitled") == true, "\(c.state)")
         c.newTab(nil)
         check("new tab again: the next free name", PDFSmoke.wait(5) { state() == 3 } && (c.state["cur"] as? String) == "untitled-2.md", "\(c.state["cur"] ?? "")")
-        _ = js(c, "window.__app.editor.replaceSelection('Typed text with **bold**.', false); 0")
+        _ = js(c, "window.__app.settings.autosaveDelayMs = '0'; window.__app.editor.replaceSelection('Typed text with **bold**.', false); 0")
         check("an edit shows the unsaved dot in the window", PDFSmoke.wait(5) { c.window?.isDocumentEdited == true }, "\(c.state["dirty"] ?? "")")
 
-        // closing asks; the page's confirm() is answered by the window
+        // closing asks (without autosave); the page's confirm() is answered by the window
         c.dialogAnswer = false
         check("closing the window with unsaved changes asks (and can say no)", c.windowShouldClose(c.window!) == false)
         c.dialogAnswer = true
@@ -137,6 +137,9 @@ enum WebSmoke {
         check("previous tab moves to the first file", (c.state["cur"] as? String) != nil && PDFSmoke.wait(5) { c.window?.isDocumentEdited == true })
         c.saveDocument(nil)
         check("save: the unsaved dot goes (file and the other tab)", PDFSmoke.wait(5) { c.window?.isDocumentEdited == false } || (c.state["dirty"] as? Bool) == false, "\(c.state["dirty"] ?? "")")
+        _ = js(c, "window.__app.settings.autosaveDelayMs = '100'; window.__app.editor.replaceSelection(' typed', false); 0")
+        check("a pause in the typing saves by itself", PDFSmoke.wait(5) { c.window?.isDocumentEdited == true } && PDFSmoke.wait(5) { c.window?.isDocumentEdited == false })
+        _ = js(c, "window.__app.settings.autosaveDelayMs = '0'; 0")
 
         // command-1 and command-2 of the menu reach the page's tabs (the window's own selectTabNumber, found before the app's)
         let first = (c.state["cur"] as? String) ?? ""
@@ -264,6 +267,20 @@ enum WebSmoke {
         live.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
         check("the page shows a file again that another program rewrote", PDFSmoke.wait(8) { (js(live, "window.__app.editor.getText()") as? String)?.contains("Rewritten by another program.") == true })
         WebSmoke.links(live, dir, check)
+        // both write: another program just before the page's own pause is over, and the page's save finds a file it does not know
+        let part = dir.appendingPathComponent("parts/10-intro.md"), onDisk = { (try? String(contentsOf: part, encoding: .utf8)) ?? "" }
+        try? "# Intro part\n\nOne.\n\nTwo.\n\nThree.\n".write(to: part, atomically: true, encoding: .utf8)
+        _ = js(live, "window.__app.settings.autosaveDelayMs = '300'; window.__app.settings.diskCheckMs = '0'; window.appOpen('parts/10-intro.md').then(() => window.appCommand('checkDisk')); 0")
+        _ = PDFSmoke.wait(5) { (js(live, "window.__app.editor.getText()") as? String)?.hasSuffix("Three.\n") == true }
+        _ = js(live, "const t = window.__app.editor.getText(); window.__app.editor.replaceRange(t.indexOf('One.'), t.indexOf('One.') + 4, 'One, mine.'); 0")
+        try? "# Intro part\n\nOne.\n\nTwo.\n\nThree, theirs.\n".write(to: part, atomically: true, encoding: .utf8)
+        check("the page saves by itself, with what another program wrote meanwhile", PDFSmoke.wait(8) { onDisk().contains("One, mine.") && onDisk().contains("Three, theirs.") } && js(live, "window.__app.editor.getText()") as? String == onDisk(), onDisk().debugDescription)
+        check("... and marks it", js(live, "document.querySelector('#stOutside').textContent") as? String == "1 change from outside")
+        try? onDisk().replacingOccurrences(of: "Two.", with: "Two, theirs.").write(to: part, atomically: true, encoding: .utf8)
+        _ = js(live, "{ const t = window.__app.editor.getText(); window.__app.editor.replaceRange(t.indexOf('Two.'), t.indexOf('Two.') + 4, 'Two, mine.'); } 0")
+        check("where both wrote the same line the page waits for a choice, and the window counts as not saved", PDFSmoke.wait(8) { js(live, "document.querySelectorAll('.cm-card.both').length") as? Int == 1 } && { spin(0.8); return onDisk().contains("Two, theirs.") && live.window?.isDocumentEdited == true }(), onDisk().debugDescription)
+        _ = js(live, "[...document.querySelectorAll('.cm-card.both button')].find(b => b.textContent === 'Keep Mine').click(); 0")
+        check("... until it is made", PDFSmoke.wait(8) { onDisk().contains("Two, mine.") && live.window?.isDocumentEdited == false }, onDisk().debugDescription)
         // the mode switch's hand-over: the text of an unsaved new file arrives as a new unsaved tab, and the page saves it when asked
         var adopted: Bool?
         live.adopt(text: "Text from the plain editor.\n") { adopted = $0 }

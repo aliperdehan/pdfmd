@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.18; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.19; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -247,8 +247,8 @@ editor's preview pane already does. Nothing native is laid over the page.
 - **A folder** opens in the native window where there is one; Window, Switch to Studio still opens the page.
 
 #### Changes made by another program
-Built in the Mac's text window (Colophon 0.5.18). In the page an unedited tab still loads the new text without a sign, and
-an edited one makes the user drop one of the versions.
+Built in the Mac's text window (Colophon 0.5.18) and in the page (0.5.19). The page's plain text box has no marks: it takes
+the lines, and asks for one of the versions where both changed the same lines.
 - The base is the text as last loaded or saved. A change on disk is merged line by line against it: base, mine, disk.
 - Lines only the other program changed are taken and marked; lines only the user changed are kept. The caret and the
   scroll place stay. The load is one undo step.
@@ -260,7 +260,9 @@ an edited one makes the user drop one of the versions.
 - When more than `outsideWholeFilePercent` of the lines changed, the strip says that the file was replaced and offers the
   comparison, and no line is marked.
 - Saving compares the content on disk, not its time (built for the server and the page, 3.35.96). A difference is merged first and then saved, so autosave cannot
-  overwrite an agent. The page saves by itself after `autosaveDelayMs`.
+  overwrite an agent. A save that finds lines that both changed writes nothing and shows the two versions; the next one is
+  meant. The page saves by itself `autosaveDelayMs` after the last key and when its window loses the focus; a tab or window
+  that closes is saved first (`appSettle`) and asks only about what is left.
 - The merge is editor behaviour, not pdfmd logic: the page (`gui/web/js/merge.js`) and the Mac window (`Merge.swift`) each
   implement it and run one shared file of cases, `tests/fixtures/merge-cases.json`. A mark is the difference between the window's text without the program's changes and the text now, so a change
   that the program takes back leaves none. A place that waits for the user's answer counts as changed in the window, also
@@ -269,7 +271,8 @@ an edited one makes the user drop one of the versions.
   writes the user's lines, and closing or quitting asks. A window is edited when its text is another one than the file's:
   the texts are compared, edits are not counted.
 - The cards are views, not text. On the Mac the paragraph above a card gets a margin (TextKit 2: a layout fragment with a
-  bottom margin; TextKit 1: a higher last line), so the text, its undo stack, search and saving know nothing of them.
+  bottom margin; TextKit 1: a higher last line), so the text, its undo stack, search and saving know nothing of them. In the
+  page they are CodeMirror's block widgets (`vendor/cm/outside.js`); an undo that crosses the file's change brings the places back.
 - Only a file that is no UTF-8 text any more still asks, when the window has changes: there is nothing to merge.
 
 #### Build and its problems
@@ -334,7 +337,7 @@ Each step lands by itself, with its tests, and leaves every window usable.
 4. Mac: the one window with sidebar, result and the new bar.
 5. Changes made by another program: the cases, then the Mac window, then the page.
 6. Mac: "Typing like CotEditor" and "Find and Replace" as designed below.
-7. The page redrawn, with the Windows form, autosave and no dead controls.
+7. The page redrawn, with the Windows form and no dead controls (its autosave is built, Colophon 0.5.19).
 8. PDF markup, once for every system if the check below passes.
 9. The Settings window.
 10. Windows: a spike of a native text control, then the window if it passes.
@@ -766,7 +769,8 @@ Read from the code; not run unless said.
 - The editor reads the whole file on the main thread at every change notification, and the status bar asks the disk for
   the file's size at every refresh (a wait on a stalled share or a cloud file that is not downloaded).
 - Two block observers in `EditorView.swift` are never removed.
-- The studio page never autosaves, so a crash loses unsaved text; the plain editor autosaves in place.
+- In the Mac's studio window the page's own settings (layout, `autosaveDelayMs` and the like) last until the window closes: its
+  storage is not kept there. The Windows shell keeps them; on the Mac they belong into the Settings window (step 9).
 - Tool discovery takes the first `N.N.N` anywhere in the output of `pdfmd --version`, error output included; it should
   match `pdfmd N.N.N`.
 - Every live render repeats pdfmd's metadata discovery (and the main-file ranking when no path is sent); cache it for a

@@ -108,7 +108,7 @@ body.result #previewHead { display: none; }
 #live #title-block-header { margin-bottom: 1.6em; text-align: center; }
 #live #title-block-header h1 { border: 0; }
 #live #title-block-header p { margin: .25em 0; }
-#diskConflict:not([hidden]), .project-start:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; padding: .5em; border-bottom: 1px solid var(--line); }
+#outsideNotice:not([hidden]), .project-start:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; padding: .5em; border-bottom: 1px solid var(--line); }
 #live code { font: .85em var(--mono); background: var(--bg2); padding: 1px 4px; border-radius: 3px; } #live pre { background: var(--bg2); padding: 10px 12px; border-radius: var(--r); overflow: auto; }
 #live table { border-collapse: collapse; margin: 1em auto; } #live th, #live td { border-bottom: 1px solid var(--line); padding: 3px 12px; } #live thead th { border-bottom: 2px solid var(--fg); }
 #live blockquote { margin-left: 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--dim); }
@@ -117,6 +117,20 @@ body.result #previewHead { display: none; }
 #live [data-pos] { border-radius: 3px; transition: background .12s; } #live .mirror { background: var(--mirror); box-shadow: 0 0 0 3px var(--mirror); } #live tr.mirror { box-shadow: none; }
 #live math { font-size: 1.05em; }
 .cm-mirror { background: var(--ed-mirror); }
+#outsideNotice:not([hidden]) { flex-wrap: nowrap; padding: 6px 10px; background: var(--bg2); font-size: 12px; } #outsideNotice span { flex: 1; }
+/* what another program changed: a bar beside the lines, a light ground under them, and the other version in a card */
+:root { --out: var(--accent); --both: #e8862a; }
+.cm-bars .cm-gutterElement { width: 9px; } .cm-bar { position: relative; height: 100%; cursor: pointer; --mark: var(--out); } .cm-bar.both { --mark: var(--both); cursor: default; }
+.cm-bar::after { content: ""; position: absolute; inset: 0 3px; background: var(--mark); }
+.cm-bar.gone::after { inset: -5px auto auto 2px; border: 5px solid transparent; border-left: 7px solid var(--mark); border-right: 0; background: none; } .cm-bar.gone.last::after { inset: auto auto -5px 2px; }
+.cm-line.cm-outside { --mark: var(--out); background: color-mix(in srgb, var(--mark) var(--mark-ground, 10%), transparent); } .cm-line.cm-outside.both { --mark: var(--both); }
+.cm-line.cm-outside.gone { background: none; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--mark) 45%, transparent); } .cm-line.cm-outside.gone.last { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--mark) 45%, transparent); }
+.cm-card { --mark: var(--out); padding: 5px 10px 5px 0; font: 12px/1.4 var(--sans); cursor: default; } .cm-card.both { --mark: var(--both); }
+.cm-card > div { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border: 1px solid color-mix(in srgb, var(--mark) 38%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--mark) 8%, var(--ed-bg)); }
+.cm-card > div:not(:last-child) { border-bottom: 0; border-radius: 6px 6px 0 0; } .cm-card span { flex: 1; color: var(--ed-fg); font-weight: 500; opacity: .8; }
+.cm-card pre { margin: 0; padding: 0 8px 7px 6px; max-height: calc(var(--card-lines, 12) * 1.55em); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--ed-size)/1.55 var(--mono); color: var(--ed-fg); user-select: text;
+  border: 1px solid color-mix(in srgb, var(--mark) 38%, transparent); border-top: 0; border-radius: 0 0 6px 6px; background: color-mix(in srgb, var(--mark) 8%, var(--ed-bg)); }
+#stOutside { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
 
 /* side panels */
 .panel { padding: 8px 0; } .panel h3 { margin: 10px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); font-weight: 600; }

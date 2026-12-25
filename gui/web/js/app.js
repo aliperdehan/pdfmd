@@ -60,6 +60,7 @@
     S.editor = createEditor(kind, $("#editor"), initial || "");
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
+    S.editor.outside?.onChange(() => { renderNotice(); saveSoon(); });
     applySyntax(S.cur);
     $("#stEditor").textContent = S.editor.kind === "codemirror" ? "editor: CodeMirror 6" : "editor: plain text box";
   }
@@ -70,6 +71,8 @@
   // The text of an open file in the editor. A text the editor does not know yet starts without colours, so the syntax goes with it every time.
   function showText(path) { S.editor.setText(S.files[path].text, path); applySyntax(path); }
   function switchEditorKind(kind) {
+    const waiting = kind !== "codemirror" && S.tabs.find(p => outsideOf(p).both);       // the plain box cannot show the other program's version of a line
+    if (waiting) { S.settings.editorKind = "codemirror"; api.setSetting("editorKind", "codemirror"); toast("First choose between your lines and the other program's in " + waiting, 4500); return; }
     S.settings.editorKind = kind; api.setSetting("editorKind", kind);
     const f = file(); mountEditor(f ? f.text : ""); onSelection(S.editor.selection()); reportState(); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
   }
@@ -144,12 +147,17 @@
       toast(e.message);
     }
   }
-  function closeTab(path) {
+  async function closeTab(path) {
     const f = S.files[path];
+    if (f && !f.view && outsideOf(path).both) {   // the other program's lines are nowhere but in this tab
+      if (!confirm("You and another program changed the same lines of " + path + ". Close it with your lines? The other program's are lost.")) return;
+      S.editor.outside.keepMine(path);
+    }
+    if (f && isDirty(f) && num("autosaveDelayMs") > 0) await writeTab(path, f, f.text);       // closed before the pause was over
     if (f && isDirty(f) && !confirm(path + " has changes that are not saved. Close it anyway?")) return;
     if (f) f.text = f.saved;
     S.editor.forgetDocument(path);
-    if (f && f.stale) delete S.files[path];       // a save was refused because the file changed on disk: the next open reads it again
+    if (f && f.conflict) delete S.files[path];    // the next open reads it again
     S.tabs = S.tabs.filter(p => p !== path);
     if (S.cur === path) { S.cur = null; if (S.tabs.length) openFile(S.tabs[S.tabs.length - 1]); else { S.editor.setText("", null); renderTabs(); } }
     else renderTabs();
@@ -162,9 +170,7 @@
       tab.addEventListener("click", e => { if (e.target.classList.contains("x")) closeTab(p); else if (!on) openFile(p); });
       box.append(tab);
     }
-    const notice = $("#diskConflict");
-    notice.hidden = !file()?.conflict;
-    if (!notice.hidden) $("[role=status]", notice).textContent = S.cur + " changed on disk.";
+    renderNotice();
     reportState();
   }
   async function save() {
@@ -175,24 +181,50 @@
     if (path === S.cur && setting("renderMode") === "watch") renderLive(true);
   }
 
+  // Saving never writes over what another program wrote: the server refuses it (409), the file's changes are merged into the tab, and it is saved again.
+  // Not where the merge finds lines that both changed: nobody has seen the other version yet, so the notice comes first.
   async function writeTab(path, f, text) {
     if (f.saving || f.conflict) return false;
     f.saving = true;
+    const known = outsideOf(path).both;
     try {
-      await api.writeFile(path, text);
-      f.saved = text;
-      return true;
-    } catch (e) {
-      if (e.status === 409) {
-        f.stale = true;
-        await checkFileDisk(path, f, true);
+      for (;;) {
+        try { await api.writeFile(path, text); f.saved = text; return true; } catch (e) {
+          const version = JSON.stringify(api.fileVersion(path));
+          if (e.status === 409) await checkFileDisk(path, f, true);
+          if (f.conflict || outsideOf(path).both > known) return false;
+          if (e.status !== 409 || JSON.stringify(api.fileVersion(path)) === version) { toast("Not saved: " + path + ": " + e.message); return false; }
+          text = path === S.cur ? S.editor.getText() : f.text;
+        }
       }
-      if (!f.conflict) toast("Not saved: " + path + ": " + e.message);
-      return false;
     } finally {
       f.saving = false;
     }
   }
+
+  // After a pause in the typing every changed tab is saved. Not one with lines that wait for a choice: the other program's version of them is nowhere but in the tab.
+  function saveSoon() {
+    clearTimeout(S.saveTimer);
+    const pause = num("autosaveDelayMs");
+    if (pause > 0) S.saveTimer = setTimeout(autosave, pause);
+  }
+  async function autosave() {
+    clearTimeout(S.saveTimer);
+    if (document.body.inert || !(num("autosaveDelayMs") > 0)) return;
+    if (S.editor.composing?.()) { saveSoon(); return; }                // a character is being composed: the text is not ready
+    let wrote = false;
+    for (const p of [...S.tabs]) {
+      const f = S.files[p]; if (!f || f.view) continue;
+      const text = p === S.cur ? S.editor.getText() : f.text;
+      if (text === f.saved || f.conflict || outsideOf(p).both) continue;
+      if (f.saving) { saveSoon(); continue; }
+      f.text = text;
+      if (await writeTab(p, f, text)) wrote = wrote || p === S.cur;
+    }
+    renderTabs();
+    if (wrote && setting("renderMode") === "watch") renderLive(true);
+  }
+  window.addEventListener("blur", () => { if (S.project) autosave(); });       // whoever works on the file next, a program too, finds the newest text
 
   // ---------- the live view: render modes, stale banner, the source <-> preview mirror ------------------------------------------
   function effectiveMode() {
@@ -201,7 +233,7 @@
     return S.editor.lineCount() <= num("renderAutoMaxLines") ? "instant" : "watch";
   }
   function onEdit(text) {
-    const f = file(); if (!f) return; f.text = text; renderTabs();
+    const f = file(); if (!f) return; f.text = text; renderTabs(); saveSoon();
     $("#stWords").textContent = words(text) + " words";
     const mode = effectiveMode();
     if (mode === "instant") { clearTimeout(S.renderTimer); S.renderTimer = setTimeout(() => renderLive(), num("renderDelayMs")); }
@@ -394,10 +426,10 @@
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
     S.building = true; if (whole) await learnWhole(S.cur);                // from here a second press is no second build
     const target = buildTarget(whole); if (!target) { S.building = false; toast("Nothing to build: open a Markdown file"); return; }
-    if (anyDirty()) await window.appSaveAll();          // every open file: a part that is not saved would be built as it was
+    if (anyDirty()) await saveAll();          // every open file: a part that is not saved would be built as it was
     if (anyDirty()) {
       const left = S.tabs.filter(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() : f.text) !== f.saved; });
-      S.building = false; toast("Not built: " + left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict) ? " (changed on disk: choose a version first)" : "")); return;
+      S.building = false; toast("Not built: " + left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict || outsideOf(p).both) ? " (changed on disk: choose a version first)" : "")); return;
     }
     S.stoppable = await api.stoppable();
     setView("log"); const log = $("#log"); log.textContent = ""; $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
@@ -554,10 +586,16 @@
       renderSide().then(() => { side.scrollTop = at; const b = $$(".shortcut .key", side).find(k => k.dataset.id === id); if (b) b.focus({ preventScroll: true }); });
     }
   }
+  function markLook() {
+    const css = document.documentElement.style;
+    css.setProperty("--mark-ground", Math.min(100, Math.max(0, num("outsideMarkOpacity"))) + "%"); css.setProperty("--card-lines", Math.max(1, num("outsideCardLines")));
+  }
   function applySetting(key) {
     if (/^(theme|color\.|category\.)/.test(key)) colourText();
     if (key === "editorKind") switchEditorKind(setting("editorKind"));
     if (key === "diskCheckMs") scheduleDiskCheck();
+    if (key === "autosaveDelayMs") saveSoon();
+    if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
     if (key === "focusLeaveButton") document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
     if (key === "renderAutoMaxLines" || key === "renderDelayMs") toast(key + " = " + setting(key));
   }
@@ -607,6 +645,7 @@
     "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
     "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true),
     "edit.undo": () => S.editor.undo(), "edit.redo": () => S.editor.redo(), "edit.findAll": () => setPanel("search"),
+    "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
     "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
@@ -659,7 +698,15 @@
   window.appSave = async () => { await save(); const f = file(); return { saved: !f || S.editor.getText() === f.saved, dirty: anyDirty() }; };
   // The native window before the app quits: whether anything is unsaved now (the state it was told may be a key press late), and saving
   // every tab that has changes ({dirty: some tab still has them}: a save was refused, the window then keeps the app from quitting).
-  window.appDirty = () => anyDirty();
+  // Lines that wait for a choice count as unsaved: the other program's version of them would go with the window.
+  window.appDirty = () => anyDirty() || S.tabs.some(p => outsideOf(p).both);
+  // The native windows call this before they close or quit: what the pause in the typing would save is saved now. true = something is left that only the person can settle.
+  window.appSettle = async () => {
+    while (S.tabs.some(p => S.files[p]?.saving)) await new Promise(r => setTimeout(r, 20));
+    await autosave();
+    return window.appDirty();
+  };
+  window.addEventListener("beforeunload", e => { if (!window.NATIVE && S.project && window.appDirty()) e.preventDefault(); });      // the native windows ask by themselves
   // A replacement server has another origin. Transfer open buffers and the exact versions they
   // were opened against, so an external edit during the restart still produces a conflict.
   window.appCheckpoint = () => {
@@ -668,7 +715,7 @@
       file().sel = S.editor.selection().from;
     }
     document.body.inert = true;
-    return { cur: S.cur, tabs: S.tabs.map(p => [p, S.files[p], api.fileVersion(p)]) };
+    return { cur: S.cur, tabs: S.tabs.map(p => [p, S.files[p], api.fileVersion(p), S.editor.outside?.marks(p) || []]) };
   };
   window.appResume = () => { document.body.inert = false; };
   window.appRestoreTabs = async checkpoint => {
@@ -677,17 +724,19 @@
       S.tabs = [];
       S.cur = null;
       S.files = Object.create(null);
-      for (const [p, f, version] of checkpoint.tabs) {
+      for (const [p, f, version, marks] of checkpoint.tabs) {
         S.tabs.push(p);
         S.files[p] = { ...f, saving: false };
         api.restoreFileVersion(p, version);
+        if (marks?.length && S.editor.outside) { showText(p); S.editor.outside.take(p, [], marks); }      // the other program's lines are nowhere but here
       }
       if (checkpoint.cur) await openFile(checkpoint.cur);
       else { await showViewer(null); S.editor.setText("", null); renderTabs(); refreshAll(); }
+      saveSoon();                                   // what the old server could not take any more
     }
     return nativeState();
   };
-  window.appSaveAll = async () => {
+  async function saveAll() {
     for (const p of [...S.tabs]) {
       const f = S.files[p]; if (!f || f.view) continue;
       const text = p === S.cur ? (f.text = S.editor.getText()) : f.text;
@@ -695,49 +744,82 @@
       await writeTab(p, f, text);
     }
     renderTabs();
-    return { dirty: anyDirty() };
+  }
+  window.appSaveForBuild = async () => { await saveAll(); return anyDirty(); };       // a build takes the texts as they stand, also where lines wait for a choice
+  window.appSaveAll = async () => {
+    await saveAll();
+    const waiting = S.tabs.find(p => outsideOf(p).both);
+    if (waiting) { if (waiting !== S.cur) await openFile(waiting); toast("Choose between your lines and the other program's in " + waiting + " first", 4500); }
+    return { dirty: window.appDirty() };
   };
-  function acceptDisk(path, f, disk, load) {
+  // ---------- a file that another program changed: js/merge.js says what becomes of it, the editor marks it ----------------------
+  const outsideOf = path => S.editor.outside?.count(path) || { taken: 0, both: 0 };
+  // The tab knows this version of the file now: what it writes next is written over it.
+  function knownDisk(path, f, disk) {
     api.restoreFileVersion(path, { mtime: disk.mtime, hash: disk.hash });
     f.saved = f.original = disk.text;
     delete f.conflict;
-    delete f.stale;
-    if (!load) return;
-    f.text = disk.text;
-    S.editor.forgetDocument(path);
-    if (path === S.cur) {
-      const at = S.editor.selection().from;
-      showText(path);
-      S.editor.setSelection(Math.min(at, disk.text.length));
-      $("#stWords").textContent = words(disk.text) + " words";
-      if (S.panel === "files") renderSide();       // the outline
-      renderLive(false, true);
-    }
   }
+  // The text beside its marks: what the page shows of it is made anew.
+  function textTaken(path) {
+    if (path !== S.cur) return;
+    const text = S.files[path].text;
+    $("#stWords").textContent = words(text) + " words";
+    if (S.panel === "files") renderSide();       // the outline
+    renderLive(false, true);
+  }
+  function take(path, f, r, mine) {
+    const editor = S.editor, anew = r.share > num("outsideWholeFilePercent"), marked = setting("outsideMarks") !== "0", both = r.marks.filter(m => m.kind === "both");
+    f.text = r.text;
+    if (editor.outside) editor.outside.take(path, r.edits, marked && !anew ? r.marks : both);
+    else if (path === S.cur && r.text !== mine) { const at = editor.selection().from; showText(path); editor.setSelection(Math.min(at, r.text.length)); }
+    f.anew = editor.outside && marked && anew && !both.length && r.edits.length ? { was: mine, share: r.share } : null;
+    textTaken(path);
+  }
+  // Only the plain text box asks, where both changed the same lines: it cannot show two versions.
   function resolveConflict(load) {
-    const f = file();
-    if (!f?.conflict) return;
-    acceptDisk(S.cur, f, f.conflict, load);
-    renderTabs();
+    const f = file(), disk = f?.conflict;
+    if (!disk) return;
+    knownDisk(S.cur, f, disk);
+    if (load) { f.text = disk.text; S.editor.forgetDocument(S.cur); showText(S.cur); textTaken(S.cur); }
+    renderTabs(); saveSoon();
   }
   async function checkFileDisk(p, f, saveRefused = false) {
     const since = f.saved;
     let disk; try { disk = await api.peekFile(p); } catch { return; }
     if (!disk || S.files[p] !== f || !S.tabs.includes(p) || f.saved !== since || (f.saving && !saveRefused)) return;
+    if (p === S.cur && !saveRefused && S.editor.composing?.()) return;             // the next look takes it
     const mine = p === S.cur ? S.editor.getText() : f.text;
-    if (disk.text === f.saved) {
-      const hadConflict = !!f.conflict;
-      acceptDisk(p, f, disk, false);
-      return hadConflict;
-    }
-    if (mine === f.saved) {
-      acceptDisk(p, f, disk, true);
-      return true;
-    }
-    const newConflict = !f.conflict;
-    f.conflict = disk;
-    return newConflict;
+    if (disk.text === f.saved) { const had = !!f.conflict; knownDisk(p, f, disk); return had; }
+    const r = AppMerge.merge(f.saved, mine, disk.text, S.editor.outside?.marks(p) || []);
+    if (!S.editor.outside && r.marks.some(m => m.kind === "both")) { f.conflict = disk; return true; }
+    knownDisk(p, f, disk);
+    take(p, f, r, mine);
+    return true;
   }
+  // The notice over the text: lines that both changed, a file that was written anew, or the plain box's question. And the count in the status bar.
+  function renderNotice() {
+    const f = file(), box = $("#outsideNotice"), n = f && !f.view ? outsideOf(S.cur) : { taken: 0, both: 0 }, all = n.taken + n.both, name = S.cur;
+    const count = $("#stOutside"); count.hidden = !all; count.textContent = all === 1 ? "1 change from outside" : all + " changes from outside";
+    let says = "", buttons = [];
+    if (f?.conflict) { says = `You and another program changed the same lines of ${name}.`; buttons = [["Keep Mine", () => resolveConflict(false)], ["Load from Disk", () => resolveConflict(true)]]; }
+    else if (n.both) {
+      says = n.both === 1 ? "You and another program changed the same lines. Yours are in the text, the other ones stand under them." : `You and another program changed the same lines in ${n.both} places. Yours are in the text, the other ones stand under them.`;
+      buttons = [["Show", () => S.editor.outside.next("both")]];
+    } else if (f?.anew) {
+      says = `Another program wrote most of ${name} anew (${f.anew.share} %).`;
+      const done = run => () => { const { was } = f.anew; f.anew = null; run(was); renderTabs(); };
+      buttons = [["Compare", done(was => { S.editor.outside.take(name, [], AppMerge.merge(was, was, f.text).marks); S.editor.outside.next("taken"); })],
+        ["Put Back", done(was => { S.editor.outside.take(name, [{ from: 0, to: f.text.length, put: was }], []); f.text = was; textTaken(name); saveSoon(); })], ["Dismiss", done(() => {})]];
+    }
+    box.hidden = !says;
+    if (box.dataset.says === says && says) return;
+    box.dataset.says = says;
+    box.replaceChildren(el("span", { textContent: says }), ...buttons.map(([label, run]) => { const b = el("button", { type: "button", className: "btn", textContent: label }); b.addEventListener("click", run); return b; }));
+    box.firstChild.setAttribute("role", "status");
+  }
+  function withOutside(run) { const n = outsideOf(S.cur); if (n.taken + n.both) run(S.editor.outside); else toast("No changes from outside in this file"); }
+  $("#stOutside").addEventListener("click", e => showAt(e.currentTarget, ["edit.nextChange", "edit.keepChanges", "edit.putBackChanges"].map(id => ({ label: titleOf(id), keys: keyLabel(id), run: COMMANDS[id] }))));
   async function checkDisk() {
     if (S.checkingDisk || document.body.inert) return;
     S.checkingDisk = true;
@@ -760,7 +842,7 @@
   window.appCommand = name => { const c = COMMANDS[NAMES[name] || name]; if (!c) return false; c(); return true; };
   window.appHas = name => (NAMES[name] || name) in COMMANDS;
   function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
-  function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: anyDirty(), checked: Object.keys(CHECKED).filter(id => CHECKED[id]()) }; }
+  function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: window.appDirty(), checked: Object.keys(CHECKED).filter(id => CHECKED[id]()) }; }
   function reportState() {
     if (!window.NATIVE || !S.project) return;
     const st = JSON.stringify(nativeState());
@@ -830,11 +912,9 @@
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
     window.appColours = colourText; colourText(window.__colophonColours);
     S.settings.renderMode = api.store.get("renderMode", "auto");
-    mountEditor("");
+    mountEditor(""); markLook();
     $("#renderMode").value = S.settings.renderMode;
     $("#renderMode").onchange = e => { api.store.set("renderMode", e.target.value); S.settings.renderMode = e.target.value; if (e.target.value === "instant") renderLive(); };
-    $("#keepMine").onclick = () => resolveConflict(false);
-    $("#loadDisk").onclick = () => resolveConflict(true);
     $("#createFirstFile").onclick = () => newFile().catch(e => toast(e.message));
     $("#chooseMain").onclick = chooseMain;
     $$("#menus .menu").forEach(b => b.onclick = () => showAt(b, menuItems(b.dataset.menu)));

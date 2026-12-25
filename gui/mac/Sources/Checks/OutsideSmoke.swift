@@ -202,6 +202,19 @@ enum OutsideSmoke {
         check("... and Save writes it", error == nil && (try? String(contentsOf: w.url, encoding: .utf8)) == w.text)
         w.close()
 
+        // ---- the save itself finds that both changed a line: it stops there, and the next one writes the window's
+        w = open(dir, "clash\(engine).md", "one\ntwo\nthree\n")
+        w.type("my ", at: 4)
+        try! Data("one\ntwo, theirs\nthree\n".utf8).write(to: w.url)
+        let onDisk = { (try? String(contentsOf: w.url, encoding: .utf8)) ?? "" }, once = Closer(), twice = Closer()
+        w.doc.save(withDelegate: once, didSave: #selector(Closer.document(_:shouldClose:context:)), contextInfo: nil)
+        for _ in 0..<60 where once.said == nil { spin(0.05) }
+        check("a save that finds the other program's version of a line shows it and writes nothing", once.said == false && w.out.both == 1 && onDisk().contains("two, theirs") && w.doc.isDocumentEdited, "\(String(describing: once.said)) \(onDisk().debugDescription)")
+        w.doc.save(withDelegate: twice, didSave: #selector(Closer.document(_:shouldClose:context:)), contextInfo: nil)
+        for _ in 0..<60 where twice.said == nil { spin(0.05) }
+        check("... and the next save writes the window's lines", twice.said == true && onDisk() == w.text && w.out.both == 1, onDisk().debugDescription)
+        w.out.keepMine(); w.close()
+
         // ---- undo past a change of the file, a file with a byte order mark
         w = open(dir, "past\(engine).md", "one\ntwo\nthree\n")
         w.type("my ", at: 0)
@@ -227,6 +240,12 @@ enum OutsideSmoke {
             check("\(name): Use This makes it the file's", e.text == other, e.text.debugDescription)
             e.close()
         }
+        w = open(dir, "tail\(engine).md", "one\ntwo\nthree")
+        w.disk("one\ntwo")
+        w.type(" and more", at: 7)
+        w.out.places.first.map { w.out.putOther($0.id) }; spin(0.1)
+        check("a last line that was taken out comes back after what was typed meanwhile", w.text == "one\ntwo and more\nthree" && w.out.places.isEmpty, "\(w.text.debugDescription) \(w.out.places)")
+        w.close()
         w = open(dir, "top\(engine).md", start)
         w.disk(with([1: nil]))
         let top = w.row("Line 2 of").minY

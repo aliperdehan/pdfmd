@@ -390,7 +390,7 @@ public partial class MainWindow : Window
             await FailAsync("Open a folder before building.");
             return;
         }
-        if (!await SavePageAsync())
+        if (!await SavePageAsync(SaveForBuild))
         {
             await FailAsync("Build cancelled: the page has changes that could not be saved. A file may have changed on disk.");
             return;
@@ -470,18 +470,22 @@ public partial class MainWindow : Window
         return extension is not (".pdf" or ".png" or ".jpg" or ".jpeg" or ".gif" or ".svg" or ".webp");
     }
 
-    private async Task<bool> SavePageAsync()
+    // The page's ways to save. Each answers whether something is left: for a build the texts count, for a window that closes also lines that wait for a choice.
+    private const string SaveForBuild = "window.appSaveForBuild ? window.appSaveForBuild() : window.appSaveAll().then(function(r){return r.dirty})";
+    private const string SaveEveryTab = "window.appSaveAll().then(function(r){return r.dirty})";
+    private const string SaveWhatThePauseWould = "window.appSettle ? window.appSettle() : window.appDirty()";
+
+    private async Task<bool> SavePageAsync(string call)
     {
         if (!_webReady) return true;
-        var dirty = await EvalBoolAsync("window.appDirty ? window.appDirty() : null");
-        if (dirty != true) return true;
-        await EvalAsync("window.appSave && window.appSave().catch(function(){})");
+        await EvalAsync("window.__left = null; new Promise(function(done){done(" + call + ")})" +
+            ".then(function(left){window.__left = !!left}, function(){window.__left = true}); 0");
         var deadline = DateTime.UtcNow.AddSeconds(Math.Max(3, _settings.SaveTimeoutSeconds));
         while (DateTime.UtcNow < deadline)
         {
-            await Task.Delay(150);
-            var still = await EvalBoolAsync("window.appDirty ? window.appDirty() : null");
-            if (still == false) return true;
+            var left = await EvalBoolAsync("window.__left");
+            if (left is not null) return left == false;
+            await Task.Delay(50);
         }
         return false;
     }
@@ -491,14 +495,14 @@ public partial class MainWindow : Window
         if (!_webReady) return true;
         var dirty = await EvalBoolAsync("window.appDirty ? window.appDirty() : null");
         dirty ??= _dirty;
-        if (dirty != true) return true;
+        if (dirty != true || await SavePageAsync(SaveWhatThePauseWould)) return true;
 
         var answer = MessageBox.Show(this,
             "This project has changes that are not saved.\n\nSave them before " + what + "?",
             "Colophon", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.No) return true;
-        return await SavePageAsync();
+        return await SavePageAsync(SaveEveryTab);
     }
 
     private async Task<bool> ConfirmCloseAsync()
@@ -508,16 +512,16 @@ public partial class MainWindow : Window
         try { dirty = await EvalBoolAsync("window.appDirty ? window.appDirty() : null"); }
         catch { dirty = _dirty; }
         dirty ??= _dirty;
-        if (dirty != true) return true;
+        if (dirty != true || await SavePageAsync(SaveWhatThePauseWould)) return true;
 
         var answer = MessageBox.Show(this,
             "This project has changes that are not saved.\n\nSave every tab with changes before closing?",
             "Colophon", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.No) return true;
-        if (await SavePageAsync()) return true;
+        if (await SavePageAsync(SaveEveryTab)) return true;
         MessageBox.Show(this,
-            "Some changes could not be saved (a file may have changed on disk). The window stays open.",
+            "Some changes could not be saved, or lines wait for your choice. The window stays open; the page says which.",
             "Colophon", MessageBoxButton.OK, MessageBoxImage.Error);
         return false;
     }

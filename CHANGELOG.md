@@ -1,5 +1,44 @@
 # Changelog — pdfmd.py
 
+## v3.35.125f — 2026-12-25 — Colophon 0.5.19
+
+Pre-edit state: commit `6bc0be58`.
+
+**The page merges what another program changes in an open file, marks it, and saves by
+itself.** A tab without changes of its own used to load the new text without a sign, one
+with changes made you drop a version, and a crash lost what was not saved.
+
+- The merge of 3.35.125d and the marks of 3.35.125e now work in the page: a bar beside the
+  lines that were taken, a click opens the old ones under them (Put Back, Keep); where both
+  changed the same lines, yours stay and the other ones stand under them (Use This, Keep
+  Mine), and a notice over the text leads there. One undo takes a change of the file back,
+  marks included. The status bar counts the places; its menu and the Edit menu have Next
+  Change from Outside, Keep All and Put All Back. A file that was written anew (more than
+  `outsideWholeFilePercent` of its lines) is not marked: the notice offers Compare and Put
+  Back. In the plain text box, which cannot show two versions, the old question remains
+  where both changed the same lines.
+- A changed tab is saved after a pause of `autosaveDelayMs` in the typing (1,000 ms; 0 =
+  only when you save) and when the window loses the focus, but not while lines wait for a
+  choice. A tab or window that closes is saved first and asks only about what is left; the
+  Mac's window waits `studioSaveTimeout` (15 s) for it, the Windows shell its
+  `SaveTimeoutSeconds`. A browser asks before it leaves a page with something unsaved.
+- A save that finds the file changed merges and writes again. New on the Mac too: where the
+  save itself finds a line that both changed, it writes nothing and shows the two versions
+  first. Until now such a save wrote your line over one that you had not seen yet.
+- A server that was restarted gets the open places with the tabs.
+- The Mac: text typed at the very end now stays before a place that stands after the last
+  line, so Put Back adds the old line behind it.
+
+Settings of the page: `autosaveDelayMs`, `outsideMarks`, `outsideWholeFilePercent`,
+`outsideMarkOpacity`, `outsideCardLines`; of the Mac app: `studioSaveTimeout`.
+
+Tests: the page's self-test (114 checks; in Edge and WebKit here, on a real server in the
+`page` job), three in tests/test_web.py (a save that was overtaken twice, the pause with a
+choice that is open, the places against the merge on 5,000 random texts with undo, redo and
+typing; the last needs CodeMirror's sources and is skipped without them; 180,000 texts were
+tried once), the Mac's `--smoke-web` with a real server and two writers, `--smoke-outside`.
+Not verified: the Windows shell on a real screen, input methods in the page.
+
 ## v3.35.125e — 2026-12-25 — Colophon 0.5.18
 
 Pre-edit state: commit `46938de3`.

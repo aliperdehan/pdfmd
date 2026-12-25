@@ -229,16 +229,23 @@ final class EditorDocument: NSDocument {
 
     private static let changedMeanwhile = NSError(domain: "ColophonFile", code: 1, userInfo: [NSLocalizedDescriptionKey: "Another program changed the file while it was being saved."])
 
+    /// How many places had two versions before the save that is on its way looked at the file. Where it finds a new one it stops: nobody has seen the other program's lines yet.
+    private var bothBefore: Int?
+    private var both: Int { controller?.outside.both ?? 0 }
+    private static let stopped = NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)
+
     /// Before AppKit compares the dates of the file: it would ask whether to save anyway.
     override func save(withDelegate delegate: Any?, didSave: Selector?, contextInfo: UnsafeMutableRawPointer?) {
+        bothBefore = both
         diskChanged(asked: true)
         super.save(withDelegate: delegate, didSave: didSave, contextInfo: contextInfo)
     }
 
     /// The document is not saved by itself while a place waits for an answer: the other program's lines are only in this window then. A save that is asked for is made.
     override func autosave(withImplicitCancellability cancellable: Bool, completionHandler: @escaping (Error?) -> Void) {
+        bothBefore = both
         diskChanged(asked: true)
-        if cancellable, controller?.outside.both ?? 0 > 0 { completionHandler(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)); return }
+        if cancellable, both > 0 { bothBefore = nil; completionHandler(Self.stopped); return }
         super.autosave(withImplicitCancellability: cancellable, completionHandler: completionHandler)
     }
 
@@ -354,11 +361,16 @@ final class EditorDocument: NSDocument {
 
     override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType, completionHandler: @escaping (Error?) -> Void) {
         if notUTF8 { completionHandler(EditorDocument.notUTF8Error); return }
-        if url.standardizedFileURL == diskBaseline?.url { diskChanged(asked: true) }
+        let known = bothBefore ?? both
+        bothBefore = nil
+        if url.standardizedFileURL == diskBaseline?.url {
+            diskChanged(asked: true)
+            if both > known { completionHandler(Self.stopped); return }
+        }
         super.save(to: url, ofType: typeName, for: saveOperation) { [weak self] error in
             if let self, let e = error as NSError?, e.domain == Self.changedMeanwhile.domain {
                 // merged and written again; not while the question about a file that is no text any more is open: its answer comes first
-                if self.asking { completionHandler(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)) }
+                if self.asking { completionHandler(Self.stopped) }
                 else { self.save(to: url, ofType: typeName, for: saveOperation, completionHandler: completionHandler) }
                 return
             }

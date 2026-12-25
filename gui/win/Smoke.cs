@@ -129,7 +129,7 @@ internal static class Smoke
             await window.EvalAsync("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));document.body.click();" +
                 "window.appCommand('layoutSplit')");
 
-            await window.EvalAsync("window.__app.editor.replaceSelection('\\n\\nA smoke edit.', false)");
+            await window.EvalAsync("window.__app.settings.autosaveDelayMs = '0'; window.__app.editor.replaceSelection('\\n\\nA smoke edit.', false)");
             checks.Check("a page edit shows as unsaved",
                 await WaitUntilBool(window, "window.appDirty ? window.appDirty() : null", true, 5),
                 "appDirty stayed false");

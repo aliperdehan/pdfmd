@@ -129,7 +129,7 @@ is low priority.
 - [ ] Fix: a file opened in the studio gets a wrong path when the project folder's path occurs twice in it [colophon.md: Known faults]
 - [ ] Fix: the Mac editor types a bare LF into a CRLF file, and Control-K does nothing at the end of a CRLF line [colophon.md: Known faults]
 - [ ] Fix: `pdfmd --serve` reads a picture or a PDF whole into memory before it sends it, whatever its size [colophon.md: Known faults]
-- [ ] The studio page never saves by itself, so a crash loses unsaved text [colophon.md: Known faults]
+- [ ] The Mac's studio window forgets the page's own settings when it closes [colophon.md: Known faults]
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]
 - [ ] Match CotEditor’s typing: spike TextKit 2 layout first, then add 1.3 line height, hanging wraps, tab width and spaces, Return indent, Shift Left/Right, Go to Line and font-size keys, then selection, word and grapheme counts [colophon.md: Typing like CotEditor]
 - [ ] Find and Replace with regular expressions (Find All, Replace All) [colophon.md: Find and Replace]

@@ -12,8 +12,21 @@ through `/api/...`. The cookie is named for the local port. The HTTP server chec
 before reading a request body. Saves preserve UTF-8 BOMs and existing LF and CRLF separators.
 Inserted lines use the nearest existing ending, preferring the preceding line on a tie.
 The live page checks open files every `diskCheckMs` (2,000 ms by default, 0 for focus
-checks only). A clean tab reloads. A dirty tab offers Keep Mine, which acknowledges
-the disk version and leaves the draft unsaved, or Load from Disk. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
+checks only). What another program changed is merged into the tab (`js/merge.js`): its lines
+are taken and marked at their edge, a click on the bar shows what stood there with Put Back
+and Keep, and one undo takes them all back. Where both changed the same lines, yours stay and
+the other ones stand under them, with Use This and Keep Mine. The status bar counts the
+places; its menu and Edit go to the next one, keep all or put all back. The plain text box
+has no marks: it takes the lines, and asks (Keep Mine, Load from Disk) where both changed the
+same ones. Settings: `outsideMarks`, `outsideWholeFilePercent`, `outsideMarkOpacity`,
+`outsideCardLines`.
+
+The page saves by itself after a pause of `autosaveDelayMs` in the typing (1,000 ms; 0 = only
+when you save), and when its window loses the focus. Not a tab with lines that wait for your
+choice, since the other version of them is only there. A save that finds the file changed
+merges first and then writes; where it finds that both changed a line it writes nothing and
+shows the two versions. A closed tab or window is saved first and asks only about what is
+left. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
 Build runs pdfmd on the project's main file as a job of the server: every open file is saved first, the lines appear in the Log as they come, Build becomes
 Stop, a failure starts with "Go to line N" when pdfmd knows the place, and the PDF is shown when it is inside the project.
 Everything else (history, checks, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.
@@ -67,11 +80,11 @@ the checks, the live render of an edited text. Not here: files on disk, git, cli
 - `index.html`, `css/app.css` (one theme from CSS variables, hairlines drawn once), `commands.json` (the menus and keys of every Colophon window; after an edit run `python3 gui/web/tools/sync_syntax_fixture.py`), `themes/` (CotEditor's colour themes, Apache 2.0; the same script after a change), `js/colours.js` (the text's colours from a theme, as the Mac's `Palette.swift` works them out), `js/insert.js` (what an Insert or Format command does to the text; cases in `tests/fixtures/insert-cases.json`), `js/outline.js` (the headings of a text; cases in `tests/fixtures/outline-cases.json`), `js/look.js` (whether the window is light or dark: with the theme), `js/keys.js` (how a key is written, shown and recognised on each system), `js/app.js` (`COMMANDS`: what each command does here), `js/api.js`, `js/editor.js`
 - `demo/`: the demo project (nobody's own documents). `tools/make_fixtures.py` writes `fixtures/fixtures.js` from it and from `colophon` and `pandoc`
   (`python3 tools/make_fixtures.py`); `fixtures/report.pdf` is `pdfmd report.md -t pdf -e typst -o ../fixtures/report.pdf` run in `demo/`.
-- `syntax/`: the table, its engine and its cases (see above); after editing the table run `python3 tools/sync_syntax_fixture.py` (a page opened from disk reads the table from `fixtures.js`, and a test fails until it is current). `vendor/cm/`: `entry.js` (the CodeMirror implementation of the editor contract), `package.json` (exact versions), `build.sh` (needs node, only to rebuild
+- `syntax/`: the table, its engine and its cases (see above); after editing the table run `python3 tools/sync_syntax_fixture.py` (a page opened from disk reads the table from `fixtures.js`, and a test fails until it is current). `vendor/cm/`: `entry.js` (the CodeMirror implementation of the editor contract), `outside.js` (the marks and cards of what another program changed), `package.json` (exact versions), `build.sh` (needs node, only to rebuild
   `codemirror.js`), `LICENSES.txt`.
 - The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{build, openFolder, keys, openFolderLabel, answerSeconds, line(), done()}`. With it, `api.build` asks the window to run pdfmd (`NATIVE.post({type:"command", command:"build", file, engine})`), prints the lines the window sends back and ends with `{ok, seconds, output}`; `api.pdfUrl()` is then the built PDF (`/api/raw`), and File gets an Open Folder entry. Without it the page behaves as before. The server's own build job (`POST /api/build`) is to replace this call.
 - `js/selftest.js`: open `index.html#selftest`; it drives the page like a person and writes `ok` / `FAIL` lines into `#selftest`. Headless:
-  `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'` (75 checks).
+  `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'` (114 checks).
 
 ## Findings that the core (S1) must answer
 - Pandoc's source positions exist only for the `commonmark` and `gfm` readers, **not** for pdfmd's own `markdown` reader, and then without citations: the live view

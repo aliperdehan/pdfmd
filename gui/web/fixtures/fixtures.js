@@ -3781,19 +3781,22 @@ window.FIXTURES = {
    "edit.nextChange": {
     "title": "Next Change from Outside",
     "in": [
-     "text"
+     "text",
+     "studio"
     ]
    },
    "edit.keepChanges": {
     "title": "Keep All Changes from Outside",
     "in": [
-     "text"
+     "text",
+     "studio"
     ]
    },
    "edit.putBackChanges": {
     "title": "Put All Changes from Outside Back",
     "in": [
-     "text"
+     "text",
+     "studio"
     ]
    },
    "view.split": {

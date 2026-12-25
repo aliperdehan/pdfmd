@@ -6,6 +6,7 @@ import {markdown} from "@codemirror/lang-markdown"
 import {searchKeymap} from "@codemirror/search"
 import {foldGutter, foldKeymap} from "@codemirror/language"
 import Engine from "../../syntax/engine.js"
+import {outside, places, marks as outsideMarks, taking, next, keep, putAllBack} from "./outside.js"
 
 // colours come from the page's CSS variables, so one theme (light and dark) serves the whole window
 const look = EditorView.theme({
@@ -95,7 +96,7 @@ const marks = StateField.define({
 
 window.AppSyntax = Engine
 window.AppEditorCM = function (parent, initial) {
-  let changeFn = () => {}, selectionFn = () => {}, silent = false
+  let changeFn = () => {}, selectionFn = () => {}, outsideFn = () => {}, silent = false
   const states = new Map()
   let documentKey = null
   function newState(text) {
@@ -103,11 +104,12 @@ window.AppEditorCM = function (parent, initial) {
       doc: text || "",
       extensions: [
         lineNumbers(), foldGutter(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
-        markdown(), syntaxState, regions, colours, look, marks,
+        markdown(), syntaxState, regions, colours, look, marks, outside,
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap]),
         EditorView.updateListener.of(u => {
           if (u.docChanged && !silent) changeFn(u.state.doc.toString())
           if (u.selectionSet || u.docChanged) selectionFn(selection())
+          if (u.startState.field(places) !== u.state.field(places)) outsideFn()
         }),
       ],
     })
@@ -154,7 +156,25 @@ window.AppEditorCM = function (parent, initial) {
       view.focus()
     },
     undo: () => undo(view), redo: () => redo(view),
+    outside: {
+      // the document that is shown, or the state of another tab
+      take(key, edits, marks) {
+        if (key === documentKey) { silent = true; view.dispatch(taking(view.state, edits, marks)); silent = false }
+        else if (states.has(key)) { const s = states.get(key); states.set(key, s.update(taking(s, edits, marks)).state) }
+      },
+      marks(key) { const s = key === documentKey ? view.state : states.get(key); return s ? outsideMarks(s) : [] },
+      count(key) { const s = key === documentKey ? view.state : states.get(key), n = {taken: 0, both: 0}; if (s) for (const p of s.field(places)) n[p.kind]++; return n },
+      onChange(fn) { outsideFn = fn },
+      next: kind => next(view, kind),
+      keepAll: () => keep(view, p => p.kind === "taken"),
+      keepMine(key) {
+        if (key === documentKey) keep(view, p => p.kind === "both")
+        else if (states.has(key)) { const s = states.get(key); states.set(key, s.update(taking(s, [], outsideMarks(s).filter(m => m.kind !== "both"))).state) }
+      },
+      putAllBack: () => putAllBack(view),
+    },
     lineCount: () => view.state.doc.lines,
+    composing: () => view.composing,
     focus: () => view.focus(),
   }
 }

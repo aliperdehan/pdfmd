@@ -42,7 +42,7 @@ EditorView.updateListener = {of: () => []};
 const empty = () => [], context = {
   window: {}, EditorState, EditorView, history, undo, redo,
   lineNumbers: empty, foldGutter: empty, drawSelection: empty, highlightActiveLine: empty,
-  markdown: empty, syntaxState: [], regions: [], colours: [], look: [], marks: [],
+  markdown: empty, syntaxState: [], regions: [], colours: [], look: [], marks: [], outside: [],
   keymap: {of: empty}, defaultKeymap: [], historyKeymap: [], searchKeymap: [], foldKeymap: [],
 };
 const source = fs.readFileSync(path.join(web, "vendor/cm/entry.js"), "utf8");
@@ -73,6 +73,40 @@ ed.undo(); assert.equal(ed.getText(), "new disk B", "refresh discards stale hist
         done = subprocess.run([NODE, "-e", script, str(WEB)], env={**os.environ},
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_the_places_of_a_changed_file_are_the_merge_s_whatever_is_typed_between(self):
+        """vendor/cm/outside.js with the real CodeMirror state: random texts, undo and redo, typing, and a second change of the file."""
+        if not (WEB / "vendor" / "cm" / "node_modules" / "@codemirror" / "view").is_dir():
+            self.skipTest("needs the installed CodeMirror build dependencies")
+        with tempfile.TemporaryDirectory() as scratch:
+            script = Path(scratch, "places.mjs")
+            script.write_text(PLACES.replace("WEB/", WEB.as_uri() + "/"), encoding="utf-8")
+            done = subprocess.run([NODE, "--no-warnings", str(script)], check=False, env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, "same"), done.stdout[:2000] + done.stderr[-2000:])
+
+
+PLACES = r'''
+import {createRequire} from "node:module"; import fs from "node:fs"; import vm from "node:vm"; import {pathToFileURL} from "node:url"
+const web = new URL("WEB/"), load = async name => import(pathToFileURL(createRequire(new URL("vendor/cm/entry.js", web)).resolve(name)).href.replace("index.cjs", "index.js"))
+const {EditorState} = await load("@codemirror/state"), {history, undo, redo} = await load("@codemirror/commands"), {outside, places, marks, taking} = await import(new URL("vendor/cm/outside.js", web).href)
+const root = {}; vm.runInNewContext(fs.readFileSync(new URL("js/merge.js", web), "utf8"), {window: root}); const {merge} = root.AppMerge
+let seed = 1; const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n }
+const line = () => ["a", "b", "c", "", "dd", "ee " + rnd(5), "x" + rnd(1000)][rnd(7)], some = n => Array.from({length: rnd(n)}, line)
+const text = () => some(9).join("\n") + (rnd(3) ? "\n" : ""), vary = t => { const l = t.split("\n"); for (let i = rnd(4); i > 0; i--) l.splice(rnd(l.length + 1), rnd(3), ...some(3)); return l.join("\n") }
+const plain = l => JSON.stringify(l.map(m => [m.kind, m.from, m.to, m.old, m.theirs || []]))
+for (let k = 0; k < 5000; k++) {
+  const base = text(), mine = rnd(2) ? vary(base) : base, disk = vary(base), r = merge(base, mine, disk, [])
+  let s = EditorState.create({doc: mine, extensions: [history(), outside]})
+  const run = c => c({state: s, dispatch: tr => { s = tr.state }}), now = () => s.doc.toString()
+  const is = (what, t, m) => { if (now() !== t || plain(marks(s)) !== plain(m)) { console.log(what, JSON.stringify({base, mine, disk, now: now(), t, marks: marks(s), m})); process.exit(1) } }
+  s = s.update(taking(s, r.edits, r.marks)).state; is("taken", r.text, r.marks)
+  if (r.edits.length) { run(undo); is("undone", mine, []); run(redo); is("done again", r.text, r.marks) }
+  for (let i = rnd(4); i > 0; i--) { const n = s.doc.length, from = rnd(n + 1), to = Math.min(n, from + (rnd(2) ? 0 : rnd(6))); s = s.update({changes: {from, to, insert: ["", "q", "\n", "u\nv", "\n\n"][rnd(5)]}}).state }
+  for (const p of s.field(places)) if (p.gone && p.last && p.from !== s.doc.length || p.to > s.doc.length || p.to < p.from) { console.log("a place outside", JSON.stringify({base, mine, disk, now: now(), p})); process.exit(1) }
+  const q = merge(disk, now(), vary(disk), marks(s)); s = s.update(taking(s, q.edits, q.marks)).state; is("a second change", q.text, q.marks)
+}
+console.log("same")
+'''
 
 
 class Styles(unittest.TestCase):
@@ -366,6 +400,74 @@ assert.match(treeNote({treeTruncated: 0}), /first 0 /, "0 is a limit, not an abs
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    # a disk with one file, as the server keeps it: a save with an old hash is refused
+    DISK = r'''
+const disk = {}, known = {}, writes = [];
+Object.assign(context.api, {live: async () => true, peekFile: async p => ({text: disk[p], mtime: "1", hash: disk[p]}), fileVersion: p => ({mtime: "1", hash: known[p]}),
+  restoreFileVersion: (p, v) => { known[p] = v.hash; }, renderLive: async () => "",
+  writeFile: async (p, t) => { if (context.before) context.before(); writes.push(t); if (disk[p] !== known[p]) { const e = new Error("changed on disk"); e.status = 409; throw e; } disk[p] = known[p] = t; }});
+const tab = (p, t) => { S.tabs.push(p); disk[p] = known[p] = t; return S.files[p] = {text: t, saved: t, original: t}; };
+S.settings = {autosaveDelayMs: "1000", outsideMarks: "1", outsideWholeFilePercent: "100", renderMode: "manual"}; S.project = {tree: []};
+'''
+
+    def test_a_save_that_another_program_overtook_is_merged_and_done_again(self):
+        self.run_js(self.DISK + r'''
+(async () => {
+  const f = tab("a.md", "one\ntwo\nthree\nfour\nfive\n"); S.cur = "a.md";
+  let text = "one, mine\ntwo\nthree\nfour\nfive\n", times = 0;
+  S.editor = {getText: () => text, setText(t) { text = t; }, forgetDocument() {}, setSelection() {}, selection: () => ({from: 0, to: 0})};
+  disk["a.md"] = "one\ntwo\nthree, theirs\nfour\nfive\n";
+  context.before = () => { if (times++ === 1) disk["a.md"] = "one\ntwo\nthree, theirs\nfour\nfive, theirs\n"; };      // and again while the merged text is saved
+  await save();
+  assert.equal(disk["a.md"], "one, mine\ntwo\nthree, theirs\nfour\nfive, theirs\n", "both programs' lines are in the file");
+  assert.equal(text, disk["a.md"]); assert.equal(anyDirty(), false); assert.equal(writes.length, 3); assert.equal(f.conflict, undefined);
+  // the plain box cannot show two versions of a line: it asks, and nothing is written until the answer
+  text = f.text = text.replace("two", "two, mine"); disk["a.md"] = disk["a.md"].replace("two", "two, theirs"); const kept = disk["a.md"];
+  await save();
+  assert.equal(disk["a.md"], kept); assert.ok(f.conflict); assert.equal(anyDirty(), true);
+  resolveConflict(false); await save();
+  assert.match(disk["a.md"], /two, mine/);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
+    def test_a_pause_in_the_typing_saves_every_tab_but_not_one_that_waits_for_a_choice(self):
+        self.run_js(self.DISK + r'''
+(async () => {
+  let text = "a", timer = null, both = {}, box = null; const places = {}, taken = [];
+  context.setTimeout = (fn, ms) => { if (ms === 1000) timer = fn; return 1; };
+  for (const p of ["a.md", "b.md", "c.md"]) tab(p, p[0]);
+  S.cur = "a.md";
+  S.editor = {getText: () => text, setText(t, p) { text = t; box = p; }, forgetDocument() {}, setSelection() {}, selection: () => ({from: 0, to: 0}), setSyntax() {}, focus() {}, composing: () => S.composing,
+    outside: {count: p => ({taken: 0, both: both[p] || 0}), marks: p => places[p] || [], take: (p, edits, marks) => { taken.push([p, marks.length]); }, keepMine: p => { delete both[p]; }}};
+  text = "a, mine"; S.files["b.md"].text = "b, mine"; S.files["c.md"].text = "c, mine"; both["c.md"] = 1;
+  saveSoon(); S.composing = true; await timer(); assert.deepEqual(writes, [], "not in the middle of a composed character");
+  S.composing = false; await timer();
+  assert.deepEqual(writes, ["a, mine", "b, mine"]); assert.equal(disk["c.md"], "c", "the other program's lines are nowhere but in the tab");
+  assert.equal(window.appDirty(), true);
+  await save(); assert.equal(anyDirty(), true); assert.equal(window.appDirty(), true);
+  // the save itself finds that both changed a line: nothing is written over it, the notice comes first
+  disk["b.md"] = "b, theirs"; S.files["b.md"].text = "b, mine again"; const take = S.editor.outside.take; writes.length = 0;
+  S.editor.outside.take = p => { both[p] = 1; };
+  await window.appSaveForBuild(); assert.equal(disk["b.md"], "b, theirs"); assert.equal(anyDirty(), true); assert.deepEqual(writes.filter(t => /^b/.test(t)), ["b, mine again"], "tried once");
+  assert.equal(await window.appSaveForBuild(), false, "a second save is meant: the person has seen it"); assert.equal(disk["b.md"], "b, mine again");
+  S.editor.outside.take = take; delete both["b.md"];
+  // a window that closes: every tab is saved, and it stays open for the choice
+  assert.equal((await window.appSaveAll()).dirty, true); assert.equal(S.cur, "c.md");
+  // a new server: the places go with the tabs
+  places["c.md"] = [{kind: "both", from: 0, to: 1, old: ["c"], theirs: ["c, theirs"]}];
+  const checkpoint = window.appCheckpoint(); assert.equal(checkpoint.tabs[2][3].length, 1);
+  document.body.inert = false; taken.length = 0;
+  await window.appRestoreTabs(checkpoint);
+  assert.deepEqual(taken, [["c.md", 1]]);
+  // closing the tab: asked, since the other program's lines go with it
+  let asked = ""; context.confirm = q => { asked = q; return false; };
+  await closeTab("c.md"); assert.match(asked, /changed the same lines/); assert.ok(S.tabs.includes("c.md"));
+  context.confirm = () => true; await closeTab("c.md"); assert.ok(!S.tabs.includes("c.md"));
+  // off
+  timer = null; S.settings.autosaveDelayMs = "0"; saveSoon(); assert.equal(timer, null);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
     def test_an_empty_project_can_start_a_document_and_a_tied_project_can_choose(self):
         self.run_js(r'''
 (async () => {
@@ -408,6 +510,7 @@ assert.match(treeNote({treeTruncated: 0}), /first 0 /, "0 is a limit, not an abs
   S.files["pic.png"] = {view: "image", text: "", saved: ""};
   S.files["d.md"] = {text: "d", saved: "d"};
   S.editor = {getText: () => text};
+  context.api.fileVersion = () => ({mtime: "1", hash: "a"});
   context.api.writeFile = async (p, t) => {
     writes.push([p, t]);
     if (p === "c.md") { const e = new Error("changed on disk"); e.status = 409; throw e; }
@@ -419,7 +522,6 @@ assert.match(treeNote({treeTruncated: 0}), /first 0 /, "0 is a limit, not an abs
   assert.deepEqual(writes, [["a.md", "a edited"], ["b.md", "b edited"], ["c.md", "c edited"]], "only the tabs with changes are written");
   assert.equal(S.files["a.md"].saved, "a edited");
   assert.equal(S.files["b.md"].saved, "b edited");
-  assert.equal(S.files["c.md"].stale, true);
   assert.equal(first.dirty, true, "a refused save leaves something unsaved");
   context.api.writeFile = async () => ({});
   assert.equal((await window.appSaveAll()).dirty, false);

@@ -290,15 +290,18 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     enum QuitChoice { case save, discard, cancel }
     var quitAnswer: QuitChoice?
 
-    /// Whether the page has changes that are not saved, asked of the page itself (the state it posted can be a key press late); what it
-    /// posted last when the page cannot answer (still starting, or served by a pdfmd older than `appDirty`).
+    /// Whether the page has changes that only the person can settle, asked of the page itself, which first saves what its pause in the typing
+    /// would save (`appSettle`). What it posted last when the page cannot answer: still starting, served by an older pdfmd, or a save that hangs.
     func askDirty(_ done: @escaping (Bool) -> Void) {
         let told = (state["dirty"] as? Bool) == true
         let page = web
-        web.callAsyncJavaScript("return window.appDirty ? window.appDirty() : null", arguments: [:], in: nil, in: .page) { [weak self] r in
-            guard let self, !self.closed else { done(false); return }
-            guard self.web === page else { self.askDirty(done); return }
-            if case .success(let v) = r, let dirty = v as? Bool { done(dirty) } else { done(told) }
+        var open = true
+        let once = { (dirty: Bool) in if open { open = false; done(dirty) } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(1, Settings.number("studioSaveTimeout"))) { once(true) }
+        web.callAsyncJavaScript("return window.appSettle ? await window.appSettle() : window.appDirty ? window.appDirty() : null", arguments: [:], in: nil, in: .page) { [weak self] r in
+            guard let self, !self.closed else { once(false); return }
+            guard self.web === page else { if open { open = false; self.askDirty(done) }; return }
+            if case .success(let v) = r, let dirty = v as? Bool { once(dirty) } else { once(told) }
         }
     }
 
@@ -572,12 +575,24 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard (state["dirty"] as? Bool) == true else { return true }
         if let answer = dialogAnswer { return answer }
-        let a = NSAlert()
-        a.messageText = "This project has changes that are not saved."
-        a.informativeText = "Closing the window discards them."
-        a.addButton(withTitle: "Cancel"); a.addButton(withTitle: "Discard Changes")
-        return a.runModal() == .alertSecondButtonReturn
+        // the page saves what it can first; the window closes by itself then, or asks
+        guard !settling else { return false }
+        settling = true
+        askDirty { [weak self, weak sender] dirty in
+            guard let self, !self.closed else { return }
+            self.settling = false
+            if dirty {
+                let a = NSAlert()
+                a.messageText = "This project has changes that are not saved."
+                a.informativeText = "Closing the window discards them."
+                a.addButton(withTitle: "Cancel"); a.addButton(withTitle: "Discard Changes")
+                guard a.runModal() == .alertSecondButtonReturn else { return }
+            }
+            sender?.close()
+        }
+        return false
     }
+    private var settling = false
 
     func windowWillClose(_ notification: Notification) {
         closed = true

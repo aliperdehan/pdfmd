@@ -2,7 +2,8 @@
 // CodeMirror 6 here, a plain textarea as the fallback, the native TextKit 2 editor in a Mac panel later) without touching the UI:
 //   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  onChange(fn(text))  onSelection(fn({from,to,line,col}))  selection()  setSelection(from,to)
 //   setSyntax(table, name)  (colours: the table is syntax/syntaxes.json, name one of its syntaxes; a plain textarea cannot colour)
-//   scrollTo(line)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  focus()
+//   outside {take(key, edits, marks), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
+//   scrollTo(line)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
 (function () {
   "use strict";
   function plain(parent, initial) {
@@ -22,6 +23,7 @@
       setSelection(a, b) { ta.focus(); ta.setSelectionRange(a, b == null ? a : b); selFn(sel()); },
       scrollTo(line) { const at = ta.value.split("\n").slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0); ta.setSelectionRange(at, at); ta.blur(); ta.focus(); ta.scrollTop = (line - 3) * 21; },
       setSyntax() { /* a textarea cannot colour */ },
+      outside: null,
       decorate() { /* a textarea cannot mark a range: the preview side still highlights */ },
       replaceSelection(text, selectInserted) { ta.focus(); ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, selectInserted ? "select" : "end"); ta.dispatchEvent(new Event("input")); },
       replaceRange(from, to, text, selFrom, selTo) { ta.focus(); ta.setRangeText(text, from, to, "preserve"); ta.setSelectionRange(selFrom == null ? from + text.length : selFrom, selTo == null ? (selFrom == null ? from + text.length : selFrom) : selTo); ta.dispatchEvent(new Event("input")); },

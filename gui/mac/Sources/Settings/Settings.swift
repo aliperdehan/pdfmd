@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.18"
+let appVersion = "0.5.19"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -82,6 +82,7 @@ enum Settings {
         Item(key: "studioMinPaneWidth", value: 200, label: "Least width of the result (pt)", help: "the divider cannot be dragged to make the result narrower than this", tab: "Studio"),
         Item(key: "studioServerTimeout", value: 30, label: "Wait for the studio's server (s)", help: "the web studio starts `pdfmd --serve` for its folder and waits this long for it to say where it listens; then it gives up and shows why", tab: "Studio"),
         Item(key: "studioRestartLimit", value: 1, label: "Studio server restarts per window", help: "maximum number of automatic restarts within the restart window; 0 disables recovery", tab: "Studio"),
+        Item(key: "studioSaveTimeout", value: 15, label: "Wait for the studio's last save (s)", help: "a studio window that closes, or an app that quits, saves what was typed last and waits this long for it; then it asks", tab: "Studio"),
         Item(key: "studioRestartWindowSeconds", value: 60, label: "Studio restart window (s)", help: "seconds during which a previous server restart counts towards the limit", tab: "Studio"),
         Item(key: "reloadOnDiskChange", value: 1, label: "Follow a file that another program changes", help: "1 = when another program rewrites the file, an editor window takes its changes at once and keeps yours; 0 = the window keeps what it has until you save, reload or revert", tab: "Editor", kind: .flag),
         Item(key: "outsideMarks", value: 1, label: "Mark what another program changed", help: "1 = the lines that another program changed in an open file have a sign at their edge; a click on it shows what stood there, with Put Back and Keep; 0 = they are taken without a sign (lines that you changed too are always shown in both versions)", tab: "Editor", kind: .flag),

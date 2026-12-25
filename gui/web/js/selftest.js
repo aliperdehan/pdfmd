@@ -16,6 +16,7 @@
   const on = (n, ev) => n.dispatchEvent(new Event(ev, { bubbles: true }));
   try {
     for (let i = 0; i < 40 && !(S.cur && $("#live").children.length); i++) await sleep(50);
+    S.settings.autosaveDelayMs = "0";           // nothing is saved by itself here, except where that is what is checked
     check("starts on the main file, with its tab", S.cur === "report.md" && $$(".tab").length === 1);
     check("the editor is CodeMirror and holds the file", S.editor.kind === "codemirror" && S.editor.getText().includes("# Introduction") && S.editor.lineCount() > 40);
     check("the live view shows the pandoc render with source positions", $$("#live [data-pos]").length > 10 && $("#live h1").textContent === "Introduction");
@@ -151,6 +152,56 @@
     window.appCommand("checkDisk"); await sleep(400);
     check("a file changed on disk is shown again in a tab that has no changes", S.editor.getText().includes("Changed by another program.") && S.files["notes.md"].saved === S.editor.getText());
     check("... with its colours, its word count and its outline", said("heading").includes("# Lab notes") && parseInt($("#stWords").textContent) === wordsBefore + 7 && $("#side").textContent.includes("Its heading"), [said("heading"), wordsBefore, $("#stWords").textContent].join(" | "));
+    // ---- a file that another program changes: merged, marked, put back (js/merge.js; the editor's part is vendor/cm/outside.js)
+    const disk = async t => { window.FIXTURES.files["notes.md"].text = t; window.appCommand("checkDisk"); await sleep(250); };
+    const rows = [...Array(40)].map((_, i) => "Row " + (i + 1) + "."), textOf = (change = {}) => rows.map((r, i) => (i + 1 in change ? change[i + 1] : r)).filter(r => r !== null).join("\n") + "\n";
+    const outside = () => S.editor.outside.marks("notes.md"), cardsNow = () => $$("#editor .cm-card"), press = (card, label) => $$("button", card).find(b => b.textContent === label).click();
+    const beside = (bar, text) => { const r = bar.getBoundingClientRect(), l = $$("#editor .cm-line").find(l => l.textContent === text).getBoundingClientRect(); return Math.abs(r.top - l.top) < 2 && Math.abs(r.bottom - l.bottom) < 2; };
+    const point = n => n.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, clientY: n.getBoundingClientRect().top + 3 }));
+    const notesWas = window.FIXTURES.files["notes.md"].text;
+    S.editor.setText(textOf()); await disk(textOf());
+    check("a text that is the file's has no marks and no dot", S.editor.getText() === textOf() && !outside().length && !$(".tab.on .dot"));
+    S.editor.setSelection(S.editor.getText().indexOf("Row 8.") + 4);
+    await disk(textOf({ 3: "Row three.", 5: "Row 5.\nA new row.", 7: null }));
+    check("a change of the file is taken and marked", S.editor.getText() === textOf({ 3: "Row three.", 5: "Row 5.\nA new row.", 7: null }) && JSON.stringify(outside().map(m => m.old)) === '[["Row 3."],[],["Row 7."]]' && !$(".tab.on .dot"), JSON.stringify(outside()));
+    check("... with the caret where it was, and a count in the status bar", S.editor.selection().from === S.editor.getText().indexOf("Row 8.") + 4 && $("#stOutside").textContent === "3 changes from outside" && !$("#stOutside").hidden, $("#stOutside").textContent);
+    S.editor.undo(); await sleep(60);
+    const undone = S.editor.getText() === textOf() && !outside().length;
+    S.editor.redo(); await sleep(60);
+    check("one undo takes it back, marks too, and redo brings both", undone && S.editor.getText().includes("Row three.") && outside().length === 3, JSON.stringify(outside()));
+    point($("#editor .cm-bars")); await sleep(60);            // CodeMirror measures a hidden window (the Mac app's check) only when it is asked for a place
+    const bars = $$("#editor .cm-bar");
+    check("... and a bar beside each changed line", bars.length === 3 && beside(bars[0], "Row three."), bars.map(b => b.className + " " + b.getBoundingClientRect().top).join("|"));
+    point(bars[0]); await sleep(60);
+    check("a click on the bar opens the old line under the new one", cardsNow().length === 1 && $("pre", cardsNow()[0]).textContent === "Row 3." && cardsNow()[0].getBoundingClientRect().top >= $$("#editor .cm-line").find(l => l.textContent === "Row three.").getBoundingClientRect().bottom - 1, cardsNow().map(c => c.textContent).join("|"));
+    press(cardsNow()[0], "Put Back"); await sleep(60);
+    check("Put Back is an edit that undo takes back with its mark", S.editor.getText().includes("Row 3.\n") && outside().length === 2 && !!$(".tab.on .dot"));
+    S.editor.undo(); await sleep(60);
+    check("... and the window is the file again", S.editor.getText().includes("Row three.") && outside().length === 3 && !$(".tab.on .dot"));
+    window.appCommand("edit.nextChange"); await sleep(120);
+    check("Next Change goes to the next place and opens it", S.editor.selection().from === S.editor.getText().indexOf("Row three.") && cardsNow().length === 1, S.editor.selection().from);
+    window.appCommand("edit.putBackChanges"); await sleep(60);
+    check("Put All Back is one step", S.editor.getText() === textOf() && !outside().length);
+    S.editor.undo(); await sleep(60); window.appCommand("edit.keepChanges"); await sleep(60);
+    check("Keep All leaves the text and drops the marks", S.editor.getText().includes("Row three.") && !outside().length && $("#stOutside").hidden && !cardsNow().length);
+    // both changed the same line
+    const at6 = S.editor.getText().indexOf("Row 6.");
+    S.editor.replaceRange(at6, at6 + 6, "My row 6."); S.editor.replaceRange(0, 0, "Top. "); await sleep(60);
+    await disk(textOf({ 3: "Row three.", 5: "Row 5.\nA new row.", 6: "Their row 6.", 7: null, 12: "Row twelve." }));
+    check("where both changed a line, yours stays and the other one stands under it at once", S.editor.getText().includes("My row 6.") && !S.editor.getText().includes("Their") && S.editor.getText().includes("Row twelve.") && S.editor.getText().startsWith("Top. Row 1.") && cardsNow().length === 1 && $("pre", cardsNow()[0]).textContent === "Their row 6.", JSON.stringify(outside()));
+    check("... and the notice says so", !$("#outsideNotice").hidden && $("#outsideNotice").textContent.includes("same lines") && $("#outsideNotice button").textContent === "Show", $("#outsideNotice").textContent);
+    S.settings.autosaveDelayMs = "80"; S.editor.replaceSelection("", false); S.editor.replaceRange(0, 0, "x"); await sleep(400);
+    check("nothing is saved by itself while a line waits for a choice", window.FIXTURES.files["notes.md"].text.includes("Their row 6.") && !!$(".tab.on .dot"));
+    press(cardsNow()[0], "Use This"); await sleep(500);
+    check("Use This puts the other line in; then the pause saves the file, and the dot goes", S.editor.getText().includes("Their row 6.") && window.FIXTURES.files["notes.md"].text === S.editor.getText() && !$(".tab.on .dot") && $("#outsideNotice").hidden, window.FIXTURES.files["notes.md"].text.slice(0, 80));
+    S.settings.autosaveDelayMs = "0";
+    window.appCommand("edit.keepChanges"); await sleep(30);
+    await disk([...Array(30)].map((_, i) => "Another text " + i).join("\n") + "\n");
+    check("a file that was written anew has no marks, the notice says so", !outside().length && /most of notes.md anew \(\d+ %\)/.test($("#outsideNotice").textContent), $("#outsideNotice").textContent);
+    $$("#outsideNotice button").find(b => b.textContent === "Compare").click(); await sleep(80);
+    check("... and Compare marks what is new", outside().length > 0 && $("#outsideNotice").hidden && S.editor.getText().startsWith("Another text 0"));
+    window.appCommand("edit.keepChanges"); S.editor.setText(notesWas); await disk(notesWas);
+
     // the file tree: folders as they are, a CSV shows its table, a picture opens in the viewer
     window.FIXTURES.files["tables/results.csv"] = { text: 'run,mass\n1,2.5\n2,"3,1"\n' };
     S.project.tree.push({ name: "tables/results.csv", kind: "csv" }, { name: "photos/bench.jpg", kind: "image" });
