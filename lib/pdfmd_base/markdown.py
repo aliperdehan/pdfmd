@@ -13,7 +13,10 @@ FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 YAML_COMMENTS_RE = re.compile(r"(?:[ \t]*(?:#[^\n]*|\r)?\n)*(?:[ \t]*#[^\n]*\Z)?")
 # PyYAML refuses a tab in many places where Pandoc takes it as a space, more of them without its C part, and it ends a line
 # at U+0085, U+2028 and U+2029, which Pandoc reads as ordinary characters (measured with Pandoc 3.13).
-PANDOC_READS = {0x09: " ", 0x85: "x", 0x2028: "x", 0x2029: "x"}
+PANDOC_READS = {0x85: "x", 0x2028: "x", 0x2029: "x"}
+# A character above U+FFFF written as two escapes, and a key with no name at all (`: x`): Pandoc reads both.
+SURROGATES_RE = re.compile(r"(?<!\\)((?:\\\\)*)\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}")
+EMPTY_KEY_RE = re.compile(r"(?m)^((?: |- )*):(?=[ \n]|\Z)")
 YAML_KEY_RE = re.compile(r"[ \t]*\w[\w .-]*:(?:[ \t\r\n]|\Z)")
 
 
@@ -166,17 +169,41 @@ def front_matter_mistake(text: str) -> tuple[int, str] | None:
     if front is None or yaml is None:
         return None
     first = text.count("\n", 0, front.start("yaml")) + 1
-    problem = _yaml_problem(yaml, front["yaml"])
-    plain = front["yaml"].translate(PANDOC_READS)
-    if problem and plain != front["yaml"]:                 # a tab at the start of a line is one space or more to Pandoc
-        problem = _yaml_problem(yaml, front["yaml"].replace("\t", "    ").translate(PANDOC_READS)) and _yaml_problem(yaml, plain)
-    return problem and (first + problem[0], problem[1])
+    problems = []
+    for block in _pandoc_readings(front["yaml"]):
+        problem = _yaml_problem(yaml, block)
+        if problem is None:
+            return None
+        problems.append(problem)
+    line, reason = max(problems, key=lambda problem: problem[0])           # the one that no reading of what stands before it cures
+    return first + line, reason
+
+
+def _pandoc_readings(block: str):
+    """``block``, then what Pandoc takes it for where PyYAML is stricter: see PANDOC_READS, SURROGATES_RE and EMPTY_KEY_RE. A tab
+    at the start of a line is one space or more."""
+    yield block
+    seen = {block}
+    for tab in (" ", "    "):
+        plain = SURROGATES_RE.sub(r"\1x", block.replace("\t", tab).translate(PANDOC_READS))
+        for reading in (plain, EMPTY_KEY_RE.sub(r'\1"":', plain)):
+            if reading not in seen:
+                seen.add(reading)
+                yield reading
 
 
 def _yaml_problem(yaml, block: str) -> tuple[int, str] | None:
-    """(line in ``block`` from 0, what is wrong) when PyYAML does not read it."""
+    """(line in ``block`` from 0, what is wrong) when PyYAML does not read it. An anchor may be given twice, as YAML 1.2 and
+    Pandoc have it; PyYAML's own composer refuses that."""
+    anchors, documents = set(), 0
     try:
-        yaml.compose(block, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        for event in yaml.parse(block, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
+            if isinstance(event, yaml.AliasEvent) and event.anchor not in anchors:
+                return event.start_mark.line, f"found undefined alias {event.anchor!r}"
+            anchors.add(getattr(event, "anchor", None))
+            documents += isinstance(event, yaml.DocumentStartEvent)
+            if documents > 1:
+                return event.start_mark.line, "found another document"
     except yaml.YAMLError as error:
         mark = getattr(error, "problem_mark", None)
         reason = (getattr(error, "problem", None) or str(error)).split("\n")[0]

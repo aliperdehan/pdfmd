@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.166 — 2026-12-25 — no warning about anchors given twice, escaped emoji and empty keys
+
+Pre-edit state: commit `5604218c`.
+
+- Fix: **`front-matter-left-out` still warned about blocks that Pandoc reads as they are
+  meant**: an anchor given twice (`a: &x 1`, `b: &x 2`), a character written as two
+  escapes (`"\ud83d\ude00"`, an emoji), and a key without a name (`: x`). With `--strict`
+  the build failed for them.
+- The values Pandoc 3.13 reads were compared, not only its exit status, for 156 blocks with
+  both of PyYAML's loaders. An anchor given twice gives each key its own value, the two
+  escapes give the emoji, and `: x` is kept as the value of an empty key.
+- `title: &nbsp;` stays a warning: Pandoc takes `&nbsp;` for an anchor and drops it
+  without a word, so the title is empty; `title: &amp; x` becomes "x".
+- When a block has a real mistake besides, the warning names that one.
+- Not covered: an empty key inside braces or brackets (`a: {: x}`) is still warned about.
+  Without PyYAML's C part half of such a pair of escapes goes unnoticed.
+- Tests: `tests/test_reader.py`: nine more blocks that say nothing and five that do, with
+  both loaders.
+
 ## v3.35.165 — 2026-12-25 — a folder takes chapters called .MD too
 
 Pre-edit state: commit `62ef59c7`.

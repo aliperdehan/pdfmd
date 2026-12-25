@@ -665,11 +665,14 @@ class OneFrontMatterRule(unittest.TestCase):
         for loader in (pdfmd_yaml_support.yaml, pdfmd_yaml):                    # Pandoc's verdict, with and without PyYAML's C part
             with mock.patch.object(pdfmd_yaml_support, "yaml", loader):
                 for block in ("title:\tFoo", "a:\n\tb: 1\n\tc: 2", "\ta: 1", "a: [1,\n\t2]", "a: |\n\tx", "a: >\n  x\n\ty", "a: 1\t# c",
-                              "a: x\u0085y", "a\u0085: 1", "a: x\u2028y"):
+                              "a: x\u0085y", "a\u0085: 1", "a: x\u2028y", "a: &x 1\nb: &x 2", "a: &x 1\nb:\t&x 2\nc: *x",
+                              'icon: "\\ud83d\\ude00"', 'icon: "\\\\\\uD83D\\uDE00 x"', ": x", "a: 1\n: x", "a:\n  : x\n  b: 1", ":",
+                              'icon: "\\ud83d\\ude00"\n: x\nb:\t&q 1\nc: &q 2'):
                     with self.subTest(loader=loader.__name__, reads=block):
                         self.assertIsNone(front_matter_mistake(f"---\n{block}\n---\n"))
                 for block, line in (("a:\tb: c", 2), ("a:\n\tb: @x", 3), ("a:\n  b: 1\n\tc: 2", 4), ("\ta: 1\nb: 2", 3), ("t:\tx\nb: @x", 3),
-                                    ("a: x\u0085y\nb: @x", 3)):
+                                    ("a: x\u0085y\nb: @x", 3), ("a: &x 1\nb: &x 2\nc: *y", 4), ('a: "\\ud83d\\ude00"\nb: @x', 3),
+                                    (": x\nb: @x", 3), ("title: &nbsp;", 2), ("title: &amp; x", 2)):       # Pandoc drops the `&nbsp;`
                     with self.subTest(loader=loader.__name__, refuses=block):
                         self.assertEqual((front_matter_mistake(f"---\n{block}\n---\n") or (0,))[0], line)
         for text in (self.FRONT, self.PROSE, "---\nprose\n---\n", "---\n# c\n---\n", "---\n---\n", "Text.\n", "---\na: [b\n"):
