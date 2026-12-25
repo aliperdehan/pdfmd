@@ -106,6 +106,9 @@ Pre-edit state: commit `31a81b12`.
   warning `tex-bin-no-engine` (with `--explain`, and `--mute` takes it), once per run, and
   pdfmd looks for TeX as if nothing had been named. The warning comes before the build and
   does not make `--strict` fail.
+- Fix before release: `tex-bin-no-engine` appeared on every run, also on a build to HTML
+  or with `-e typst`, and twice with `-o -`. It is now said when a TeX engine is looked
+  for, once per run.
 - `--doctor` says that the named folder is used before the one on PATH. `--user-path add`
   does not offer that folder.
 - Fix: the line "SHA-256 verified" of `--install typst` had no `NOTE` in front, while the

@@ -412,6 +412,14 @@ that is not UTF-8 with one that says so (lib/pdfmd_view/piped.py, 3.35.115). To 
 
 Touches lib/pdfmd_routing, README, reference and security.md.
 
+### A missing image with the build cache
+Not built. When Pandoc makes the PDF, it replaces an image it cannot fetch with its description and warns. With `--cache`
+Pandoc only writes the `.tex`, so `\includegraphics{gone.png}` reaches the engine, which stops: LuaLaTeX, XeLaTeX and
+pdfLaTeX all fail (measured at 3.35.123). Agreed: after a failure that names a missing image, write the `.tex` again with
+that image replaced by its description, warn, and compile once more, keeping the first failure out of the messages and
+the record. Not by replacing images beforehand: LaTeX finds `![Cap](pic)` as `pic.png` where Pandoc does not, so documents
+that build today would lose a picture.
+
 ### Engine speed
 Not built; measure first. An outside review saw XeLaTeX 4.7 times faster than LuaLaTeX on one document, but a first
 LuaLaTeX run builds the font cache, so measure warm. Then decide whether pdfmd prefers a faster engine that built a

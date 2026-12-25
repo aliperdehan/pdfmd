@@ -86,6 +86,8 @@ def path_program(program: str, *, path=None) -> str | None:
 
 
 def which(program: str) -> str | None:
+    if TEX_BIN_FAULT is not None and program in TEX_ENGINE_NAMES:
+        report_tex_bin()
     if pinned := pinned_program(program):
         return pinned
     found = path_program(program)
@@ -538,6 +540,7 @@ def use_managed_tools() -> None:
 
 
 TEX_ENGINE_NAMES = ("lualatex", "xelatex", "pdflatex", "latexmk")
+TEX_BIN_FAULT: str | None = None    # what is wrong with PDFMD_TEX_BIN: which() says it when a build looks for a TeX engine
 TEX_AHEAD_OF: Path | None = None    # the PATH folder that PDFMD_TEX_BIN's folder was put in front of, for --doctor
 
 
@@ -580,18 +583,26 @@ def holds_tex_engine(folder: Path) -> bool:
 
 def named_tex_directory() -> Path | None:
     """The folder `PDFMD_TEX_BIN` names (or the newest one its glob pattern matches), None when it names none or none of
-    them holds a TeX engine. That last case is said once, since the person expects that TeX to be used."""
+    them holds a TeX engine. That last case is kept for report_tex_bin(): a build that needs no TeX says nothing."""
+    global TEX_BIN_FAULT
+    TEX_BIN_FAULT = None
     chosen = os.environ.get("PDFMD_TEX_BIN", "").strip()
     if not chosen:
         return None
     place = Path(os.path.abspath(os.path.expanduser(chosen)))
     folder = place if holds_tex_engine(place) else find_tex_directory([str(place)])
-    if folder is None and "tex-bin-no-engine" not in core.TOOL_WARNED:
-        core.TOOL_WARNED.add("tex-bin-no-engine")
+    if folder is None:
         what = "holds none of " + ", ".join(TEX_ENGINE_NAMES) if place.is_dir() else "is not a folder"
-        emit("warning", "tex-bin-no-engine", f"WARN  PDFMD_TEX_BIN: {core.display_path(place)} {what}; pdfmd looks for TeX on PATH "
-             "and in its usual places instead", file=sys.stderr)
+        TEX_BIN_FAULT = f"{core.display_path(place)} {what}"
     return folder
+
+
+def report_tex_bin() -> None:
+    """Say once per run that PDFMD_TEX_BIN is of no use, since the person expects that TeX to be used."""
+    if "tex-bin-no-engine" not in core.TOOL_WARNED:
+        core.TOOL_WARNED.add("tex-bin-no-engine")
+        emit("warning", "tex-bin-no-engine", f"WARN  PDFMD_TEX_BIN: {TEX_BIN_FAULT}; pdfmd looks for TeX on PATH "
+             "and in its usual places instead", file=sys.stderr)
 
 
 def use_tex_install() -> None:

@@ -1,6 +1,8 @@
 """Issue 15: a TeX that is installed but not on PATH (Windows: C:\\texlive\\2026\\bin\\windows) is found all the same."""
 import io
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,7 +13,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 import pdfmd  # noqa: E402
 from pdfmd_engines import tools as engine_tools  # noqa: E402
 
@@ -89,7 +92,8 @@ class NamedFolder(unittest.TestCase):
         self.system = self.folder("system", "lualatex" + suffix)
         self.named = self.folder("texlive/2026/bin/arch", "lualatex" + suffix, "pandoc" + suffix)
         for patch in (mock.patch.dict(os.environ, {"PATH": os.pathsep.join(map(str, (self.tools, self.system)))}),
-                      mock.patch.object(engine_tools, "TEX_AHEAD_OF", None), mock.patch.object(pdfmd, "TOOL_WARNED", set())):
+                      mock.patch.object(engine_tools, "TEX_AHEAD_OF", None),
+                      mock.patch.object(engine_tools, "TEX_BIN_FAULT", None), mock.patch.object(pdfmd, "TOOL_WARNED", set())):
             patch.start()
             self.addCleanup(patch.stop)
         os.environ.pop("PDFMD_TEX_BIN", None)
@@ -110,6 +114,11 @@ class NamedFolder(unittest.TestCase):
         with redirect_stderr(errors), mock.patch.object(engine_tools, "tex_install_patterns", return_value=[]):
             pdfmd.use_tex_install()
             pdfmd.use_tex_install()                  # an --install in the same run looks again
+            for program in ("typst", "pandoc", "dot"):
+                pdfmd.which(program)
+            self.assertEqual(errors.getvalue(), "")  # said only when a TeX engine is looked for (a build to HTML needs none)
+            for program in engine_tools.TEX_ENGINE_NAMES:
+                pdfmd.which(program)
         return errors.getvalue()
 
     def test_it_wins_over_the_tex_on_path_and_no_other_program_moves(self):
@@ -147,6 +156,19 @@ class NamedFolder(unittest.TestCase):
             self.assertEqual(shown.count("WARN  PDFMD_TEX_BIN: "), 1, shown)
             self.assertIn(why, shown)
             self.assertEqual(os.environ["PATH"], before)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_build_without_tex_says_nothing_and_a_pdf_says_it_once(self):
+        """Also with `-o -`, where a second pdfmd does the build."""
+        pandoc = str(Path(shutil.which("pandoc")).parent)
+        (self.root / "a.md").write_text("# A\n", encoding="utf-8")
+        env = {**os.environ, "PATH": os.pathsep.join((pandoc, os.defpath)), "PDFMD_TEX_BIN": str(self.tools), "PDFMD_NO_PROMPT": "1"}
+        for arguments, count in ((("-t", "html", "-o", "-"), 0), (("-t", "html", "-o", "a.html"), 0),
+                                 (("--dry-run", "--json"), 1), (("-e", "xelatex", "-o", "-"), 1)):
+            with self.subTest(arguments=arguments):
+                done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "a.md", *arguments], cwd=self.root, env=env,
+                                      stdin=subprocess.DEVNULL, capture_output=True)
+                self.assertEqual((done.stdout + done.stderr).count(b"WARN  PDFMD_TEX_BIN: "), count, done.stderr)
 
     def test_an_empty_value_is_no_value(self):
         self.assertEqual(self.use("  "), "")

@@ -46,8 +46,8 @@ deduplicates installers and disables prompts. External commands are refused.
   pip (`preserve_md2pdf_launcher`); a direct `pip install "pdfmd-cli[math]"` does not pass through that step.
 - `PDFMD_TEX_BIN` names the bin folder of the TeX to use (a glob pattern works too). It wins over a TeX on PATH:
   `use_tex_install()` puts it just before the first PATH folder with a TeX engine; what stands earlier on PATH stays first. With no
-  TeX on PATH it goes behind PATH. A folder without lualatex, xelatex, pdflatex or latexmk gives `tex-bin-no-engine`, and pdfmd
-  looks on PATH and in the usual places. `--doctor` names the folder that was put first.
+  TeX on PATH it goes behind PATH. A folder without lualatex, xelatex, pdflatex or latexmk gives `tex-bin-no-engine` when a
+  TeX engine is looked for (a build to HTML says nothing), and pdfmd looks on PATH and in the usual places. `--doctor` names the folder that was put first.
 - `--uninstall` covers only fonts, OCR languages and kits installed by pdfmd (`uninstall_kind`). The bare `--install`
   table names a removal route for every kind.
 
