@@ -68,6 +68,7 @@ class Selection(unittest.TestCase):
         self.assertEqual(len(self.collect([self.folder, self.folder / "B.MD"])), 3)
         self.assertEqual([path.name for path in self.collect([self.folder / "sub"])], ["F.MD"])
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_an_assembly_names_the_assembled_files_it_passes_over(self):
         self.source("a.md")
         self.source("b.md")

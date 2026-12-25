@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.186b — 2026-12-25 — a test skips without Pandoc
+
+Pre-edit state: commit `3b6d4f94`.
+
+- `tests/test_batch_paths.py`: the test of 3.35.185 builds with Pandoc and failed where
+  there is none. No code changes.
+
 ## v3.35.186a — 2026-12-25 — a line of a test back in its place
 
 Pre-edit state: commit `8b2e2d9c`.
