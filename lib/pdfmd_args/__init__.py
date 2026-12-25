@@ -23,6 +23,7 @@ stood, so everything that reads them (the start-folder paths, the command-line b
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -34,13 +35,14 @@ from pdfmd_base import spelling
 PASS_THROUGH = ("--bibliography", "--read", "--template", "--csl")      # Pandoc's options that are a unique start of a pdfmd one (tests/test_bibliography_indent.py)
 # Pandoc's options that always take a value, which may stand after a space. pdfmd's own are skipped when they are looked at.
 PANDOC_VALUES = frozenset("""
-    -A -B -F -H -L -T -d --abbreviations --base-header-level --chunk-template --citation-abbreviations --columns
+    -A -B -F -H -L -M -T -d --abbreviations --base-header-level --chunk-template --citation-abbreviations --columns
     --default-image-extension --defaults --dpi --email-obfuscation --eol --epub-chapter-level --epub-cover-image --epub-embed-font
     --epub-metadata --epub-subdirectory --extract-media --figure-caption-position --filter --highlight-style --id-prefix
     --include-after-body --include-before-body --include-in-header --indented-code-classes --ipynb-output --log --lua-filter
-    --markdown-headings --math-method --number-offset --pdf-engine --pdf-engine-opt --reference-doc --reference-location
+    --markdown-headings --math-method --metadata --number-offset --pdf-engine --pdf-engine-opt --reference-doc --reference-location
     --request-header --resource-path --shift-heading-level-by --split-level --syntax-definition --syntax-highlighting --tab-stop
-    --table-caption-position --title-prefix --toc-depth --top-level-division --track-changes --typst-input --variable-json --wrap
+    --table-caption-position --title-prefix --toc-depth --top-level-division --track-changes --typst-input --variable --variable-json
+    --wrap
 """.split())
 PERSONA_ALIASES = "long aliases from mdpdf, md2pdf and inkmd"
 
@@ -125,29 +127,42 @@ class Parser(argparse.ArgumentParser):
         return super()._get_value(action, arg_string)
 
     def _values_joined(self, arguments):
-        """(`arguments` with the value after each of Pandoc's options written into the option's word, so that argparse does not take
-        it for a file; those words with the pair they stand for)."""
-        out, pairs, index = [], {}, 0
+        """(`arguments` in which each of Pandoc's options that has its value after it, or a value with a space in it, is one word without
+        a space, since argparse takes the rest for files; those words with what was typed). A NUL, which no argument can hold, marks them."""
+        out, typed, index = [], {}, 0
         while index < len(arguments):
             token = arguments[index]
             if token in ("--", "--excerpts"):
                 break
-            value = arguments[index + 1] if index + 1 < len(arguments) else "--"
-            if token in PANDOC_VALUES and value != "--" and token not in self._option_string_actions and not self._get_option_tuples(token):
-                word = token + ("=" if token.startswith("--") else "") + value
-                pairs[word] = [token, value]
+            flag, words = self._pandoc_words(arguments[index:index + 2])
+            if words:
+                word = f"{flag}{'=' if flag.startswith('--') else ''}\0{len(typed)}"
+                typed[word] = words
                 out.append(word)
-                index += 2
+                index += len(words)
                 continue
             out.append(token)
             index += 1
-        return out + arguments[index:], pairs
+        return out + arguments[index:], typed
+
+    def _pandoc_words(self, words):
+        """(the option, the words that belong together) when ``words`` begin with one of Pandoc's options that argparse would misread;
+        else (None, [])."""
+        token = words[0]
+        flag = token.partition("=")[0] if token.startswith("--") else token[:2]
+        if not flag.startswith("-") or flag == "-" or flag in self._option_string_actions or self._get_option_tuples(flag):
+            return None, []
+        if token == flag:
+            return flag, words if flag in PANDOC_VALUES and len(words) == 2 and words[1] != "--" else []
+        if " " not in token or " " in flag or not (token.startswith("--") or flag in PANDOC_VALUES and not os.path.exists(token)):
+            return None, []
+        return flag, [token]
 
     def parse_known_args(self, args=None, namespace=None):
         given = sys.argv[1:] if args is None else list(args)
-        arguments, pairs = self._values_joined(given)
+        arguments, typed = self._values_joined(given)
         named, extras = self._parse_words(arguments, namespace)
-        return named, [word for token in extras for word in pairs.get(token, [token])]
+        return named, [word for token in extras for word in typed.get(token, [token])]
 
     def _parse_words(self, arguments, namespace):
         parsed = arguments.copy()
@@ -1565,8 +1580,14 @@ def normalise_metadata_options(arguments: list[str]) -> list[str]:
     if "--" in arguments:
         index = arguments.index("--")
         before, separator, after = arguments[:index], ["--"], arguments[index + 1:]
-    return ["-M" if token == "--metadata" else "-M" + token[len("--metadata="):]
-            if token.startswith("--metadata=") else token for token in before] + separator + after
+    named = []
+    for token in before:
+        if token == "--metadata=":
+            named += ["-M", ""]                     # `-M` alone would take the next word
+        else:
+            named.append("-M" if token == "--metadata" else "-M" + token[len("--metadata="):]
+                         if token.startswith("--metadata=") else token)
+    return named + separator + after
 
 
 def normalise_style_options(arguments: list[str]) -> list[str]:

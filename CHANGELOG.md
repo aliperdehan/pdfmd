@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.187 — 2026-12-25 — a space in the value of a Pandoc option
+
+Pre-edit state: commit `e0df1473`.
+
+- Fix: **`pdfmd x.md -H "my h.tex"` stopped with
+  `-Hmy h.tex: no such file or directory`**, and so did `--resource-path ".:my pics"`,
+  `--title-prefix "My Site"` and `--pdf-engine-opt "-a b"`. They worked after the document
+  until 3.35.177. The option and its value go through argparse as one marked word now, and
+  Pandoc gets what was typed.
+- Fix: the same words before the document, `--title-prefix="My Site"` and `-H"my h.tex"`
+  in any place, which never worked.
+- Fix: `-M a=b x.md`, `--metadata a=b x.md` and `--variable a=b x.md` took `a=b` for a
+  file. Pandoc writes their value as `KEY[=VALUE]`, but the word itself is required.
+- A file whose name begins with such an option and has a space (`-Hello world.md`) is
+  still a file when it exists.
+- Not covered: `-M` with nothing after it takes the next word, as Pandoc does.
+- Tests: `tests/test_bibliography_indent.py`: seven options with ten values (spaces, a
+  leading minus, `=`, quotes, empty, Cyrillic), glued, with `=` and with a space, before
+  and after the document, with `-b`, `--input` and `--`; the name in the message for a
+  missing file.
+
 ## v3.35.186b — 2026-12-25 — a test skips without Pandoc
 
 Pre-edit state: commit `3b6d4f94`.
@@ -164,9 +185,11 @@ Pre-edit state: commit `227a4d55`.
 Pre-edit state: commit `92b054b3`.
 
 - Fix: **`pdfmd --resource-path .:r x.md` stopped with ".:r: no such file or directory"**,
-  and so did `--toc-depth 2 x.md`, `-L a.lua x.md` and every other Pandoc option whose
-  value stands after a space and before the document. After the document, or with `=`,
-  they worked.
+  and so did `--toc-depth 2 x.md`, `-L a.lua x.md` and other Pandoc options whose value
+  stands after a space and before the document. After the document, or with `=`, they
+  worked, unless the value has a space in it and stands after `=`.
+- `-M`, `--metadata` and `--variable`, and a value with a space in it, were not covered and
+  partly made worse; 3.35.187 repairs that.
 - pdfmd now knows the Pandoc options that always take a value (`PANDOC_VALUES` in
   `lib/pdfmd_args/`). Pandoc gets the words as they were typed.
 - Not covered: an option that a later Pandoc brings, until it is in that list; `=` works for it.

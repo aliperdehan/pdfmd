@@ -152,6 +152,8 @@ class NoAbbreviation(unittest.TestCase):
 
     def test_a_value_after_a_space_is_no_file(self):
         """`--resource-path .:r x.md`: argparse took `.:r` for a file, because it does not know the option."""
+        from pdfmd_args import normalise_metadata_options
+
         parse = pdfmd.build_parser().parse_known_args
         for before in (["--resource-path", ".:r"], ["--toc-depth", "2", "--number-sections"], ["-L", "a.lua"],
                        ["--shift-heading-level-by", "-1"], ["--filter", "a", "--filter", "b"], ["--resource-path=.:r"]):
@@ -163,8 +165,33 @@ class NoAbbreviation(unittest.TestCase):
                     if "--" not in after:
                         named, pandoc = parse([*after, *before])
                         self.assertEqual(([str(path) for path in named.path], pandoc), (["x.md"], before))
+        for value in ("my h.tex", "-a b", "-x", "--y z", "a=b c", "\"q\" 'r'", "", "\u041f\u0440\u0438\u0432\u0435\u0442 \u043c\u0438\u0440", "a=b", " "):
+            for option in ("-H", "-M", "--resource-path", "--title-prefix", "--pdf-engine-opt", "--variable", "--metadata"):
+                glued = option + ("=" if option.startswith("--") else "") + value
+                for typed in ([option, value], *([[glued]] if glued != option else [])):
+                    wanted = typed
+                    if option == "--metadata":                          # pdfmd hands it on under its short name
+                        wanted = ["-M" + value] if typed == [glued] and value else ["-M", value]
+                    for before, after in ((typed, ["x.md"]), (["x.md"], typed), (["-b", *typed], ["x.md"]), (["--input", "x.md"], typed), (typed, ["--", "x.md"])):
+                        with self.subTest(before=before, after=after):
+                            named, pandoc = parse(normalise_metadata_options([*before, *after]))
+                            self.assertEqual([str(path) for path in named.path], ["x.md"])
+                            self.assertEqual([word for word in pandoc if word != "--"], wanted)
         named, pandoc = parse(["--toc", "x.md", "--toc-depth"])
         self.assertEqual(([str(path) for path in named.path], pandoc), (["x.md"], ["--toc", "--toc-depth"]))
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_a_missing_file_is_named_as_it_was_typed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "x.md").write_text("# A\n", encoding="utf-8")
+            for arguments, name in ((("-H", "gone h.tex", "x.md"), "gone h.tex"), (("x.md", "-H", "gone h.tex"), "gone h.tex"),
+                                    (("--resource-path", "a b", "gone x.md"), "gone x.md")):
+                with self.subTest(arguments=arguments):
+                    done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments, "--to", "html"], cwd=folder,
+                                          capture_output=True, encoding="utf-8")
+                    self.assertNotEqual(done.returncode, 0)
+                    self.assertIn(f"'{name}'", done.stdout + done.stderr)
+                    self.assertNotIn("\0", done.stdout + done.stderr)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_the_options_with_a_value_are_pandocs(self):
