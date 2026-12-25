@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.15"
+let appVersion = "0.5.16"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -77,7 +77,7 @@ enum Settings {
         Item(key: "mirrorOpacity", value: 30, label: "Marked lines in the text (%)", help: "how strong the ground is behind the lines that belong to the block under the pointer in the live view; 0 = none", tab: "Studio"),
         Item(key: "studioScrollDelayMs", value: 80, label: "Pause before the live view follows a scroll (ms)", help: "the live view follows the text's scrolling after it has paused this long", tab: "Studio"),
         Item(key: "studioRenderTimeout", value: 20, label: "Stop pandoc after (s)", help: "a preview that takes longer than this is stopped (a filter that hangs); 0 = never", tab: "Studio"),
-        Item(key: "studioPaneWidth", value: 520, label: "Result width (pt)", help: "the width of the result when it opens; it is set to the width the pane had when it was last hidden", tab: "Studio"),
+        Item(key: "studioPaneWidth", value: 520, label: "Result width (pt)", help: "the width of the result when it opens; dragging its edge sets it", tab: "Studio"),
         Item(key: "studioMinEditorWidth", value: 300, label: "Least width of the text (pt)", help: "the divider cannot be dragged to make the text narrower than this", tab: "Studio"),
         Item(key: "studioMinPaneWidth", value: 200, label: "Least width of the result (pt)", help: "the divider cannot be dragged to make the result narrower than this", tab: "Studio"),
         Item(key: "studioServerTimeout", value: 30, label: "Wait for the studio's server (s)", help: "the web studio starts `pdfmd --serve` for its folder and waits this long for it to say where it listens; then it gives up and shows why", tab: "Studio"),

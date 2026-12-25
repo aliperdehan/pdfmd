@@ -240,6 +240,31 @@ enum Smoke {
         w3?.close()
         spin(0.3)
         check("closing a tab leaves the others", w1.tabbedWindows?.count == 2, "\(w1.tabbedWindows?.count ?? -1)")
+        // sidebar and result belong to the window, whichever tab is in front
+        if let c1 = w1.windowController as? EditorWindowController, let c2 = w2?.windowController as? EditorWindowController {
+            func lay() { for c in [c1, c2] { c.window?.contentView?.layoutSubtreeIfNeeded() } }
+            func panes(_ c: EditorWindowController) -> String { lay(); let l = c.shownPanes; return "\(l.sidebar ? Int(l.sidebarWidth.rounded()) : 0) \(l.result ? Int(l.resultWidth.rounded()) : 0)" }
+            let kept = ["sidebarWidth", "studioPaneWidth", "sidebarShown"].map { ($0, Settings.store.object(forKey: $0)) }
+            w1.setFrame(NSRect(x: 60, y: 60, width: 1000, height: 600), display: false)
+            _ = AppDelegate.selectTab(1, in: w1)
+            c1.split.setSidebar(true, animated: false, width: 250)
+            c1.studio.show(growWindow: true); c1.split.setResultWidth(330)
+            check("the other tab shows nothing of it while it is behind", c2.studio.pane == nil, panes(c2))
+            _ = AppDelegate.selectTab(2, in: w1)
+            check("it has sidebar and result as wide as the first once it is in front", panes(c2) == panes(c1) && panes(c2) == "250 330", "\(panes(c1)) | \(panes(c2))")
+            check("the window has one size", w2?.frame.size == w1.frame.size, "\(w1.frame) \(w2?.frame ?? .zero)")
+            let w4 = AppDelegate.newTab(next: w2, show: false), c4 = w4?.windowController as? EditorWindowController
+            w4?.contentView?.layoutSubtreeIfNeeded()
+            check("a new tab opens with both", c4.map(panes) == "250 330", c4.map(panes) ?? "none")
+            let wide = w1.frame.width, grown = c4?.studio.grewBy ?? -1
+            c4?.studio.hide()
+            check("hidden in the new tab: the window gives back what it had grown by in the first", w4.map { abs($0.frame.width - (wide - grown)) < 1 } == true, "\(wide) - \(grown) = \(w4?.frame.width ?? 0)")
+            c4?.split.setSidebar(false, animated: false)
+            w4?.close(); spin(0.3)
+            _ = AppDelegate.selectTab(1, in: w1)
+            check("... and the tab after it has neither, although the other one was closed", panes(c1) == "0 0" && c1.studio.grewBy == 0, panes(c1))
+            for (key, value) in kept { value == nil ? Settings.remove([key]) : Settings.set(key, value) }
+        } else { check("both tabs are editors", false) }
         check("command-1 picks the first tab", AppDelegate.selectTab(1, in: w1) && w1.tabGroup?.selectedWindow === w1)
         check("command-2 picks the second tab", AppDelegate.selectTab(2, in: w1) && w1.tabGroup?.selectedWindow === w2)
         check("a number past the last tab does nothing", !AppDelegate.selectTab(5, in: w1) && w1.tabGroup?.selectedWindow === w2)
@@ -489,7 +514,7 @@ enum Smoke {
     }
 
     static func scroll(_ parts: EditorParts, to y: CGFloat) {
-        parts.scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
+        parts.scroll.contentView.scroll(to: NSPoint(x: parts.scroll.contentView.bounds.minX, y: y))     // the text begins right of the line numbers, not at 0
         parts.scroll.reflectScrolledClipView(parts.scroll.contentView)
         spin(Double(Settings.int("scrollDelayMs") + Settings.int("highlightDelayMs")) / 1000 + 0.2)   // the debounced colour pass runs
     }

@@ -86,6 +86,16 @@ enum StudioSmoke {
         check("math became MathML", (js(page(), "document.querySelector('math') !== null") as? Bool) == true)
         check("a picture beside the document loads", PDFSmoke.wait(10) { (js(page(), "document.images.length > 0 && document.images[0].naturalWidth") as? Double ?? 0) > 0 }, "\(js(page(), "document.images.length > 0 ? document.images[0].src : 'none'") ?? "nil")")
 
+        let ground = { js(page(), "getComputedStyle(document.documentElement).backgroundColor") as? String ?? "none" }
+        func rgb(_ c: NSColor) -> String { let c = c.usingColorSpace(.sRGB)!; return "rgb(\([c.redComponent, c.greenComponent, c.blueComponent].map { String(Int(($0 * 255).rounded())) }.joined(separator: ", ")))" }
+        check("the page has the ground of the text, and no time beside the switch", ground() == rgb(Palette.background) && pane.status.stringValue.isEmpty, "\(ground()) \(rgb(Palette.background)) \(pane.status.stringValue)")
+        let theme = (key: Palette.systemIsDark ? "themeDark" : "theme", was: Settings.store.string(forKey: Palette.systemIsDark ? "themeDark" : "theme")), before = ground()
+        Settings.set(theme.key, "Dendrobates (Dark)")
+        check("another theme colours it anew", PDFSmoke.wait(10) { ground() == rgb(Palette.background) && ground() != before }, "\(before) \(ground()) \(rgb(Palette.background))")
+        if let was = theme.was { Settings.set(theme.key, was) } else { Settings.remove([theme.key]) }
+        check("... and back", PDFSmoke.wait(10) { ground() == before }, "\(ground())")
+        spin(0.5)
+
         picture("result")
 
         // the text in the window, not the file

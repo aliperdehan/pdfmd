@@ -31,28 +31,34 @@ final class EditorSplit: NSSplitViewController {
     }
 
     /// Up to the divider. The view itself can be narrower: macOS 26 insets it by 8 points, and with its own width remembered it would shrink at every drag.
-    var sidebarWidth: CGFloat {
-        let view = text.viewController.view
-        return splitView.convert(view.bounds, from: view).minX - splitView.dividerThickness
-    }
+    var sidebarWidth: CGFloat { textStart - gap }
+    private var textStart: CGFloat { let view = text.viewController.view; return splitView.convert(view.bounds, from: view).minX }
+    /// What lies between the place given to the divider and the text. macOS 26 draws none beside a sidebar and still says 1 for its thickness: taken as said, the sidebar lost a point with
+    /// every tab that took over its width.
+    private lazy var gap = splitView.dividerThickness
     private var told = false
     var sidebarShown: Bool { !side.isCollapsed }
 
-    func setSidebar(_ show: Bool, animated: Bool) {
-        guard show != sidebarShown else { return }
+    /// `width`: another tab's, else the remembered one.
+    func setSidebar(_ show: Bool, animated: Bool, width: CGFloat? = nil) {
+        guard show != sidebarShown || (show && width.map { abs($0 - sidebarWidth) > 0.5 } == true) else { return }
         if animated { side.animator().isCollapsed = !show; return }
         side.isCollapsed = !show
         view.layoutSubtreeIfNeeded()
-        if show { splitView.setPosition(max(side.minimumThickness, CGFloat(Settings.number("sidebarWidth"))), ofDividerAt: 0) }
+        guard show else { return }
+        let place = max(side.minimumThickness, width ?? CGFloat(Settings.number("sidebarWidth")))
+        splitView.setPosition(place, ofDividerAt: 0)
+        view.layoutSubtreeIfNeeded()
+        if (0...splitView.dividerThickness).contains(textStart - place) { gap = textStart - place }
     }
 
     override func toggleSidebar(_ sender: Any?) { setSidebar(!sidebarShown, animated: !Settings.checking) }
 
     override func splitViewDidResizeSubviews(_ notification: Notification) {
         super.splitViewDidResizeSubviews(notification)
-        guard notification.userInfo?["NSSplitViewDividerIndex"] as? Int == 0, sidebarShown, NSSplitView.isDragged else { return }
-        let width = sidebarWidth
-        if width >= side.minimumThickness { Settings.store.set(Double(Int(width)), forKey: "sidebarWidth") }
+        guard let divider = notification.userInfo?["NSSplitViewDividerIndex"] as? Int, NSSplitView.isDragged else { return }
+        if divider == 0, sidebarShown, sidebarWidth >= side.minimumThickness { Settings.store.set(Double(Int(sidebarWidth)), forKey: "sidebarWidth") }
+        if divider == splitViewItems.count - 2, let result, resultWidth >= result.minimumThickness { Settings.store.set(Double(Int(resultWidth)), forKey: "studioPaneWidth") }
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -77,7 +83,14 @@ final class EditorSplit: NSSplitViewController {
         result = item
         applySettings()
         addSplitViewItem(item)
-        self.view.layoutSubtreeIfNeeded()
+        setResultWidth(width)
+    }
+
+    var resultWidth: CGFloat { result?.viewController.view.frame.width ?? 0 }
+
+    func setResultWidth(_ width: CGFloat) {
+        guard result != nil else { return }
+        view.layoutSubtreeIfNeeded()
         splitView.setPosition(max(text.minimumThickness, splitView.bounds.width - width - splitView.dividerThickness), ofDividerAt: splitViewItems.count - 2)
     }
 

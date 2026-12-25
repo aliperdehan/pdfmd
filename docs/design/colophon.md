@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.15; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.16; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -229,8 +229,10 @@ editor's preview pane already does. Nothing native is laid over the page.
   in `gui/web/js/insert.js` and `Insert.swift`, with one file of cases for both (`tests/fixtures/insert-cases.json`). Chosen
   again at once, a command takes out what it put in; a selection is never lost (it is wrapped, taken into a div, or stays
   before a table); a block gets blank lines where the text around needs them.
-  Still to come: tabs that share the sidebar, the result and their widths. A
-  button appears with the thing it opens. The first bar costs about 50 ms when a window opens, later ones about 35 ms
+  Tabs (Colophon 0.5.16, `TabPanes.swift`): every tab is a window of its own to macOS, with its own sidebar and result, so
+  the tab that comes to the front takes over what the one before it showed: both panes, their widths, the place in the list
+  of files. A tab nobody looks at makes no live view.
+  A button appears with the thing it opens. The first bar costs about 50 ms when a window opens, later ones about 35 ms
   (measured on a busy machine; it is AppKit's own work).
 - Formatting lives in the menus, the keys and the Insert button. The Log is reached from a failed build and from the menu.
 - Search, Checks and History have no button until they work (agreed for Checks and History, which are hidden since

@@ -447,6 +447,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         }
         say("")
         NotificationCenter.default.addObserver(self, selector: #selector(closeStudio(_:)), name: NSWindow.willCloseNotification, object: window)
+        NotificationCenter.default.addObserver(self, selector: #selector(tabShown(_:)), name: NSWindow.didBecomeMainNotification, object: window)
         NotificationCenter.default.addObserver(forName: NSText.didChangeNotification, object: parts.textView, queue: .main) { [weak self] _ in
             self?.builder.textEdited()
             self?.exporter.textEdited()
@@ -481,7 +482,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
 
     deinit { NotificationCenter.default.removeObserver(self) }
 
-    @objc private func closeStudio(_ notification: Notification) { studio.close(); sidebar.stop() }
+    @objc private func closeStudio(_ notification: Notification) { TabPanes.closing(self); studio.close(); sidebar.stop() }
+    @objc private func tabShown(_ notification: Notification) { TabPanes.shown(self) }
 
     /// A setting was changed in the Preferences window: apply what can be applied to this open window (the text engine cannot).
     @objc func settingsChanged() {
@@ -494,6 +496,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         statusBar.applyColours()
         strip.applyColours()
         split.applySettings()
+        studio.coloursChanged()
         bar.refresh()
         showStatusBar()
         showLineNumbers()

@@ -1,5 +1,33 @@
 # Changelog — pdfmd.py
 
+## v3.35.125b — 2026-12-25 — Colophon 0.5.16
+
+Pre-edit state: commit `0f940e99`.
+
+- **Sidebar and result belong to the window, not to the tab.** Every tab is a window of its
+  own to macOS, with its own sidebar and its own result, so a change of the tab made the text
+  jump: the one had a sidebar, the other had none, or a wider one. Now the tab that comes to
+  the front takes over what the tab before it showed: both panes, their widths, the folders
+  that are open and the place in the list of files. A new tab opens like that too. A tab
+  nobody looks at makes no live view, and what the window had grown by for the result is
+  given back by whichever tab hides it.
+- **A text without a file has the colours of the theme in its result.** It gets pandoc's own
+  page, which was near black beside the grey of the text, and said "0.19 s" beside the
+  switch. Another theme or appearance colours it anew.
+- The width of the result is remembered when its edge is dragged (`studioPaneWidth`), as the
+  sidebar's is. It was read when the result was hidden, so a small window that had squeezed
+  the pane made every later one narrow.
+- The sidebar lost a point of its width with every tab that took it over: macOS 26 says 1
+  for the thickness of a divider that it does not draw there. The gap is measured now.
+- Tests: `--smoke-tabs` (seven checks: hidden behind, equal when in front, a new tab, one
+  size of the window, given back in another tab, none after that) and `--smoke-studio`
+  (ground, no time, another theme, back). Two older checks were wrong for a long document
+  and are repaired: `--smoke` scrolled the text under the line numbers, `--smoke-build`
+  asked for the place of a line before TextKit 2 had laid it out.
+- Seen in a real window, dark and light: tabs made, switched, a width dragged in one and
+  found in the other, Live and PDF shared, a tab pulled out into a window of its own keeps
+  what it showed. All eighteen `--smoke-*` checks pass.
+
 ## v3.35.125a — 2026-12-25 — Colophon 0.5.15
 
 Pre-edit state: commit `208b4732`.

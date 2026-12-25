@@ -139,6 +139,15 @@ enum Palette {
         return (try? JSONSerialization.data(withJSONObject: ["light": look(false), "dark": look(true)], options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
     }
 
+    /// The ground and the text of pandoc's own page beside the text, as the text has them now; empty when the theme does not colour the canvas.
+    static func pageStyle() -> String {
+        let dark = systemIsDark
+        guard canvas, (dark ? darkTheme : lightTheme) != nil else { return "" }
+        var css = ""
+        asking(dark: dark) { css = ":root { color-scheme: \(windowIsDark(dark: dark) ? "dark" : "light"); background: \(hex(background)); color: \(hex(text)); }\n" }
+        return css
+    }
+
     static func listing() -> String {
         var lines = ["theme files found: " + (Theme.available().joined(separator: ", ")),
                      "theme in use: light \(lightTheme?.name ?? "none (built-in soft colours)"), dark \(darkTheme?.name ?? "none (built-in soft colours)")"]

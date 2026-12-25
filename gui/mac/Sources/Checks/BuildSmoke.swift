@@ -255,6 +255,7 @@ enum BuildSmoke {
         Settings.set("theme", nil)
         NSApp.appearance = nil
         c.strip.press("Go to Line 120")
+        spin(0.1)               // TextKit 2 lays a far-away place out after the call; asked at once, the text is still at its top and the line has no place
         check("the caret is at the start of line 120", caretLine(tv) == 120 && (tv.string as NSString).character(at: tv.selectedRange().location - 1) == 10, "line \(caretLine(tv))")
         // asked of the text view, not of a layout manager: that would switch TextKit 2 off
         let onScreen = tv.firstRect(forCharacterRange: NSRange(location: tv.selectedRange().location, length: 1), actualRange: nil)

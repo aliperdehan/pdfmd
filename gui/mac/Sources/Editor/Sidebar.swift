@@ -197,7 +197,20 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         return path.hasPrefix(folder + "/") ? String(path.dropFirst(folder.count + 1)) : nil
     }
 
-    private func showFiles() {
+    /// The folder that is listed.
+    var folderKey: String? { server.map { FolderServer.key($0.folder) } }
+
+    /// How far the list of files is scrolled.
+    var filesTop: CGFloat {
+        get { files.enclosingScrollView?.contentView.bounds.minY ?? 0 }
+        set {
+            guard let scroll = files.enclosingScrollView else { return }
+            scroll.contentView.scroll(to: scroll.contentView.constrainBoundsRect(NSRect(origin: NSPoint(x: 0, y: newValue), size: scroll.contentView.bounds.size)).origin)
+            scroll.reflectScrolledClipView(scroll.contentView)
+        }
+    }
+
+    func showFiles() {
         guard isActive else { return }
         var said = "", retry = false
         switch server?.state {
@@ -291,7 +304,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
                 guard let doc else { return }
                 if doc.windowControllers.isEmpty { doc.makeWindowControllers() }
                 guard let window = doc.windowControllers.first?.window else { return }
-                if !already, let host = owner?.window { host.addTabbedWindow(window, ordered: .above) }
+                if !already, let host = owner?.window { TabPanes.add(window, beside: host) }
                 if !Settings.checking { doc.showWindows() }
             }
         }

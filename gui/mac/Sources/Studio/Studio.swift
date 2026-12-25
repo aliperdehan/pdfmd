@@ -75,7 +75,7 @@ enum HTMLRender {
     }
 
     /// Renders on a background queue; `done` runs on the main thread.
-    static func render(_ text: String, source: URL?, name: String, cache: PreviewCache, done: @escaping (Output) -> Void) {
+    static func render(_ text: String, source: URL?, name: String, colours: String = "", cache: PreviewCache, done: @escaping (Output) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let started = Date()
             var out = Output()
@@ -84,7 +84,7 @@ enum HTMLRender {
                 out.error = "pandoc was not found (install it, or name it in Settings > Studio)"
                 return
             }
-            var head = "<style>\n\(builtInStyle)\n</style>\n"
+            var head = "<style>\n\(builtInStyle)\n\(colours)</style>\n"
             if let base = source?.deletingLastPathComponent() {
                 head = "<base href=\"\(base.absoluteString.hasSuffix("/") ? base.absoluteString : base.absoluteString + "/")\">\n" + head
             }
@@ -195,7 +195,8 @@ final class PreviewPane: NSView {
 final class StudioController: NSObject {
     weak var owner: EditorWindowController?
     private(set) var pane: PreviewPane?
-    private var grewBy: CGFloat = 0
+    /// By how much the window grew for the result, so that hiding it takes the same off again.
+    private(set) var grewBy: CGFloat = 0
     private var pdfURL: URL?
     private var renderWork: DispatchWorkItem?
     private var scrollWork: DispatchWorkItem?
@@ -228,11 +229,25 @@ final class StudioController: NSObject {
 
     func toggle() { isShown ? hide() : show(growWindow: true) }
 
-    func show(growWindow: Bool) {
+    /// What another tab of the window showed: the window has its size already.
+    func take(shown: Bool, width: CGFloat, grewBy grown: CGFloat) {
+        if shown, isShown {
+            owner?.split.setResultWidth(width)
+            applyMode()                 // Live or PDF may have been chosen in the other tab
+        } else if shown {
+            show(growWindow: false, width: width)
+        } else if isShown {
+            grewBy = 0
+            hide()
+        }
+        grewBy = shown ? grown : 0
+    }
+
+    func show(growWindow: Bool, width wanted: CGFloat? = nil) {
         guard !isShown, let owner, let window = owner.window else { return }
         let pane = PreviewPane(frame: NSRect(x: 0, y: 0, width: 520, height: window.contentLayoutRect.height))
         self.pane = pane
-        let width = Settings.number("studioPaneWidth")
+        let width = wanted ?? Settings.number("studioPaneWidth")
         if growWindow, let screen = window.screen ?? NSScreen.main {
             var frame = window.frame
             let room = screen.visibleFrame.maxX - frame.maxX
@@ -259,12 +274,10 @@ final class StudioController: NSObject {
     }
 
     func hide() {
-        guard let owner, let window = owner.window, let pane else { return }
+        guard let owner, let window = owner.window, pane != nil else { return }
         renderWork?.cancel()
         for o in observers { NotificationCenter.default.removeObserver(o) }
         observers = []
-        let width = pane.frame.width
-        if width >= minPane { Settings.set("studioPaneWidth", Double(Int(width))) }
         dropLive()
         owner.split.hideResult()
         var frame = window.frame
@@ -285,8 +298,6 @@ final class StudioController: NSObject {
         dropLive()
         previewCache.close()
     }
-
-    private var minPane: CGFloat { CGFloat(Settings.number("studioMinPaneWidth")) }
 
     // MARK: following the text
 
@@ -409,9 +420,10 @@ final class StudioController: NSObject {
         rendering = true
         again = false
         editedSinceRender = false
+        drawnColours = Palette.pageStyle()
         let name = owner.document?.displayName ?? "preview"
         let fraction = Settings.flag("studioFollow") ? editorFraction() : nil
-        HTMLRender.render(owner.currentString(), source: source, name: name, cache: previewCache) { [weak self] out in
+        HTMLRender.render(owner.currentString(), source: source, name: name, colours: drawnColours, cache: previewCache) { [weak self] out in
             guard let self else { return }
             self.rendering = false
             guard !self.closed else { return }
@@ -422,7 +434,7 @@ final class StudioController: NSObject {
                 if let file = out.file {
                     if pane.html.url == file { pane.html.reload(fraction: fraction) }
                     else { pane.html.load(file, readAccess: URL(fileURLWithPath: "/"), fraction: fraction) }
-                    pane.status.stringValue = out.error.isEmpty ? String(format: "%.2f s", out.seconds) : "warning: " + first
+                    pane.status.stringValue = out.error.isEmpty ? "" : "warning: " + first
                 } else {
                     pane.status.stringValue = "error: " + first   // the old page stays
                 }
@@ -430,6 +442,13 @@ final class StudioController: NSObject {
             }
             if self.again { self.again = false; self.render() }
         }
+    }
+
+    private var drawnColours = ""
+
+    /// Another theme or appearance: pandoc's page has its colours in it and is made again; the live view changes its own.
+    func coloursChanged() {
+        if isShown, !showsPDF, pane?.live == nil, Palette.pageStyle() != drawnColours { render() }
     }
 
     /// View > Reload: the page is made again, or the PDF read again (another program may have built it).

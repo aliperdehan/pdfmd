@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         guard let doc = try? NSDocumentController.shared.openUntitledDocumentAndDisplay(false) else { return nil }
         if doc.windowControllers.isEmpty { doc.makeWindowControllers() }
         guard let window = doc.windowControllers.first?.window else { return nil }
-        host.addTabbedWindow(window, ordered: .above)
+        TabPanes.add(window, beside: host)
         if show { window.makeKeyAndOrderFront(nil) }
         return window
     }
@@ -147,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     static func selectTab(_ n: Int, in window: NSWindow?) -> Bool {
         guard let window, let tabs = window.tabbedWindows, n >= 1, n <= tabs.count else { return false }
         window.tabGroup?.selectedWindow = tabs[n - 1]
+        if let tab = tabs[n - 1].windowController as? EditorWindowController { TabPanes.shown(tab) }
         tabs[n - 1].makeKeyAndOrderFront(nil)
         return true
     }
