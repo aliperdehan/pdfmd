@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.197a — 2026-12-25
+
+Pre-edit state: commit `16fff3c6`.
+
+- Tests only: `test_a_character_that_the_font_lacks` (tests/test_cache_missing_images.py)
+  named TeX Gyre Heros, which GitHub's Linux machines do not have, and failed there; it
+  uses Latin Modern now, which comes with every TeX installation pdfmd is tested on.
+
 ## v3.35.197 — 2026-12-25
 
 Pre-edit state: commit `d55542b6`.

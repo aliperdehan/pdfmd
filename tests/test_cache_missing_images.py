@@ -273,7 +273,7 @@ class Builds(unittest.TestCase):
         self.assertEqual(self.warned("Text ![Here](pic.png).\n", "pdflatex", "--strict"), [])
 
     def test_a_character_that_the_font_lacks(self):
-        text = "---\nmainfont: texgyreheros-regular.otf\n---\n\nText \u6f22 here.\n"
+        text = "---\nmainfont: lmroman10-regular.otf\n---\n\nText \u6f22 here.\n"
         options = ("--no-auto", "unicode")
         plain, cached = (self.warned(text, "lualatex", *options, switch) for switch in ("--no-cache", "--cache"))
         self.assertTrue(plain and all("Missing character" in line for line in plain), plain)
