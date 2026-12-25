@@ -7,7 +7,7 @@ Pre-edit state: commit `b0adfb1e`.
 - Fix: **on Python 3.9 every Word build ended with a TypeError.** The module that takes
   the page-number fields out wrote a type as `str | None`, which Python 3.9 evaluates, and
   refuses, when the module loads. Its annotations are postponed now, as in the other
-  modules.
+  modules. The fault came with 3.34.140 and is in the published 3.34.643.
 - The test for old Pythons only parsed the files, and such a line parses. It now also
   finds a union in an annotation that would be evaluated
   (tests/test_old_python_syntax.py); this was the only one in the repository.
