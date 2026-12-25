@@ -487,6 +487,13 @@ class Builds(unittest.TestCase):
         self.build(f"![One]({folder}/plain.svg)\n", "pdflatex")
         self.assertEqual(self.forms(), [45])
 
+    def test_a_missing_svg_with_an_absolute_path(self):
+        gone = quote((self.root / "gone.svg").as_posix())
+        for text in (f"Text ![the words]({gone}) more.\n", f"![A caption]({gone})\n"):
+            for engine in ("pdflatex", "lualatex"):
+                with self.subTest(text=text, engine=engine):
+                    self.assertIn(WARNING.format(gone), self.build(text, engine).stdout)
+
     @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
     def test_a_finished_drawing_of_an_svg_from_the_resource_path(self):
         self.drawn("there", 60)

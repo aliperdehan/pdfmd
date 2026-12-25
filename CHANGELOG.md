@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.194 — 2026-12-25
+
+Pre-edit state: commit `837a2d21`.
+
+- Fixed: with `--cache`, an SVG named by an absolute path that is not there stopped the build
+  ("Package svg Error: File `gone.svg' is missing"). Its description takes its place now, with
+  Pandoc's warning, as without the cache and as for a relative path or a PNG. The filter left such
+  a picture to LaTeX, whose svg package stops at it.
+- Found by the review of 3.35.191; the fault is older.
+- Tests: such an SVG in a sentence and alone in a paragraph, with pdfLaTeX and LuaLaTeX (all four
+  failed before).
+
 ## v3.35.193 — 2026-12-25
 
 Pre-edit state: commit `35f6c369`.

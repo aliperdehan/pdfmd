@@ -290,7 +290,7 @@ local function from_absolute(image, name)
   local unreadable = stops_tex(name)
   if not unreadable and (not name:lower():match("%.svg$") or has_drawing(name)) then return nil end
   local folder, extension = by_pandoc({"."}, name)
-  if not folder then return unreadable and described(image) or nil end
+  if not folder then return described(image) end        -- for an SVG too: LaTeX's svg package stops at one that is not there
   local path = name .. extension
   if path:lower():match("%.svg$") then
     local pdf = drawing(path)
