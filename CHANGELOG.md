@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.165 — 2026-12-25 — a folder takes chapters called .MD too
+
+Pre-edit state: commit `62ef59c7`.
+
+- Fix: **`pdfmd -r FOLDER` left out a chapter called `B.MD` without a word**, with `--strict`
+  too, on macOS and Linux. Named on the command line the same file was a chapter.
+- A folder now takes `.md` in any letter case, with `--recursive` too. The order does not
+  change: chapters were already sorted without regard to case.
+- To know: a document made from a folder that holds such a file gets that chapter now.
+- Not covered: `-b FOLDER` still passes over `B.MD` on those systems.
+- Tests: `tests/test_undecodable_input.py`: three spellings among lower-case names, their
+  order, `--recursive`, a file both found and named, one that is not UTF-8, and a folder
+  whose only chapter is `F.MD`.
+
 ## v3.35.164 — 2026-12-25 — a foreign PDFMD_WRITER_TARGETS does no harm
 
 Pre-edit state: commit `9f7ee16c`.

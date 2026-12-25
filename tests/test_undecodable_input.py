@@ -354,6 +354,25 @@ class Undecodable(unittest.TestCase):
         self.run_pdfmd("-r", "a.md", "book.html", "book.jira", "--to", "html,jira", "--strict", code=0)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_folder_takes_the_ending_in_any_case(self):
+        words = {"a.md": "Alpha", "B.MD": "Bravo", "c.Md": "Charlie", "sub/D.MD": "Delta", "e.markdown": "Echo"}
+        for name, word in words.items():
+            self.write(f"in/{name}", f"{word}.\n".encode())
+        output = self.folder / "all.html"
+        for options, wanted in (((), ["Alpha", "Bravo", "Charlie"]), (("--recursive",), ["Alpha", "Bravo", "Charlie", "Delta"])):
+            with self.subTest(options=options):
+                self.run_pdfmd("-r", "in", *options, "--strict", "--to", "html", "-o", "all.html", code=0)
+                text = output.read_text(encoding="utf-8")
+                self.assertEqual(sorted((word for word in words.values() if word in text), key=text.index), wanted)
+        self.run_pdfmd("-r", "in", "in/a.md", "in/B.MD", "--strict", "--to", "html", "-o", "all.html", code=0)      # each once
+        self.assertEqual(output.read_text(encoding="utf-8").count("Bravo"), 1)
+        self.write("bad/x.MD", LATIN)
+        self.assertIn("x.MD", self.run_pdfmd("-r", "in/a.md", "bad", "--strict", "--to", "html", "-o", "none.html"))
+        self.write("upper/F.MD", b"---\ntitle: F\n---\n\nFoxtrot.\n")
+        self.run_pdfmd("-r", "upper", "--strict", "--to", "html", "-o", "f.html", code=0)
+        self.assertIn("Foxtrot", (self.folder / "f.html").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_the_record_of_a_report_with_a_missing_chapter(self):
         self.write("z.md", b"Zed.\n")
         self.write("c.rst", b"C\n")

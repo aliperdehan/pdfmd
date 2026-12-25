@@ -668,8 +668,8 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
         if not os.path.isdir(path):
             named.append(path)
             continue
-        inside = [file for file in (path.rglob("*.md") if recursive else path.glob("*.md"))
-                  if not (os.path.isdir(file) or file.name.startswith(".#") and file.is_symlink())]       # .#x.md: Emacs' lock on x.md
+        inside = [file for file in (path.rglob("*") if recursive else path.glob("*"))
+                  if file.name.lower().endswith(".md") and not (os.path.isdir(file) or file.name.startswith(".#") and file.is_symlink())]       # .#x.md: Emacs' lock on x.md
         found += inside
         if inside:
             continue

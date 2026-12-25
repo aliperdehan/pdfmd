@@ -179,7 +179,7 @@ written, an existing output stays as it was, and the exit status is 1. `-b --str
 Both hold for any path given to `-r` that cannot be a chapter (`report-file-unusable`): one that does not exist, a
 link that leads nowhere, a file that cannot be opened, a file that is not `.md`, a folder called `x.md` without
 Markdown files. In a folder given to `-r`, a file that cannot be opened counts too; a folder called
-`x.md` and the lock link Emacs makes (`.#x.md`) do not.
+`x.md` and the lock link Emacs makes (`.#x.md`) do not. The ending `.md` counts in any letter case.
 A folder given to `-r` that cannot be opened counts as well. One without a Markdown file gets the warning
 `report-folder-empty` (exit status 0), and with `--strict` the report is not written; `-i FOLDER` leaves it out.
 The folder of `-o` and the page folder of a picture format (`book/`) are the run's own and say nothing.
