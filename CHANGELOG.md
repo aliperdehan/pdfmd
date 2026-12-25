@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.173 — 2026-12-25
+
+Pre-edit state: commit `2d8a37e6`.
+
+- Fixed: **a `~` in a path stopped LuaLaTeX, XeLaTeX and pdfLaTeX** ("I can't find file ..."): the
+  engine reads its command line as TeX, where `~` is a space. It hit `pdfmd paper.tex` in a folder
+  with such a name (iCloud Drive's is `com~apple~CloudDocs`), and a document called `a~b.md` with
+  the cache. The path is now written with `\string~`. On Windows nothing changes: there the long
+  name of the folder is used, which has no `~`; a document whose own name has one was not tried.
+- Fixed: a picture given as a `data:` address was replaced by its description ("the cache folder's
+  name has a character that TeX cannot read") when the cache lay in a folder with `~`, as under
+  Windows' short names (`RUNNER~1`); so was one that only the resource path finds in a folder like
+  `a#b`. Pandoc and LaTeX take `~` in a picture's name as it stands, so it is no longer among the
+  characters pdfmd avoids. Seen by the run on GitHub's Windows machine.
+- Tests: a document, a resource folder, a `data:` picture and a `.tex`, all with `~` in their paths,
+  with three engines (all three failed before); the whole module inside a temporary folder with
+  `~`, 37 of 37 (63 failures before). Two expectations of other tests were corrected: Windows
+  writes `in\dead.md`, and Pandoc 3.1.3 counts the empty lines after a list item.
+- Not covered: a bibliography or a named asset with `~` in its path.
+
 ## v3.35.172a — 2026-12-25 — Colophon 0.5.32
 
 Pre-edit state: commit `26f1032d`.

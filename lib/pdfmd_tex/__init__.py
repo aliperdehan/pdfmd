@@ -9,7 +9,7 @@ reruns and bibtex/biber pass (`compile_tex_direct`, `run_tex_engine`, `latex_eng
 
 The submodule `failure` (v3.33.237) holds what is said when an engine attempt failed (`report_engine_failure`, with the error's
 place in the Markdown, `latex_error_place`, `latex_error_location` and `source_line_for`, and the one-page probe of an engine whose message names no
-cause, `probe_tex_cause`) and `tex_argument`; it is not loaded at start. The module `repair` is the TeX self-repair, `markup` the
+cause, `probe_tex_cause`), `tex_argument` and `tex_file_argument`; it is not loaded at start. The module `repair` is the TeX self-repair, `markup` the
 universal markup's header. The module `inputs` holds TEXINPUTS/resource paths, front-matter options, preambles and header includes.
 
 Moved out of `pdfmd.py` unchanged (v3.33.36, SPLIT.md), with `TEX_CAUSES`, `TEX_PACKAGES`, `MAX_TEX_DIRECT_PASSES`,
@@ -17,7 +17,7 @@ Moved out of `pdfmd.py` unchanged (v3.33.36, SPLIT.md), with `TEX_CAUSES`, `TEX_
 protocol they belong to is described in `pdfmd_tex.plots`, above `CACHE_HANDSHAKE`). `core` is the `pdfmd` module, bound by
 `pdfmd.py` when it loads (the first binding wins); the pdfmd names the code uses (`ENGINE_FAMILY`, `LATEX_ENGINES`,
 `TECTONIC_SEARCH_ENV`, `log_cmd`, `office_packages`, `package_helper`, `chain_engine_failed` (since v3.33.71), `record_engine`,
-`report_engine_failure`, `run_probe`, `sha1_file`, `tex_argument`, `vprint` and `which`) are read as `core.X` when it runs;
+`report_engine_failure`, `run_probe`, `sha1_file`, `tex_argument`, `tex_file_argument`, `vprint` and `which`) are read as `core.X` when it runs;
 package metadata uses `metadata_cwd`, `pandoc_working_directory`, `display_path` and the metadata and argument packages.
 `run_probe` and `which` are patched by tests as `pdfmd.X`. `render_plot_requests` and `compile_tex_direct` are decorated with
 `@timed` from `pdfmd_base` (since v3.33.210; while `timed` was defined in `pdfmd.py`, below the place where the package loads, a
@@ -368,7 +368,7 @@ def latex_engine_command(engine: str, tex_path: Path, output_dir: Path, search_f
     """
     if engine in {"lualatex", "xelatex", "pdflatex"}:
         return [engine, "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
-                f"-output-directory={core.tex_argument(output_dir)}", core.tex_argument(tex_path)]
+                f"-output-directory={core.tex_argument(output_dir)}", core.tex_file_argument(tex_path)]
     if engine == "latexmk":
         return ["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error",
                 f"-output-directory={core.tex_argument(output_dir)}", core.tex_argument(tex_path)]
@@ -594,7 +594,7 @@ def render_plot_requests(requests: dict[str, tuple[str, str, str]], plot_dir: Pa
             + (f"\\shipout\\vbox{{\\kern{margin}\\hbox{{\\kern{margin}\\box\\z@\\kern{margin}}}\\kern{margin}}}\n"
                if margin != "0pt" else "\\shipout\\hbox{\\box\\z@}\n") + "\\end{document}\n", encoding="utf-8")
         cmd = [engine, "-interaction=nonstopmode", "-halt-on-error", "-recorder",
-               f"-output-directory={core.tex_argument(plot_dir)}", core.tex_argument(job)]
+               f"-output-directory={core.tex_argument(plot_dir)}", core.tex_file_argument(job)]
         core.log_cmd(cmd, cwd, verbose)
         result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=cwd, env=env)
         for _ in range(passes - 1):

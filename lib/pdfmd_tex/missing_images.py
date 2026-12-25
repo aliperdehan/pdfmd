@@ -26,7 +26,7 @@ NOT_FOUND = (re.compile(r"Error: File [`'\"]([^\n]+?)['\"] (?:not found|is missi
              re.compile(r"Unable to load picture or PDF file ['\"]([^\n]+?)['\"]"))           # XeLaTeX, Tectonic
 GRAPHICS_PATH = re.compile(r"\\graphicspath\s*\{((?:\s*\{[^{}]*\})+)\s*\}")
 COMMAND = re.compile(r"\\include(?:graphics|svg)\*?\s*")
-UNREADABLE = frozenset("%#{}$&^~\\")        # in a file name, for TeX (`safe()` in cache_images.lua)
+UNREADABLE = frozenset("%#{}$&^\\")        # in a file name, for TeX (`safe()` in cache_images.lua)
 TRIED = (*GRAPHIC_EXTENSIONS, *(extension.upper() for extension in GRAPHIC_EXTENSIONS))
 
 

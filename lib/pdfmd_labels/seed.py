@@ -438,7 +438,7 @@ def build_label_scan(md_path: Path, scratch: Path, font: str, engines: list[str]
         pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_list, md_path.parent))
         began = time.time()
         command = [draft_engine, DRAFT_FLAGS[draft_engine], "-interaction=nonstopmode", "-output-directory",
-                   core.tex_argument(scratch), core.tex_argument(tex_path)]
+                   core.tex_argument(scratch), core.tex_file_argument(tex_path)]
         whole = tex_path.read_text(encoding="utf-8", errors="replace")
         quick = not core.auto_disabled(no_auto, "draftpictures") and whole.count("\\begin{document}") == 1
 

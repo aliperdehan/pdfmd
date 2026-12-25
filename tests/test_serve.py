@@ -937,7 +937,7 @@ class Render(Folder):
         # (an old Pandoc, 3.1.3 for one, counts the empty lines after an item and all paragraphs of a loose one)
         self.assertIn(places("- one *two*\n  goes on\n- [ ] task\n  - deep\n- last\n\ntext\n\n1. loose\n\n   more\n\n2. too\n"),
                       ({"li": [(1, 3), (3, 5), (4, 5), (5, 6), (9, 10), (13, 14)]}, {"li": [(1, 3), (3, 5), (4, 5), (5, 7), (9, 13), (13, 15)]}))
-        self.assertEqual(places("- a\n\n  > - quoted\n\n- b\n"), {"li": [(1, 2), (3, 4), (5, 6)]})
+        self.assertIn(places("- a\n\n  > - quoted\n\n- b\n"), ({"li": [(1, 2), (3, 4), (5, 6)]}, {"li": [(1, 5), (3, 4), (5, 7)]}))
 
     def test_places_are_left_out_when_the_items_are_not_the_same(self):
         from pdfmd_serve.core import one_position, place_items

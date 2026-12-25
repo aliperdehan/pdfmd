@@ -166,3 +166,10 @@ def tex_argument(path) -> str:
     the CI runner and any long user name give) made MiKTeX's LuaLaTeX look for no file at all (`texput.log`). The long
     name has no `~`; elsewhere the path is unchanged."""
     return str(Path(path).resolve()) if os.name == "nt" else str(path)
+
+
+def tex_file_argument(path) -> str:
+    """The document as it goes on the command line of LuaLaTeX, XeLaTeX or pdfLaTeX, which read it as TeX (``tex_argument``):
+    ``\\string~`` is the character `~` itself. latexmk and Tectonic take the plain path; so does Windows, where only the short
+    names of folders were tried."""
+    return tex_argument(path) if os.name == "nt" else str(path).replace("~", r"\string~")

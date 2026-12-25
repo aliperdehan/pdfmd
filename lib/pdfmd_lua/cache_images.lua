@@ -56,7 +56,7 @@ end
 
 -- characters that TeX or the writer's escaping would not leave alone in a file name
 local function safe(path)
-  return not path:find("[%%#{}$&^~\\]")
+  return not path:find("[%%#{}$&^\\]")
 end
 
 -- where the file made from `source` lies in the cache folder; nil when TeX could not read the name

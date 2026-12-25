@@ -228,6 +228,7 @@ class Undecodable(unittest.TestCase):
         if output.exists():
             output.unlink()
         said = self.run_pdfmd("-r", *paths, "--to", "html", "-o", "all.html")
+        name = str(Path(name))                                                  # as the system writes it
         self.assertEqual(said.count(f"{name}: {reason}"), 1, said)
         self.assertIn(f"FAIL  {name}  (not in the report)", self.stdout)
         self.assertIn("Zed", output.read_text(encoding="utf-8"))

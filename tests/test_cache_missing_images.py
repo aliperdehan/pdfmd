@@ -278,6 +278,22 @@ class Builds(unittest.TestCase):
                            "--resource-path=" + os.pathsep.join((".", "r%1")), name=f"x{mark}y.md")
                 self.assertEqual(self.sides(), [21, 22])
 
+    def test_a_tilde_in_the_names_of_the_document_and_the_folders(self):
+        """The engine reads its command line as TeX, where `~` is a space; in a picture's name LaTeX reads it as it stands.
+        iCloud Drive's own folder is called `com~apple~CloudDocs`, and Windows' short names have one (RUNNER~1)."""
+        self.work = self.root / "com~apple~CloudDocs"
+        self.picture("com~apple~CloudDocs/r~1/a.png", 21)
+        self.picture("com~apple~CloudDocs/b.png", 23)
+        name = "doc.md" if os.name == "nt" else "a~b.md"                          # not tried there: a name of one's own
+        for engine in ("pdflatex", "lualatex", "xelatex"):
+            with self.subTest(engine=engine):
+                self.build(f"![C](a.png)\n\n![D]({self.data('image/png', png(22))})\n\n![E](b.png)\n", engine, "--strict", "-o", "doc.pdf",
+                           "--resource-path=" + os.pathsep.join((".", "r~1")), name=name)
+                self.assertEqual(self.sides(), [21, 22, 23])
+                self.build("\\documentclass{article}\\usepackage{graphicx}\\begin{document}\\includegraphics{b.png}\\end{document}\n",
+                           engine, "-o", "doc.pdf", name="paper.tex")
+                self.assertEqual(self.sides(), [23])
+
     def test_a_missing_picture_beside_one_of_the_resource_path_and_a_changed_one(self):
         self.picture("img/in.png", 21)
         text = "![i](in.png)\n\n![g](gone.png)\n"
