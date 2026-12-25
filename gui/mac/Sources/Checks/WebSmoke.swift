@@ -272,12 +272,14 @@ enum WebSmoke {
         try? "# Intro part\n\nOne.\n\nTwo.\n\nThree.\n".write(to: part, atomically: true, encoding: .utf8)
         _ = js(live, "window.__app.settings.autosaveDelayMs = '300'; window.__app.settings.diskCheckMs = '0'; window.appOpen('parts/10-intro.md').then(() => window.appCommand('checkDisk')); 0")
         _ = PDFSmoke.wait(5) { (js(live, "window.__app.editor.getText()") as? String)?.hasSuffix("Three.\n") == true }
-        _ = js(live, "const t = window.__app.editor.getText(); window.__app.editor.replaceRange(t.indexOf('One.'), t.indexOf('One.') + 4, 'One, mine.'); 0")
         try? "# Intro part\n\nOne.\n\nTwo.\n\nThree, theirs.\n".write(to: part, atomically: true, encoding: .utf8)
+        _ = js(live, "const t = window.__app.editor.getText(); window.__app.editor.replaceRange(t.indexOf('One.'), t.indexOf('One.') + 4, 'One, mine.'); 0")
         check("the page saves by itself, with what another program wrote meanwhile", PDFSmoke.wait(8) { onDisk().contains("One, mine.") && onDisk().contains("Three, theirs.") } && js(live, "window.__app.editor.getText()") as? String == onDisk(), onDisk().debugDescription)
         check("... and marks it", js(live, "document.querySelector('#stOutside').textContent") as? String == "1 change from outside")
+        // typed before it is written: the page may look at the disk at any moment, and then the line is not there any more
+        _ = js(live, "{ window.__app.settings.autosaveDelayMs = '0'; const t = window.__app.editor.getText(); window.__app.editor.replaceRange(t.indexOf('Two.'), t.indexOf('Two.') + 4, 'Two, mine.'); } 0")
         try? onDisk().replacingOccurrences(of: "Two.", with: "Two, theirs.").write(to: part, atomically: true, encoding: .utf8)
-        _ = js(live, "{ const t = window.__app.editor.getText(); window.__app.editor.replaceRange(t.indexOf('Two.'), t.indexOf('Two.') + 4, 'Two, mine.'); } 0")
+        _ = js(live, "window.__app.settings.autosaveDelayMs = '300'; window.dispatchEvent(new Event('blur')); 0")
         check("where both wrote the same line the page waits for a choice, and the window counts as not saved", PDFSmoke.wait(8) { js(live, "document.querySelectorAll('.cm-card.both').length") as? Int == 1 } && { spin(0.8); return onDisk().contains("Two, theirs.") && live.window?.isDocumentEdited == true }(), onDisk().debugDescription)
         _ = js(live, "[...document.querySelectorAll('.cm-card.both button')].find(b => b.textContent === 'Keep Mine').click(); 0")
         check("... until it is made", PDFSmoke.wait(8) { onDisk().contains("Two, mine.") && live.window?.isDocumentEdited == false }, onDisk().debugDescription)
@@ -357,9 +359,12 @@ enum WebSmoke {
 
         // the page's own self-test, in WebKit
         let t = WebStudioController.open(hash: "selftest-slow4")
-        _ = PDFSmoke.wait(60) { (js(t, "document.title") as? String).map { $0 == "OK" || $0 == "FAILED" } ?? false }
+        let began = Date()       // its pauses alone are about 50 s at slow4
+        _ = PDFSmoke.wait(180) { (js(t, "document.title") as? String).map { $0 == "OK" || $0 == "FAILED" } ?? false }
         let report = (js(t, "(document.querySelector('#selftest')||{}).textContent||''") as? String) ?? ""
         let fails = report.components(separatedBy: "\n").filter { $0.hasPrefix("FAIL") }
+        print("     the page's self-test ran \(Int(Date().timeIntervalSince(began))) s")
+        if report.isEmpty { print("  stopped after \((js(t, "(window.__selftest||[]).slice(-1).map(x=>window.__selftest.length+' checks, the last: '+x)[0]||'no check'") as? String) ?? "")") }
         if report.isEmpty { print("  no report; title: \((js(t, "document.title") as? String) ?? "")  errors: \((js(t, "(window.__errors||[]).join(' | ')") as? String) ?? "")  body: \((js(t, "document.body.innerText.slice(0,200)") as? String) ?? "")") }
         for f in fails { print(f) }
         if !fails.isEmpty {   // what the page shows, for the failure

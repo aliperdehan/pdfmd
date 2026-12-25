@@ -14,7 +14,8 @@ Inserted lines use the nearest existing ending, preferring the preceding line on
 The live page checks open files every `diskCheckMs` (2,000 ms by default, 0 for focus
 checks only). What another program changed is merged into the tab (`js/merge.js`): its lines
 are taken and marked at their edge, a click on the bar shows what stood there with Put Back
-and Keep, and one undo takes them all back. Where both changed the same lines, yours stay and
+and Keep, and one undo takes them all back; a place that waits for your choice stays through
+undo. Where both changed the same lines, yours stay and
 the other ones stand under them, with Use This and Keep Mine. The status bar counts the
 places; its menu and Edit go to the next one, keep all or put all back. The plain text box
 has no marks: it takes the lines, and asks (Keep Mine, Load from Disk) where both changed the
@@ -26,7 +27,11 @@ when you save), and when its window loses the focus. Not a tab with lines that w
 choice, since the other version of them is only there. A save that finds the file changed
 merges first and then writes; where it finds that both changed a line it writes nothing and
 shows the two versions. A closed tab or window is saved first and asks only about what is
-left. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
+left. A save by itself that fails is said in the notice over the text and tried again after
+`autosaveRetryMs` (5,000 ms; 0 = at the next change). A file that is gone, or no UTF-8 text any
+more, is never written by itself: the notice offers Write It Again or Keep Mine, and Close Tab.
+A file with old Mac line ends (a lone CR) is not touched by opening it; the first edit gives it
+line feeds. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
 Build runs pdfmd on the project's main file as a job of the server: every open file is saved first, the lines appear in the Log as they come, Build becomes
 Stop, a failure starts with "Go to line N" when pdfmd knows the place, and the PDF is shown when it is inside the project.
 Everything else (history, checks, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.

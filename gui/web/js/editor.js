@@ -2,16 +2,17 @@
 // CodeMirror 6 here, a plain textarea as the fallback, the native TextKit 2 editor in a Mac panel later) without touching the UI:
 //   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  onChange(fn(text))  onSelection(fn({from,to,line,col}))  selection()  setSelection(from,to)
 //   setSyntax(table, name)  (colours: the table is syntax/syntaxes.json, name one of its syntaxes; a plain textarea cannot colour)
-//   outside {take(key, edits, marks), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
+//   outside {take(key, edits, marks, text), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
 //   scrollTo(line)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
 (function () {
   "use strict";
   function plain(parent, initial) {
     const ta = document.createElement("textarea");
     ta.className = "plain"; ta.spellcheck = false; ta.value = initial || ""; parent.appendChild(ta);
-    let changeFn = () => {}, selFn = () => {};
+    let changeFn = () => {}, selFn = () => {}, composing = false;
     const sel = () => { const a = ta.value.slice(0, ta.selectionStart).split("\n"); return { from: ta.selectionStart, to: ta.selectionEnd, line: a.length, col: a[a.length - 1].length + 1 }; };
     ta.addEventListener("input", () => { changeFn(ta.value); selFn(sel()); });
+    ta.addEventListener("compositionstart", () => { composing = true; }); ta.addEventListener("compositionend", () => { composing = false; });
     for (const ev of ["keyup", "click", "select"]) ta.addEventListener(ev, () => selFn(sel()));
     return {
       kind: "textarea",
@@ -29,6 +30,7 @@
       replaceRange(from, to, text, selFrom, selTo) { ta.focus(); ta.setRangeText(text, from, to, "preserve"); ta.setSelectionRange(selFrom == null ? from + text.length : selFrom, selTo == null ? (selFrom == null ? from + text.length : selFrom) : selTo); ta.dispatchEvent(new Event("input")); },
       undo() { ta.focus(); document.execCommand("undo"); }, redo() { ta.focus(); document.execCommand("redo"); },
       lineCount: () => ta.value.split("\n").length,
+      composing: () => composing,
       focus: () => ta.focus(),
     };
   }

@@ -10,32 +10,46 @@ import {invertedEffects, isolateHistory} from "@codemirror/commands"
 
 const setPlaces = StateEffect.define({map: (list, changes) => followAll(list, changes)})
 const openPlace = StateEffect.define()
+// Undo and redo: the places of that moment, and the ids of those whose choice is made by going there (redo of Use This).
+const goTo = StateEffect.define({map: ({list, chosen}, changes) => ({list: followAll(list, changes), chosen})})
 
 export const places = StateField.define({
   create: () => [],
   update(list, tr) {
-    if (tr.docChanged && list.length) list = followAll(list, tr.changes, tr.state.doc)
+    if (tr.docChanged && list.length) list = followAll(list, tr.changes, tr.state.doc, tr.effects.some(e => e.is(goTo)) && tr.startState.doc.length)
     for (const e of tr.effects) {
       if (e.is(setPlaces)) list = e.value
+      else if (e.is(goTo)) list = goneTo(list, e.value)
       else if (e.is(openPlace)) list = list.map(p => p.id === e.value.id ? {...p, open: e.value.open} : p)
     }
     return list
   },
 })
 
+// The places of another moment, and with them every place that waits for a choice now. Undo takes back what is in the text; the file has the other program's lines still, and without their
+// place the next save would write over lines that nobody has decided about.
+const crosses = (a, b) => a.from < b.to && b.from < a.to
+function goneTo(now, {list, chosen}) {
+  const waiting = now.filter(p => p.kind === "both" && !chosen.includes(p.id)), others = waiting.filter(w => !list.some(p => p.id === w.id))       // what the list has is where it was at that moment
+  const kept = list.filter(p => !others.some(w => crosses(w, p) || (p.kind === "both" && w.from === p.from)))
+  return [...kept, ...others].sort(inOrder)
+}
+const rank = p => !p.gone ? 1 : p.last ? 2 : 0, inOrder = (a, b) => a.from - b.from || rank(a) - rank(b)
+
 // ---- places follow the typing: taken lines that are edited are no longer a place, what both changed keeps what is written into it
-function followAll(list, changes, doc) {
+// `whole`: the length of the text before an undo or redo of whole lines, which never edits a place that waits: what comes at its edge is beside it.
+function followAll(list, changes, doc, whole = false) {
   const edits = []
   changes.iterChanges((from, to, at, end) => edits.unshift({from, to, n: end - at}), true)
   const out = []
   for (const place of list) {
     let p = place
-    for (const e of edits) if (p) p = follow(p, e)
+    for (const e of edits) if (p) p = whole !== false && p.kind === "both" ? pass(p, e, whole) : follow(p, e)
     // the line break before it is gone: its first line is another one now
-    if (p && doc && p.kind === "taken" && p.from > 0 && !(p.from === doc.length && p.last) && doc.sliceString(p.from - 1, p.from) !== "\n") p = null
+    if (p && doc && p.kind === "taken" && p.from > 0 && !(p.gone && p.last) && doc.sliceString(p.from - 1, p.from) !== "\n") p = null
     if (p) out.push(p)
   }
-  return out
+  return out.sort((a, b) => a.from - b.from)      // one that grew can start before its neighbour now
 }
 function follow(p, {from, to, n}) {
   const a = p.from, b = p.to, delta = n - (to - from)
@@ -44,8 +58,17 @@ function follow(p, {from, to, n}) {
   if (from > b || (from === b && (!p.last || p.gone) && (a < b || p.gone))) return p                                           // after it
   if (p.gone && (from === a || to === a)) return p                                                                              // beside a place without lines
   if (p.kind !== "both") return null
-  const start = Math.min(a, from), end = Math.max(start, Math.max(b, to) + delta)
+  const start = Math.min(a, from), end = p.gone ? start : Math.max(start, Math.max(b, to) + delta)
   return {...p, from: start, to: end, gone: p.gone || (start === end && !p.last)}
+}
+
+function pass(p, {from, to, n}, length) {
+  const a = p.from, b = p.to, delta = n - (to - from), tail = to === length && from > 0       // at the end of the text an edit starts with the line break before its lines
+  if (p.gone && p.last) return {...p, from: a + delta, to: a + delta}
+  if (tail && from === b - 1 && !p.last) return n ? p : {...p, from: Math.min(a, from), to: from, last: true}                     // the lines after it go, and its last line break with them
+  if (tail && from === b && p.last) return n ? {...p, to: b + 1, last: false} : p                                               // lines come after it
+  if (to <= a) return {...p, from: a + delta, to: b + delta}
+  return from >= b ? p : follow(p, {from, to, n})
 }
 
 // ---- lines and characters: merge.js counts lines
@@ -150,8 +173,12 @@ const bars = gutter({
 
 export const outside = [
   places, cards, lines, bars,
-  // a change that sets places (the file's changes, Put Back, Use This) is undone with them
-  invertedEffects.of(tr => tr.docChanged && tr.effects.some(e => e.is(setPlaces)) ? [setPlaces.of(tr.startState.field(places))] : []),
+  // a change that sets places (the file's changes, Put Back, Use This) is undone with them; what an undo brings back to choose from, its redo chooses again
+  invertedEffects.of(tr => {
+    if (!tr.docChanged || !tr.effects.some(e => e.is(setPlaces) || e.is(goTo))) return []
+    const list = tr.startState.field(places), waiting = l => l.filter(p => p.kind === "both").map(p => p.id), before = waiting(list)
+    return [goTo.of({list, chosen: tr.isUserEvent("undo") ? waiting(tr.state.field(places)).filter(id => !before.includes(id)) : []})]
+  }),
 ]
 
 // ---- what is done with a place

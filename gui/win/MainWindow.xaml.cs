@@ -27,6 +27,8 @@ public partial class MainWindow : Window
     private readonly StringBuilder _buildText = new();
     private bool _building;
     private bool _closingApproved;
+    private bool _leaving;          // the page is being asked, or the question is open: a second close or another folder waits for that answer
+    private int _saveCalls;
     private bool _dirty;
     private string? _folder;
     private string? _currentFile;
@@ -478,12 +480,14 @@ public partial class MainWindow : Window
     private async Task<bool> SavePageAsync(string call)
     {
         if (!_webReady) return true;
-        await EvalAsync("window.__left = null; new Promise(function(done){done(" + call + ")})" +
-            ".then(function(left){window.__left = !!left}, function(){window.__left = true}); 0");
+        // each call has an answer of its own: a build and a window that closes can wait at the same time
+        var slot = "window.__left" + (++_saveCalls).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await EvalAsync(slot + " = null; new Promise(function(done){done(" + call + ")})" +
+            ".then(function(left){" + slot + " = !!left}, function(){" + slot + " = true}); 0");
         var deadline = DateTime.UtcNow.AddSeconds(Math.Max(3, _settings.SaveTimeoutSeconds));
         while (DateTime.UtcNow < deadline)
         {
-            var left = await EvalBoolAsync("window.__left");
+            var left = await EvalBoolAsync(slot);
             if (left is not null) return left == false;
             await Task.Delay(50);
         }
@@ -491,6 +495,14 @@ public partial class MainWindow : Window
     }
 
     private async Task<bool> MayLeaveAsync(string what)
+    {
+        if (_leaving) return false;
+        _leaving = true;
+        try { return await AskToLeaveAsync(what); }
+        finally { _leaving = false; }
+    }
+
+    private async Task<bool> AskToLeaveAsync(string what)
     {
         if (!_webReady) return true;
         var dirty = await EvalBoolAsync("window.appDirty ? window.appDirty() : null");
@@ -560,12 +572,16 @@ public partial class MainWindow : Window
             return;
         }
         e.Cancel = true;
-        if (await ConfirmCloseAsync())
+        if (_leaving) return;
+        _leaving = true;
+        try
         {
+            if (!await ConfirmCloseAsync()) return;
             _closingApproved = true;
             WindowPlacement.Save(this);
-            Close();
         }
+        finally { _leaving = false; }
+        Close();
     }
 
     protected override void OnClosed(EventArgs e)

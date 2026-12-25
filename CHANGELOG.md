@@ -1,5 +1,48 @@
 # Changelog — pdfmd.py
 
+## v3.35.166c — 2026-12-25 — Colophon 0.5.22
+
+Pre-edit state: commit `9ff47275`.
+
+A fresh reader looked for ways to lose text in the page of 0.5.19 and in the Windows shell.
+All that was found is repaired; the first five could lose lines.
+
+- Fix: **after the plain text box and back to CodeMirror, and after a restart of the server,
+  what another program wrote was overwritten.** The editor did not know the text of a tab by
+  its name then, so the merged text never reached it.
+- Fix: **after an undo, autosave could write over the other program's lines unseen.** A place
+  that waits for a choice now stays through undo and redo, as in the Mac's window (3.35.166a
+  and b).
+- Fix: **closing a tab while it was being saved** asked a needless question, and opening the
+  file again showed the old text and later saved it. Closing now waits for the save, and an
+  opened file is always read from the disk.
+- Fix: **closing a tab with lines that both changed, then Cancel at the second question,**
+  had already dropped the other version. Nothing is dropped before the tab really closes.
+- Fix: **Put Back for a file that was written anew also took out what had been typed since.**
+  The offer ends with the first edit; what the program changes meanwhile leaves it.
+- A file that was deleted, moved or renamed, or is no UTF-8 text any more, could not be
+  saved, with a message at every pause. A notice over the text now says so and stays, with
+  Write It Again or Keep Mine, and Close Tab. Nothing is written there by itself.
+- A save by itself that failed (no answer, a full disk) was not tried again. It is now, after
+  `autosaveRetryMs` (new setting, 5,000 ms; 0 = at the next change), and the notice says so
+  while it fails.
+- A file with old Mac line ends (a lone CR) was rewritten by only opening it. The first real
+  edit still gives it line feeds.
+- The plain text box saved half-composed characters (Japanese, Chinese). It waits now.
+- Windows shell: a second click on Close while the page was being saved asked twice, and a
+  build and a closing window shared one answer. **Not compiled here; GitHub's Windows job
+  does that.**
+- The random test of the marks repeated the same 10,466 numbers, because its generator lost
+  digits in JavaScript. Repaired; with really different texts it found the edge cases of
+  3.35.166b in the page too.
+- Tests: the page's self-test (119 checks in Edge and in WebKit), five new tests in
+  tests/test_web.py, and the reader's own scripts against a real server.
+- `pdfmdedit --smoke-web`: the page's self-test takes 60 s in WebKit now, which was the
+  check's limit; it is 180 s, and a run that does not end says how far it came. Two checks of
+  lines that both changed typed after the other program had written, so a look at the disk in
+  between made them fail (seen under load, then forced); they type first now.
+- Not verified by hand on screen.
+
 ## v3.35.166b — 2026-12-25 — Colophon 0.5.21
 
 Pre-edit state: commit `3141125f`.

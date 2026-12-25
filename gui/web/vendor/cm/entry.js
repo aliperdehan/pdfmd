@@ -114,6 +114,11 @@ window.AppEditorCM = function (parent, initial) {
       ],
     })
   }
+  // The state of another tab; one that was never shown here, or has another text, gets a new one.
+  function stateOf(key, text) {
+    const s = states.get(key)
+    return s && (text == null || s.doc.toString() === text) ? s : newState(text)
+  }
   const view = new EditorView({parent, state: newState(initial)})
   function selection() {
     const s = view.state.selection.main, line = view.state.doc.lineAt(s.head)
@@ -157,10 +162,10 @@ window.AppEditorCM = function (parent, initial) {
     },
     undo: () => undo(view), redo: () => redo(view),
     outside: {
-      // the document that is shown, or the state of another tab
-      take(key, edits, marks) {
+      // the document that is shown, or the state of another tab; `text` is what the edits are made in
+      take(key, edits, marks, text) {
         if (key === documentKey) { silent = true; view.dispatch(taking(view.state, edits, marks)); silent = false }
-        else if (states.has(key)) { const s = states.get(key); states.set(key, s.update(taking(s, edits, marks)).state) }
+        else { const s = stateOf(key, text); states.set(key, s.update(taking(s, edits, marks)).state) }
       },
       marks(key) { const s = key === documentKey ? view.state : states.get(key); return s ? outsideMarks(s) : [] },
       count(key) { const s = key === documentKey ? view.state : states.get(key), n = {taken: 0, both: 0}; if (s) for (const p of s.field(places)) n[p.kind]++; return n },

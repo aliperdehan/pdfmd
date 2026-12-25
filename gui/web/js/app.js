@@ -20,7 +20,8 @@
   const PLATFORM = "browser";    // the platform this page runs as: rows whose `platforms` lack it are hidden (the Mac app would say "macos")
 
   const S = { project: null, files: {}, tabs: [], cur: null, panel: "files", layout: "split", view: "html", settings: {}, schema: [], exports: [],
-              engine: "", editor: null, renderTimer: 0, renderedFor: "", building: false, historyLane: "edits", sideTab: "General", searchQ: "" };
+              engine: "", editor: null, renderTimer: 0, renderedFor: "", building: false, historyLane: "edits", sideTab: "General", searchQ: "",
+              left: Object.create(null) };      // where the caret was in the files that were closed
 
   // ---------- small helpers ----------------------------------------------------------------------------------------------------
   function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
@@ -70,11 +71,15 @@
   }
   // The text of an open file in the editor. A text the editor does not know yet starts without colours, so the syntax goes with it every time.
   function showText(path) { S.editor.setText(S.files[path].text, path); applySyntax(path); }
+  // A file's text as an editor holds it: every kind of line break is one character there (the server keeps the file's own). A file that is only opened is no change then.
+  const asText = text => text.replace(/\r\n?/g, "\n");
   function switchEditorKind(kind) {
     const waiting = kind !== "codemirror" && S.tabs.find(p => outsideOf(p).both);       // the plain box cannot show the other program's version of a line
     if (waiting) { S.settings.editorKind = "codemirror"; api.setSetting("editorKind", "codemirror"); toast("First choose between your lines and the other program's in " + waiting, 4500); return; }
     S.settings.editorKind = kind; api.setSetting("editorKind", kind);
-    const f = file(); mountEditor(f ? f.text : ""); onSelection(S.editor.selection()); reportState(); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
+    for (const p of S.tabs) S.files[p].anew = null;                                    // the offer is the other editor's
+    mountEditor(""); if (file() && !file().view) showText(S.cur);          // by its name: what the disk or an undo does next is done to this file's text
+    onSelection(S.editor.selection()); reportState(); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
   }
 
   // The text's colours (js/colours.js): by the page's own settings, or, in the Mac's window, as its Settings window has them (`__colophonColours`, `appColours`).
@@ -109,7 +114,7 @@
       S.cur = path; await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
       return;
     }
-    if (!S.files[path]) { const r = await api.readFile(path); S.files[path] = { text: r.text, saved: r.text, sel: 0, original: r.text }; }
+    if (!S.files[path]) { const text = asText((await api.readFile(path)).text); S.files[path] = { text, saved: text, sel: Math.min(S.left[path] || 0, text.length), original: text }; }
     await showViewer(null);          // after the read: a file that is refused leaves the window as it was
     if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
     if (!S.tabs.includes(path)) S.tabs.push(path);
@@ -149,18 +154,30 @@
   }
   async function closeTab(path) {
     const f = S.files[path];
-    if (f && !f.view && outsideOf(path).both) {   // the other program's lines are nowhere but in this tab
-      if (!confirm("You and another program changed the same lines of " + path + ". Close it with your lines? The other program's are lost.")) return;
-      S.editor.outside.keepMine(path);
+    if (f?.closing) return;
+    if (f && !f.view) {
+      f.closing = true;
+      try { if (!await mayClose(path, f)) return; } finally { f.closing = false; }
+      S.left[path] = path === S.cur ? S.editor.selection().from : f.sel;
     }
-    if (f && isDirty(f) && num("autosaveDelayMs") > 0) await writeTab(path, f, f.text);       // closed before the pause was over
-    if (f && isDirty(f) && !confirm(path + " has changes that are not saved. Close it anyway?")) return;
-    if (f) f.text = f.saved;
     S.editor.forgetDocument(path);
-    if (f && f.conflict) delete S.files[path];    // the next open reads it again
+    delete S.files[path];                         // the next open reads it again
     S.tabs = S.tabs.filter(p => p !== path);
     if (S.cur === path) { S.cur = null; if (S.tabs.length) openFile(S.tabs[S.tabs.length - 1]); else { S.editor.setText("", null); renderTabs(); } }
     else renderTabs();
+  }
+  // What the pause in the typing would save is saved, and what is left is asked about. Nothing is dropped before the last answer: until then the tab may stay.
+  async function mayClose(path, f) {
+    for (let agreed = 0;;) {
+      while (f.saving) await new Promise(r => setTimeout(r, 20));
+      if (path === S.cur) f.text = S.editor.getText();
+      const both = outsideOf(path).both;          // the other program's lines are nowhere but in this tab
+      if (both > agreed && !confirm("You and another program changed the same lines of " + path + ". Close it with your lines? The other program's are lost.")) return false;
+      agreed = Math.max(agreed, both);
+      if (!isDirty(f) || !(num("autosaveDelayMs") > 0)) break;
+      if (!await writeTab(path, f, f.text, true) && outsideOf(path).both <= agreed) break;       // else once more: something was typed meanwhile, or the save found lines that both changed
+    }
+    return !isDirty(f) || confirm(path + " has changes that are not saved. Close it anyway?");
   }
   function renderTabs() {
     const box = $("#tabs"); box.textContent = "";
@@ -183,23 +200,51 @@
 
   // Saving never writes over what another program wrote: the server refuses it (409), the file's changes are merged into the tab, and it is saved again.
   // Not where the merge finds lines that both changed: nobody has seen the other version yet, so the notice comes first.
-  async function writeTab(path, f, text) {
+  // `quiet`: nobody asked for this save, so what goes wrong stands in the notice over the text and not in a message each time.
+  async function writeTab(path, f, text, quiet) {
     if (f.saving || f.conflict) return false;
     f.saving = true;
-    const known = outsideOf(path).both;
+    const known = outsideOf(path).both, no = why => { if (!quiet) toast("Not saved: " + why, 4500); return false; };
     try {
+      if (f.lost) await checkFileDisk(path, f, true);          // it may be back
       for (;;) {
-        try { await api.writeFile(path, text); f.saved = text; return true; } catch (e) {
+        if (f.lost) return no(path + LOST[f.lost]);
+        if (f.conflict || outsideOf(path).both > known) return false;
+        text = path === S.cur ? S.editor.getText() : f.text;
+        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; return true; } catch (e) {
           const version = JSON.stringify(api.fileVersion(path));
-          if (e.status === 409) await checkFileDisk(path, f, true);
-          if (f.conflict || outsideOf(path).both > known) return false;
-          if (e.status !== 409 || JSON.stringify(api.fileVersion(path)) === version) { toast("Not saved: " + path + ": " + e.message); return false; }
-          text = path === S.cur ? S.editor.getText() : f.text;
+          if (e.status === 409 || e.status === 404) await checkFileDisk(path, f, true);
+          if (f.lost || f.conflict || outsideOf(path).both > known) continue;
+          if (e.status !== 409 || JSON.stringify(api.fileVersion(path)) === version) {
+            f.unsaved = e.status ? e.message.replace(/\.$/, "") : "pdfmd's server does not answer";
+            return no(path + ": " + f.unsaved);
+          }
         }
       }
     } finally {
       f.saving = false;
     }
+  }
+  // A file that is gone, or no text any more. Nothing is written by itself then: whoever took it away may have meant it.
+  const LOST = { gone: " is not on the disk any more: it was moved, renamed or deleted", noText: " is not UTF-8 text any more: another program changed it" };
+  async function writeLost(path, f) {
+    if (f.saving || !f.lost) return;
+    const text = f.text = path === S.cur ? S.editor.getText() : f.text;
+    f.saving = true;
+    try {
+      if (f.lost === "gone") await api.createFile(path, text);
+      else try { await api.writeFile(path, text); } catch (e) {
+        await checkFileDisk(path, f, true);       // after the refusal, which names the version: only what is no text at this look is written over, else the second write is refused too
+        if (f.lost !== "noText" || !e.answer?.hash) throw e;
+        api.restoreFileVersion(path, { mtime: e.answer.mtime, hash: e.answer.hash });
+        await api.writeFile(path, text);
+      }
+      f.saved = text; delete f.lost; delete f.unsaved;
+    } catch (e) {
+      await checkFileDisk(path, f, true);         // there is a file again: its text is merged now
+      if (f.lost) toast("Not saved: " + path + ": " + e.message, 4500);
+    } finally { f.saving = false; }
+    renderTabs();
   }
 
   // After a pause in the typing every changed tab is saved. Not one with lines that wait for a choice: the other program's version of them is nowhere but in the tab.
@@ -212,15 +257,18 @@
     clearTimeout(S.saveTimer);
     if (document.body.inert || !(num("autosaveDelayMs") > 0)) return;
     if (S.editor.composing?.()) { saveSoon(); return; }                // a character is being composed: the text is not ready
-    let wrote = false;
+    let wrote = false, failed = false;
     for (const p of [...S.tabs]) {
       const f = S.files[p]; if (!f || f.view) continue;
       const text = p === S.cur ? S.editor.getText() : f.text;
-      if (text === f.saved || f.conflict || outsideOf(p).both) continue;
+      if (text === f.saved) { delete f.unsaved; continue; }
+      if (f.conflict || f.lost || outsideOf(p).both) continue;
       if (f.saving) { saveSoon(); continue; }
       f.text = text;
-      if (await writeTab(p, f, text)) wrote = wrote || p === S.cur;
+      if (await writeTab(p, f, text, true)) wrote = wrote || p === S.cur;
+      else if (f.unsaved) failed = true;
     }
+    if (failed && num("autosaveRetryMs") > 0) { clearTimeout(S.saveTimer); S.saveTimer = setTimeout(autosave, num("autosaveRetryMs")); }
     renderTabs();
     if (wrote && setting("renderMode") === "watch") renderLive(true);
   }
@@ -233,7 +281,9 @@
     return S.editor.lineCount() <= num("renderAutoMaxLines") ? "instant" : "watch";
   }
   function onEdit(text) {
-    const f = file(); if (!f) return; f.text = text; renderTabs(); saveSoon();
+    const f = file(); if (!f) return; f.text = text;
+    f.anew = null;                                // the offer to put back a file that was written anew: it would take this edit out too
+    renderTabs(); saveSoon();
     $("#stWords").textContent = words(text) + " words";
     const mode = effectiveMode();
     if (mode === "instant") { clearTimeout(S.renderTimer); S.renderTimer = setTimeout(() => renderLive(), num("renderDelayMs")); }
@@ -429,7 +479,7 @@
     if (anyDirty()) await saveAll();          // every open file: a part that is not saved would be built as it was
     if (anyDirty()) {
       const left = S.tabs.filter(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() : f.text) !== f.saved; });
-      S.building = false; toast("Not built: " + left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict || outsideOf(p).both) ? " (changed on disk: choose a version first)" : "")); return;
+      S.building = false; toast("Not built: " + left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict || S.files[p].lost || outsideOf(p).both) ? " (changed on disk: choose a version first)" : "")); return;
     }
     S.stoppable = await api.stoppable();
     setView("log"); const log = $("#log"); log.textContent = ""; $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
@@ -480,7 +530,7 @@
       panel.append(el("h3", {}, "Files"));
       fileTree(panel);
       if (treeNote(S.project)) panel.append(el("div", { className: "dim small", style: "padding:6px 12px" }, treeNote(S.project)));
-      const outline = S.cur ? await api.outline(S.cur) : [];
+      const outline = S.cur ? await api.outline(S.cur).catch(() => []) : [];      // a file that is gone has none
       const live = S.cur ? headings(file().text) : outline;
       panel.append(el("h3", {}, "Outline"));
       if (!live.length) panel.append(el("div", { className: "row dim" }, "no headings"));
@@ -728,7 +778,7 @@
         S.tabs.push(p);
         S.files[p] = { ...f, saving: false };
         api.restoreFileVersion(p, version);
-        if (marks?.length && S.editor.outside) { showText(p); S.editor.outside.take(p, [], marks); }      // the other program's lines are nowhere but here
+        if (marks?.length && S.editor.outside) S.editor.outside.take(p, [], marks, f.text);      // the other program's lines are nowhere but here
       }
       if (checkpoint.cur) await openFile(checkpoint.cur);
       else { await showViewer(null); S.editor.setText("", null); renderTabs(); refreshAll(); }
@@ -769,11 +819,12 @@
     renderLive(false, true);
   }
   function take(path, f, r, mine) {
-    const editor = S.editor, anew = r.share > num("outsideWholeFilePercent"), marked = setting("outsideMarks") !== "0", both = r.marks.filter(m => m.kind === "both");
+    const editor = S.editor, anew = r.share > num("outsideWholeFilePercent"), marked = setting("outsideMarks") !== "0", both = r.marks.filter(m => m.kind === "both"), offer = f.anew;
     f.text = r.text;
-    if (editor.outside) editor.outside.take(path, r.edits, marked && !anew ? r.marks : both);
+    if (editor.outside) editor.outside.take(path, r.edits, marked && !anew ? r.marks : both, mine);
     else if (path === S.cur && r.text !== mine) { const at = editor.selection().from; showText(path); editor.setSelection(Math.min(at, r.text.length)); }
-    f.anew = editor.outside && marked && anew && !both.length && r.edits.length ? { was: mine, share: r.share } : null;
+    // the offer goes back to the text before the first of several changes
+    if (r.edits.length) f.anew = editor.outside && marked && (anew || offer) && !both.length ? { was: offer ? offer.was : mine, share: Math.max(r.share, offer ? offer.share : 0) } : null;
     textTaken(path);
   }
   // Only the plain text box asks, where both changed the same lines: it cannot show two versions.
@@ -786,11 +837,15 @@
   }
   async function checkFileDisk(p, f, saveRefused = false) {
     const since = f.saved;
-    let disk; try { disk = await api.peekFile(p); } catch { return; }
-    if (!disk || S.files[p] !== f || !S.tabs.includes(p) || f.saved !== since || (f.saving && !saveRefused)) return;
-    if (p === S.cur && !saveRefused && S.editor.composing?.()) return;             // the next look takes it
+    let disk, lost = null; try { disk = await api.peekFile(p); } catch (e) { lost = { 404: "gone", 415: "noText" }[e.status]; if (!lost) return; }
+    if (S.files[p] !== f || !S.tabs.includes(p) || f.saved !== since || (f.saving && !saveRefused)) return;
+    if (lost) { const news = f.lost !== lost; f.lost = lost; return news; }
+    if (!disk) return;
+    const back = !!f.lost; delete f.lost;
+    disk = { ...disk, text: asText(disk.text) };
+    if (p === S.cur && !saveRefused && S.editor.composing?.()) return back;        // the next look takes it
     const mine = p === S.cur ? S.editor.getText() : f.text;
-    if (disk.text === f.saved) { const had = !!f.conflict; knownDisk(p, f, disk); return had; }
+    if (disk.text === f.saved) { const had = !!f.conflict; knownDisk(p, f, disk); return had || back; }
     const r = AppMerge.merge(f.saved, mine, disk.text, S.editor.outside?.marks(p) || []);
     if (!S.editor.outside && r.marks.some(m => m.kind === "both")) { f.conflict = disk; return true; }
     knownDisk(p, f, disk);
@@ -803,9 +858,12 @@
     const count = $("#stOutside"); count.hidden = !all; count.textContent = all === 1 ? "1 change from outside" : all + " changes from outside";
     let says = "", buttons = [];
     if (f?.conflict) { says = `You and another program changed the same lines of ${name}.`; buttons = [["Keep Mine", () => resolveConflict(false)], ["Load from Disk", () => resolveConflict(true)]]; }
+    else if (f?.lost) { says = name + LOST[f.lost] + "."; buttons = [[f.lost === "gone" ? "Write It Again" : "Keep Mine", () => writeLost(name, f)], ["Close Tab", () => closeTab(name)]]; }
     else if (n.both) {
       says = n.both === 1 ? "You and another program changed the same lines. Yours are in the text, the other ones stand under them." : `You and another program changed the same lines in ${n.both} places. Yours are in the text, the other ones stand under them.`;
       buttons = [["Show", () => S.editor.outside.next("both")]];
+    } else if (f?.unsaved && isDirty(f)) {
+      says = `${name} is not saved: ${f.unsaved}.` + (num("autosaveDelayMs") > 0 && num("autosaveRetryMs") > 0 ? " It is tried again by itself." : ""); buttons = [["Try Again", save]];
     } else if (f?.anew) {
       says = `Another program wrote most of ${name} anew (${f.anew.share} %).`;
       const done = run => () => { const { was } = f.anew; f.anew = null; run(was); renderTabs(); };
@@ -813,8 +871,8 @@
         ["Put Back", done(was => { S.editor.outside.take(name, [{ from: 0, to: f.text.length, put: was }], []); f.text = was; textTaken(name); saveSoon(); })], ["Dismiss", done(() => {})]];
     }
     box.hidden = !says;
-    if (box.dataset.says === says && says) return;
-    box.dataset.says = says;
+    if (box.dataset.says === says && says && S.noticeOf === f) return;
+    box.dataset.says = says; S.noticeOf = f;
     box.replaceChildren(el("span", { textContent: says }), ...buttons.map(([label, run]) => { const b = el("button", { type: "button", className: "btn", textContent: label }); b.addEventListener("click", run); return b; }));
     box.firstChild.setAttribute("role", "status");
   }

@@ -90,7 +90,7 @@ import {createRequire} from "node:module"; import fs from "node:fs"; import vm f
 const web = new URL("WEB/"), load = async name => import(pathToFileURL(createRequire(new URL("vendor/cm/entry.js", web)).resolve(name)).href.replace("index.cjs", "index.js"))
 const {EditorState} = await load("@codemirror/state"), {history, undo, redo} = await load("@codemirror/commands"), {outside, places, marks, taking} = await import(new URL("vendor/cm/outside.js", web).href)
 const root = {}; vm.runInNewContext(fs.readFileSync(new URL("js/merge.js", web), "utf8"), {window: root}); const {merge} = root.AppMerge
-let seed = 1; const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n }
+let seed = 1; const rnd = n => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >> 8) % n }
 const line = () => ["a", "b", "c", "", "dd", "ee " + rnd(5), "x" + rnd(1000)][rnd(7)], some = n => Array.from({length: rnd(n)}, line)
 const text = () => some(9).join("\n") + (rnd(3) ? "\n" : ""), vary = t => { const l = t.split("\n"); for (let i = rnd(4); i > 0; i--) l.splice(rnd(l.length + 1), rnd(3), ...some(3)); return l.join("\n") }
 const plain = l => JSON.stringify(l.map(m => [m.kind, m.from, m.to, m.old, m.theirs || []]))
@@ -100,10 +100,22 @@ for (let k = 0; k < 5000; k++) {
   const run = c => c({state: s, dispatch: tr => { s = tr.state }}), now = () => s.doc.toString()
   const is = (what, t, m) => { if (now() !== t || plain(marks(s)) !== plain(m)) { console.log(what, JSON.stringify({base, mine, disk, now: now(), t, marks: marks(s), m})); process.exit(1) } }
   s = s.update(taking(s, r.edits, r.marks)).state; is("taken", r.text, r.marks)
-  if (r.edits.length) { run(undo); is("undone", mine, []); run(redo); is("done again", r.text, r.marks) }
+  // undo takes the text back, not a place that waits for a choice: the file has the other lines still
+  const waits = l => l.filter(m => m.kind === "both"), said = l => JSON.stringify(waits(l).map(m => [m.old, m.theirs, now().split("\n").slice(m.from, m.to)])), had = said(r.marks)
+  if (r.edits.length) {
+    run(undo); if (now() !== mine || said(marks(s)) !== had || marks(s).length !== waits(r.marks).length) { console.log("undone", JSON.stringify({base, mine, disk, now: now(), marks: marks(s), m: r.marks})); process.exit(1) }
+    run(redo); is("done again", r.text, r.marks)
+  }
   for (let i = rnd(4); i > 0; i--) { const n = s.doc.length, from = rnd(n + 1), to = Math.min(n, from + (rnd(2) ? 0 : rnd(6))); s = s.update({changes: {from, to, insert: ["", "q", "\n", "u\nv", "\n\n"][rnd(5)]}}).state }
   for (const p of s.field(places)) if (p.gone && p.last && p.from !== s.doc.length || p.to > s.doc.length || p.to < p.from) { console.log("a place outside", JSON.stringify({base, mine, disk, now: now(), p})); process.exit(1) }
   const q = merge(disk, now(), vary(disk), marks(s)); s = s.update(taking(s, q.edits, q.marks)).state; is("a second change", q.text, q.marks)
+  // a walk through the history: what waits now waits at every step
+  const ids = s.field(places).filter(p => p.kind === "both").map(p => p.id)
+  for (let i = rnd(9); i > 0; i--) {
+    run(rnd(3) ? undo : redo); let last = 0
+    for (const p of s.field(places)) { if (p.from < last || p.to > s.doc.length) { console.log("out of order", JSON.stringify({base, mine, disk, now: now(), p})); process.exit(1) } last = p.from }
+    if (ids.some(id => !s.field(places).some(p => p.id === id))) { console.log("lost at undo", JSON.stringify({base, mine, disk, now: now(), ids, places: s.field(places)})); process.exit(1) }
+  }
 }
 console.log("same")
 '''
@@ -163,8 +175,8 @@ class WebApp(unittest.TestCase):
   context.api.readFile = async p => ({text: p});
   await openFile("a.md"); await openFile("b.md"); await openFile("a.md");
   assert.deepEqual(switches, ["a.md", "b.md", "a.md"]);
-  closeTab("b.md"); assert.deepEqual(forgotten, ["b.md"]);
-  closeTab("a.md"); assert.deepEqual(forgotten, ["b.md", "a.md"]);
+  await closeTab("b.md"); assert.deepEqual(forgotten, ["b.md"]);
+  await closeTab("a.md"); assert.deepEqual(forgotten, ["b.md", "a.md"]);
   assert.equal(switches.at(-1), null, "the empty editor has fresh history");
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
@@ -465,6 +477,95 @@ S.settings = {autosaveDelayMs: "1000", outsideMarks: "1", outsideWholeFilePercen
   context.confirm = () => true; await closeTab("c.md"); assert.ok(!S.tabs.includes("c.md"));
   // off
   timer = null; S.settings.autosaveDelayMs = "0"; saveSoon(); assert.equal(timer, null);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
+    # an editor for one file, whose outside part says how many lines wait for a choice (`both`), and the page's timers by their delay
+    EDITOR = r'''
+let text = "a", both = {}, asked = [], answers = []; const timers = {}, refuse = (status, message) => { const e = new Error(message); e.status = status; return e; };
+context.setTimeout = (fn, ms) => { if (ms === 20) setTimeout(fn, 1); else timers[ms] = fn; return 1; };
+context.confirm = q => { asked.push(q); return answers.length ? answers.shift() : true; };
+S.settings.autosaveRetryMs = "5000";
+S.editor = {getText: () => text, setText(t) { text = t; }, forgetDocument(p) { delete both[p]; }, setSelection() {}, selection: () => ({from: 0, to: 0}), setSyntax() {}, focus() {},
+  outside: {count: p => ({taken: 0, both: both[p] || 0}), marks: () => [], take() {}, keepMine: p => { delete both[p]; }}};
+const notice = () => { renderNotice(); const box = document.querySelector("#outsideNotice"); return box.hidden ? null : {says: box.children[0].textContent, buttons: box.children.slice(1).map(b => b.textContent), press: name => box.children.find(b => b.textContent === name).on.click()}; };
+const said = () => document.querySelector("#toast").textContent;
+'''
+
+    def test_a_tab_that_closes_waits_for_the_save_under_way(self):
+        self.run_js(self.DISK + self.EDITOR + r'''
+(async () => {
+  tab("a.md", "a"); tab("b.md", "b"); S.cur = "a.md"; context.api.readFile = async p => ({text: disk[p]});
+  let go; const write = context.api.writeFile;
+  context.api.writeFile = async (p, t) => { const r = await write(p, t); await new Promise(r => { go = r; }); return r; };
+  text = S.files["a.md"].text = "a, mine"; saveSoon(); const saving = timers[1000]();
+  const closing = closeTab("a.md"); closeTab("a.md");      // and a second click
+  await new Promise(r => setTimeout(r, 30)); assert.ok(S.tabs.includes("a.md"), "not before the save is over");
+  go(); await saving; await closing;
+  assert.deepEqual(asked, []); assert.equal(disk["a.md"], "a, mine"); assert.ok(!S.tabs.includes("a.md")); assert.equal(S.cur, "b.md");
+  // open again: read from the disk, not what the tab held
+  disk["a.md"] = "a, theirs"; context.api.writeFile = write; await openFile("a.md"); assert.equal(text, "a, theirs"); assert.equal(S.files["a.md"].saved, "a, theirs");
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
+    def test_a_tab_that_stays_after_the_second_question_has_lost_nothing(self):
+        self.run_js(self.DISK + self.EDITOR + r'''
+(async () => {
+  tab("a.md", "a"); S.cur = "a.md"; text = "a, mine"; both["a.md"] = 1;
+  const write = context.api.writeFile; context.api.writeFile = async () => { throw refuse(500, "a filesystem operation failed"); };
+  answers = [true, false]; await closeTab("a.md");
+  assert.equal(asked.length, 2); assert.match(asked[0], /changed the same lines/); assert.match(asked[1], /not saved/);
+  assert.ok(S.tabs.includes("a.md")); assert.equal(both["a.md"], 1, "the other program's lines still wait"); assert.equal(text, "a, mine");
+  // the save finds only now that both changed a line: that is asked too
+  delete both["a.md"]; asked = []; answers = [false]; context.api.writeFile = write; disk["a.md"] = "a, theirs"; S.editor.outside.take = p => { both[p] = 1; };
+  await closeTab("a.md"); assert.equal(asked.length, 1); assert.match(asked[0], /changed the same lines/); assert.equal(disk["a.md"], "a, theirs"); assert.ok(S.tabs.includes("a.md"));
+  asked = []; await closeTab("a.md"); assert.equal(disk["a.md"], "a, mine", "a yes is meant"); assert.equal(asked.length, 1); assert.deepEqual(plainOf(S.tabs), []);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+const plainOf = v => JSON.parse(JSON.stringify(v));
+''')
+
+    def test_a_file_that_is_gone_or_no_text_any_more_has_a_notice_that_stays(self):
+        self.run_js(self.DISK + self.EDITOR + r'''
+(async () => {
+  const f = tab("a.md", "a"); S.cur = "a.md"; let lost = 404; const write = context.api.writeFile, peek = context.api.peekFile, made = [];
+  context.api.peekFile = async p => { if (lost) throw refuse(lost, "no"); return peek(p); };
+  context.api.writeFile = async (p, t) => { if (lost === 404) throw refuse(404, "a.md does not exist"); if (lost && known[p] !== "bytes") { const e = refuse(409, "changed"); e.answer = {mtime: "9", hash: "bytes"}; throw e; } if (lost) { lost = 0; disk[p] = known[p] = t; return; } return write(p, t); };
+  context.api.createFile = async (p, t) => { made.push([p, t]); if (!lost) throw refuse(409, "a.md already exists"); lost = 0; disk[p] = known[p] = t; };
+  text = f.text = "a, mine"; saveSoon(); await timers[1000]();
+  assert.match(notice().says, /a\.md is not on the disk any more/); assert.deepEqual(notice().buttons, ["Write It Again", "Close Tab"]); assert.equal(said(), "", "no message for a save that nobody asked for");
+  await save(); assert.match(said(), /Not saved: a\.md is not on the disk/); assert.deepEqual(made, [], "nothing is written by itself"); assert.equal(anyDirty(), true);
+  await notice().press("Write It Again"); assert.equal(disk["a.md"], "a, mine"); assert.equal(anyDirty(), false); assert.equal(notice(), null);
+  // it comes back by itself: the notice goes, and what the file has is merged as ever
+  lost = 404; await checkDisk(); assert.ok(notice()); lost = 0; await checkDisk(); assert.equal(notice(), null);
+  // bytes that are no text: nothing is lost, and the window's text is written only when it is chosen
+  lost = 415; text = f.text = "a, mine too"; await checkDisk(); assert.match(notice().says, /not UTF-8 text any more/); assert.deepEqual(notice().buttons, ["Keep Mine", "Close Tab"]);
+  await save(); assert.equal(disk["a.md"], "a, mine");
+  await notice().press("Keep Mine"); assert.equal(disk["a.md"], "a, mine too"); assert.equal(notice(), null); assert.equal(anyDirty(), false);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
+    def test_a_save_by_itself_that_fails_is_said_in_the_notice_and_tried_again(self):
+        self.run_js(self.DISK + self.EDITOR + r'''
+(async () => {
+  const f = tab("a.md", "a"); S.cur = "a.md"; const write = context.api.writeFile; let tries = 0;
+  context.api.writeFile = async () => { tries++; throw new TypeError("Failed to fetch"); };
+  text = f.text = "a, mine"; saveSoon(); await timers[1000]();
+  assert.match(notice().says, /a\.md is not saved: pdfmd's server does not answer\. It is tried again by itself\./); assert.equal(said(), "");
+  await timers[5000](); assert.equal(tries, 2);
+  context.api.writeFile = write; await timers[5000](); assert.equal(disk["a.md"], "a, mine"); assert.equal(notice(), null);
+  // typed back to what the file has: nothing is left to say
+  context.api.writeFile = async () => { throw refuse(500, "a filesystem operation failed"); };
+  text = f.text = "b"; await timers[5000](); assert.match(notice().says, /a filesystem operation failed\./); text = f.text = "a, mine"; await timers[5000](); assert.equal(notice(), null);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
+    def test_a_file_that_is_only_opened_is_never_written(self):
+        self.run_js(self.DISK + self.EDITOR + r'''
+(async () => {
+  disk["a.md"] = known["a.md"] = "x\ry\r\nz\n"; context.api.readFile = async p => ({text: disk[p]});      // an editor has one kind of line break
+  const as = t => t.replace(/\r\n?/g, "\n"); S.editor.getText = () => as(text);
+  await openFile("a.md"); assert.equal(anyDirty(), false); await checkDisk(); assert.equal(anyDirty(), false);
+  saveSoon(); await timers[1000](); assert.deepEqual(writes, []); assert.equal(disk["a.md"], "x\ry\r\nz\n");
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 

@@ -5,7 +5,7 @@
   const S = window.__app, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const slow = +((location.hash.match(/slow(\d+)/) || [])[1] || 1);   // #selftest-slow4: a real window that WebKit throttles (not the headless run) needs longer waits
   const sleep = ms => new Promise(r => setTimeout(r, ms * slow));
-  const out = []; let fails = 0;
+  const out = window.__selftest = []; let fails = 0;      // open to the Mac's check, which says how far a run came that did not end
   const check = (name, ok, extra) => { out.push((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  " + (extra || ""))); if (!ok) fails++; };
   const MAC = /Mac/.test(navigator.platform), MOD = MAC ? { metaKey: true } : { ctrlKey: true };
   const setting = k => S.settings[k], closeAll = () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -200,6 +200,24 @@
     check("a file that was written anew has no marks, the notice says so", !outside().length && /most of notes.md anew \(\d+ %\)/.test($("#outsideNotice").textContent), $("#outsideNotice").textContent);
     $$("#outsideNotice button").find(b => b.textContent === "Compare").click(); await sleep(80);
     check("... and Compare marks what is new", outside().length > 0 && $("#outsideNotice").hidden && S.editor.getText().startsWith("Another text 0"));
+    // the offer to put it back ends with the first edit
+    await disk(textOf()); const offered = !$("#outsideNotice").hidden; S.editor.replaceRange(0, 0, "Typed. "); await sleep(60);
+    check("... and typing ends the offer to put it back", offered && $("#outsideNotice").hidden && S.editor.getText() === "Typed. " + textOf(), $("#outsideNotice").textContent);
+    // what waits for a choice stays through undo: the file has the other line still
+    S.editor.setText(textOf()); await disk(textOf({ 20: "Row twenty." })); S.editor.replaceRange(0, 0, "Mine. "); await disk(textOf({ 1: "Their row 1.", 20: "Row twenty." }));
+    S.editor.undo(); S.editor.undo(); await sleep(60);
+    check("undo past a change of the file leaves the place that waits for a choice", S.editor.getText() === textOf() && outside().length === 1 && outside()[0].kind === "both" && cardsNow().length === 1, JSON.stringify(outside()));
+    press(cardsNow()[0], "Use This"); await sleep(60); S.editor.undo(); await sleep(60);
+    const again = outside().length; S.editor.redo(); await sleep(60);
+    check("... undo of Use This brings it back, redo chooses again", again === 1 && !outside().length && S.editor.getText().startsWith("Their row 1."), again + " " + JSON.stringify(outside()));
+    // the other editor and back: the shown file and those behind it are still followed
+    S.editor.setText(textOf()); await disk(textOf());
+    window.appCommand("view.plainBox"); await sleep(60); window.appCommand("view.codeMirror"); await sleep(60);
+    const reportWas = window.FIXTURES.files["report.md"].text; window.FIXTURES.files["report.md"].text = reportWas + "\nAdded by another program.\n";
+    await disk(textOf({ 30: "Row thirty." }));
+    check("after the plain box and back a change of the file is taken and marked", S.editor.getText() === textOf({ 30: "Row thirty." }) && outside().length === 1, S.editor.kind + " " + JSON.stringify(outside()));
+    check("... in a tab behind it too", S.files["report.md"].text.endsWith("Added by another program.\n") && S.editor.outside.marks("report.md").length === 1, JSON.stringify(S.editor.outside.marks("report.md")));
+    window.FIXTURES.files["report.md"].text = reportWas;
     window.appCommand("edit.keepChanges"); S.editor.setText(notesWas); await disk(notesWas);
 
     // the file tree: folders as they are, a CSV shows its table, a picture opens in the viewer

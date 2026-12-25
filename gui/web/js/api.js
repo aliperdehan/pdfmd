@@ -80,6 +80,7 @@
     { key: "renderAutoMaxLines", kind: "number", default: "3000", tab: "Live view", help: "render mode auto: a file of up to this many lines renders after every edit (instant); a longer one renders on save (watch)" },
     { key: "renderDelayMs", kind: "number", default: "150", tab: "Live view", help: "instant mode: how long the page waits after the last keystroke before it renders" },
     { key: "autosaveDelayMs", kind: "number", default: "1000", tab: "Editor", help: "a changed file is saved after a pause of this many milliseconds in the typing (0 = only when you save); not while lines wait for your choice that another program changed too" },
+    { key: "autosaveRetryMs", kind: "number", default: "5000", tab: "Editor", help: "a file that could not be saved by itself (no answer, a full disk) is tried again after this many milliseconds (0 = at the next change)" },
     { key: "outsideMarks", kind: "flag", default: "1", tab: "Editor", help: "1 = the lines that another program changed in an open file have a bar at their edge; a click on it shows what stood there, with Put Back and Keep (0 = they are taken without a sign; lines that you changed too are always shown in both versions)" },
     { key: "outsideWholeFilePercent", kind: "number", default: "60", tab: "Editor", help: "when another program changed more than this share of the lines, no line is marked: a notice says so and offers the comparison (100 = the lines are always marked)" },
     { key: "outsideMarkOpacity", kind: "number", default: "10", tab: "Editor", help: "how strongly the lines that another program changed are tinted, in per cent (0 = only the bar at their edge)" },
@@ -143,7 +144,7 @@
     chooseMain: name => call("PUT", "/api/project", {main: name}),
     readFile: async p => { const r = await call("GET", "/api/file?path=" + encodeURIComponent(p)); versions[p] = versionOf(r); return r; },
     peekFile: p => call("GET", "/api/file?path=" + encodeURIComponent(p)),      // the same, without taking its version for the next save: a look at what the disk has
-    createFile: async name => { const r = await call("POST", "/api/file", { path: name, text: "" }); versions[name] = versionOf(r); return r; },
+    createFile: async (name, text = "") => { const r = await call("POST", "/api/file", { path: name, text }); versions[name] = versionOf(r); return r; },
     writeFile: async (p, text) => { const r = await call("PUT", "/api/file", { path: p, text, ...versions[p] }); versions[p] = versionOf(r); return r; },
     commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
@@ -188,7 +189,7 @@
     chooseMain: name => later(F.project),
     readFile: p => later(F.files[p]),                                  // GET /file?path=
     peekFile: p => later(F.files[p]),
-    createFile: name => { F.files[name] = { text: "" }; F.project.tree.push({ name, kind: "markdown" }); F.outline[name] = []; F.preview[name] = ""; return later({ ok: true }); },   // POST /file (new)
+    createFile: (name, text = "") => { F.files[name] = { text }; if (!F.project.tree.some(n => n.name === name)) F.project.tree.push({ name, kind: "markdown" }); F.outline[name] = F.outline[name] || []; F.preview[name] = F.preview[name] || ""; return later({ ok: true }); },   // POST /file (new)
     writeFile: (p, text) => { F.files[p].text = text; return later({ ok: true, mtime: new Date().toISOString() }); },   // PUT /file (409 on a newer mtime)
     commands: () => later(F.commands),                                 // commands.json, as syntaxes
     document: () => later(null),                                       // GET /document?path=
