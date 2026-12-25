@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -550,6 +552,48 @@ class NoteEmbeds(unittest.TestCase):
         self.assertIn("<li><p>Embedded paragraph.</p>", html)
         self.assertIn("<blockquote>\n<p>Embedded paragraph.</p>", html)
         self.assertEqual(html.count("Second paragraph."), 2)
+
+    def parts_document(self):
+        """A document in parts: parts/a.md embeds a note that lies beside the main document, parts/b.md one that is nowhere."""
+        self.write("vault/notes/Near.md", "Near body [@fresh].\n")
+        self.write("vault/parts/a.md", "# Part a\n\n![[notes/Near]]\n")
+        self.write("vault/parts/b.md", "# Part b\n\n![[Gone]]\n")
+        return ("---\npdfmd-options: {parts: parts}\nreferences:\n- {id: fresh, type: book, title: BookTitle}\n---\n\n"
+                "Host.\n")
+
+    def test_a_part_looks_notes_up_from_the_main_document_everywhere(self):
+        source = self.parts_document()
+        (self.root / "vault" / ".obsidian").rmdir()      # in a vault the note is found by its name
+        self.write("vault/parts/b.md", "# Part b\n\nText.\n")
+        html, warnings = self.build(source, "obsidian", "--strict")
+        self.assertEqual(warnings, [])
+        self.assertIn("Near body", html)
+        self.assertIn("BookTitle", html)           # the note's citation is seen, so the bibliography is made
+
+    def test_a_missing_note_warns_only_when_its_part_is_built(self):
+        source = self.parts_document()
+        html, warnings = self.build(source, "obsidian", "--section", "a", "--strict")
+        self.assertEqual(warnings, [])
+        self.assertNotIn("Gone", html)
+        for sections in ((), ("--section", "b")):
+            with self.subTest(sections=sections):
+                html, warnings = self.build(source, "obsidian", *sections)
+                self.assertEqual([warning["id"] for warning in warnings], ["note-embed-unresolved"])
+                self.assertIn("parts/b.md:3", warnings[0]["message"].replace("\\", "/"))
+                self.assertIn("![[Gone]]", html)
+
+    def test_the_label_scan_leaves_the_missing_note_to_the_build(self):
+        self.document.write_text("![[Gone]]\n", encoding="utf-8")
+        errors = io.StringIO()
+        with mock.patch.dict(pdfmd.BUILD, {"scanning": True}), mock.patch.object(pdfmd, "_FLAVOUR_TOLD", set()), \
+                mock.patch.dict(pdfmd.FLAVOUR_CLI, {"name": "obsidian"}):
+            with contextlib.redirect_stderr(errors):
+                pdfmd.obsidian_source("![[Gone]]\n", self.document)
+            self.assertEqual(errors.getvalue(), "")
+            del pdfmd.BUILD["scanning"]
+            with contextlib.redirect_stderr(errors):
+                pdfmd.obsidian_source("![[Gone]]\n", self.document)
+            self.assertIn("no note of that name", errors.getvalue())
 
     def test_reader_citation_detection_reads_an_edited_note_again(self):
         note = self.write("vault/Note.md", "First body.\n")

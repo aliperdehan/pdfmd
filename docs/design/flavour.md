@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.175 (2026-12-25, note embeds in parts).
 True as of pdfmd 3.35.153 (2026-12-25, a block between two rules that does not parse).
 True as of pdfmd 3.35.110 (2026-12-25, line blocks and indented code in the reader detector).
 True as of pdfmd 3.35.109 (2026-12-25, raw blocks and the reader).
@@ -164,7 +165,9 @@ Built, with the version that brought it:
   omit YAML metadata and TOML front matter and cannot extend an unclosed HTML comment into the host.
   `embed-depth` defaults to 3 and `embed-max-bytes` to 1048576 bytes per note. Both use the
   D206 #3 ceiling and permission rules. A failure keeps the
-  marker and warns once with `note-embed-unresolved`.
+  marker and warns once with `note-embed-unresolved`. In a document in parts every look at a part (the choice of the reader,
+  citations, cross-references, code fonts) finds notes from the main document's folder, as the build does, and only the
+  build of a printed part warns (3.35.175).
   One expansion charges the selected UTF-8 note text from each occurrence against
   `embed-max-total-bytes` (64 MiB by default), before nested expansion. On refusal it
   keeps further resolved note paths as note links and emits `note-embed-total-limit` once.
@@ -351,9 +354,6 @@ any change of name add an alias for the old one. Duplicate IDs typed by the auth
 ### Known faults of reading
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
 - `\md{}` in an indented code block counts as the macro and switches the reader (`md_macro_in`).
-- An embed that resolves gives a false `note-embed-unresolved`, because `obsidian_source` is called without the folder of
-  the embedding document (three places in `lib/pdfmd_reader/__init__.py`). The same id also warns, and fails `--strict`,
-  for an embed in a part that is not built.
 - `s.md#P6` in a message names the wrong lines when a note of several lines is embedded above it.
 - Front matter after a no-break space at the start of the file is read as text.
 - An empty key inside braces (`a: {: x}`) still warns wrongly.

@@ -269,7 +269,7 @@ def inline_text_runs(document) -> Iterator[str]:
                 yield "".join(run)
 
 
-def nonmath_dollars(md_path: Path, reader: str | None) -> list[tuple[int, str, str]]:
+def nonmath_dollars(md_path: Path, reader: str | None, main: Path | None = None) -> list[tuple[int, str, str]]:
     """(line, the text as written, the way to write it) for each `$...$` of a Markdown file that Pandoc reads
     as text because the closing `$` is followed by a digit. Empty when Pandoc is not there or the reader has no
     dollar math; a `$` the author escaped, or a price, is not one."""
@@ -291,7 +291,9 @@ def nonmath_dollars(md_path: Path, reader: str | None) -> list[tuple[int, str, s
             if not any(MATH_LOOKING_RE.search(candidate.group(1)) for candidate in NONMATH_DOLLAR_CANDIDATE_RE.finditer(core.strip_code_text(raw))):
                 _NONMATH_DOLLARS[key] = found                   # nothing that could be one: no Pandoc pass for it
                 return found
-            text = core.EMBED_BLOCK_RE.sub("", core.obsidian_source(repair_controls(raw), md_path, show=False))
+            from pdfmd_reader import part_lookup
+            text = core.EMBED_BLOCK_RE.sub("", core.obsidian_source(repair_controls(raw), md_path, show=False,
+                                                                     **part_lookup(md_path, main)))
             done = pandoc_run([pandoc, "-f", reader or "markdown", "-t", "json"], input=text, capture_output=True,
                                   text=True, encoding="utf-8", timeout=120)
             if done.returncode == 0:
@@ -328,8 +330,8 @@ def check_nonmath_dollars(sources: list[Path], cli_from: str | None, metadata_fi
     for source in sources:
         if source.suffix.lower() not in (".md", ".markdown"):
             continue
-        reader = cli_from if fixed_reader else core.resolve_from_format(source, cli_from, metadata_files)[0]   # --no-auto reader: no pick of pdfmd's
-        for line, written, instead in nonmath_dollars(source, reader):
+        reader = cli_from if fixed_reader else core.resolve_from_format(source, cli_from, metadata_files, main=sources[0])[0]   # --no-auto reader: no pick of pdfmd's
+        for line, written, instead in nonmath_dollars(source, reader, sources[0]):
             emit("warning", "math-digit", f"WARN  {core.display_path(source)}:{line}: `{written}` is not math (Pandoc needs the closing $ not "
                   f"followed by a digit); write {instead}", file=sys.stderr, source=source, line=line)
 

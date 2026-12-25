@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.175 — 2026-12-25 — no false warning about notes embedded in a part
+
+Pre-edit state: commit `a90bd039`.
+
+- Fix: **in a document in parts, `![[notes/n]]` warned that no note of that name was found
+  although the build printed the note** (`note-embed-unresolved`), and `--strict` failed.
+  The build looks a part's notes up from the main document's folder; the looks before it
+  (which reader, any citations, any cross-references, `$...$` that is not math, code
+  fonts) searched beside the part. In an Obsidian vault the search by name hid the fault.
+- The same looks missed a citation inside such a note, so a build could come without its
+  bibliography. It has one now.
+- Fix: a note that is missing in a part that is not built (`--section`) warned too, and
+  failed `--strict`. Only the build of a part that is printed warns now; the
+  whole-document scan for numbers says nothing.
+- `part_lookup()` in `lib/pdfmd_reader/` says how a look at a part differs;
+  `contains_citations`, `contains_crossref`, `resolve_from_format` and `nonmath_dollars`
+  take the main document as an optional argument.
+- To know: when several parts have missing notes, their warnings may come in another order.
+- Not changed: `picture-embed-missing` for a picture in a part that is not built.
+- Tests: `tests/test_note_embeds.py`: a note beside the main document with a citation,
+  `--strict`; a missing note with both parts, with its part and without it; the scan.
+  Tried by hand to HTML and to PDF.
+
 ## v3.35.174 — 2026-12-25 — Colophon 0.5.36
 
 Pre-edit state: commit `3e4eaf17`.

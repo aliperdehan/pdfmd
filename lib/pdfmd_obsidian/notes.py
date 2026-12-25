@@ -415,7 +415,7 @@ class NoteEmbeds:
             except (Unresolved, RecursionError) as error:
                 if self.target_limited and len(chain) > self.depth:
                     self.stopped_at_target_depth = True
-                else:
+                elif self.shown and not core.BUILD.get("scanning"):    # not for a part that is not built, nor in the label scan
                     reason = "the note nesting is too deep" if isinstance(error, RecursionError) else str(error)
                     key = f"note-embed:{self.document}:{origin}:{match[0]}:{reason}"
                     if key not in core._FLAVOUR_TOLD:

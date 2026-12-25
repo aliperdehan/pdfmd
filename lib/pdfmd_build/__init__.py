@@ -501,7 +501,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         any_citations = core.deferred("pdfmd_excerpts.resolution", "citation_use")(
             all_inputs or [md_path], metadata_files, pandoc_options, no_auto, from_format)
         if any_citations is None:
-            any_citations = any(core.contains_citations(item, metadata_files) for item in [md_path, *parts_inputs])
+            any_citations = any(core.contains_citations(item, metadata_files, md_path) for item in [md_path, *parts_inputs])
         any_citations = any_citations or bool(before_citeproc) or numbered_citations
         any_code_spans = any(core.has_code_spans(item.read_text(encoding="utf-8-sig"))
                              for item in [md_path, *parts_inputs])

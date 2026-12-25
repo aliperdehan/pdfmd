@@ -2302,6 +2302,7 @@ Document settings can lower these limits. Raising them requires the correspondin
 permission under Document limits.
 A cycle, missing or ambiguous target, missing section or block, or exceeded depth or per-note limit
 leaves the marker visible and reports `note-embed-unresolved` with the reason.
+In a document in parts, only an embed in a part that is built is reported.
 `embed-max-total-bytes` caps the selected UTF-8 note text admitted by one expansion,
 including repeated and nested occurrences. The default is 67,108,864 bytes (64 MiB).
 Source is charged after front matter and section or block selection, before recursive insertion.

@@ -335,7 +335,7 @@ def _run(core, *, records, unread,
     any_citations = core.deferred("pdfmd_excerpts.resolution", "citation_use")(
         files, metadata_files, pandoc_options, report_no_auto, args.from_format)
     if any_citations is None:
-        any_citations = any(contains_citations(file, metadata_files) for file in files)
+        any_citations = any(contains_citations(file, metadata_files, files[0]) for file in files)
     from pdfmd_filters.lua import pre_citeproc_args
     before_citeproc = pre_citeproc_args(files[0], metadata_files, report_no_auto)
     references = numbered.prepare(files, metadata_files, pandoc_options, args.from_format, no_auto=report_no_auto)

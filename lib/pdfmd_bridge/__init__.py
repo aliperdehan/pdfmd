@@ -135,7 +135,7 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
             any_citations = core.deferred("pdfmd_excerpts.resolution", "citation_use")(
                 sources, metadata_files, pandoc_options, no_auto, named_reader)
             if any_citations is None:
-                any_citations = any(core.contains_citations(path, metadata_files) for path in sources)
+                any_citations = any(core.contains_citations(path, metadata_files, md_path) for path in sources)
             if "--citeproc" in pandoc_options:
                 cmd.append("--citeproc")
                 pandoc_options = [option for option in pandoc_options if option != "--citeproc"]

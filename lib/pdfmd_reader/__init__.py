@@ -27,7 +27,13 @@ from .controls import repair_controls
 _MARKDOWN_FEATURES: dict[tuple, tuple[bool, bool] | None] = {}
 
 
-def markdown_features(md_path: Path, metadata_files=()) -> tuple[bool, bool] | None:
+def part_lookup(md_path: Path, main: Path | None) -> dict:
+    """How obsidian_source looks at a part of ``main`` before the build: notes and pictures are looked up from the main document's
+    folder, as scaffold_inputs() does, and an embed that is not found is left to that pass, which knows whether the part is printed."""
+    return {} if main is None or main == md_path else {"embed_directory": main.parent, "printed": ()}
+
+
+def markdown_features(md_path: Path, metadata_files=(), main: Path | None = None) -> tuple[bool, bool] | None:
     """(has citations, uses pandoc-crossref) of a Markdown file, from its Pandoc AST; None when Pandoc is not
     there to say (the callers then fall back to a pattern)."""
     try:
@@ -44,7 +50,8 @@ def markdown_features(md_path: Path, metadata_files=()) -> tuple[bool, bool] | N
     if preset and preset.embeds and core.flavour_base(md_path, metadata_files) == "obsidian":
         raw = core.read_text_best_effort(md_path)
         if "![[" in raw:
-            text = core.obsidian_source(repair_controls(raw), md_path, metadata_files, show=False)
+            text = core.obsidian_source(repair_controls(raw), md_path, metadata_files, show=False,
+                                        **part_lookup(md_path, main))
     if text is None and key in _MARKDOWN_FEATURES:
         return _MARKDOWN_FEATURES[key]
     cacheable = text is None
@@ -54,7 +61,8 @@ def markdown_features(md_path: Path, metadata_files=()) -> tuple[bool, bool] | N
         try:
             if text is None:
                 text = core.obsidian_source(
-                    repair_controls(md_path.read_text(encoding="utf-8-sig")), md_path, metadata_files, show=False)
+                    repair_controls(md_path.read_text(encoding="utf-8-sig")), md_path, metadata_files, show=False,
+                    **part_lookup(md_path, main))
             text = core.EMBED_BLOCK_RE.sub("", text)
             command = [pandoc, "-f", "markdown", "-t", "json"]
             if core.md_macro_in(text):
@@ -113,17 +121,18 @@ def ast_features(document) -> tuple[bool, bool]:
     return cited, crossref
 
 
-def contains_citations(md_path: Path, metadata_files=()) -> bool:
-    """Whether the document has Pandoc citations (`[@key]`, `@key`, `-@key`)."""
+def contains_citations(md_path: Path, metadata_files=(), main: Path | None = None) -> bool:
+    """Whether the document has Pandoc citations (`[@key]`, `@key`, `-@key`). ``main`` is the document that ``md_path`` is a part of."""
     if md_path.suffix.lower() not in MARKDOWN_LIKE_SUFFIXES:
         return False
-    features = markdown_features(md_path, metadata_files)
+    features = markdown_features(md_path, metadata_files, main)
     if features is not None and features[0] or core.fullcite_old_spelling(md_path, metadata_files):
         return True
     if features is not None:
         return False
     text = core.EMBED_BLOCK_RE.sub("", core.obsidian_source(
-        repair_controls(md_path.read_text(encoding="utf-8-sig")), md_path, metadata_files, show=False))
+        repair_controls(md_path.read_text(encoding="utf-8-sig")), md_path, metadata_files, show=False,
+        **part_lookup(md_path, main)))
     return bool(re.search(r"(?<![\w@])(?:-?@[-\w:.]+)", text))
 
 
@@ -136,7 +145,7 @@ CROSSREF_RE = re.compile(
 )
 
 
-def contains_crossref(md_path: Path, metadata_files=()) -> bool:
+def contains_crossref(md_path: Path, metadata_files=(), main: Path | None = None) -> bool:
     """Detect pandoc-crossref's own attribute/reference syntax.
 
     Two shapes: a numbered-element attribute definition (``{#fig:setup}``
@@ -153,11 +162,12 @@ def contains_crossref(md_path: Path, metadata_files=()) -> bool:
     """
     if md_path.suffix.lower() not in MARKDOWN_LIKE_SUFFIXES:
         return False
-    features = markdown_features(md_path, metadata_files)
+    features = markdown_features(md_path, metadata_files, main)
     if features is not None:
         return features[1]
     text = core.EMBED_BLOCK_RE.sub("", core.obsidian_source(
-        repair_controls(md_path.read_text(encoding="utf-8-sig")), md_path, metadata_files, show=False))
+        repair_controls(md_path.read_text(encoding="utf-8-sig")), md_path, metadata_files, show=False,
+        **part_lookup(md_path, main)))
     return bool(CROSSREF_RE.search(text))
 
 
@@ -192,7 +202,7 @@ def crossref_filter_args(sources: Path | list[Path], pandoc_options: list[str],
     if core.auto_disabled(no_auto, "crossref") or "pandoc-crossref" in pandoc_options:
         return []
     files = sources if isinstance(sources, list) else [sources]
-    if not any(contains_crossref(file, metadata_files) for file in files):
+    if not any(contains_crossref(file, metadata_files, files[0]) for file in files):
         return []
     if core.which("pandoc-crossref") is None:
         emit("warning", "crossref-unavailable", f"WARN  {label}: uses pandoc-crossref syntax (@fig:/@eq:/@tbl:/@sec:/@lst: or a "
@@ -273,7 +283,8 @@ def _effective_reader_note(note: str | None, detected: str | None, effective: st
 
 
 def resolve_from_format(md_path: Path, cli_from: str | None,
-                        metadata_files: list[Path] = (), *, parts: list[Path] = ()) -> tuple[str | None, str | None]:
+                        metadata_files: list[Path] = (), *, parts: list[Path] = (),
+                        main: Path | None = None) -> tuple[str | None, str | None]:
 
     """Pick the Pandoc reader for one Markdown source.
 
@@ -350,7 +361,7 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
                         else f"{md_path}: Pandoc does not know the {suffix} extension; reading as {reader}")
     if suffix not in (".md", ".markdown"):
         return None, None
-    reader, note = flavour_reader(md_path, metadata_files, parts=parts)
+    reader, note = flavour_reader(md_path, metadata_files, parts=parts, main=main)
     with_rst = rst_reader(reader)
     if with_rst != reader:
         note = _effective_reader_note(note, reader, with_rst)
@@ -411,7 +422,7 @@ def _note_global_reader_path(document, metadata_files, script, extensions, path,
 
 
 def flavour_reader(md_path: Path, metadata_files: list[Path] = (), *,
-                   parts: list[Path] = ()) -> tuple[str | None, str | None]:
+                   parts: list[Path] = (), main: Path | None = None) -> tuple[str | None, str | None]:
     """The reader a Markdown file's flavour gives (resolve_from_format adds the single newline): (reader or None for Pandoc's own, note)."""
     name, spec = core.flavour_setting(md_path, metadata_files)
     if spec and (not lua_reader_parts(spec) or core.FLAVOUR_CLI["name"] is not None):
@@ -427,7 +438,7 @@ def flavour_reader(md_path: Path, metadata_files: list[Path] = (), *,
             return str(path) + extensions, None
     elif reader != "auto":
         return (None if reader == "default" else reader), None
-    reader, note = pdfmd_reader(md_path, metadata_files, parts=parts)
+    reader, note = pdfmd_reader(md_path, metadata_files, parts=parts, main=main)
     if preset is None:
         return reader, note
     base = re.split(r"[+-]", reader, maxsplit=1)[0] if reader else "markdown"
@@ -440,12 +451,12 @@ def flavour_reader(md_path: Path, metadata_files: list[Path] = (), *,
 
 
 def pdfmd_reader(md_path: Path, metadata_files: list[Path] = (), *,
-                 parts: list[Path] = ()) -> tuple[str | None, str | None]:
+                 parts: list[Path] = (), main: Path | None = None) -> tuple[str | None, str | None]:
     """pdfmd's own pick of reader for a Markdown file, from what the file says and uses (resolve_from_format has the reasons): gfm with
     the extensions it needs, or None for Pandoc's own Markdown."""
     from . import dialect
     original = repair_controls(core.block_comment_source(md_path.read_text(encoding="utf-8-sig"), md_path, metadata_files))
-    text = core.obsidian_source(original, md_path, metadata_files, show=False)   # hidden text decides nothing
+    text = core.obsidian_source(original, md_path, metadata_files, show=False, **part_lookup(md_path, main))   # hidden text decides nothing
     toml = dialect.toml_front_matter(original)
     if (toml and dialect.deep(md_path, metadata_files)) or core.has_yaml_frontmatter(original):
         return dialect.reader(original, md_path, metadata_files, toml)
@@ -463,7 +474,7 @@ def pdfmd_reader(md_path: Path, metadata_files: list[Path] = (), *,
         names = ", ".join(metadata_file.name for metadata_file in linked_files)
         return None, (f"{md_path}: no YAML front matter, but {names} is linked; "
                       "keeping the default markdown reader instead of gfm")
-    if contains_citations(md_path, metadata_files) or ("@-" in text and core.deferred(
+    if contains_citations(md_path, metadata_files, main) or ("@-" in text and core.deferred(
             "pdfmd_excerpts.resolution", "protect_hyphen_prefix")(
                 text, md_path, metadata_files, core.effective_no_auto(md_path, core.NO_AUTO_CLI)) != text):
         return None, (f"{md_path}: no YAML front matter, but it uses @citation syntax "
@@ -480,7 +491,7 @@ def pdfmd_reader(md_path: Path, metadata_files: list[Path] = (), *,
     needs = reader_needs(text)
     for part in parts:
         source = repair_controls(part.read_text(encoding="utf-8-sig"))
-        body = core.strip_part_front_matter(core.obsidian_source(source, part, metadata_files, show=False))
+        body = core.strip_part_front_matter(core.obsidian_source(source, part, metadata_files, show=False, **part_lookup(part, md_path)))
         needs.extend(reader_needs(body))
     needs = list(dict.fromkeys(needs))
     pandoc_only = [name for name, extension in needs if extension is None]

@@ -243,7 +243,7 @@ def unicode_code_text(md_paths: list[Path]) -> str:
         text = core.EMBED_BLOCK_RE.sub("", text)
         pandoc = core.which("pandoc")
         if pandoc:
-            reader = core.flavour_reader(path)[0] or "markdown"
+            reader = core.flavour_reader(path, main=md_paths[0])[0] or "markdown"
             try:
                 result = pandoc_run([pandoc, "-f", reader, "-t", "json"], input=text,
                                         capture_output=True, text=True, encoding="utf-8", check=True)
