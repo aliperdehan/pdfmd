@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.184 — 2026-12-25 — a batch does not write over an unreadable file named with -i
+
+Pre-edit state: commit `e50aa9a8`.
+
+- Fix: **`pdfmd -b a.md lat.rst -i lat.md --to gfm` wrote the output of `lat.rst` over a
+  `lat.md` that is not UTF-8 text**, and its text was lost. Such a file counts as one of
+  the batch's sources now, so the output is called `lat (1).md`, as it is when `lat.md` is
+  among the files of the batch.
+- Only a file that `-i` names (as in a report: with or without its extension, in any
+  letter case), that has the ending of a text format and cannot be read as UTF-8 is kept.
+  A readable one is replaced as before, as in a report, and so is an earlier Word or PDF
+  output.
+- Unchanged: without `-i`, an existing `lat.md` that is no input is replaced by the output
+  of `lat.rst`, whatever is in it, in a batch and for one document. `-i` still leaves
+  nothing out of a batch.
+- Tests: `tests/test_undecodable_input.py`: four ways to call it (two processes, two
+  formats, a folder with `-o`) with three spellings of the name; a readable file and a
+  Word file.
+
 ## v3.35.183 — 2026-12-25 — no warning about an empty key inside braces or brackets
 
 Pre-edit state: commit `2d6be92c`.

@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.184 (2026-12-25, `-i` and an unreadable file in a batch).
 True as of pdfmd 3.35.180 (2026-12-25, `-b FOLDER` and `.MD`).
 True as of pdfmd 3.35.178 (2026-12-25, values of Pandoc's options before the document).
 True as of pdfmd 3.35.176 (2026-12-25, Pandoc's warnings with the build cache).
@@ -434,7 +435,6 @@ Not built: repairs. Seen on 25 December 2026 while other faults were repaired; r
 - With `-r` a closed folder below the given one is passed over without a word, and `--stop-at markdown` drops a named file
   that was already assembled (both read in the code).
 - `pdfmd -r * --to png` in a folder with one chapter makes the folder `a/`, which the next strict run reports.
-- `-b a.md lat.rst -i lat.md --to gfm` writes over a `lat.md` that could not be read.
 - `--restore` of a document made with `--attach-source` writes its front matter anew; a PDF with small PNG pictures "could
   not be taken out".
 

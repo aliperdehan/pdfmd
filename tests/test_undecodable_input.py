@@ -175,6 +175,26 @@ class Undecodable(unittest.TestCase):
                 (self.folder / "a (1).md").unlink()
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_batch_keeps_an_unread_file_left_out_by_name(self):
+        self.write("a.rst", b"Alpha\n=====\n")
+        self.write("z.txt", b"# Zed\n")
+        for arguments in (("--to", "gfm"), ("--to", "gfm", "-j", "2"), ("--to", "markdown,html"), ("--to", "gfm", "-o", ".")):
+            for name in ("a.md", "a", "A.MD"):
+                with self.subTest(arguments=arguments, name=name):
+                    self.write("a.md", LATIN)
+                    self.run_pdfmd("-b", "a.rst", "z.txt", "-i", name, *arguments, code=0)
+                    self.assertEqual((self.folder / "a.md").read_bytes(), LATIN)
+                    self.assertIn("Alpha", (self.folder / "a (1).md").read_text(encoding="utf-8"))
+                    (self.folder / "a (1).md").unlink()
+        self.write("a.md", b"An earlier output\n")                               # readable, or no text at all: replaced as before
+        self.write("a.docx", b"PK\xff\xfe")
+        self.run_pdfmd("-b", "a.rst", "z.txt", "-i", "a.md", "--to", "gfm", code=0)
+        self.run_pdfmd("-b", "a.rst", "z.txt", "-i", "a", "--to", "docx", code=0)
+        self.assertIn("Alpha", (self.folder / "a.md").read_text(encoding="utf-8"))
+        self.assertGreater((self.folder / "a.docx").stat().st_size, 100)
+        self.assertEqual([path.name for path in self.folder.glob("* (1).*")], [])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_no_output_of_a_report_replaces_the_unread_file(self):
         self.write("a.md", LATIN)
         self.write("z.md", b"# Zed\n")

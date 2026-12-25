@@ -119,6 +119,21 @@ def prepare_epubs(core, args, files: list[Path], output: Path | None) -> dict[Pa
     return destinations
 
 
+def unread_by_name(path: Path, names: list[str]) -> bool:
+    """Whether ``path`` is a text document that `-i` names and that is not UTF-8 text: no output may replace it."""
+    from pdfmd_metadata import excluded_by_cli
+
+    if path.suffix.lower() not in frozenset().union(*SOURCE_LIKENESS[:3]) or not excluded_by_cli(path, names):
+        return False
+    try:
+        path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        return True
+    except OSError:                                     # no such file, or the writer will say what is wrong with it
+        pass
+    return False
+
+
 def not_text(core, file, error):
     """The failed result of a file that is not UTF-8 text, or that names one; None for any other error."""
     from pdfmd_run.undecodable import cause_message
@@ -379,7 +394,7 @@ def _run(core, *, unread,
         destination = planned.resolve()
         destination_id = identity(destination)
         source_clash = destination != file and (destination in sources or
-            (destination_id in source_ids and destination_id != identity(file)))
+            (destination_id in source_ids and destination_id != identity(file)) or unread_by_name(destination, args.ignore))
         if export is None or export.keep_pdf or source_clash:
             planned = routing.protected(file, planned, target, metadata, reserved=reserved, source_clash=source_clash,
                                         export=export)
