@@ -1,6 +1,7 @@
 """`--cache` with an image that is not there: its description takes its place, with Pandoc's warning, as without the cache."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -222,6 +223,40 @@ class Builds(unittest.TestCase):
         self.picture("img/in.png", 22)
         self.build(text, "pdflatex", "--resource-path=../img")
         self.assertEqual(self.sides(), [22])
+
+    def data(self, kind, contents):
+        return f"data:{kind};base64,{base64.b64encode(contents).decode()}"
+
+    def check_data(self, engine):
+        one, two, three, four = (self.data("image/png", png(side)) for side in (21, 22, 23, 24))
+        text = (f"![One]({one})\n\nText ![two]({two}){{width=1cm}} and ![three][t].\n\n"
+                f"| a |\n|---|\n| ![four]({four}) |\n\n[t]: {three}\n")
+        self.build(text, engine, "--strict")
+        self.assertEqual(sorted(self.sides()), [21, 22, 23, 24])
+
+    def test_a_data_picture_with_pdflatex(self):
+        self.check_data("pdflatex")
+
+    def test_a_data_picture_with_lualatex(self):
+        self.check_data("lualatex")
+
+    def test_an_svg_data_picture(self):
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><text y="15">Zq</text></svg>'
+        said = self.build(f"![One]({self.data('image/svg+xml', svg)})\n", "pdflatex").stdout
+        self.assertEqual("data-image" in said, not shutil.which("rsvg-convert"), said)
+        if shutil.which("rsvg-convert") and pdfmd.pypdf is not None:
+            page = pdfmd.pypdf.PdfReader(str(self.work / "doc.pdf")).pages[0]
+            self.assertIn("/XObject", page["/Resources"])
+
+    def test_a_data_picture_that_latex_cannot_show_is_said_once(self):
+        address = self.data("image/gif", b"GIF89a")
+        text = f"![One]({address})\n\n![Two]({address})\n\n![g](gone.png)\n"
+        said = self.build(text, "pdflatex").stdout
+        self.assertEqual(said.count("data-image"), 1, said)
+        self.assertIn(WARNING.format("gone.png"), said)
+        self.assertIn("data-image", self.build(text, "pdflatex", "--strict", code=1).stdout)
+        record = json.loads(self.build(f"![One]({address})\n", "pdflatex", "--json").stdout)
+        self.assertIn("data-image", json.dumps(record))
 
 
 if __name__ == "__main__":

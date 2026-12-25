@@ -432,6 +432,11 @@ command line, the defaults files and pdfmd's own folders in Pandoc's order) and 
 working folder). Where the two differ, the image is written with its folder; a picture from a folder whose name TeX cannot
 read (`%`, `#` ...) is copied into the cache folder. An image that both find in the same place keeps its name.
 
+The LaTeX writer leaves out a `data:` address without a word (without the cache Pandoc has made a file of it by then). The
+same filter (3.35.131) writes the picture into the cache folder under the hash of its contents: PNG, JPEG, PDF, and SVG as a
+PDF through `rsvg-convert`. Otherwise the description takes its place, with `data-image`: Pandoc turns GIF into PNG by itself,
+which a filter cannot ask of it, and a document's name with `#` or `%` gives a cache folder that TeX cannot read.
+
 ### An image named without its extension
 Built (3.35.129, lib/pdfmd_images/extension.py and lib/pdfmd_lua/image_extension.lua). LaTeX finds `![Cap](pic)` as
 `pic.png`; Pandoc, Typst, browsers and office programs do not, so the picture was replaced by its description or stayed a

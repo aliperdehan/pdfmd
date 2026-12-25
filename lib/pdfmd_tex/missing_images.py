@@ -120,11 +120,12 @@ def filter_arguments(names) -> list[str]:
 @contextlib.contextmanager
 def said_already():
     """The second export takes the decisions of the first again: they are not printed, recorded or counted twice."""
-    from pdfmd_log import summary, transcript
+    from pdfmd_log import WRITER_STREAM, summary, transcript
 
     record, log = core.BUILD.get("record"), core.AUTO_LOG.snapshot()
     core.BUILD["record"] = None
     tokens = [(variable, variable.set(None)) for variable in (RESULT_LISTENER, transcript.CURRENT, summary.CURRENT)]
+    tokens.append((WRITER_STREAM, WRITER_STREAM.set(io.StringIO())))        # the filters' warnings go there
     try:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             yield

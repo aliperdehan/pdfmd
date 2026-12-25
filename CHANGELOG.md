@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.131 — 2026-12-25 — the cache shows pictures given as `data:` addresses
+
+Pre-edit state: commit `ad5205e1`.
+
+- Fix: **with `--cache` a picture given as a `data:` address was missing from the PDF
+  without a warning**, also under `--strict`. Pandoc's LaTeX writer leaves such an address
+  out; without the cache Pandoc has made a file of it before that.
+- The filter of 3.35.130 now writes the picture into the document's cache folder, named by
+  the hash of its contents: PNG, JPEG and PDF as they are, SVG as a PDF through
+  `rsvg-convert`, as Pandoc does.
+- New warning `data-image`: another type (GIF, WebP ...), no `rsvg-convert`, or a document
+  whose name has a character that TeX cannot read in a file name (`#`, `%`). The
+  description then takes the picture's place.
+- A damaged picture now stops the engine, as it does without the cache.
+- Fix: when an image was missing with the cache, the warnings of pdfmd's own filters were
+  printed twice, once for each writing of the `.tex`.
+- Not covered: a GIF, which Pandoc turns into PNG when it makes the PDF itself; a document
+  whose bibliography goes through natbib or biblatex without the cache (its own `.tex`
+  route, unchanged).
+- Tried: pdfLaTeX and LuaLaTeX; an SVG gives the same page with and without the cache.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.130 — 2026-12-25 — the cache finds the images of Pandoc's resource path
 
 Pre-edit state: commit `78d450d6`.

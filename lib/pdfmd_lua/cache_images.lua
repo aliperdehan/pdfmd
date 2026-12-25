@@ -2,7 +2,7 @@
 -- resource path; when it only writes the .tex, it writes the name as it stands, and LaTeX looks in other
 -- folders. So an image that Pandoc finds in a folder where LaTeX would not look, or not first, is written with that folder. LaTeX adds
 -- a missing extension itself. The writer variable `pdfmd-cache-images` is a JSON object (lib/pdfmd_tex/missing_images.py): `folder`,
--- the cache folder, for copies; `latex`, the folders in which LaTeX looks, in its order; `extensions`, those it tries.
+-- the cache folder, for copies and for the pictures of `data:` addresses, which the LaTeX writer leaves out without a word; `latex`, the folders in which LaTeX looks, in its order; `extensions`, those it tries.
 
 local settings = {}
 local listed = {}
@@ -67,7 +67,40 @@ local function copy(contents, extension)
   return path
 end
 
+local types = {["image/png"] = ".png", ["image/jpeg"] = ".jpg", ["image/jpg"] = ".jpg", ["application/pdf"] = ".pdf"}
+local warned = {}
+
+local function embedded(image)
+  local ok, kind, contents = pcall(pandoc.mediabag.fetch, image.src)
+  kind = ok and kind and kind:lower():gsub("%s*;.*", "") or ""
+  local extension, problem = types[kind], nil
+  if kind == "image/svg+xml" then      -- as Pandoc does it for a PDF of its own
+    local dpi = tostring(math.floor(PANDOC_WRITER_OPTIONS.dpi or 96))
+    local done, pdf = pcall(pandoc.pipe, "rsvg-convert", {"-f", "pdf", "-a", "--dpi-x", dpi, "--dpi-y", dpi}, contents)
+    if done and pdf ~= "" then contents, extension = pdf, ".pdf" else problem = "rsvg-convert did not turn it into a PDF" end
+  elseif not extension then
+    problem = "LaTeX shows PNG, JPEG, PDF and SVG, not " .. (kind ~= "" and kind or "an address without a type")
+  end
+  local path = extension and copy(contents, extension)
+  if extension and not path and not safe(settings.folder) then
+    problem = "the document's name or cache folder has a character that TeX cannot read in a file name"
+  end
+  if path then
+    image.src = path
+    return image
+  end
+  problem = problem or "it cannot be written into the cache folder"
+  if not warned[problem] then
+    warned[problem] = true
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:cache_images.lua:data-image] " or "",
+                    "WARN  data-image: a picture given as a data: address is replaced by its description: " .. problem ..
+                    " (--no-cache may show it)\n")
+  end
+  return pandoc.Span(image.caption, pandoc.Attr(image.identifier, {"image"}))
+end
+
 local function with_folder(image)
+  if image.src:match("^[Dd][Aa][Tt][Aa]:") then return embedded(image) end
   local name = decoded(image.src)
   if name == "" or name:match("^%a[%w+.-]+:") or name:match("^//") or pandoc.path.is_absolute(name) then return nil end
   local folder, extension = by_pandoc(PANDOC_STATE.resource_path or {"."}, name)

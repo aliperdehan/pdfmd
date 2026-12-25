@@ -530,6 +530,9 @@ def catalogue():
     add("outside-bibliography-raw-tex outside-bibliography-refused",
         "A bibliography outside the project was restricted by the resource or raw TeX policy.",
         "Review its contents and use a local data-only bibliography.")
+    add("data-image",
+        "The cache compiles a .tex, and LaTeX cannot read this type of embedded picture from it.",
+        "Embed a PNG, JPEG, PDF or SVG picture, or build once with --no-cache.")
     add("pagebreak-slides",
         "The slide writer handles page boundaries differently.",
         "Use slide headings or slide separators.")

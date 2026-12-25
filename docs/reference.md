@@ -2992,6 +2992,9 @@ has the .tex written once more without every such image, and runs the engine
 again. An image that raw LaTeX names is not replaced.
 An image that Pandoc finds through its resource path (`--resource-path`, also in
 a `--defaults` file) is found with the cache too, in the same order of folders.
+A picture given as a `data:` address is shown as well when it is PNG, JPEG, PDF
+or SVG (SVG needs rsvg-convert); of another type, or when the document's name has
+a character that TeX cannot read (`#`, `%`), its description is printed (`data-image`).
 
 An image named without its extension: `![Cap](pic)` shows `pic.png` in every
 output that shows pictures, and in the live view, when no file is called `pic`
