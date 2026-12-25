@@ -406,10 +406,10 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         bar.install(in: window)
-        if !Settings.checking { window.setFrameAutosaveName("pdfmdedit.window") }
+        window.takePlace(named: "pdfmdedit.window")
         window.tabbingIdentifier = AppDelegate.tabGroup   // File > New Tab (command T) and Window > Merge All Windows put these together
         super.init(window: window)
-        shouldCascadeWindows = true
+        shouldCascadeWindows = false            // `stepAside` does it
         content = EditorContent(frame: window.contentLayoutRect)
         parts = makeEditor(frame: content.bounds, highlight: true)
         statusBar = StatusBar(frame: .zero)
@@ -552,6 +552,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     override func showWindow(_ sender: Any?) {
+        if window?.isVisible == false { window?.stepAside() }
         super.showWindow(sender)
         window?.makeFirstResponder(parts.textView)
     }

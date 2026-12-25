@@ -199,9 +199,9 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.tabbingIdentifier = AppDelegate.tabGroup
-        if !Settings.checking { window.setFrameAutosaveName("pdfmdedit.pdfwindow") }
+        window.takePlace(named: "pdfmdedit.pdfwindow")
         super.init(window: window)
-        shouldCascadeWindows = true
+        shouldCascadeWindows = false            // `stepAside` does it
 
         side.autoresizingMask = [.height]
         setUpSidebar()
@@ -258,6 +258,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
     deinit { NotificationCenter.default.removeObserver(self) }
 
     override func showWindow(_ sender: Any?) {
+        if window?.isVisible == false { window?.stepAside() }
         super.showWindow(sender)
         window?.makeFirstResponder(pdfView)
     }

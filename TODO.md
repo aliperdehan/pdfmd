@@ -137,7 +137,7 @@ is low priority.
 - [ ] Add searchable Help and fill the remaining Mac command gaps [colophon.md: Menus and Help]
 - [ ] PDF viewer: add Back and Forward after links, menu commands for page layouts and Print [colophon.md: PDF viewer: links, layouts and Print]
 - [ ] Web studio polish: no second menu row in the Mac window, the toolbar’s wrap and one icon set [colophon.md: Web studio polish]
-- [ ] Window checks: the preview pane’s width on a small screen, Save As forcing an extension, a second window exactly over the first and the scroll place after a reload [colophon.md: Checks by hand]
+- [ ] Window checks: the preview pane’s width on a small screen, Save As forcing an extension and the scroll place after a reload [colophon.md: Checks by hand]
 - [ ] Colophon beside CotEditor on a real screen: the same file in both windows at one size, a picture of each state (and the PDF window beside Skim); with it the Settings tabs [colophon.md: Checks by hand]
 - [ ] PDF viewer: Skim's background (the system under-page colour, resolved once per appearance), a colour setting; the sidebar collapses when dragged past its minimum; Horizontal Continuous [colophon.md: PDF viewer: background, sidebar and horizontal scrolling]
 - [ ] Paste pictures and files, as an attachment by default [colophon.md: Pasting pictures and files]

@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.4; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.5; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -804,7 +804,7 @@ its settings apart from the real ones. Add a line here whenever a batch leaves a
   lift the editor windows. A login launch opens no untitled window (needs a real login; only with the author's OK).
 - The save panel of a new document proposes `Untitled.md` with only `Untitled` selected, and Save As of an existing
   `x.hst` or `x.tex` does not force `.txt` or `.md`.
-- Windows of the editor: a second window does not sit exactly over the first and positions are remembered; a reload keeps
+- Windows of the editor (a second one steps aside since 0.5.5, seen on a real screen): a reload keeps
   the scroll place, not only the caret; no tofu after emoji tag sequences when a setting changes; Command-Down reaches the
   bottom (non-contiguous layout is on for every size in TextKit 1; CotEditor turns it on above 5 MB only, cascades its
   windows by hand and saves their place on a move).

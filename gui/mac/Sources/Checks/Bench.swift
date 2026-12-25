@@ -217,6 +217,23 @@ enum Smoke {
         check("command T made a second window", w2 != nil && w2 !== w1)
         check("it is a tab of the first", w1.tabbedWindows?.count == 2 && w1.tabbedWindows?.contains { $0 === w2 } == true, "\(w1.tabbedWindows?.count ?? -1)")
         check("it is a new empty document", (w2?.windowController?.document as? EditorDocument).map { $0 !== first && $0.fileURL == nil } == true)
+        let place = w1.frame
+        w1.stepAside(from: [w2!])
+        check("a tab stays where its window is", w1.frame == place)
+        func plain() -> NSWindow { NSWindow(contentRect: NSRect(x: 200, y: 300, width: 500, height: 300), styleMask: [.titled], backing: .buffered, defer: true) }
+        let a = plain(), b = plain(), c = plain(), far = plain()
+        far.setFrameOrigin(NSPoint(x: 420, y: 340))
+        let room = NSRect(x: 0, y: 0, width: 1400, height: 800)
+        b.stepAside(from: [a, far], on: room); c.stepAside(from: [a, b, far], on: room)
+        check("a window that would open over another steps down and to the right", b.frame.minX > a.frame.minX && b.frame.maxY < a.frame.maxY && b.frame.size == a.frame.size, "\(a.frame) \(b.frame)")
+        check("... and the third past the second", c.frame.minX > b.frame.minX && c.frame.maxY < b.frame.maxY, "\(c.frame)")
+        let free = far.frame
+        far.stepAside(from: [a, b, c], on: room)
+        check("one with a place of its own stays there", far.frame == free)
+        let low = plain(), under = plain()
+        low.setFrameOrigin(NSPoint(x: 880, y: 10)); under.setFrameOrigin(NSPoint(x: 880, y: 10))
+        under.stepAside(from: [low], on: room)
+        check("at the end of the screen it starts again at the top and the left", under.frame.minX == 0 && under.frame.maxY == 800, "\(under.frame)")
         let w3 = AppDelegate.newTab(next: w2, show: false)
         spin(0.3)
         check("a tab of a tab joins the same window", w3 != nil && w1.tabbedWindows?.count == 3, "\(w1.tabbedWindows?.count ?? -1)")

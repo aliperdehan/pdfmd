@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.123b — 2026-12-25 — Colophon 0.5.5
+
+Pre-edit state: commit `7ae09274`.
+
+- Fix: **a second window opened exactly over the first.** It now stands one title bar's
+  height lower and further right, and starts again at the top or the left where the screen
+  ends. A window that has a place of its own stays there, and a tab stays in its window.
+  The same for the PDF and HTML windows.
+- Every kind of window opens where the last one of its kind stood, the first time in the
+  middle of the screen.
+- Tests: `--smoke-tabs`. Seen on a real screen.
+
 ## v3.35.123a — 2026-12-25 — Colophon 0.5.4
 
 Pre-edit state: commit `6133df5c`.

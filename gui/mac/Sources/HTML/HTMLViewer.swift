@@ -227,10 +227,10 @@ final class HTMLWindowController: NSWindowController, NSToolbarDelegate, NSMenuI
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: min(860, screenHeight - 90)),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        if !Settings.checking { window.setFrameAutosaveName("pdfmdedit.htmlwindow") }
+        window.takePlace(named: "pdfmdedit.htmlwindow")
         window.tabbingIdentifier = AppDelegate.tabGroup
         super.init(window: window)
-        shouldCascadeWindows = true
+        shouldCascadeWindows = false            // `stepAside` does it
         page.frame = window.contentLayoutRect
         page.autoresizingMask = [.width, .height]
         window.contentView = page
@@ -244,6 +244,11 @@ final class HTMLWindowController: NSWindowController, NSToolbarDelegate, NSMenuI
         toolbar.displayMode = .iconOnly
         window.toolbar = toolbar
         if let url = document.fileURL { page.load(url, readAccess: url.deletingLastPathComponent()) }
+    }
+
+    override func showWindow(_ sender: Any?) {
+        if window?.isVisible == false { window?.stepAside() }
+        super.showWindow(sender)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
