@@ -29,12 +29,17 @@ def run(core, **options) -> None:
         with contextlib.ExitStack() as records:
             _run(core, records=records, unread=unread, **options)
     except SystemExit as error:
-        if not unread or error.code != core.load_package("pdfmd_profile.degraded").EXIT_CODE:
+        if not missing(unread) or error.code != core.load_package("pdfmd_profile.degraded").EXIT_CODE:
             raise                                                      # else written, though degraded: the missing file weighs more
-    for file, _ in unread:
+    for file, _ in missing(unread):
         emit("error", "run-result", f"FAIL  {core.display_path(file)}  (not in the report)", counted=False)
-    if unread:
+    if missing(unread):
         raise SystemExit(1)
+
+
+def missing(unread) -> list:
+    """The unread files the report should have had: not one left out with -i, whose error is None."""
+    return [(file, error) for file, error in unread if error is not None]
 
 
 def _run(core, *, records, unread,
@@ -106,13 +111,13 @@ def _run(core, *, records, unread,
                 raise UsageError(f"{path}: no such file or directory")
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
                                      unread)
-    for _, error in unread:
+    for _, error in missing(unread):
         from pdfmd_run.undecodable import message
 
         emit("error", "input-not-text", message(error) or str(error), file=sys.stderr)
     if target_format == ASSEMBLED_FORMAT:
         files = [file for file in files if not is_assembled_document(file)]
-    if not files and unread:
+    if not files and missing(unread):
         raise SystemExit(1)
     if not files:
         raise UsageError("No Markdown files found for the report")
@@ -189,9 +194,9 @@ def _run(core, *, records, unread,
     if not preview:
         stale.remember_build(output, export, sources=[*files, *unread_files])
         route.keep_unread(core, unread_files, output, target_format)
-    if unread and resolve_strict(files[0], metadata_files):
+    if missing(unread) and resolve_strict(files[0], metadata_files):
         emit("error", "report-strict-unread", f"FAIL  REPORT  {display_path(output)}: --strict stopped it, because it would lack "
-             f"{', '.join(map(display_path, unread_files))}; nothing was written", file=sys.stderr)
+             f"{', '.join(display_path(file) for file, _ in missing(unread))}; nothing was written", file=sys.stderr)
         raise SystemExit(1)
     if not core.which("pandoc"):
         raise SystemExit(core.PANDOC_MISSING)

@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.151 — 2026-12-25 — an unreadable file left out with -i is not replaced either
+
+Pre-edit state: commit `4313de35`.
+
+- Fix: **a file that is not UTF-8 text and is left out with `-i` could be replaced by the
+  report.** `pdfmd -r z.md a.md -i a.md --to gfm -o a.md` wrote the report over `a.md`, and
+  its text was lost. Until 3.35.145 the run stopped on such a file; since 3.35.146 it goes
+  on, and the check of 3.35.147 did not hear of a file that was left out by name.
+- It is refused again, with the message for a source. Nothing else changes for such a
+  file: it gets its `SKIP` line, does not fail the run, and `--strict` does not count it.
+- A readable file left out with `-i` can still be replaced: that is how an old joined
+  document in the same folder is written anew.
+- The last sentence of the 3.35.147 entry said this was so before 3.35.146 as well; it is
+  corrected.
+- Tests: `tests/test_undecodable_input.py`: `gfm`, `--stop-at markdown` and `--strict`,
+  each with the file named and found in the folder; the readable file; another output.
+
 ## v3.35.150 — 2026-12-25 — a strict report is not written without a file it cannot read
 
 Pre-edit state: commit `d2e0eeab`.
@@ -103,7 +120,9 @@ Pre-edit state: commit `37ef6b48`.
   `-i`. All failed before. A `metadata.yaml` that is not text stops the build before
   anything is written, also when it is named as the output.
 - Not changed: an output named like a readable `metadata.yaml`, preamble or bibliography
-  of the document, or like a file left out with `-i`, replaces it, as before 3.35.146.
+  of the document, or like a readable file left out with `-i`, replaces it, as before
+  3.35.146. An unreadable file left out with `-i` was refused until 3.35.145 and could be
+  replaced from 3.35.146 on; 3.35.151 refuses it again.
 
 ## v3.35.146 — 2026-12-25 — one file that is not UTF-8 text no longer stops a batch or a report
 

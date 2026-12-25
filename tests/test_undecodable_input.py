@@ -195,6 +195,24 @@ class Undecodable(unittest.TestCase):
         self.assertEqual((self.folder / "a.md").read_bytes(), LATIN)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_an_unread_file_left_out_by_name_is_not_replaced(self):
+        self.write("z.md", b"# Zed\n")
+        for target in (("--to", "gfm"), ("--stop-at", "markdown"), ("--to", "gfm", "--strict")):
+            for paths in (("z.md", "a.md"), (".",)):
+                with self.subTest(target=target, paths=paths):
+                    self.write("a.md", LATIN)
+                    said = self.run_pdfmd("-r", *paths, "-i", "a.md", *target, "-o", "a.md")
+                    self.assertIn("a.md is ", said)
+                    self.assertNotIn("UTF-8", said)
+                    self.assertEqual((self.folder / "a.md").read_bytes(), LATIN)
+        self.write("a.md", b"# An old joined document\n")                       # readable: its next version may replace it
+        self.run_pdfmd("-r", "z.md", "a.md", "-i", "a.md", "--to", "gfm", "-o", "a.md", code=0)
+        self.assertIn("Zed", (self.folder / "a.md").read_text(encoding="utf-8"))
+        self.write("b.md", LATIN)
+        self.run_pdfmd("-r", "z.md", "b.md", "-i", "b.md", "--strict", "--to", "html", "-o", "all.html", code=0)
+        self.assertEqual(self.built(), ["all.html"])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_a_report_still_knows_what_the_unread_file_is(self):
         self.write("a.md", b"# Alpha\n")
         self.write("z.md", b"# Zed\n")

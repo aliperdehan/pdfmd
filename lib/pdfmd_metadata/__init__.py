@@ -628,7 +628,8 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
                    recursive: bool = False, include_never: bool = False,
                    unread: list | None = None) -> tuple[list[Path], list[Path]]:
     """(the files of a report in order, the files left out). A file that is not text raises, or goes into ``unread`` as
-    (file, error) when the caller gives that list."""
+    (file, error) when the caller gives that list. The error is None for one left out by name (``exclusions``): nothing is
+    missing then, but the caller still must not write over it."""
     # .resolve() for the same reason as find_markdown(): a relative directory
     # plus a file in a subdirectory would otherwise make Pandoc's cwd and its
     # source-file arguments both relative, and doubling up into a bad path.
@@ -644,8 +645,7 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
                 has_chapter_field(file)
             except UnicodeDecodeError as error:
                 unreadable.append(file)
-                if not excluded_by_cli(file, exclusions):
-                    unread.append((file, error))
+                unread.append((file, None if excluded_by_cli(file, exclusions) else error))
                 continue
             readable.append(file)
         all_files = readable
