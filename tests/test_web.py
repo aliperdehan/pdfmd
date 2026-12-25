@@ -200,6 +200,23 @@ class WebApp(unittest.TestCase):
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_the_geometry_of_marks_in_a_pdf(self):
+        self.run_js(r'''
+require(process.argv[1] + "/js/marks.js"); const M = window.AppMarks;
+assert.deepEqual(M.lines([[0,0,50,10],[52,1,90,11],[0,14,40,24],[200,0,260,10],[5,5,5,9]]), [[0,0,90,11],[0,14,40,24],[200,0,260,10]], "one box a line, and two columns stay two");
+const pen = {width: 2, strokes: [[[0,0],[100,0]]]}, text = {quads: [[0,0,10,10]]}, dot = {width: 2, strokes: [[[5,5]]]};
+for (const [mark, from, to, r, hit] of [[pen,[50,40],[50,-40],4,true], [pen,[50,40],[50,6],4,false], [pen,[50,40],[50,5],4,true], [text,[5,5],[5,5],1,true],
+  [text,[-20,5],[30,5],1,true], [text,[20,5],[30,5],1,false], [dot,[5,10],[5,10],4,true], [dot,[5,11],[5,11],4,false]]) assert.equal(M.touches(mark, from, to, r), hit, JSON.stringify([mark, from, to]));
+assert.deepEqual(M.thin([[0,0],[1,.1],[2,0],[2,5]], .3), [[0,0],[2,0],[2,5]]);
+const ribbon = M.ribbon([[0,0],[10,0],[10,10]], 4); assert.equal(ribbon.length % 6, 0);
+for (let i = 0; i < ribbon.length; i += 6) assert.ok(ribbon[i+4] >= -2.01 && ribbon[i+4] <= 12.01 && ribbon[i+5] >= -2.01 && ribbon[i+5] <= 12.01);
+const quad = M.toSaved({page: 2, kind: "highlight", color: "#ff8000", opacity: .5, quads: [[1,2,3,4]]});
+assert.deepEqual([quad.pageIndex, quad.color, quad.quadPoints, quad.rect], [2, [255,128,0], [1,4,3,4,1,2,3,2], [1,2,3,4]]);
+assert.equal(M.fromFile({subtype: "Link", id: "1R", rect: [0,0,1,1]}, 0), null);
+assert.deepEqual(M.fromFile({subtype: "Highlight", id: "7R", rect: [0,0,9,9], quadPoints: [1,4,3,4,1,2,3,2]}, 1), {page: 1, file: "7R", popup: "", quads: [[1,2,3,4]]});
+assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, inkLists: [[1,2,3,4]]}, 0).strokes, [[[1,2],[3,4]]]);
+''')
+
     def test_tabs_select_and_discard_their_own_editor_state(self):
         self.run_js(r'''
 (async () => {

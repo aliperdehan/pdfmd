@@ -134,12 +134,23 @@
     const v = $("#viewer"), editor = $("#editor");
     v.hidden = !path; editor.hidden = !!path;
     if (!path) return;
-    v.textContent = "";
+    v.textContent = ""; v.className = kind === "pdf" ? "pdf" : "";
     if (kind === "foreign") { await showForeign(path, v); return; }
     const url = await api.rawUrl(path);
+    if (path !== S.cur) return;                  // another tab was chosen meanwhile
+    if (url && kind === "pdf" && !S.files[path].plain) { const pdf = S.files[path].pdf || openPdf(path, url); v.append(pdf.box); pdf.shown(); return; }
     if (!url) v.append(el("div", { className: "dim" }, "This file is shown only in the app with a project folder (the demo has no " + (kind === "pdf" ? "PDF" : "picture") + ")."));
     else v.append(kind === "image" ? el("img", { src: url, alt: path }) : el("iframe", { src: url, title: path }));
   }
+  // The page's own viewer (js/pdfview.js), kept with its tab: its marks can be undone as long as the tab is open. Not enumerable: a checkpoint is JSON.
+  function openPdf(path, url) {
+    const f = S.files[path], again = plain => { f.pdf?.close(); f.pdf = null; f.plain = plain; if (S.cur === path) showViewer(path, "pdf"); };
+    Object.defineProperty(f, "pdf", { configurable: true, enumerable: false, writable: true, value: AppPdf.open({ path, api, setting, toast, store: api.store,
+      bytes: async () => { const r = await fetch(url, { credentials: "same-origin", cache: "no-store" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "the server answered " + r.status); return new Uint8Array(await r.arrayBuffer()); },
+      changed: () => { if (S.files[path] === f) renderTabs(); }, openCopy: p => openFile(p).catch(e => toast(e.message)), reopen: () => again(false), plain: () => again(true) }) });
+    return f.pdf;
+  }
+  const pdfHere = () => file()?.pdf || null, unsavedMarks = p => !!S.files[p]?.pdf?.dirty();
   // A file that is not UTF-8 is shown as it reads in an encoding, not in the editor: pdfmd builds UTF-8 text only, so it can be converted here.
   async function showForeign(path, v) {
     const f = S.files[path], names = setting("encodings").split(",").map(s => s.trim()).filter(Boolean); if (!names.includes(f.encoding)) names.unshift(f.encoding);
@@ -235,6 +246,12 @@
       if (S.files[path] !== f) return;            // the server was replaced meanwhile: the tab holds another copy, which was not asked about
       S.left[path] = path === S.cur ? S.editor.selection().from : f.sel;
     }
+    if (f?.pdf) {
+      f.closing = true;
+      try { if (!await f.pdf.save() && !confirm(path + " has marks that are not saved. Close it anyway?")) return; } finally { f.closing = false; }
+      if (S.files[path] !== f) return;
+      f.pdf.close();
+    }
     S.editor.forgetDocument(path);
     delete S.files[path];                         // the next open reads it again
     S.tabs = S.tabs.filter(p => p !== path);
@@ -261,7 +278,7 @@
     const box = $("#tabs"); box.textContent = ""; box.hidden = hostTabs();
     for (const p of S.tabs) {
       const f = S.files[p], on = p === S.cur;
-      const tab = el("div", { className: "tab" + (on ? " on" : ""), title: f.conflict ? p + " changed on disk" : p }, p, !f.view && isDirty(f) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", title: "Close" }, icon("close")));
+      const tab = el("div", { className: "tab" + (on ? " on" : ""), title: f.conflict ? p + " changed on disk" : p }, p, (f.view ? unsavedMarks(p) : isDirty(f)) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", title: "Close" }, icon("close")));
       tab.addEventListener("click", e => { if (e.target.closest(".x")) closeTab(p); else if (!on) openFile(p); });
       box.append(tab);
     }
@@ -270,7 +287,8 @@
     showEnds();
   }
   async function save() {
-    const path = S.cur, f = file(); if (!f || f.view) return;
+    const path = S.cur, f = file(); if (f?.pdf) { if (await f.pdf.save()) toast("Saved " + path); return; }
+    if (!f || f.view) return;
     const text = f.text = S.editor.getText();
     if (!await writeTab(path, f, text)) { renderTabs(); return; }
     renderTabs(); toast("Saved " + path);
@@ -353,7 +371,7 @@
     renderTabs();
     if (wrote && setting("renderMode") === "watch") renderLive(true);
   }
-  window.addEventListener("blur", () => { if (S.project) autosave(); });       // whoever works on the file next, a program too, finds the newest text
+  window.addEventListener("blur", () => { if (S.project) { autosave(); if (num("autosaveDelayMs") > 0) saveMarks(); } });       // whoever works on the file next, a program too, finds the newest text
 
   // ---------- the live view: render modes, stale banner, the source <-> preview mirror ------------------------------------------
   function effectiveMode() {
@@ -919,7 +937,7 @@
     splitter.addEventListener("pointerdown", e => { splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag"); const move = ev => onMove(ev); const up = () => { splitter.classList.remove("drag"); splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); }; splitter.addEventListener("pointermove", move); splitter.addEventListener("pointerup", up); });
   }
 
-  function refreshAll() { const f = file(); buildHint(); document.body.dataset.file = S.cur ? "on" : "off"; showProjectStart(); document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { if (f.view) { clearTimeout(S.countTimer); clearTimeout(S.selectTimer); showCounts(); } else countText(); renderLive(); } }
+  function refreshAll() { const f = file(); buildHint(); document.body.dataset.file = S.cur ? "on" : "off"; showProjectStart(); document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : f?.view === "pdf" ? "PDF" : "text") : ""; if (f) { if (f.view) { clearTimeout(S.countTimer); clearTimeout(S.selectTimer); showCounts(); } else countText(); renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   // Everything the page does, by its name in commands.json.
@@ -927,14 +945,14 @@
     "app.about": about, "app.settings": () => setPanel("settings"),
     "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
     "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true), "file.pinMain": () => pinMain(),
-    "edit.undo": () => S.editor.undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": goToLine, "edit.findAll": () => setPanel("search"),
+    "edit.undo": () => (pdfHere() || S.editor).undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": goToLine, "edit.findAll": () => setPanel("search"),
     "edit.find": () => S.find.open(), "edit.replace": () => S.find.open(true), "edit.findNext": () => S.find.go(1), "edit.findPrevious": () => S.find.go(-1), "edit.findSelection": () => S.find.useSelection(),
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.preview": () => setLayout(resultShown() ? "editor" : "split"), "view.log": () => { if (!resultShown()) setLayout("split"); setView("log"); },
     "edit.symbol": () => symbolsPicker($("#insertBtn").hidden ? $("#menus [data-menu=insert]") : $("#insertBtn")),
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
-    "view.zoomIn": () => sizeText(S.larger + num("fontSizeStep")), "view.zoomOut": () => sizeText(S.larger - num("fontSizeStep")), "view.actualSize": () => sizeText(0),
+    "view.zoomIn": () => (pdfHere() ? pdfHere().zoom(1) : sizeText(S.larger + num("fontSizeStep"))), "view.zoomOut": () => (pdfHere() ? pdfHere().zoom(-1) : sizeText(S.larger - num("fontSizeStep"))), "view.actualSize": () => (pdfHere() ? pdfHere().zoom(0) : sizeText(0)),
     "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
     "view.reload": reload, "view.codeMirror": () => switchEditorKind("codemirror"), "view.plainBox": () => switchEditorKind("plain"),
     "window.nextTab": () => cycleTab(1), "window.previousTab": () => cycleTab(-1),
@@ -970,7 +988,8 @@
     if (pops.length && menuKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "Escape" && S.layout === "focus") setLayout("split");
     const key = AppKeys.pressed(e), id = S.keys.get(key) || tabOf(key) || (/[=+]$/.test(key) && S.keys.get(key.replace("shift+", "").replace(/\+$/, "=")));      // the + of Zoom In is the = key with Shift, or a key of its own
-    if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
+    if (!id && pdfHere() && key === keyOf("edit.undo") && !e.target.closest?.("input, textarea")) { e.preventDefault(); e.stopPropagation(); COMMANDS["edit.undo"](); return; }      // no editor has it here
+    if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && (e.target.closest("#editor") || (zooms(id) && pdfHere()))))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
     e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
     if (!e.repeat || zooms(id)) COMMANDS[id]();                                                         // a key that is held down is pressed once (a second Build would be Stop)
   }
@@ -1001,11 +1020,12 @@
   // The native window before the app quits: whether anything is unsaved now (the state it was told may be a key press late), and saving
   // every tab that has changes ({dirty: some tab still has them}: a save was refused, the window then keeps the app from quitting).
   // Lines that wait for a choice count as unsaved: the other program's version of them would go with the window. So does the text of a file that is gone.
-  window.appDirty = () => anyDirty() || S.tabs.some(p => S.files[p]?.lost || outsideOf(p).both);
+  window.appDirty = () => anyDirty() || S.tabs.some(p => S.files[p]?.lost || outsideOf(p).both || unsavedMarks(p));
+  const saveMarks = () => Promise.all(S.tabs.filter(unsavedMarks).map(p => S.files[p].pdf.save()));
   // The native windows call this before they close or quit: what the pause in the typing would save is saved now. true = something is left that only the person can settle.
   window.appSettle = async () => {
     while (S.tabs.some(p => S.files[p]?.saving)) await new Promise(r => setTimeout(r, 20));
-    await autosave();
+    await Promise.all([autosave(), num("autosaveDelayMs") > 0 ? saveMarks() : null]);
     return window.appDirty();
   };
   window.addEventListener("beforeunload", e => { if (!window.NATIVE && S.project && window.appDirty()) e.preventDefault(); });      // the native windows ask by themselves
@@ -1049,7 +1069,7 @@
   }
   window.appSaveForBuild = async () => { await saveAll(); return anyDirty(); };       // a build takes the texts as they stand, also where lines wait for a choice
   window.appSaveAll = async () => {
-    await saveAll();
+    await saveAll(); await saveMarks();
     const waiting = S.tabs.find(p => S.files[p]?.lost || outsideOf(p).both), lost = S.files[waiting]?.lost;
     if (waiting) { if (waiting !== S.cur) await openFile(waiting); toast(lost ? waiting + LOST[lost] + "." + ONLY_HERE : "Choose between your lines and the other program's in " + waiting + " first", 4500); }
     return { dirty: window.appDirty() };
@@ -1187,7 +1207,7 @@
   window.appHas = name => (NAMES[name] || name) in COMMANDS;
   function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
   function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: window.appDirty(), building: !!S.building, checked: Object.keys(CHECKED).filter(id => CHECKED[id]()),
-    ...(hostTabs() ? { open: S.tabs.map(p => ({ path: p, dirty: !S.files[p].view && isDirty(S.files[p]), conflict: waits(p) })), look: topColours() } : {}) }; }
+    ...(hostTabs() ? { open: S.tabs.map(p => ({ path: p, dirty: S.files[p].view ? unsavedMarks(p) : isDirty(S.files[p]), conflict: waits(p) })), look: topColours() } : {}) }; }
   // The colours of the top row, for a window that draws its title bar in them. They change with the look alone.
   function topColours() {
     const look = document.documentElement.dataset.look;

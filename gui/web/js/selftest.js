@@ -720,6 +720,37 @@
     check("the toggleSide command closes it, a panel choice opens it", document.body.dataset.side === "off");
     $("#rail [data-panel=search]").click(); await sleep(20);
     check("choosing another panel opens the side panel", document.body.dataset.side === "on");
+    // a PDF: a highlight that follows the letters, a pen stroke, the eraser dragged across it, Undo, and what is sent to be saved
+    const frames = window.requestAnimationFrame, coming = await Promise.race([new Promise(ok => frames(() => ok(true))), sleep(1000).then(() => false)]);
+    if (!coming) window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 0);         // a page that no window shows gets no frames, and pdf.js draws in them
+    check("frames to draw in" + (coming ? "" : ": none here, a timer takes their place"), true);
+    for (const turned of ["", "/Rotate 90"]) {
+      const content = "BT /F1 24 Tf 72 700 Td (Hello from a small paper) Tj ET", objects = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]${turned}/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>", `<</Length ${content.length}>>\nstream\n${content}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
+      let text = "%PDF-1.7\n"; const at = objects.map((o, i) => { const n = text.length; text += `${i + 1} 0 obj\n${o}\nendobj\n`; return n; }), xref = text.length;
+      text += `xref\n0 6\n0000000000 65535 f \n${at.map(n => String(n).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`;
+      const file = Uint8Array.from(text, c => c.charCodeAt(0)), sent = [], room = document.createElement("div"), kept = {}, wait = async f => { for (let i = 0; i < 400 && !f(); i++) await sleep(25); return !!f(); };
+      room.style.cssText = "position:fixed;inset:0;display:flex;z-index:99;background:#fff"; document.body.append(room);
+      const pdf = AppPdf.open({ path: "small.pdf", bytes: async () => file.slice(), setting: k => (k === "autosaveDelayMs" ? 0 : S.settings[k]), toast() {}, changed() {}, openCopy() {}, reopen() {}, plain() {}, store: { get: (k, d) => kept[k] ?? d, set: (k, v) => { kept[k] = v; } },
+        api: { pdfState: async () => ({ size: file.length, hash: "h", madeFrom: null }), savePdf: async (p, hash, keep, tail) => { sent.push({ hash, keep, tail: atob(tail) }); return { hash: "h" + sent.length }; } } });
+      room.append(pdf.box); await pdf.ready; pdf.shown();
+      check("a PDF opens, with its page drawn and its text to select", await wait(() => $("canvas", pdf.box) && $(".textLayer span", pdf.box)), pdf.box.textContent.slice(0, 200));
+      const page = $(".pdfPage", pdf.box).getBoundingClientRect(), k = page.width / (turned ? 792 : 612), top = () => $(".pdfPage", pdf.box).getBoundingClientRect().top;
+      const mouse = (type, x, y, target) => (target || $(".pdfPage", pdf.box)).dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, button: type === "pointermove" ? -1 : 0, clientX: page.left + x * k, clientY: page.top + y * k }));
+      const drag = (...points) => points.forEach(([x, y], i) => { if (!i) mouse("pointerdown", x, y); mouse("pointermove", x, y); if (i === points.length - 1) mouse("pointerup", x, y); });
+      pdf.setTool("pen"); drag([100, 300], [200, 320], [300, 300]);
+      pdf.setTool("highlight"); drag([100, 400], [300, 400]);
+      const words = $(".textLayer span", pdf.box); mouse("pointerdown", 80, 85, words); getSelection().setBaseAndExtent(words.firstChild, 6, words.firstChild, 10); mouse("pointerup", 160, 85, words);
+      check("the pen and both ways of the highlighter leave their marks", pdf.marks.map(m => m.kind).join() === "pen,marker,highlight" && pdf.dirty(), pdf.marks.map(m => m.kind).join());
+      const [x0, y0, x1, y1] = pdf.marks[2]?.quads[0] || []; check("a highlight lies on the words that were selected" + (turned && ", also on a page that is turned"), x0 > 110 && x0 < 160 && x1 > x0 + 30 && x1 < 220 && y0 < 705 && y1 > 710, [x0, y0, x1, y1].join());
+      pdf.setTool("eraser"); drag([200, 250], [200, 450]);
+      check("one drag of the eraser takes every mark on its way", pdf.marks.map(m => m.kind).join() === "highlight"); pdf.undo();
+      check("and one Undo brings them back", pdf.marks.length === 3); check("no tool moved the page", Math.abs(top() - page.top) < .5, top() + " / " + page.top);
+      await pdf.save(); const s = sent[0] || { tail: "" };
+      check("a save sends what follows the PDF's own bytes, and nothing of them", s.keep === file.length && s.hash === "h" && /\/Subtype *\/Highlight/.test(s.tail) && (s.tail.match(/\/Subtype *\/Ink/g) || []).length === 2 && /%%EOF\s*$/.test(s.tail) && !s.tail.includes("%PDF-") && !pdf.dirty(), s.tail.slice(0, 200));
+      const wide = pdf.scale; pdf.zoom(1); check("Larger is larger", pdf.scale > wide); pdf.close(); room.remove();
+    }
+    window.requestAnimationFrame = frames;
   } catch (e) { check("no exception", false, e && e.stack || String(e)); }
   const pre = document.createElement("pre"); pre.id = "selftest"; pre.textContent = out.join("\n") + "\nSELFTEST " + (fails ? "FAILED " + fails : "OK") + "\n"; document.body.append(pre);
   document.title = fails ? "FAILED" : "OK";

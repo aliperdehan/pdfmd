@@ -259,6 +259,14 @@ class Handlers(Folder):
                 asked = {"path": "paper.pdf", "hash": second["hash"], "keep": len(old), "tail": sent(tail), **body}
                 self.assertEqual(pdf("PUT", asked)[1]["code"], code)
                 self.assertEqual(file.read_bytes(), old + again)
+        with self.subTest("a PDF with something after its last %%EOF, as some programs leave it"):
+            odd = self.root / "odd.pdf"
+            odd.write_bytes(old + b"<!-- made by a server -->\n")
+            size = odd.stat().st_size
+            for part in (tail, again):
+                known = self.core.handle("GET", "/api/pdf?path=odd.pdf")[1]["hash"]
+                self.assertEqual(pdf("PUT", {"path": "odd.pdf", "hash": known, "keep": size, "tail": sent(part)})[0], 200)
+                self.assertEqual(odd.read_bytes(), old + b"<!-- made by a server -->\n" + part)
         status, clean = pdf("PUT", {"path": "paper.pdf", "hash": second["hash"], "keep": len(old), "tail": ""})
         self.assertEqual((status, file.read_bytes(), clean["hash"]), (200, old, first["hash"]), "every mark taken back")
 
@@ -1383,7 +1391,8 @@ class PageFixtures(unittest.TestCase):
             self.assertIn(path.split("?")[0], source, f"{method} {path} is not called by js/api.js")
 
     def test_the_page_is_all_there(self):
-        for name in ("index.html", "css/app.css", "js/api.js", "js/app.js", "js/editor.js", "js/native.js", "fixtures/fixtures.js", "vendor/cm/codemirror.js", "__init__.py"):
+        for name in ("index.html", "css/app.css", "js/api.js", "js/app.js", "js/editor.js", "js/native.js", "fixtures/fixtures.js", "vendor/cm/codemirror.js", "js/marks.js", "js/pdfview.js",
+                     "vendor/pdfjs/pdf.js", "vendor/pdfjs/pdf.worker.js", "vendor/pdfjs/openjpeg_nowasm_fallback.js", "vendor/pdfjs/LICENSES.txt", "__init__.py"):
             self.assertTrue((WEB / name).is_file(), name)
 
 

@@ -36,8 +36,8 @@ def _answer(path: Path, name: str, data: bytes) -> dict:
 
 
 def ends(data: bytes) -> bool:
-    """The bytes are a whole PDF: a revision of one ends with its `%%EOF`."""
-    return data.startswith(b"%PDF-") and data.rstrip(b"\r\n \t\0").endswith(b"%%EOF")
+    """The bytes can be a revision of a PDF: `%%EOF` stands in the last 1024 bytes, where readers look for it (some programs write on after it)."""
+    return b"%%EOF" in data[-1024:]
 
 
 def state(studio, query: dict, body: dict) -> tuple[int, dict]:
@@ -65,7 +65,7 @@ def save(studio, query: dict, body: dict) -> tuple[int, dict]:
         if keep > len(old) or keep < len(old) and not ends(old[:keep]):
             raise ApiError(400, "keep", "`keep` must be the end of a revision of this PDF")
         data = old[:keep] + new
-        if new and not ends(data):
+        if new and not new.rstrip(b"\r\n \t\0").endswith(b"%%EOF"):
             raise ApiError(400, "tail", "`tail` must be an incremental update that ends with %%EOF")
         if data != old:
             studio.write_bytes(path, data)

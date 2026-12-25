@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.66; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.67; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -386,7 +386,16 @@ the lines, and asks for one of the versions where both changed the same lines.
   appearance with an embedded font, and the font that pdf.js brings has no Kazakh letters. PDFKit's own tools on the Mac stay optional.
 - Built (3.35.207): saving. `PUT /api/pdf` takes only what follows the old bytes and puts it after them, if the file is still the one that was
   read, so the page can lose marks but never the document; `POST /api/pdf` makes the copy (`report-marked.pdf`); `madeFrom` in `GET /api/pdf`
-  names the Markdown file whose build would replace the PDF (`lib/pdfmd_serve/marks.py`). Not built: the viewer and the tools.
+  names the Markdown file whose build would replace the PDF (`lib/pdfmd_serve/marks.py`).
+- Built (Colophon 0.5.67): the viewer and the tools of the page, `gui/web/js/pdfview.js`, for a PDF that is opened from the files; the numbers are in
+  `js/marks.js`, pdf.js in `vendor/pdfjs/`. Pages near the window are drawn, the others only have their size (1000 pages open in a fraction of a
+  second). A mark lies over the page as an SVG in the PDF's own units until the file is opened again; an erased mark of the file goes because pdf.js
+  is told of the deletion before it draws. Marks are saved after the same pause as a text, always as one end after the bytes the file had when it was
+  opened, so undoing all of them gives the old file back. A PDF that another program changed meanwhile is not written: the marks stay on the
+  screen and the new version is offered. One that needs a password or is broken says so and offers the browser's viewer.
+  Settings: `pdfHighlightColors`, `pdfPenColors`, `pdfHighlightWidth`, `pdfHighlightOpacity`, `pdfPenWidth`, `pdfEraserSize`.
+- Not built: text notes (they need the embedded font), finding and printing in the viewer, moving a mark, going to a page by its number.
+- Open, the author's call: whether this viewer also takes the place of the browser's in the result pane.
 
 #### Settings
 The same table and keys. The window gets a sentence in plain words per row instead of the command line's "1 = ...", a
@@ -415,7 +424,7 @@ Each step lands by itself, with its tests, and leaves every window usable.
 5. Changes made by another program: the cases, then the Mac window, then the page.
 6. Mac: "Typing like CotEditor" and "Find and Replace" as designed below.
 7. The page redrawn, with the Windows form and no dead controls (built, Colophon 0.5.56 to 0.5.58).
-8. PDF markup, once for every system if the check below passes.
+8. PDF markup, once for every system (built without text notes, Colophon 0.5.67).
 9. The Settings window.
 10. Windows keeps CodeMirror as its editor: a native text control was measured (below) and is not built (the author's
     decision, 25 December 2026).
@@ -573,7 +582,8 @@ Not built (D129).
   display-mode setting.
 
 ### PDF annotations
-Not built. The viewer's own notes on PDFs, better than Skim's. Design from 2026-11-03, open to the author's veto:
+Partly built: highlights, pen strokes, the marker and the eraser, in the page for every system ("PDF viewing and markup" above). What follows is
+the older design for PDFKit on the Mac, from 2026-11-03; its facts about the format and the Mac's viewer still hold, its tools are optional now:
 - Every note is a standard PDF annotation (Highlight, Ink, FreeText) saved with `PDFDocument.write(to:)`, so Preview,
   Skim, Edge and print show it; undo goes through the document.
 - Tools: Select (move, edit, delete), Highlight (per line of the selected text), Marker (a wide translucent freehand

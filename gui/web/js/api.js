@@ -106,6 +106,12 @@
     { key: "focusHint", kind: "flag", default: "1", tab: "Editor", help: "1 = entering focus mode shows a short notice that Esc leaves it (0 = no notice)" },
     { key: "focusLeaveButton", kind: "flag", default: "0", tab: "Editor", help: "1 = focus mode shows a small Leave button in the bottom-right corner (0 = nothing is drawn over the text; Esc leaves)" },
     { key: "mainDocument", kind: "choice", choices: ["keep", "newest"], default: "keep", tab: "Editor", help: "the main document of a folder (Build with Shift makes it) when none is pinned: keep = the one the folder was opened with stays; newest = pdfmd chooses again each time, and of equals it takes the one that was saved last" },
+    { key: "pdfHighlightColors", kind: "text", default: "#ffd60a, #7ee08a, #7cc4ff, #ff9ccb", tab: "PDF", help: "the highlighter's colours, as #rrggbb with commas between them; the last one used is kept" },
+    { key: "pdfPenColors", kind: "text", default: "#1d1d1f, #d92d20, #1668dc, #1b8a3a", tab: "PDF", help: "the pen's colours, written the same way" },
+    { key: "pdfHighlightWidth", kind: "number", default: "14", tab: "PDF", help: "how broad the highlighter paints where there is no text, in points" },
+    { key: "pdfHighlightOpacity", kind: "number", default: "45", tab: "PDF", help: "how strong the highlighter's colour is, in per cent" },
+    { key: "pdfPenWidth", kind: "number", default: "1.8", tab: "PDF", help: "how broad the pen's line is, in points" },
+    { key: "pdfEraserSize", kind: "number", default: "16", tab: "PDF", help: "how broad the eraser is, in points of the page; it takes every mark it touches" },
     { key: "renderMode", kind: "choice", choices: ["auto", "instant", "watch", "manual"], default: "auto", tab: "Live view", help: "when the live view follows the text: instant = after every pause in the typing, watch = when the file is saved, manual = on Reload, auto = instant for files up to renderAutoMaxLines lines, else watch" },
     { key: "mirrorSource", kind: "flag", default: "1", tab: "Live view", help: "1 = a selection in the source marks the part of the preview that it makes, and a block under the pointer marks its source lines" },
   ];
