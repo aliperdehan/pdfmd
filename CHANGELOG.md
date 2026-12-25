@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.185 — 2026-12-25 — a file that is already assembled is named when an assembly passes over it
+
+Pre-edit state: commit `b5af1009`.
+
+- Fix: **`pdfmd -r a.md old.md --stop-at markdown` left out `old.md` without a word** when
+  it was the output of an earlier assembly, and so did a batch. It is named now:
+  `NOTE  skipped, already assembled: old.md`, under the id `batch-generated-skipped`, the
+  one for other built outputs that are passed over.
+- It stays a note and does not fail `--strict`: `pdfmd -r *.md --stop-at markdown` finds
+  its own earlier output that way every time.
+- Not changed: which files are left out, and that every other format takes such a file as a chapter.
+- Tests: `tests/test_batch_paths.py`: a report and a batch, one file and two, both kinds
+  of mark, nothing but such a file, none.
+
 ## v3.35.184a — 2026-12-25 — a test follows the values of Pandoc's options
 
 Pre-edit state: commit `606a217d`.

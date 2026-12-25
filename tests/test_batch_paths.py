@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -66,6 +67,25 @@ class Selection(unittest.TestCase):
         self.assertEqual(sorted(path.name for path in self.collect([self.folder], recursive=True)), sorted([*names, "F.MD"]))
         self.assertEqual(len(self.collect([self.folder, self.folder / "B.MD"])), 3)
         self.assertEqual([path.name for path in self.collect([self.folder / "sub"])], ["F.MD"])
+
+    def test_an_assembly_names_the_assembled_files_it_passes_over(self):
+        self.source("a.md")
+        self.source("b.md")
+        self.source("old.md", "# Old\n\n<!-- pdfmd-assembled: true -->\n")
+        self.source("front.md", "---\npdfmd-assembled: true\n---\n\n# Old\n")
+
+        def run(*arguments):
+            done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments, "--stop-at", "markdown", "--strict", "--mute",
+                                   "report-chapter-unnumbered,report-unnumbered"], cwd=self.folder, capture_output=True, encoding="utf-8")
+            return done.returncode, done.stdout + done.stderr
+
+        for mode in ("-r", "-b"):
+            for paths, skipped, code in ((("a.md", "old.md", "b.md"), "old.md", 0), (("front.md", "a.md", "old.md"), "front.md, old.md", 0),
+                                         (("old.md",), "old.md", 1), (("a.md", "b.md"), "", 0)):
+                with self.subTest(mode=mode, paths=paths):
+                    found, output = run(mode, *paths, "-o", "new" if mode == "-b" else "new.md")
+                    self.assertEqual(found, code, output)
+                    self.assertEqual(re.findall("already assembled: (.*)", output), [skipped] if skipped else [], output)
 
     def test_resolved_duplicates_and_folder_overlap_are_built_once(self):
         a = self.source("dir/a.md")

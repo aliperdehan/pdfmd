@@ -379,3 +379,11 @@ def header_includes_text(value) -> str:
     if isinstance(value, list):
         return "\n".join(str(item) for item in value if item is not None)
     return "" if value is None else str(value)
+
+
+def left_assembled(files: list[Path]) -> list[Path]:
+    """The files that are not assembled already; the others are named, since an assembly takes nothing from them."""
+    assembled = [file for file in files if core.is_assembled_document(file)]
+    if assembled:
+        emit("note", "batch-generated-skipped", "NOTE  skipped, already assembled: " + ", ".join(map(core.display_path, assembled)))
+    return [file for file in files if file not in assembled]

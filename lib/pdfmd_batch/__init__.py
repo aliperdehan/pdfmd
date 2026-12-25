@@ -206,7 +206,7 @@ def _run(core, *, unread,
     TEX_STANDALONE_FORMATS, announce_preambles = core.TEX_STANDALONE_FORMATS, core.announce_preambles
     default_output_format = core.default_output_format
     document_preambles, effective_no_auto = core.document_preambles, core.effective_no_auto
-    is_assembled_document, resolve_engines = core.is_assembled_document, core.resolve_engines
+    resolve_engines = core.resolve_engines
     worker_state = core.worker_state
 
     # prepare_inputs has already expanded folders and selected supported reader formats.
@@ -223,7 +223,9 @@ def _run(core, *, unread,
     if target_format == ASSEMBLED_FORMAT:
         # Not an assembly of an assembly: a file written by an earlier run
         # (NAME.assembled.md) would otherwise come out as NAME.assembled.assembled.md.
-        files = [file for file in files if not is_assembled_document(file)]
+        from pdfmd_assemble.embed import left_assembled
+
+        files = left_assembled(files)
         if not files:
             selection_note(core, args.batch_original_paths, files, args.batch_skipped, outputs)
             raise SystemExit("No buildable input files remain; the selected files are already assembled")

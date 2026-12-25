@@ -79,7 +79,6 @@ def _run(core, *, records, unread,
     has_geometry, has_mainfont, has_monofont = core.has_geometry, core.has_mainfont, core.has_monofont
     has_standalone_option, hoist_code_header = core.has_standalone_option, core.hoist_code_header
     html_pandoc_args, image_filter_args = core.html_pandoc_args, core.image_filter_args
-    is_assembled_document = core.is_assembled_document
     keep_header_includes, kit_no_auto_kinds = core.keep_header_includes, core.kit_no_auto_kinds
     log_cmd, mainfont_choice = core.log_cmd, core.mainfont_choice
     managed_fonts_css = core.managed_fonts_css
@@ -114,7 +113,9 @@ def _run(core, *, records, unread,
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
                                      unread, empty)
     if target_format == ASSEMBLED_FORMAT:
-        files = [file for file in files if not is_assembled_document(file)]
+        from pdfmd_assemble.embed import left_assembled
+
+        files = left_assembled(files)
     if not files and missing(unread):
         route.name_missing(core, missing(unread))
         raise SystemExit(1)
