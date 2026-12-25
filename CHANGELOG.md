@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.180 — 2026-12-25 — a batch takes documents called .MD too
+
+Pre-edit state: commit `7de1d587`.
+
+- Fix: **`pdfmd -b FOLDER` left out `B.MD` without a word** on macOS and Linux, with
+  `--recursive` too. A folder now takes `.md` in any letter case, as `-r` does since
+  3.35.165; the order of the others does not change.
+- To know: a batch over a folder that holds such a file builds one document more.
+- Not changed: a name without an extension, `--check-ranking`, `--edit` and the pickers
+  still look for `.md` in small letters.
+- Tests: `tests/test_batch_paths.py`: three spellings, a folder called `G.MD`,
+  `d.markdown`, `--recursive`, a file both found and named, a folder with one such file
+  only.
+
 ## v3.35.179 — 2026-12-25 — \md{} shown as code is no macro
 
 Pre-edit state: commit `227a4d55`.

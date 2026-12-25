@@ -29,7 +29,7 @@ SOURCE_LIKENESS = (
 def input_suffixes(core) -> set[str]:
     """The existing format tables, excluding output-only formats and non-Pandoc readers.
 
-    A folder still discovers only *.md. Explicit files also accept the Markdown spellings and reader aliases used by
+    A folder still discovers only *.md, in any letter case. Explicit files also accept the Markdown spellings and reader aliases used by
     single-file mode. Quarto and the other special single-file routes are deliberately outside this selection.
     """
     formats = (core.FORMAT_EXTENSION.keys()
@@ -51,7 +51,8 @@ def collect_inputs(core, paths: list[Path], recursive: bool = False, include_nev
             raise SystemExit(f"{core.display_path(path)}: no such file or directory")
         if path.is_dir():
             candidates = sorted(file.resolve() for file in
-                                (path.rglob("*.md") if recursive else path.glob("*.md")) if file.is_file())
+                                (path.rglob("*") if recursive else path.glob("*"))
+                                if file.name.lower().endswith(".md") and file.is_file())
             if not candidates:
                 skipped.append(path)
             discovered = set(core.skip_never([file for file in candidates if file not in explicit], include_never))

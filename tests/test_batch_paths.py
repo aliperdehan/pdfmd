@@ -57,6 +57,16 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.collect([a.parent]), [a.resolve()])
         self.assertEqual(self.collect([a.parent], recursive=True), [a.resolve(), nested.resolve()])
 
+    def test_a_folder_takes_md_in_any_letter_case(self):
+        names = ["a.md", "B.MD", "c.Md"]
+        for name in [*names, "d.markdown", "e.md.txt", "sub/F.MD"]:
+            self.source(name)
+        (self.folder / "G.MD").mkdir()
+        self.assertEqual(sorted(path.name for path in self.collect([self.folder])), sorted(names))
+        self.assertEqual(sorted(path.name for path in self.collect([self.folder], recursive=True)), sorted([*names, "F.MD"]))
+        self.assertEqual(len(self.collect([self.folder, self.folder / "B.MD"])), 3)
+        self.assertEqual([path.name for path in self.collect([self.folder / "sub"])], ["F.MD"])
+
     def test_resolved_duplicates_and_folder_overlap_are_built_once(self):
         a = self.source("dir/a.md")
         b = self.source("dir/b.md")

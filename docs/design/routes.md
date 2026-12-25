@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.180 (2026-12-25, `-b FOLDER` and `.MD`).
 True as of pdfmd 3.35.178 (2026-12-25, values of Pandoc's options before the document).
 True as of pdfmd 3.35.176 (2026-12-25, Pandoc's warnings with the build cache).
 True as of pdfmd 3.35.177 (2026-12-25, file names that TeX cannot read, with the build cache).
@@ -430,7 +431,6 @@ Touches lib/pdfmd_routing, README, reference and security.md.
 ### Known faults of the cache, folders and names
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
 - `\graphicspath` in a preamble under `metadata/` works with `--cache` and not with `--no-cache`.
-- `-b FOLDER` passes over `B.MD` without a word (`-r` takes it since 3.35.165).
 - With `-r` a closed folder below the given one is passed over without a word, and `--stop-at markdown` drops a named file
   that was already assembled (both read in the code).
 - `pdfmd -r * --to png` in a folder with one chapter makes the folder `a/`, which the next strict run reports.
