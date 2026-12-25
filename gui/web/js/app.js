@@ -540,10 +540,9 @@
   function outName(f) { const base = S.cur.replace(/\.[^.]+$/, ""); return f.id === "md" ? base + ".assembled.md" : base + "." + f.extension; }
   function exportDialog(f) {
     const cmd = `pdfmd ${S.cur} ${f.pdfmd.join(" ")} -o ${outName(f)}`, d = $("#dialog"); d.textContent = "";
-    d.append(el("h2", {}, "Export as " + (f.menu.length ? f.menu[0] + " › " : "") + f.title), el("div", { className: "dim" }, "The page runs this pdfmd command; you can run it yourself:"), el("pre", { className: "cmd" }, cmd),
+    d.append(el("h2", {}, "Export as " + (f.menu.length ? f.menu[0] + " › " : "") + f.title), el("div", { className: "dim" }, "The page cannot export yet. This pdfmd command does it, in the folder of the project:"), el("pre", { className: "cmd" }, cmd),
       el("div", { className: "buttons" }, el("button", { className: "btn", textContent: "Copy command", onclick: () => navigator.clipboard && navigator.clipboard.writeText(cmd).then(() => toast("Copied")) }),
-        el("button", { className: "btn", textContent: "Cancel", onclick: () => d.close() }),
-        el("button", { className: "btn primary", textContent: "Export", onclick: () => { d.close(); toast("Exported " + outName(f) + " (prototype: nothing is written)"); } })));
+        el("button", { className: "btn", textContent: "Close", onclick: () => d.close() })));
     d.showModal();
   }
   const goButton = place => el("button", { className: "btn", textContent: `Go to line ${place.line} of ${place.file}`, onclick: () => openFile(place.file, place.line).catch(e => toast(e.message)) });

@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.39; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.40; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -514,7 +514,7 @@ Not built. The viewer's own notes on PDFs, better than Skim's. Design from 2026-
 
 ### Studio connected to the core
 Partly built: Build is a job of the server (3.35.98: a file and an engine, a PDF). The page's Checks, History, Settings
-values and export table are fixtures.
+values and export table are fixtures. Export As shows the pdfmd command to copy and says that the page cannot run it yet.
 - Still open for builds: a format and arguments. As designed: `POST /api/build` with them; job events (server-sent: log lines, state,
   result with output, seconds and engine); deleting a job kills the process tree. The answer keeps the shape the Windows
   host hook already gives the page (`ok`, `seconds`, `output`).

@@ -100,7 +100,8 @@
     { key: "mirrorSource", kind: "flag", default: "1", tab: "Live view", help: "1 = a selection in the source marks the part of the preview that it makes, and a block under the pointer marks its source lines" },
   ];
   const schema = [...EXTRA, ...F.settingsSchema.filter(s => !EXTRA.some(e => e.key === s.key)).map(s => (/^theme(Dark)?$/.test(s.key) ? { ...s, kind: "choice", choices: Object.keys(F.themes) } : s))];
-  const MAC_ONLY = k => /^pop/.test(k) || /^studio/.test(k) || k === "textKit";    // sample: the real rows carry `platforms: [...]` (S2)
+  // The other rows are the Mac app's: the page obeys its own and those of the colours, and shows no switch that does nothing.
+  const OURS = k => EXTRA.some(e => e.key === k) || /^(theme|color\.|category\.)/.test(k);
   const bySchema = Object.fromEntries(schema.map(s => [s.key, s]));
   function validate(key, raw) {
     const s = bySchema[key]; if (!s) return { error: "no such setting" };
@@ -222,7 +223,7 @@
     // shifted line number is all that changes), which is what the core will do too: a render costs what changed, not what the file holds.
     renderLive: (p, text, unchanged) => { const r = partial(p, text, unchanged); api.lastRender = r.stats; return later(r.html); },
     exports: () => later(F.exports),                                   // GET /formats  (pdfmd --list-formats --json, S1)
-    settingsSchema: () => later(schema.map(s => ({ ...s, platforms: MAC_ONLY(s.key) ? ["macos"] : ["macos", "windows", "linux", "browser"] }))),   // GET /settings/schema
+    settingsSchema: () => later(schema.map(s => ({ ...s, platforms: OURS(s.key) ? ["macos", "windows", "linux", "browser"] : ["macos"] }))),   // GET /settings/schema
     settings: () => later(Object.fromEntries(schema.map(s => [s.key, store.get("set." + s.key, s.default)]))),                                  // GET /settings
     validate,                                                          // (client-side: the same schema, the same test cases as pdfmd's)
     setSetting: (key, raw) => { const r = validate(key, raw); if (r.value != null) store.set("set." + key, r.value); return later(r); },          // PUT /settings/KEY

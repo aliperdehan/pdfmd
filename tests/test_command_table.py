@@ -115,6 +115,14 @@ class CommandTable(unittest.TestCase):
         self.assertLessEqual(used, set(page))
         self.assertNotRegex(PAGE, r'"⌘|Ctrl\+', "a key written in the page instead of the table")
 
+    def test_the_page_obeys_every_setting_it_shows(self):
+        api = (WEB / "js" / "api.js").read_text(encoding="utf-8")
+        own = re.search(r"const EXTRA = \[(.*?)\n  \];", api, re.S).group(1)
+        rows = re.findall(r'^    \{ key: "(\w+)"', own, re.M)
+        self.assertGreater(len(rows), 20)
+        scripts = api.replace(own, "") + "".join(p.read_text(encoding="utf-8") for p in sorted((WEB / "js").glob("*.js")) if p.name not in ("api.js", "selftest.js"))
+        self.assertEqual([key for key in rows if not re.search(rf"\b{key}\b", scripts)], [], "a row that no script reads is a switch that does nothing")
+
     def test_the_demo_carries_the_table(self):
         text = (WEB / "fixtures" / "fixtures.js").read_text(encoding="utf-8")
         carried = json.loads(text.split("window.FIXTURES = ", 1)[1].rstrip().rstrip(";"))["commands"]

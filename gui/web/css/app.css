@@ -46,7 +46,7 @@ select, input[type=text], input[type=number], input[type=search], textarea { bac
 .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.08); }
 .split-btn { display: flex; } .split-btn .btn:first-child { border-radius: var(--r) 0 0 var(--r); } .split-btn .more { border-radius: 0 var(--r) var(--r) 0; border-left-color: rgba(255,255,255,.35); padding: 4px 7px; }
-.seg { display: flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--bg); }
+.seg { display: flex; flex: none; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--bg); }
 .seg button { border-radius: 0; padding: 3px 9px; } .seg button.on { background: var(--active); color: var(--accent); }
 #rail { grid-area: rail; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-right: 1px solid var(--line); background: var(--bg2); }
 #rail button { width: 34px; height: 34px; font-size: 17px; padding: 0; } #rail button.on { background: var(--active); color: var(--accent); }
@@ -96,7 +96,7 @@ body.result #previewHead { display: none; }
 #live table.csvview { border-collapse: collapse; font-size: 13px; } #live table.csvview td, #live table.csvview th { border: 1px solid var(--line); padding: 3px 8px; } #live table.csvview th { background: var(--bg2); }
 .row.dir { font-weight: 500; }
 
-#previewHead { display: flex; align-items: center; gap: 8px; padding: 4px 8px; min-height: 32px; border-bottom: 1px solid var(--line); background: var(--bg2); }
+#previewHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 8px; min-height: 32px; border-bottom: 1px solid var(--line); background: var(--bg2); } #previewHead label { white-space: nowrap; }
 #previewBody { flex: 1; min-height: 0; position: relative; background: var(--pv-bg); }
 .view { position: absolute; inset: 0; overflow: auto; } .view[hidden] { display: none; }
 #pdfView { display: flex; flex-direction: column; }

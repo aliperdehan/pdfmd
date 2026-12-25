@@ -372,12 +372,15 @@
     const pdf = $$(".popover .mi").find(m => m.firstChild.textContent === "PDF"); pdf.dispatchEvent(new MouseEvent("mouseenter")); await sleep(30);
     check("PDF has a dropdown in a dropdown", $$(".popover").length === 2 && $$(".popover")[1].textContent.includes("Typst") && $$(".popover")[1].textContent.includes("LaTeX"), $$(".popover")[1] && $$(".popover")[1].textContent.slice(0, 80));
     const docx = $$(".popover .mi").find(m => m.firstChild.textContent === "Word (.docx)"); docx.click(); await sleep(50);
-    check("a format opens a dialog with the exact pdfmd command (of the file in front)", $("dialog[open] pre.cmd").textContent === "pdfmd " + S.cur + " -t docx -o " + S.cur.replace(/\.md$/, ".docx"), $("dialog[open] pre.cmd") && $("dialog[open] pre.cmd").textContent); $$("dialog[open] .btn")[1].click();
+    check("a format opens a dialog with the exact pdfmd command (of the file in front)", $("dialog[open] pre.cmd").textContent === "pdfmd " + S.cur + " -t docx -o " + S.cur.replace(/\.md$/, ".docx"), $("dialog[open] pre.cmd") && $("dialog[open] pre.cmd").textContent);
+    check("... and says that the page does not run it", /cannot export yet/.test($("dialog[open]").textContent) && $$("dialog[open] .btn").map(b => b.textContent).join() === "Copy command,Close"); $$("dialog[open] .btn")[1].click();
 
     // settings: the schema, platforms, validation
     $("#rail [data-panel=settings]").click(); await sleep(60);
     const tabs = $$("#side .stabs button").map(b => b.textContent);
     check("settings: the Popup tab (Mac only) is not offered in the browser, nor the Mac-only rows of other tabs", tabs.includes("Editor") && tabs.includes("Live view") && !tabs.includes("Popup") && !S.schema.filter(x => x.platforms.length === 1 && x.tab !== "Popup").some(x => $$("#side .field label").some(l => l.textContent.startsWith(x.key))), tabs.join());
+    { const shown = tabs.filter(t => t !== "Shortcuts").flatMap(t => { $$("#side .stabs button").find(b => b.textContent === t).click(); return $$("#side .field .help").map(h => h.textContent); });
+      check("... and no row speaks of a Mac", shown.length > 20 && !shown.some(h => /this Mac|Finder|the Dock/.test(h)), shown.filter(h => /this Mac|Finder|the Dock/.test(h)).join(" | ")); }
     check("validation (flag, number, choice)", api.validate("lineNumbers", "maybe").error && api.validate("lineNumbers", "ON").value === "1" && api.validate("lineNumberMinDigits", "x").error && api.validate("editorKind", "PLAIN").value === "plain" && api.validate("editorKind", "vim").error);
 
     // the text fills its pane: a hidden element that still takes room (the picture viewer once did) leaves it half of it

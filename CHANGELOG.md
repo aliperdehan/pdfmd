@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.194a — 2026-12-25 — Colophon 0.5.40
+
+Pre-edit state: commit `ef59cfc4`.
+
+- Fixed (page): Settings listed about 100 rows that only the Mac app obeys, with "this Mac", "the
+  Dock icon" and Finder in their texts, also on Windows. The page shows its own rows and those of
+  the colours now, and says under a tab how many others belong to the Mac app.
+- Fixed (page): Export As said "Exported ..." and wrote nothing. The box says now that the
+  page cannot export yet, and gives the pdfmd command to copy.
+- Fixed (page): in a window about 720 wide the Log tab of the result pane was cut off; the
+  bar takes a second row instead, and "Render" stays beside its menu.
+- Found by the author and by the session that tries Colophon on a Windows PC.
+- Tests: every row the page shows is read by one of its scripts (tests/test_command_table.py); the
+  self-test, 168 checks; the narrow window by script in Edge.
+
 ## v3.35.194 — 2026-12-25
 
 Pre-edit state: commit `837a2d21`.
