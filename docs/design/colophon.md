@@ -332,7 +332,8 @@ the lines, and asks for one of the versions where both changed the same lines.
 #### Build and its problems
 - The result record gives the place of a TeX error in its fields: the warning `tex-error-location` carries `source` and
   `line` (built, 3.35.95). The line is the start of the text LaTeX stopped at, so it can be a line early in a paragraph.
-- `error.summary` is the sentence every client shows (built, 3.35.101): pdfmd picks it from the message, no client does.
+- `error.summary` is the sentence every client shows (built, 3.35.101): pdfmd picks it from the message, no client does. An earlier output that could not be
+  replaced is named with what to do (open in another program or write-protected; 3.35.203).
 - A PDF that another engine made because the first one failed is a success with a strip: "Built with typst, because lualatex
   failed: ...", Go to Line, Show Log (built, 3.35.102: `notice` in the record; the Mac's strip in orange, the page above the
   PDF). Without it a formula that stands in the PDF as raw code passed as "Built".

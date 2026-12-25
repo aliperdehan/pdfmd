@@ -10,13 +10,28 @@ import re
 
 _AT_LINE = re.compile(r"l\.\d+\s")
 _COMMAND = re.compile(r"\\(?:[A-Za-z@]+|[^A-Za-z@\s])")
+# Pandoc's words, Python's and the numbers of Windows (its words are in the language of the system)
+_REFUSED = re.compile(r"permission denied|resource busy|\[Errno 13\]|\[WinError (?:5|32|33)\]", re.IGNORECASE)
 
 
-def summary(message, folders=()):
-    """The sentence, or None for an empty message. `folders` are the inputs' own: a path below one loses it."""
+def _locked(message, outputs):
+    """The output that was there and could not be replaced, when the message says so. Only a whole path counts: an input may have the same name."""
+    if not _REFUSED.search(message):
+        return None
+    plain = message.replace("\\\\", "\\")                        # Python quotes a Windows path with doubled backslashes
+    return next((path for path in outputs for form in (str(path), os.path.realpath(path))
+                 if re.search(r"(?:^|[\s'\"])" + re.escape(form) + r"(?=['\":\s]|$)", plain)), None)
+
+
+def summary(message, folders=(), outputs=()):
+    """The sentence, or None for an empty message. `folders` are the inputs' own: a path below one loses it. `outputs`: earlier files the build
+    was to replace."""
     lines = [line.strip() for line in (message or "").splitlines() if line.strip()]
     if not lines:
         return None
+    locked = _locked(message, outputs)
+    if locked is not None:
+        return f"{os.path.basename(locked)} cannot be replaced: it is open in another program or write-protected. Close it there and try again."
     tex = next((index for index, line in enumerate(lines) if line.startswith("! ")), None)
     if tex is not None:                              # LaTeX's own mark, below Pandoc's "Error producing PDF."
         text = lines[tex][2:].strip()

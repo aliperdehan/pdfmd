@@ -339,7 +339,7 @@ class Result:
         folders = {folder for path in self.typed for folder in (path.parent, Path(os.path.realpath(path.parent)))}
         if error:
             from .summary import summary
-            error = {**error, "id": _diagnostic_id(error["id"], "build-failed"), "summary": summary(error["message"], folders)}
+            error = {**error, "id": _diagnostic_id(error["id"], "build-failed"), "summary": summary(error["message"], folders, self.stale)}
         engine = {"requested": self.requested_engine, "used": self.engine}
         preview = {}
         if self.checked is not None:

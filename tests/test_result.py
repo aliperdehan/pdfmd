@@ -727,6 +727,35 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
         self.assertIsNone(summary(None))
         self.assertEqual(summary("cannot read /a.md", [Path(folder.anchor)]), "cannot read /a.md")
 
+    def test_the_summary_says_that_the_output_is_locked(self):
+        sys.path.insert(0, str(ROOT / "lib"))
+        self.addCleanup(sys.path.remove, str(ROOT / "lib"))
+        from pdfmd_result.summary import summary
+
+        old = self.folder / "a b.docx"
+        said = "a b.docx cannot be replaced: it is open in another program or write-protected. Close it there and try again."
+        for message in (f"pandoc: Uncaught exception ...:\n\n{old}: withBinaryFile: permission denied (Permission denied)\n\nHasCallStack backtrace:",
+                        f"{old}: withBinaryFile: resource busy (file is locked)", f"[Errno 13] Permission denied: {str(old)!r}",
+                        f"[WinError 5] Zugriff verweigert: 'x.tmp' -> {str(old)!r}", f"[WinError 32] ...: {str(old)!r}"):
+            with self.subTest(message=message):
+                self.assertEqual(summary(message, [self.folder], [old]), said)
+        for message in (f"{self.folder / 'in' / 'a b.docx'}: permission denied", f"{old}.png: permission denied", f"{old}: does not exist"):
+            with self.subTest(message=message):
+                self.assertNotIn("cannot be replaced", summary(message, [self.folder], [old]))
+        self.assertNotIn("cannot be replaced", summary(f"{old}: permission denied", [self.folder]), "an input, not an output")
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_a_write_protected_output_is_named_in_the_record(self):
+        self.write("chapter.md", "Text.\n")
+        old = self.write("target.docx", "mine")
+        old.chmod(0o444)
+        self.addCleanup(old.chmod, 0o644)
+        if os.access(old, os.W_OK):
+            self.skipTest("this user may write into any file")
+        result = self.record(self.run_pdfmd("chapter.md", "-o", "target.docx"), 1, "degraded")
+        self.assertTrue(result["error"]["summary"].startswith("target.docx cannot be replaced: "), result["error"])
+        self.assertEqual(old.read_text(encoding="utf-8"), "mine")
+
     def test_a_failure_carries_its_summary(self):
         error = self.record(self.run_pdfmd("nosuch.md"), 2, "failed")["error"]
         self.assertEqual(set(error), {"id", "message", "fix", "summary"})
