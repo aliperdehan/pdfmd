@@ -1,6 +1,6 @@
 // THE EDITOR CONTRACT. The page talks to an editor only through these members, so the editor behind them can change (the vendored
 // CodeMirror 6 here, a plain textarea as the fallback, the native TextKit 2 editor in a Mac panel later) without touching the UI:
-//   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  size()  onChange(fn())  onSelection(fn({from,to,line,start,at}))  selection()  setSelection(from,to)
+//   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  size()  onChange(fn())  onSelection(fn({from,to,line,start,at}))  selection()  setSelection(from,to,quiet)
 //   (start: where the caret's line starts; at: the caret)  slice(from,to)  selectedSize()  selectedTexts()  (of every selection, a text of its own)
 //   setSyntax(table, name)  (colours: the table is syntax/syntaxes.json, name one of its syntaxes; a plain textarea cannot colour)
 //   outside {take(key, edits, marks, text), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
@@ -8,6 +8,8 @@
 //   setIndent(width, spaces, wrapped)  (how wide a tab is, whether Tab puts in spaces, and how far in the rows of a wrapped line go at most, in per cent of the width;
 //   in a plain textarea Tab goes on to the next control and rows start at the left edge)
 //   setPairs({brackets, words, limit})  (what is marked at the caret, by pairs.js; not in a plain textarea)
+//   showFound(places)  (the matches of the find bar: start and end of each; [] = none; not in a plain textarea)  change([{from,to,insert}])  (in the order of
+//   the text, one step for Undo; the focus stays where it is. quiet above: a textarea neither takes the focus)
 //   scrollTo(line, column?)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
 (function () {
   "use strict";
@@ -26,7 +28,18 @@
       getText: () => ta.value, size: () => ta.value.length,
       onChange(fn) { changeFn = fn; }, onSelection(fn) { selFn = fn; },
       selection: sel,
-      setSelection(a, b) { ta.focus(); ta.setSelectionRange(a, b == null ? a : b); selFn(sel()); },
+      setSelection(a, b, quiet) {
+        if (!quiet) ta.focus();
+        ta.setSelectionRange(a, b == null ? a : b); selFn(sel());
+        if (quiet) ta.scrollTop = Math.max(0, ta.scrollHeight * (sel().line - 1) / ta.value.split("\n").length - ta.clientHeight / 3);      // a box without the focus does not follow its selection
+      },
+      showFound() { /* a textarea cannot mark a part of its text: the selected match is all that shows */ },
+      change(changes) {
+        let out = "", at = 0; for (const c of changes) { out += ta.value.slice(at, c.from) + c.insert; at = c.to; }
+        const from = changes[0].from, to = at, back = document.activeElement; ta.focus(); ta.setSelectionRange(from, to);
+        if (!document.execCommand("insertText", false, out.slice(from))) { ta.setRangeText(out.slice(from), from, to, "end"); ta.dispatchEvent(new Event("input")); }      // the command keeps Undo, where the browser has it
+        if (back && back !== ta) back.focus();
+      },
       scrollTo(line, column = 1) { const all = ta.value.split("\n"), at = all.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0) + AppPlaces.offset(column, all[line - 1] || ""); ta.setSelectionRange(at, at); ta.blur(); ta.focus(); ta.scrollTop = (line - 3) * parseFloat(getComputedStyle(ta).lineHeight); },
       setSyntax() { /* a textarea cannot colour */ },
       setIndent(width) { ta.style.tabSize = width; },

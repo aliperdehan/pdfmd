@@ -43,7 +43,7 @@ const empty = () => [], context = {
   window: {}, EditorState, EditorView, history, undo, redo, Compartment, Prec, indentUnit, hang: [], hangLimit: [], setHang: StateEffect.define(), pairs: [], pairRules: [], setPairs: StateEffect.define(),
   lineNumbers: empty, pressLine: empty, foldGutter: empty, drawSelection: empty, highlightActiveLine: empty,
   markdown: empty, syntaxState: [], regions: [], colours: [], look: [], marks: [], outside: [],
-  keymap: {of: empty}, defaultKeymap: [], historyKeymap: [], searchKeymap: [], foldKeymap: [],
+  keymap: {of: empty}, defaultKeymap: [], historyKeymap: [], finds: [], setFound: StateEffect.define(), isolateHistory: {of: empty}, foldKeymap: [],
 };
 const source = fs.readFileSync(path.join(web, "vendor/cm/entry.js"), "utf8");
 vm.runInNewContext(source.slice(source.indexOf("window.AppEditorCM =")), context);

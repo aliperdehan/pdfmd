@@ -420,6 +420,47 @@
       S.editor.setSelection(0, 1); S.editor.replaceSelection("", false); await sleep(60);
       api.renderLive = real; for (const p of S.tabs.filter(p => !order.includes(p))) await window.appCloseTab(p); await window.appOpen(start); await sleep(150); }
 
+    // the find bar
+    { const start = S.cur, order = [...S.tabs], bar = $("#find"), what = $("#findText"), by = $("#findBy"), says = () => $("#findSays").textContent, text = () => S.editor.getText(), sel = () => { const s = S.editor.selection(); return S.editor.slice(s.from, s.to); };
+      const calm = async () => { await sleep(40); while (S.find.busy()) await sleep(20); await sleep(20); };
+      const type = async (f, t) => { f.value = t; f.dispatchEvent(new Event("input")); await calm(); }, hit = async (f, key, more = {}) => { f.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more })); await calm(); };
+      const marks = () => $$("#editor .cm-found").map(m => m.textContent).join("|"), now = () => $$("#editor .cm-found-now").length, put = async t => { S.editor.setSelection(0, text().length); S.editor.replaceSelection(t, false); S.editor.setSelection(0); await sleep(30); };
+      const pause = S.settings.statusDelayMs, slow = S.settings.autosaveDelayMs; S.settings.statusDelayMs = "20"; S.settings.autosaveDelayMs = "0";
+      if (slow === 1) window.Worker = null;      // the headless run has a clock of its own, which no worker keeps up with: the bar searches in the page
+      await window.appOpen("notes.md"); await sleep(60); const before = text(); await put("One two one\ntwo ONE\nx one\n");
+      window.appCommand("edit.find"); await sleep(60);
+      { const real = window.Worker; let asked = 0; window.Worker = class { constructor() { asked++; setTimeout(() => this.onerror({ preventDefault() {} }), 30); } postMessage() {} terminate() {} };
+        const own = document.createElement("div"), bar = AppFindBar(own, { editor: () => S.editor, readable: () => true, num: k => +S.settings[k], label: () => "" }); bar.open(); const f = own.querySelector("textarea"); f.value = "two"; f.dispatchEvent(new Event("input")); await sleep(120);
+        check("a browser without the worker searches too", asked === 1 && !bar.busy() && own.querySelector("#findSays").textContent === "1 of 2", asked + own.querySelector("#findSays").textContent); bar.close(); window.Worker = real; S.editor.setSelection(0); window.appCommand("edit.find"); await sleep(60); }
+      check("Find opens a bar over the text and takes the keys", !bar.hidden && document.activeElement === what && bar.getBoundingClientRect().bottom <= $("#editor").getBoundingClientRect().top + 1);
+      const tall = bar.offsetHeight, wide = what.offsetWidth; await type(what, "one");
+      check("typing finds every match, marks them and selects the first", says() === "1 of 4" && marks() === "One|one|ONE|one" && now() === 1 && sel() === "One" && document.activeElement === what, says() + " / " + marks() + " / " + now());
+      await hit(what, "Enter"); const second = says(); await hit(what, "Enter", { shiftKey: true }); await hit(what, "Enter", { shiftKey: true });
+      check("Return goes on, Shift+Return back, and past the first to the last", second === "2 of 4" && says() === "4 of 4", second + ", " + says());
+      $("#findCase").click(); await calm(); const cased = says(); $("#findWord").click(); await calm(); await type(what, "tw"); const word = says(); $("#findWord").click(); $("#findCase").click();
+      check("case and whole words narrow it down", cased.endsWith("of 2") && word === "Not found", cased + ", " + word);
+      check("... and nothing in the bar moves by it", bar.offsetHeight === tall && what.offsetWidth === wide, [bar.offsetHeight, tall, what.offsetWidth, wide].join());
+      $("#findRegex").click(); await type(what, "(o"); const wrong = says(), red = what.getAttribute("aria-invalid"); await type(what, "^(\\w+) (\\w+)");
+      check("a broken expression says so and marks nothing", !!wrong && red === "true" && wrong !== "Not found", wrong);
+      window.appCommand("edit.replace"); await sleep(60); await type(by, "$2 $1"); S.editor.setSelection(0); await hit(by, "Enter"); await hit(by, "Enter");
+      check("Replace changes the selected match and goes to the next", text().startsWith("two One one\ntwo ONE\n") && sel() === "two ONE", JSON.stringify(text()) + sel());
+      $("#findReplaceAll").click(); await calm(); const all = text(), told = says(); S.editor.undo(); await calm();
+      check("Replace All is one step for Undo, and leaves Replace a step of its own", all === "One two one\nONE two\none x\n" && told === "3 replaced" && text() === "two One one\ntwo ONE\nx one\n", JSON.stringify([all, told, text()]));
+      await type(what, "\\n"); await type(by, "\\n\\n"); $("#findReplaceAll").click(); await calm(); check("line ends are found and put in", text() === "two One one\n\ntwo ONE\n\nx one\n\n", JSON.stringify(text())); S.editor.undo(); await calm();
+      $("#findRegex").click(); await type(what, "one\ntwo"); await hit(what, "Enter", { altKey: true }); check("a search over two lines, typed with Alt+Return", what.value === "one\ntwo\n" && what.rows === 3, JSON.stringify(what.value) + what.rows);
+      await type(what, "one"); $("#findList").click(); await sleep(60); const rows = $$("#findRows .hit").map(r => r.textContent); $$("#findRows .hit")[2].click(); await sleep(60);
+      check("the list shows every match with its line, a click goes there", rows.join("/") === "1two One one/1two One one/2two ONE/3x one" && says() === "3 of 4" && $$("#findRows [aria-selected=true]").length === 1, rows.join("/") + " " + says());
+      S.settings.findListMost = "2"; await type(what, "on"); check("... up to a number that is a setting", $$("#findRows .hit").length === 2 && $("#findRows .rest").textContent.includes("4"), $("#findRows").textContent); S.settings.findListMost = "1000"; $("#findList").click();
+      S.editor.setSelection(0); S.editor.replaceSelection("on ", false); await calm(); check("an edit is looked at again", says().includes("5"), says());
+      await window.appOpen("report.md"); await calm(); const other = says(); await window.appOpen("notes.md"); await calm(); check("another tab has its own matches", other !== says() && says().includes("5"), other + ", " + says());
+      S.editor.setSelection(3, 6); window.appCommand("edit.findSelection"); await calm(); check("Use Selection for Find", what.value === "two" && says() === "1 of 2", what.value + " " + says());
+      await hit(what, "Escape"); check("Esc closes the bar, its marks go and the text has the keys", bar.hidden && !marks() && $("#editor").contains(document.activeElement));
+      window.appCommand("edit.findNext"); await calm(); check("Find Next without the bar opens it with the last words", !bar.hidden && what.value === "two", what.value);
+      window.appCommand("view.plainBox"); await sleep(60); await put("one two one"); await type(what, "one"); const plainly = says(); by.value = "1"; $("#findReplaceAll").click(); await calm();
+      check("the plain text box is searched and changed too", plainly === "1 of 2" && text() === "1 two 1", plainly + JSON.stringify(text()));
+      await hit(what, "Escape"); window.appCommand("view.codeMirror"); await sleep(60); await put(before); await type(what, ""); by.value = "";
+      S.settings.statusDelayMs = pause; S.settings.autosaveDelayMs = slow; for (const p of S.tabs.filter(p => !order.includes(p))) await window.appCloseTab(p); await window.appOpen(start); await sleep(60); }
+
     // Windows' number keys: the window has no menu bar that would have them, a browser keeps them for its own tabs
     { const host = window.__colophonHost, start = S.cur, key = (n, more) => { const e = new KeyboardEvent("keydown", { key: "" + n, code: "Digit" + n, ctrlKey: true, bubbles: true, cancelable: true, ...more }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };
       await window.appOpen("notes.md"); await window.appOpen("report.md"); await sleep(30); const tabs = [...S.tabs], last = tabs[tabs.length - 1];

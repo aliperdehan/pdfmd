@@ -544,7 +544,9 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     @objc func buildDocument(_ sender: Any?) { command("build") }
     @objc func buildWholeDocument(_ sender: Any?) { command("buildWhole") }
     @objc func newTab(_ sender: Any?) { command("newTab") }
-    @objc override func performTextFinderAction(_ sender: Any?) { if (sender as? NSMenuItem)?.tag ?? 1 == 1 { command("find") } }   // Find…; the page has no find next
+    /// The Edit menu's Find items, by their tags: the page has a find bar of its own.
+    private static let finds = [1: "edit.find", 2: "edit.findNext", 3: "edit.findPrevious", 7: "edit.findSelection", 12: "edit.replace"]
+    @objc override func performTextFinderAction(_ sender: Any?) { if let id = Self.finds[(sender as? NSMenuItem)?.tag ?? 1] { command(id) } }
     @objc func undo(_ sender: Any?) { command("undo") }
     @objc func redo(_ sender: Any?) { command("redo") }
     @objc func selectNextTab(_ sender: Any?) { command("nextTab") }
@@ -569,7 +571,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         case #selector(saveDocument(_:)): item.title = "Save"
         case #selector(newTab(_:)): item.title = "New Tab"
         case #selector(fitPage(_:)): item.title = "Last Tab"
-        case #selector(performTextFinderAction(_:)): return item.tag == 1
+        case #selector(performTextFinderAction(_:)): return Self.finds[item.tag] != nil
         default: break
         }
         return true

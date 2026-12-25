@@ -1,5 +1,69 @@
 # Changelog — pdfmd.py
 
+## v3.35.200c — 2026-12-26 — Colophon 0.5.55
+
+Pre-edit state: commit `6ccf2950`.
+
+- Find and Replace in the Mac's own editor, with the rules and the bar the page has since 0.5.54: a
+  field with match case, whole words and regular expression, the count, previous, next, a list of
+  every match, and a second row with Replace and Replace All (one step for Undo). It takes the place
+  of the system's find bar, which had no regular expressions and began with the last search of any
+  program. Return, Shift+Return, Option+Return and Esc do the same as on the page; the Find items of
+  the Edit menu and ⇧⌘H lead to it. New: `Editor/Find.swift` (what a match is),
+  `FindBar.swift`, `FindField.swift`, `FindMarks.swift`.
+- A text is searched as if all its lines ended in a line feed, and the places are taken back to the
+  file's own: in a file with Windows line ends `\s` would otherwise stand for half a line end. A
+  replacement gets the file's own line ends.
+- The search runs beside the window and is stopped after `findSeconds` (5); the list shows
+  `findListMost` (1000) matches. Both are new rows in the Mac's settings; the pause after an edit is
+  `statusDelayMs`. Constants, for looks only: 20 characters before and 80 after a match in the list,
+  a field of at most 6 rows, the list at most 30 % of the window's height, the buttons under their
+  field below 480 points.
+- The PDF viewer no longer offers Find and Replace after a search.
+- Checks: `--smoke-find` (new; in the workflow too) runs the 28 shared cases with all three kinds of
+  line ends and then the bar in a window that is not shown. Not verified by hand on screen yet.
+
+## v3.35.200b — 2026-12-26
+
+Pre-edit state: commit `e44f1f00`.
+
+- `--smoke` of the Mac app counts the coloured pixels only when two counts agree. On GitHub's Mac
+  the first count came before all colours were drawn (498 against 596 after Undo). Not proved yet:
+  the next run there shows it.
+
+## v3.35.200a — 2026-12-26 — Colophon 0.5.54
+
+Pre-edit state: commit `54b1f1d0`.
+
+- New (page): a find bar over the text, for the browser, Colophon for Windows and the Mac's
+  project window. It finds plain words, whole words and regular expressions over several lines,
+  counts and marks the matches, lists them with their lines, and replaces one or all of them; all
+  is one step for Undo. `$1`, `${name}`, `$0`, `\n` and `\t` work in a replacement.
+- The search runs beside the page, so typing goes on during a long one. One that has not ended
+  after `findSeconds` (5) is stopped. `findListMost` (1,000) limits the list, not the count.
+- Commands: Find…, Find Next, Find Previous and Use Selection for Find now work in the page. Find
+  and Replace… is new, with Shift+Command+H on the Mac and Ctrl+H on Windows; in the Mac's own
+  editor it opens the system's bar with its replace field. Until now the page had CodeMirror's
+  own panel, and Find… in the Mac's project window opened the search through all files.
+- Fixed numbers, for looks only: a field grows up to 6 rows, a row of the list shows 20 characters
+  before its match and 80 after it.
+- Tests: 28 cases in `tests/fixtures/find-cases.json`, which the Mac's editor is to share; the
+  page's self-test (19 new checks); the Mac's web window against a real server. In Edge on a Mac,
+  200,000 matches in 8 MB were found in 0.1 s and replaced in 2.5 s. Not tried in the window of
+  Colophon for Windows.
+
+## v3.35.200 — 2026-12-26
+
+Pre-edit state: commit `d4c7d470`.
+
+- Fixed: Tectonic 0.17 built no document that goes through Pandoc ("the argument '--outdir
+  <outdir>' cannot be used multiple times"). Pandoc gives Tectonic an output folder, and pdfmd
+  gave it a second one, to keep the engine's log for the build record. pdfmd leaves it out now.
+  The record then has what Tectonic prints, without the versions of the LaTeX packages.
+- Tests: `tests/test_build_log.py` (failed before). Built with Tectonic 0.17.0 on a Mac: a small
+  document with and without the cache, and all 43 examples of the kits that name Tectonic, which
+  all failed before. Not tried: an older Tectonic, Linux, Windows.
+
 ## v3.35.199e — 2026-12-26 — Colophon 0.5.53
 
 Pre-edit state: commit `576b32d7`.

@@ -1,0 +1,33 @@
+{
+ "about": "Find and Replace, read by gui/web/js/find.js (tests/test_command_table.py) and the Mac's Find.swift (--smoke-find): [text, what is looked for, flags (r = regular expression, c = case counts, w = whole words), the text with every match in ⟦⟧ or null for an error, what is put in or null, the text after Replace All, why]. On the Mac each runs with Windows line ends too.",
+ "cases": [
+  ["one two one", "one", "", "⟦one⟧ two ⟦one⟧", "1", "1 two 1", "plain"],
+  ["One ONE", "one", "", "⟦One⟧ ⟦ONE⟧", null, null, "case does not count"],
+  ["One one", "one", "c", "One ⟦one⟧", null, null, "case counts"],
+  ["a.b axb", "a.b", "", "⟦a.b⟧ axb", "$1\\n", "$1\\n axb", "signs are plain without regular expressions"],
+  ["cat cats concat", "cat", "w", "⟦cat⟧ cats concat", null, null, "whole words"],
+  ["C++ C+++ xC++ C++;", "C++", "w", "⟦C++⟧ ⟦C++⟧+ xC++ ⟦C++⟧;", null, null, "a whole word that ends with signs"],
+  ["Käse Käsen", "käse", "w", "⟦Käse⟧ Käsen", null, null, "letters with accents"],
+  ["a1 b22", "([a-z])(\\d+)", "r", "⟦a1⟧ ⟦b22⟧", "$2$1", "1a 22b", "groups"],
+  ["ab", "(a)(b)", "r", "⟦ab⟧", "$0-$&-$2-$3-$10", "ab-ab-b-$3-a0", "the whole match, a group that is not there, two digits"],
+  ["2026-12", "(?<y>\\d+)-(?<m>\\d+)", "r", "⟦2026-12⟧", "${m}/${y} ${x}", "12/2026 ${x}", "named groups"],
+  ["a b", "\\s", "r", "a⟦ ⟧b", "\\n\\t\\\\\\$1", "a\n\t\\$1b", "a line end, a tab and signs"],
+  ["one\ntwo\nthree", "^", "r", "⟦⟧one\n⟦⟧two\n⟦⟧three", "> ", "> one\n> two\n> three", "the start of every line"],
+  ["one\ntwo", "$", "r", "one⟦⟧\ntwo⟦⟧", ";", "one;\ntwo;", "the end of every line"],
+  ["aab", "a*", "r", "⟦aa⟧⟦⟧b⟦⟧", "-", "--b-", "empty matches do not stand still"],
+  ["😀x😀", "", "r", "😀x😀", null, null, "nothing to look for"],
+  ["😀x", "(?:)", "r", "⟦⟧😀⟦⟧x⟦⟧", "|", "|😀|x|", "empty matches step over a whole emoji"],
+  ["a\n\nb\nc", "\\n+", "r", "a⟦\n\n⟧b⟦\n⟧c", " ", "a b c", "over lines"],
+  ["one\ntwo\none", "one\ntwo", "", "⟦one\ntwo⟧\none", "x\ny", "x\ny\none", "a plain text of two lines"],
+  ["a\nb", "a\\Rb", "r", "⟦a\nb⟧", null, null, "\\R is a line end"],
+  ["café café", "café", "", "café ⟦café⟧", "x", "café x", "an accent written in another way is another text"],
+  ["ée", "e", "", "⟦e⟧́⟦e⟧", null, null, "a letter before an accent of its own"],
+  ["Отчёт отчёт", "ОТЧЁТ", "", "⟦Отчёт⟧ ⟦отчёт⟧", null, null, "Cyrillic without case"],
+  ["a-b", "\\-", "r", "a⟦-⟧b", null, null, "an escape that is not needed"],
+  ["x", "(", "r", null, null, null, "an error"],
+  ["x", "[a", "r", null, null, null, "an open class"],
+  ["aXbX", "x", "", "a⟦X⟧b⟦X⟧", "", "ab", "replaced by nothing"],
+  ["aaaa", "aa", "", "⟦aa⟧⟦aa⟧", "a", "aa", "not one within another"],
+  ["line \nx  \n", "[ \\t]+$", "r", "line⟦ ⟧\nx⟦  ⟧\n", "", "line\nx\n", "spaces at the end of lines"]
+ ]
+}

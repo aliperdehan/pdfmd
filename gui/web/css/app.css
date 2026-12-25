@@ -86,6 +86,16 @@ body.result #previewHead { display: none; }
 .tab .dot { color: var(--accent); }
 #toolbar { display: flex; align-items: center; gap: 2px; padding: 3px 8px; border-bottom: 1px solid var(--line); background: var(--bg); flex-wrap: wrap; }
 #toolbar button { min-width: 28px; } .sep { width: 1px; height: 18px; background: var(--line); margin: 0 6px; }
+#find { container-type: inline-size; padding: 5px 8px; border-bottom: 1px solid var(--line); background: var(--bg2); }
+#find .row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 258px; gap: 4px 6px; align-items: start; } #find .row + .row { margin-top: 4px; } #find .frame { grid-column: 2; }
+#find .frame { display: flex; align-items: flex-start; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); } #find .frame:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; } #find .frame:has([aria-invalid=true]) { border-color: var(--bad); }
+#find textarea { flex: 1; min-width: 0; resize: none; border: 0; background: none; outline: none; font: 12.5px/18px var(--mono); padding: 3px 7px; white-space: pre; overflow: auto; scrollbar-width: none; }
+#find .keys { display: flex; align-items: center; } #findSays { flex: 1; min-width: 0; text-align: right; padding-right: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; } #find .row:has([aria-invalid=true]) #findSays { color: var(--bad); }
+#find button { flex: none; height: 26px; min-width: 26px; padding: 0 7px; } #findMore { min-width: 0; padding: 0; } #find .frame button { height: 20px; min-width: 24px; margin: 2px 2px 0 0; padding: 0 4px; border-radius: 4px; font: 12px var(--mono); color: var(--dim); } #find [aria-pressed=true] { background: var(--active); color: var(--accent); }
+@container (max-width: 470px) { #find .row { grid-template-columns: 22px minmax(0, 1fr); } #find .keys { grid-column: 2; } }      /* a narrow pane: the buttons stand under their field */
+#findRows { max-height: 30vh; overflow: auto; margin: 6px -8px -5px; border-top: 1px solid var(--line); background: var(--bg); } #findRows .hit { display: flex; gap: 10px; padding: 2px 10px; cursor: pointer; font: 12px/18px var(--mono); }
+#findRows .hit:hover { background: var(--hover); } #findRows .hit[aria-selected=true] { background: var(--active); } #findRows .no { flex: none; width: 4em; text-align: right; color: var(--dim); } #findRows .said { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+#findRows mark { background: var(--ed-mirror); color: inherit; border-radius: 2px; } #findRows .rest { padding: 4px 10px; }
 #editor { flex: 1; min-height: 0; overflow: hidden; background: var(--ed-bg); }
 #editor textarea.plain { width: 100%; height: 100%; border: 0; border-radius: 0; resize: none; padding: 10px 14px; background: var(--ed-bg); color: var(--ed-fg); font: var(--ed-size)/1.55 var(--mono); tab-size: 4; }
 #editor textarea.plain:focus { outline: none; }

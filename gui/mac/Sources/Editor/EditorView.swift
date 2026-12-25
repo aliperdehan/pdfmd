@@ -55,8 +55,7 @@ func makeEditor(frame: NSRect, highlight: Bool, textKit2: Bool = Settings.int("t
     tv.isRichText = false
     tv.importsGraphics = false
     tv.allowsUndo = true
-    tv.usesFindBar = true
-    tv.isIncrementalSearchingEnabled = true
+    tv.usesFindBar = false          // the window has its own (`FindBar`)
     tv.font = font
     applyCanvas(tv, scroll)
     tv.look = LineLook(tv)
@@ -567,18 +566,21 @@ final class EditorDocument: NSDocument {
     }
 }
 
-/// The window's content from the top: the editor, the strip that says a problem, the status bar (the last two with a height of 0 when hidden).
+/// The window's content from the top: the find bar, the editor, the strip that says a problem, the status bar (all but the editor with a height of 0 when hidden).
 final class EditorContent: NSView {
     var editor: NSView!
     var strip: NoticeStrip!
     var bar: StatusBar!
+    var find: FindBar!
 
     func place() {
         let h = bar.isHidden ? 0 : StatusBar.height
         let s = strip.height(for: bounds.width)
         bar.frame = NSRect(x: 0, y: 0, width: bounds.width, height: h)
         strip.frame = NSRect(x: 0, y: h, width: bounds.width, height: s)
-        editor.frame = NSRect(x: 0, y: h + s, width: bounds.width, height: max(0, bounds.height - h - s))
+        let f = min(find.height(in: bounds.size), max(0, bounds.height - h - s))
+        find.frame = NSRect(x: 0, y: bounds.height - f, width: bounds.width, height: f)
+        editor.frame = NSRect(x: 0, y: h + s, width: bounds.width, height: max(0, bounds.height - h - s - f))
     }
 
     override func layout() {
@@ -601,6 +603,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     private(set) var ruler: LineNumberRuler!
     /// The matching bracket, or the other places of the selected word.
     private(set) var pairs: PairMarks!
+    private(set) var find: FindBar!
     private(set) var split: EditorSplit!
     /// The places that another program changed in the file.
     private(set) var outside: OutsideChanges!
@@ -631,6 +634,9 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         ruler = LineNumberRuler(scroll: parts.scroll, textView: parts.textView, stats: stats)
         parts.scroll.verticalRulerView = ruler
         pairs = PairMarks(parts.textView)
+        find = FindBar(parts.textView)
+        content.find = find
+        find.changed = { [weak self] in self?.content.place() }
         parts.scroll.hasVerticalRuler = true
         statusBar.fileURL = document.fileURL
         parts.highlighter?.use(fileName: document.fileURL?.lastPathComponent)
@@ -644,6 +650,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         content.addSubview(parts.scroll)
         content.addSubview(strip)
         content.addSubview(statusBar)
+        content.addSubview(find)
         split = EditorSplit(sidebar: sidebar, text: content, size: window.contentLayoutRect.size)
         window.contentViewController = split
         window.initialFirstResponder = parts.textView
@@ -719,6 +726,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         tv.isContinuousSpellCheckingEnabled = Settings.flag("spellCheck")
         statusBar.applyColours()
         strip.applyColours()
+        find.needsDisplay = true
         split.applySettings()
         studio.coloursChanged()
         outside.lookChanged()
@@ -911,6 +919,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     /// Asks for a line: its number, `line:column`, or `-1` for the last one.
+    /// Find from the sidebar or the title bar; in the text and in the bar's fields they do it themselves.
+    @objc override func performTextFinderAction(_ sender: Any?) { find.act((sender as? NSMenuItem)?.tag ?? 1) }
     @objc func goToLine(_ sender: Any?) {
         window?.ask("Go to Line", hint: stats.lines.map { "1 to \($0)" } ?? "", value: stats.caretLine.map(String.init) ?? "") { [weak self] answer in
             guard let self else { return true }
@@ -1002,6 +1012,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     @objc func previewAsPDF(_ sender: Any?) { studio.setMode(pdf: true) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(performTextFinderAction(_:)) { return FindBar.tags.contains(item.tag) }
         if item.action == #selector(showBuildLog(_:)) { return builder.hasLog }
         if item.action == #selector(nextOutsideChange(_:)) { return !outside.places.isEmpty }
         if item.action == #selector(keepOutsideChanges(_:)) || item.action == #selector(putBackOutsideChanges(_:)) { return outside.taken > 0 }

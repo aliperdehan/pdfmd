@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.53; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.55; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -484,15 +484,26 @@ second, and one of the main reasons the author has not left CotEditor.
   and export and import of the settings (easy: all are in UserDefaults).
 
 ### Find and Replace
-Not built. Today it is the system find bar: no regular expression, and its field starts with the last search of any app.
-Wanted: a panel with regular expressions, Find All, Replace All and multi-line replacements (multiple replace and Use
-Selection for Replace are CotEditor's further commands). Test cases are under "Test cases from CotEditor's history".
+Built: on the page in Colophon 0.5.54, in the Mac's own editor in 0.5.55 (`Editor/Find.swift`, `FindBar.swift`, `FindField.swift`,
+`FindMarks.swift`). The Mac's bar starts with the last words of any Colophon window and leaves the system's find pasteboard alone.
+- One bar over the text, on both sides. First row: the field with three signs in it (match case, whole words, regular expression),
+  the count ("3 of 17"), previous, next, List, close. Second row, behind the small triangle or Find and Replace…: the replacement,
+  Replace, Replace All. Nothing in the bar moves while it is used; in a narrow pane the buttons stand under their field.
+- Return goes on, Shift+Return back, Alt+Return (Option on the Mac) puts a line end into the field, Esc closes. An empty field
+  takes the selection; else it keeps the last words. Every match on the screen is marked, the selected one has a frame.
+- Replace All is one step for Undo. In a regular expression `$1` to `$99`, `${name}`, `$0`, `\n` and `\t` work in the replacement.
+- What a match is, is one rule for both (`gui/web/js/find.js`, on the Mac `Find.swift`) with shared cases,
+  `tests/fixtures/find-cases.json`. The expressions themselves are the browser's on the page and the system's (ICU) on the Mac.
+- A line end is one character for an expression, also in a file with Windows line ends, and a replacement gets the file's own.
+- An expression can run for ever: the search runs beside the window and is stopped after `findSeconds`. WebKit gives such a search up
+  by itself and says that there is no match.
+- Not planned until asked for: several replacements at once, Use Selection for Replace, a search within the selection.
 
 ### Menus and Help
 Partly built.
 - A Help menu (macOS adds the menu search field with it). There are about 90 menu commands and no search.
 - Built: each kind of window has its own menus (editor, PDF, HTML, studio; Colophon 0.4.38).
-- Missing Mac staples: Find and Replace, Bring All to Front, Services, Show All, Print.
+- Missing Mac staples: Bring All to Front, Services, Show All, Print.
 - A small one: the popup's "Save..." has three dots where the rest of the app uses the ellipsis character.
 
 ### PDF viewer: links, layouts and Print

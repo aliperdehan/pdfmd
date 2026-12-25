@@ -1,9 +1,8 @@
 // The CodeMirror 6 implementation of the editor contract (see ../../js/editor.js). Built by ./build.sh into codemirror.js.
 import {EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, Decoration, ViewPlugin} from "@codemirror/view"
 import {EditorState, StateField, StateEffect, Compartment, Prec} from "@codemirror/state"
-import {defaultKeymap, history, historyKeymap, undo, redo} from "@codemirror/commands"
+import {defaultKeymap, history, historyKeymap, undo, redo, isolateHistory} from "@codemirror/commands"
 import {markdown} from "@codemirror/lang-markdown"
-import {searchKeymap} from "@codemirror/search"
 import {foldGutter, foldKeymap, indentUnit} from "@codemirror/language"
 import Engine from "../../syntax/engine.js"
 import {outside, places, marks as outsideMarks, taking, next, keep, keeping, putAllBack} from "./outside.js"
@@ -22,6 +21,8 @@ const look = EditorView.theme({
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {backgroundColor: "var(--ed-sel) !important"},
   ".cm-cursor": {borderLeftColor: "var(--ed-fg)"},
   ".cm-pair": {backgroundColor: "color-mix(in srgb, var(--ed-fg) var(--ed-pair, 18%), transparent)", borderRadius: "2px"},
+  ".cm-found": {backgroundColor: "var(--ed-mirror)", borderRadius: "2px"},
+  ".cm-found-now": {boxShadow: "0 0 0 1.5px var(--accent)"},
   ".cm-mirror": {backgroundColor: "var(--ed-mirror)", borderRadius: "2px"},
 })
 // The colours of the text come from the syntax table (../../syntax/syntaxes.json, read by syntax/engine.js): a mark with the class `syn-ROLE` on every
@@ -136,6 +137,33 @@ const pairs = ViewPlugin.fromClass(class {
   update(u) { if (u.docChanged || u.selectionSet || u.viewportChanged || u.startState.field(pairRules) !== u.state.field(pairRules)) this.decorations = pairMarks(u.view) }
 }, {decorations: v => v.decorations})
 
+// The matches of the find bar (../../js/findbar.js): start and end of each, in the order of the text. Only those on the screen are drawn; an edit moves them
+// until the bar has looked again.
+const setFound = StateEffect.define()
+const found = Decoration.mark({class: "cm-found"}), foundNow = Decoration.mark({class: "cm-found cm-found-now"})
+const finds = ViewPlugin.fromClass(class {
+  constructor() { this.places = []; this.decorations = Decoration.none }
+  update(u) {
+    let fresh = u.viewportChanged || u.selectionSet
+    for (const tr of u.transactions) for (const e of tr.effects) if (e.is(setFound)) { this.places = e.value; this.moved = null; fresh = true }
+    if (u.docChanged) this.moved = this.moved ? this.moved.compose(u.changes) : u.changes
+    if (!this.places.length) { this.decorations = Decoration.none; return }
+    if (this.moved) { if (u.docChanged) this.decorations = this.decorations.map(u.changes); return }
+    if (fresh) this.decorations = this.draw(u.view)
+  }
+  draw(view) {
+    const p = this.places, s = view.state.selection.main, out = []
+    let done = 0
+    for (const {from, to} of view.visibleRanges) {
+      let a = done, b = p.length / 2
+      while (a < b) { const m = (a + b) >> 1; if (p[2 * m + 1] < from) a = m + 1; else b = m }
+      for (; a < p.length / 2 && p[2 * a] <= to; a++) if (p[2 * a + 1] > p[2 * a]) out.push((p[2 * a] === s.from && p[2 * a + 1] === s.to ? foundNow : found).range(p[2 * a], p[2 * a + 1]))
+      done = a
+    }
+    return Decoration.set(out)
+  }
+}, {decorations: v => v.decorations})
+
 // decorate(ranges, cls): marks ranges with a class (the source side of "this part of the source is that part of the preview")
 const setMarks = StateEffect.define()
 const marks = StateField.define({
@@ -171,8 +199,8 @@ window.AppEditorCM = function (parent, initial) {
       doc: text || "",
       extensions: [
         lineNumbers({domEventHandlers: {mousedown: pressLine}}), foldGutter(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
-        tabs.of(tabLook()), tabKeys, hangLimit, hang, pairRules, pairs, markdown(), syntaxState, regions, colours, look, marks, outside,
-        keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap]),
+        tabs.of(tabLook()), tabKeys, hangLimit, hang, pairRules, pairs, markdown(), syntaxState, regions, colours, look, marks, finds, outside,
+        keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
         EditorView.updateListener.of(u => {
           if (u.docChanged && !silent) changeFn()
           if (u.selectionSet || u.docChanged) selectionFn(selection())
@@ -223,6 +251,8 @@ window.AppEditorCM = function (parent, initial) {
     onSelection(fn) { selectionFn = fn },
     selection,
     setSelection(from, to) { view.dispatch({selection: {anchor: from, head: to == null ? from : to}, scrollIntoView: true}) },
+    showFound(places) { view.dispatch({effects: setFound.of(places)}) },
+    change(changes) { view.dispatch({changes, userEvent: "input.replace", annotations: isolateHistory.of("full"), scrollIntoView: true}) },
     scrollTo(line, column = 1) {
       const l = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines))), at = l.from + (column > 1 ? window.AppPlaces.offset(column, l.text) : 0)
       view.dispatch({selection: {anchor: at}, effects: EditorView.scrollIntoView(at, {y: "start", yMargin: 20})})

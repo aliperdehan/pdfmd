@@ -761,7 +761,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         case #selector(zoomOut(_:)):
             return pdfView.scaleFactor > pdfView.minScaleFactor + 0.0001
         case #selector(performTextFinderAction(_:)):
-            return item.tag == 1 || item.tag == 7 || !matches.isEmpty
+            return item.tag == 1 || item.tag == 7 || (item.tag == 2 || item.tag == 3) && !matches.isEmpty
         default: break
         }
         return true

@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.53"
+let appVersion = "0.5.55"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -60,6 +60,8 @@ enum Settings {
         Item(key: "statusLineEnding", value: 1, label: "Line ending", help: "1 = show the line ending of the file (LF, CRLF or CR)", tab: "Status bar", kind: .flag),
         Item(key: "statusDelayMs", value: 250, label: "Pause before counting (ms)", help: "pause after an edit before a big text is counted again", tab: "Performance"),
         Item(key: "statusSliceChars", value: 1000000, label: "Counting slice (characters)", help: "characters counted per step; a text up to this size is counted at once, a bigger one in steps between key presses", tab: "Performance"),
+        Item(key: "findSeconds", value: 5, label: "Longest search (seconds)", help: "a search in the text that has not ended after this time is stopped (a regular expression can run for ever); 0 = it is never stopped", tab: "Performance"),
+        Item(key: "findListMost", value: 1000, label: "Matches in the find bar's list", help: "the list shows at most this many matches; all of them are counted and replaced", tab: "Performance"),
         Item(key: "fontSize", value: 13, label: "Font size", help: "editor font size in points", tab: "Editor"),
         Item(key: "fontSizeStep", value: 1, label: "Zoom step (points)", help: "each Zoom In or Zoom Out changes the size of the text in the window in front by this many points", tab: "Editor"),
         Item(key: "lineHeight", value: 1.3, label: "Line height", help: "the height of every line, as a multiple of the font's own; the letters stand in its middle. 0 = each line is as high as its letters need", tab: "Editor"),

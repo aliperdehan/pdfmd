@@ -46,37 +46,40 @@ final class PairMarks: NSView {
         if all.count == 1, r.length == 0 {
             if Settings.flag("markBrackets"), let p = Pairs.bracket(in: text, at: r.location, limit: Settings.int("bracketScanChars")) { new = [p.at, p.other].map { NSRange(location: $0, length: 1) } }
         } else if all.count == 1, Settings.flag("markSameWords"), let word = Pairs.word(in: text, r) {
-            new = Pairs.same(as: word, in: text, within: visible(tv, text, seen), except: r.location)
+            new = Pairs.same(as: word, in: text, within: tv.lines(in: seen), except: r.location)
         }
         ranges = new
-        boxes = new.flatMap { rects($0, tv) }.filter { $0.intersects(seen) }.map { $0.offsetBy(dx: -seen.minX, dy: -seen.minY) }
+        boxes = new.flatMap { tv.boxes(of: $0) }.filter { $0.intersects(seen) }.map { $0.offsetBy(dx: -seen.minX, dy: -seen.minY) }
         isHidden = boxes.isEmpty
         if !isHidden { frame = seen; needsDisplay = true }
-    }
-
-    /// The lines on the screen.
-    private func visible(_ tv: EditorTextView, _ text: NSString, _ seen: NSRect) -> NSRange {
-        let x = tv.textContainerOrigin.x, from = tv.characterIndexForInsertion(at: NSPoint(x: x, y: max(tv.textContainerOrigin.y, seen.minY))), to = tv.characterIndexForInsertion(at: NSPoint(x: seen.maxX, y: seen.maxY))
-        return text.paragraphRange(for: NSRange(location: min(from, to), length: abs(to - from)))
-    }
-
-    /// Where a part of the text stands, as high as its letters are.
-    private func rects(_ r: NSRange, _ tv: EditorTextView) -> [NSRect] {
-        let origin = tv.textContainerOrigin, letters = tv.font.map { $0.ascender - $0.descender } ?? 0
-        var out: [NSRect] = []
-        func add(_ box: NSRect) { out.append(box.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: 0, dy: max(0, (box.height - letters) / 2))) }
-        if let layout = tv.textLayoutManager {
-            guard let content = layout.textContentManager, let from = content.location(content.documentRange.location, offsetBy: r.location),
-                  let to = content.location(from, offsetBy: r.length), let range = NSTextRange(location: from, end: to) else { return [] }
-            layout.enumerateTextSegments(in: range, type: .standard, options: [.rangeNotRequired]) { _, box, _, _ in add(box); return true }
-        } else if let layout = tv.layoutManager, let container = tv.textContainer {
-            layout.enumerateEnclosingRects(forGlyphRange: layout.glyphRange(forCharacterRange: r, actualCharacterRange: nil), withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0), in: container) { box, _ in add(box) }
-        }
-        return out
     }
 
     override func draw(_ dirtyRect: NSRect) {
         Palette.text.withAlphaComponent(CGFloat(min(100, max(0, Settings.number("pairMarkOpacity")))) / 100).setFill()
         for box in boxes { NSBezierPath(roundedRect: box, xRadius: 2, yRadius: 2).fill() }
+    }
+}
+
+extension EditorTextView {
+    /// The part of the text on the screen: its lines, or not `whole`, without what goes on beyond the edges (a line can be as long as a book).
+    func lines(in seen: NSRect, whole: Bool = true) -> NSRange {
+        let x = whole ? textContainerOrigin.x : max(textContainerOrigin.x, seen.minX), from = characterIndexForInsertion(at: NSPoint(x: x, y: max(textContainerOrigin.y, seen.minY))), to = characterIndexForInsertion(at: NSPoint(x: seen.maxX, y: seen.maxY))
+        let part = NSRange(location: min(from, to), length: abs(to - from))
+        return whole ? (textStorage?.mutableString ?? "").paragraphRange(for: part) : part
+    }
+
+    /// Where a part of the text stands, as high as its letters are.
+    func boxes(of r: NSRange) -> [NSRect] {
+        let origin = textContainerOrigin, letters = font.map { $0.ascender - $0.descender } ?? 0
+        var out: [NSRect] = []
+        func add(_ box: NSRect) { out.append(box.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: 0, dy: max(0, (box.height - letters) / 2))) }
+        if let layout = textLayoutManager {
+            guard let content = layout.textContentManager, let from = content.location(content.documentRange.location, offsetBy: r.location),
+                  let to = content.location(from, offsetBy: r.length), let range = NSTextRange(location: from, end: to) else { return [] }
+            layout.enumerateTextSegments(in: range, type: .standard, options: [.rangeNotRequired]) { _, box, _, _ in add(box); return true }
+        } else if let layout = layoutManager, let container = textContainer {
+            layout.enumerateEnclosingRects(forGlyphRange: layout.glyphRange(forCharacterRange: r, actualCharacterRange: nil), withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0), in: container) { box, _ in add(box) }
+        }
+        return out
     }
 }

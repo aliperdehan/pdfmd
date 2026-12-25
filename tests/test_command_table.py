@@ -117,6 +117,26 @@ class CommandTable(unittest.TestCase):
         done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "pair-cases.json")], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_find_and_replace_in_the_page(self):
+        """The Mac editor runs the same cases (`--smoke-find`)."""
+        script = """
+        require(process.argv[1] + '/js/find.js'); const assert = require('assert'), { cases } = require(process.argv[2]);
+        for (const [text, words, flags, shown, by, after, why] of cases) {
+            const q = { text: words, regex: flags.includes('r'), case: flags.includes('c'), word: flags.includes('w') };
+            if (shown === null) { assert.ok(AppFind.compile(q).error, why); continue; }
+            let said = text, made = text;
+            for (const [a, b] of AppFind.all(q, text).reverse()) said = said.slice(0, a) + '⟦' + said.slice(a, b) + '⟧' + said.slice(b);
+            assert.equal(said, shown, why);
+            if (by === null) continue;
+            for (const c of AppFind.changes(q, by, text).reverse()) made = made.slice(0, c.from) + c.insert + made.slice(c.to);
+            assert.equal(made, after, why);
+        }
+        assert.deepEqual(AppFind.lines('a\\nb\\nc', [0, 2, 2, 4]), [1, 2, 2, 3]);
+        """.replace("\\\\", "\\")
+        done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "find-cases.json")], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_the_mac_asks_every_window_about_its_menu_items(self):
         """AppKit calls `validateMenuItem` only of a class that says it has one: without the protocol's name it is dead code (no ticks, no titles)."""
         found = 0

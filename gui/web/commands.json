@@ -11,7 +11,7 @@
       "file.export", "-", "file.build", "file.buildWhole"]},
     {"id": "edit", "title": "Edit", "items": [
       "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste",
-      "edit.selectAll", "-", "edit.find", "edit.findNext", "edit.findPrevious", "edit.findSelection",
+      "edit.selectAll", "-", "edit.find", "edit.findNext", "edit.findPrevious", "edit.replace", "edit.findSelection",
       "edit.jumpToSelection", "edit.goToLine", "edit.findAll", "-", "edit.nextChange", "edit.keepChanges", "edit.putBackChanges"]},
     {"id": "view", "title": "View", "items": [
       "view.split", "view.editorOnly", "view.previewOnly", "view.previewTab", "view.focus", "-",
@@ -60,9 +60,10 @@
     "edit.paste": {"title": "Paste", "mac": "⌘V"},
     "edit.selectAll": {"title": "Select All", "mac": "⌘A"},
     "edit.find": {"title": "Find…", "mac": "⌘F"},
-    "edit.findNext": {"title": "Find Next", "mac": "⌘G", "in": ["text", "pdf", "html"]},
-    "edit.findPrevious": {"title": "Find Previous", "mac": "⇧⌘G", "in": ["text", "pdf", "html"]},
-    "edit.findSelection": {"title": "Use Selection for Find", "mac": "⌘E", "in": ["text"]},
+    "edit.findNext": {"title": "Find Next", "mac": "⌘G"},
+    "edit.findPrevious": {"title": "Find Previous", "mac": "⇧⌘G"},
+    "edit.replace": {"title": "Find and Replace…", "mac": "⇧⌘H", "win": "Ctrl+H", "in": ["text", "studio", "browser"]},
+    "edit.findSelection": {"title": "Use Selection for Find", "mac": "⌘E", "in": ["text", "studio", "browser"]},
     "edit.jumpToSelection": {"title": "Jump to Selection", "mac": "⌘J", "in": ["text"]},
     "edit.goToLine": {"title": "Go to Line…", "mac": "⌘L", "in": ["text", "studio"]},
     "edit.findAll": {"title": "Find in All Files…", "mac": "⇧⌘F", "in": ["studio"]},

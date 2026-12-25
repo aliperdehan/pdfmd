@@ -125,7 +125,7 @@ is low priority.
 ## Faults of pdfmd seen in passing
 
 - [ ] Fix: keys dropped without a word [flavour.md: Known faults of reading]
-- [ ] Fix: Tectonic 0.17 builds no Markdown, it refuses `--outdir` twice [routes.md: Known faults of the cache, folders and names]
+- [ ] Fix: a good build with Tectonic prints one warning for each font file [routes.md: Known faults of the cache, folders and names]
 - [ ] Fix: `--restore` after `--attach-source` [routes.md: Known faults of the cache, folders and names]
 
 ## Colophon, agreed on 2026-11-16, in this order
@@ -135,7 +135,6 @@ is low priority.
 - [ ] Decide: may the main file change while Colophon is open (a new or a saved file becomes it) [colophon.md: Known faults]
 - [ ] The Mac's studio window forgets the page's own settings when it closes [colophon.md: Known faults]
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]
-- [ ] Find and Replace with regular expressions (Find All, Replace All) [colophon.md: Find and Replace]
 - [ ] Add searchable Help and fill the remaining Mac command gaps [colophon.md: Menus and Help]
 - [ ] PDF viewer: add Back and Forward after links, menu commands for page layouts and Print [colophon.md: PDF viewer: links, layouts and Print]
 - [ ] Web studio polish: no second menu row in the Mac window, the toolbar’s wrap and one icon set [colophon.md: Web studio polish]
