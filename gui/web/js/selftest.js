@@ -218,8 +218,10 @@
     await window.appOpen(front); await sleep(20);
 
     // layouts
-    for (const l of ["editor", "preview", "split"]) { $(`#layoutSeg [data-layout=${l}]`).click(); await sleep(20); }
+    const wide = q => Math.round($(q).getBoundingClientRect().width), room = {};
+    for (const l of ["editor", "preview", "split"]) { $(`#layoutSeg [data-layout=${l}]`).click(); await sleep(20); room[l] = [wide("#editorPane"), wide("#previewPane"), wide("#work")]; }
     check("layouts switch", document.body.dataset.layout === "split");
+    check("alone, the editor or the preview has the whole width; beside each other both have some", room.editor[0] === room.editor[2] && room.preview[1] === room.preview[2] && room.split[0] > 100 && room.split[1] > 100, JSON.stringify(room));
     $("#layoutSeg [data-layout=focus]").click(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(20);
     check("focus mode ends with Esc", document.body.dataset.layout === "split");
     $("#layoutSeg [data-layout=focus]").click(); await sleep(20);

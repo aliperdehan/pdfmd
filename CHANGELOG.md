@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.124b — 2026-12-25 — Colophon 0.5.14
+
+Pre-edit state: commit `01ae184d`.
+
+- Fix: **the studio's layout "Preview" was empty**, and so was the preview in a window of
+  its own. The three columns of the window had no fixed places: with the editor hidden,
+  the preview moved into the first column, which is 0 wide in that layout. It has been so
+  since the page was first written (3.32.35a). Each pane has its own column now.
+- Test: the page's self-test measures the panes in every layout (preview alone was 0 of
+  919 before, 919 now), in the Mac's web view with `--smoke-web`. The other browsers run
+  it on GitHub.
+
 ## v3.35.124a — 2026-12-25 — tests
 
 Pre-edit state: commit `880ca6cc`.
