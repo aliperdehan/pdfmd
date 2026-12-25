@@ -45,13 +45,54 @@ local function inside(block)
   return pandoc.walk_block(block, {Div = strip_block})
 end
 
+-- The view marks one row of a table and one item of a list, so their places are kept before the words lose theirs. A row carries its
+-- own; an item is no element and cannot: a list of the document itself carries the places of all its items in `data-items`, those of
+-- the lists in it too, in the order of the page's <li> (`place_items` in lib/pdfmd_serve/core.py hands them out).
+local function place_rows(el)
+  local function place(row)
+    local first, last
+    for _, cell in ipairs(row.cells) do
+      cell.contents:walk({Span = function(span)
+        local line = wrapper(span) and tonumber(span.attributes["data-pos"]:match("^(%d+):"))
+        if line then first, last = math.min(first or line, line), math.max(last or line, line) end
+      end})
+    end
+    if first and row.attributes["data-pos"] == nil then row.attributes["data-pos"] = first .. ":1-" .. (last + 1) .. ":1" end
+    return row
+  end
+  el.head.rows = pandoc.List(el.head.rows):map(place)
+  for _, body in ipairs(el.bodies) do body.body = pandoc.List(body.body):map(place) end
+  el.foot.rows = pandoc.List(el.foot.rows):map(place)
+  return el
+end
+
+local function item_places(blocks, places)
+  for _, block in ipairs(blocks) do
+    if block.t == "BulletList" or block.t == "OrderedList" then
+      for _, item in ipairs(block.content) do
+        local first = item[1]
+        places[#places + 1] = first and first.attributes and first.attributes["data-pos"] or ""
+        item_places(item, places)
+      end
+    elseif block.t == "Div" or block.t == "BlockQuote" then
+      item_places(block.content, places)
+    end
+  end
+  return places
+end
+
 return {
+  {Table = place_rows},
   {Span = strip_inline},
   {Inlines = merge_words},
   {Pandoc = function(doc)
     local blocks = pandoc.Blocks({})
     for _, block in ipairs(doc.blocks) do
       if block.t == "Div" and wrapper(block) then
+        local list = block.content[1]
+        if list and (list.t == "BulletList" or list.t == "OrderedList") then
+          block.attributes["data-items"] = table.concat(item_places(block.content, {}), ",")
+        end
         block.content = pandoc.Blocks(block.content:map(inside))
         blocks:insert(block)
       else

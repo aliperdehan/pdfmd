@@ -58,7 +58,7 @@ RAW_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", "
 PROJECT_PRIVATE_DIRS = frozenset({".git", "__pycache__", "node_modules"})
 # a position from pandoc reading standard input has no file name (`5:1-6:1`); the page's source mirror wants `name@5:1-6:1`
 HIDDEN_COPY = re.compile(r"[^\s:]*\.pdfmd-live-")      # the name of the copy of an unsaved text (see document_file): a note names the document instead
-POSITION = re.compile(r'data-pos="(\d+:\d+-\d+:\d+)"')      # beside every name that starts with a dot
+POSITION = re.compile(r'data-pos="(\d+:\d+-\d+:\d+(?:;\d+:\d+-\d+:\d+)*)"')      # a table has two, `4:1-5:1;3:1-6:1`
 # lines of Pandoc's that say nothing about the document: the option's newer name, and its own second position on a list item (3.1.3)
 PANDOC_NOISE = ("Deprecated: --mathml", "Ignoring duplicate attribute data-pos=")
 
@@ -179,6 +179,42 @@ def strip_wrappers(html: str) -> str:
         html, n = pattern.subn(r"\1", html)
         if not n:
             return html
+
+
+def place_items(html: str) -> str:
+    """The places of a list's items, which the filter `sourcepos.lua` left in the list's `data-items`, go to the `<li>`s. A filter that
+    added or took out an item makes the numbers differ: then the list keeps its own place only."""
+    out, at, tags = [], 0, re.compile(r"<(/?)(ul|ol|li)\b")
+    for match in re.finditer(r'(<(?:ul|ol|div)\b[^>]*?)\s+data-items="([^"]*)"', html):
+        if match.start() < at:
+            continue
+        items, depth, end = [], 0, len(html)
+        for tag in tags.finditer(html, match.start()):
+            if tag[2] == "li":
+                items += [tag.end()] if not tag[1] else []
+            else:
+                depth += -1 if tag[1] else 1
+                if depth == 0:
+                    end = tag.start()
+                    break
+        places = match[2].split(",")
+        out += [html[at:match.start()], match[1]]
+        at = match.end()
+        for start, place in zip(items, places) if len(items) == len(places) else ():
+            out += [html[at:start], f' data-pos="{place}"' if place else ""]
+            at = start
+        out.append(html[at:end])
+        at = end
+    return "".join(out) + html[at:]
+
+
+def one_position(value: str) -> str:
+    """`4:1-5:1;3:1-6:1` (a table's two) as the one range that holds them all."""
+    if ";" not in value:
+        return value
+    places = [[tuple(map(int, end.split(":"))) for end in part.split("-")] for part in value.split(";")]
+    first, last = min(place[0] for place in places), max(place[1] for place in places)
+    return f"{first[0]}:{first[1]}-{last[0]}:{last[1]}"
 
 
 def headings(text: str) -> list[dict]:
@@ -585,9 +621,9 @@ class Core:
         if done.returncode != 0:
             raise ApiError(422, "render_failed", errors.splitlines()[0] if errors else f"pandoc exited with {done.returncode}",
                            log=errors, seconds=seconds)
-        html = strip_wrappers(done.stdout.decode("utf-8", "replace"))
+        html = place_items(strip_wrappers(done.stdout.decode("utf-8", "replace")))
         html = self.preview_images(html, folder)
-        html = POSITION.sub(lambda m: f'data-pos="{source}@{remap(m[1]) if remap else m[1]}"', html)
+        html = POSITION.sub(lambda m: f'data-pos="{source}@{remap(one_position(m[1])) if remap else one_position(m[1])}"', html)
         # pandoc 3.13 prefers --math-method, older ones do not know it; pandoc 3.1.3 gives a list item two positions and warns about its own second one
         warnings = notes + [line for line in errors.splitlines() if not any(noise in line for noise in PANDOC_NOISE)]
         return 200, {"html": html, "seconds": seconds, "engine": "pandoc", "warnings": warnings}

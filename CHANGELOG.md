@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.125 — 2026-12-25 — the live view marks one table row and one list item
+
+Pre-edit state: commit `4622863b`.
+
+- **The live view knows the place of each table row and each list item.** Colophon marks
+  what belongs together in the text and in the view. A table was never marked: Pandoc
+  gives it two positions in one attribute (`4:1-5:1;3:1-6:1`), and the page reads one. A
+  list was marked as a whole, because an item has no position of its own. Now a row and
+  an item are marked by themselves, nested items too.
+- How: `sourcepos.lua` keeps the places before it puts the document back the way the
+  reader gives it (the filters after it must see that). A row carries its own; a list
+  carries those of its items, and `place_items()` in `pdfmd_serve/core.py` gives them to
+  the items of the finished page. If a filter added or hid an item, the numbers differ
+  and the list keeps its own place only. `one_position()` makes one range of a table's
+  two.
+- Not covered: a list inside a quote or a callout is still marked as a whole; a term and
+  its definition have no place of their own. Pandoc 3.13 was tried, not the oldest one.
+- Tests: two in `test_serve` (rows with empty cells, merged lines, tasks, nested,
+  numbered and loose lists, a hidden or added item), `--smoke-live` in Colophon.
+  Measured: 0.12 s for 100,000 items.
+
 ## v3.35.124b — 2026-12-25 — Colophon 0.5.14
 
 Pre-edit state: commit `01ae184d`.

@@ -861,6 +861,41 @@ class Render(Folder):
         self.assertIn("<math", answer["html"])
         self.assertEqual(answer["warnings"], [])
 
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_a_row_and_a_list_item_have_their_own_place(self):
+        """v3.35.125: a table had two positions in one attribute, which the page could not read; rows and items had none."""
+        import re
+        import pdfmd
+        core = Core(self.root, filters=pdfmd.serve_live_filters)
+
+        def places(text):
+            status, answer = core.handle("POST", "/api/render", {"path": "report.md", "text": text})
+            self.assertEqual(status, 200, answer)
+            self.assertNotIn(";", "".join(re.findall(r'data-pos="([^"]*)"', answer["html"])))
+            self.assertNotIn("data-items", answer["html"])
+            self.assertNotIn("data-wrapper", answer["html"])
+            found = {}
+            for tag, first, last in re.findall(r'<(table|tr|li)\b[^>]*data-pos="report\.md@(\d+):\d+-(\d+):\d+"', answer["html"]):
+                found.setdefault(tag, []).append((int(first), int(last)))
+            return found
+
+        self.assertEqual(places("| a | b |\n|---|---|\n| x | *y* z |\n|  | w |\n"), {"table": [(1, 5)], "tr": [(1, 2), (3, 4), (4, 5)]})
+        # an item goes on to the end of what is nested in it; the lists in it and the numbered ones count too
+        self.assertEqual(places("- one *two*\n  goes on\n- [ ] task\n  - deep\n- last\n\ntext\n\n1. loose\n\n   more\n\n2. too\n"),
+                         {"li": [(1, 3), (3, 5), (4, 5), (5, 6), (9, 10), (13, 14)]})
+        self.assertEqual(places("- a\n\n  > - quoted\n\n- b\n"), {"li": [(1, 2), (3, 4), (5, 6)]})
+
+    def test_places_are_left_out_when_the_items_are_not_the_same(self):
+        from pdfmd_serve.core import one_position, place_items
+        self.assertEqual(one_position("4:1-5:1;3:1-6:1"), "3:1-6:1")
+        self.assertEqual(one_position("10:2-11:1;9:12-10:1"), "9:12-11:1")
+        self.assertEqual(place_items('<ul data-pos="1:1-3:1" data-items="1:3-2:1,2:3-3:1"><li>a</li><li>b</li></ul><p>x</p>'),
+                         '<ul data-pos="1:1-3:1"><li data-pos="1:3-2:1">a</li><li data-pos="2:3-3:1">b</li></ul><p>x</p>')
+        for gone in ("<li>a</li>", "<li>a</li><li>b</li><li>c</li>", ""):          # a filter hid or added one
+            self.assertEqual(place_items(f'<ul data-items="1:3-2:1,2:3-3:1">{gone}</ul>'), f"<ul>{gone}</ul>")
+        self.assertEqual(place_items('<ol data-items="1:4-2:1,"><li>a</li><li></li></ol>'), '<ol><li data-pos="1:4-2:1">a</li><li></li></ol>')
+        self.assertEqual(place_items("<ul><li>a</li></ul>"), "<ul><li>a</li></ul>")
+
     def test_the_word_wrappers_of_an_older_pandoc_go_too(self):
         """Pandoc 3.1.3 does not mark a wrapper (`data-wrapper="1"`): it is the span with a position and nothing else. A span of the
         author's own keeps its tag on both, and so does the block that carries the position."""
