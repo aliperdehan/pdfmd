@@ -31,6 +31,7 @@ public static class Theme
         r["BorderBrush"] = Brush(dark ? "#3C3C3C" : "#D6D6D6");
         r["ButtonBrush"] = Brush(dark ? "#333333" : "#FFFFFF");
         r["ButtonHoverBrush"] = Brush(dark ? "#404040" : "#EDEDED");
+        r["CaptionHoverBrush"] = Brush(dark ? "#3A3A3A" : "#E2E2E2");
         r["TextBackgroundBrush"] = Brush(dark ? "#1B1B1B" : "#FFFFFF");
         r["AccentBrush"] = Brush(dark ? "#6FA8F0" : "#2F6FBA");
     }

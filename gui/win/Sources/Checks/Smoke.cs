@@ -77,6 +77,9 @@ internal static class Smoke
                 await WaitUntil(() => window.CurrentFile == "sample.md", 30),
                 "cur=" + (window.CurrentFile ?? "null"));
 
+            checks.Check("the title bar is the window's own, and Windows is told what its parts are",
+                window.FrameForSmoke() is "top 0; Top Caption Client Maximise Client Client; left 10", window.FrameForSmoke());
+
             checks.Check("the page knows it is in a native window",
                 await EvalBool(window, "window.NATIVE !== null && document.documentElement.classList.contains('native')") == true,
                 "native.js did not see the bridge");

@@ -28,7 +28,8 @@ Needs the .NET 10 SDK (the long-term-support release; .NET 8 went out of support
 `COLOPHON_PDFMD` may name its executable instead. Startup data (WebView2 profile, window rectangle, settings) lives
 in `%LOCALAPPDATA%\Colophon`; `COLOPHON_DATA_DIR` moves it.
 
-The window is the page and nothing else: no toolbar, no bottom pane. A thin bar under the page appears only when the page
+The window is a title bar of its own (`WindowFrame.cs`) and the page: no toolbar, no bottom pane. Only the top of Windows' frame is
+replaced; the other three edges, dragging, snapping and the window's menu are Windows' own. A thin bar under the page appears only when the page
 cannot speak (no folder yet, the server did not start, the server stopped, a job warning) and then carries an Open
 Folder button.
 
