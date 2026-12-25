@@ -116,13 +116,16 @@ func setWrap(_ wrap: Bool, _ tv: NSTextView, _ scroll: NSScrollView) {
 final class EditorDocument: NSDocument {
     var text = ""
     var encoding: String.Encoding = .utf8
-    /// The file is not valid UTF-8: it is shown (as Latin-1, the one reading that never fails) read-only and never saved back, as a
-    /// save would silently turn a UTF-16 or Shift-JIS file into Latin-1. Reading other encodings is a later step.
+    /// The file is not valid UTF-8: it is shown read-only, in the encoding that was chosen in the status bar (else UTF-16 when it starts as such a file does, else Latin-1, the one
+    /// reading that never fails), and is not saved until it is made UTF-8 there.
     private(set) var notUTF8 = false
+    var chosenEncoding: String.Encoding?
+    /// Its bytes as they were read: Undo brings them back, not a text that was encoded again.
+    private(set) var foreignBytes: Data?
     private var toldNotUTF8 = false
     /// For the self-test: the error of the last failed reload, which is otherwise shown in an alert.
     static var quietErrors = false
-    private(set) var lastReloadError: Error?
+    var lastReloadError: Error?
     var lineEnding: (name: String, unit: unichar) = ("LF", 10)
     var lineBreak: String { LineEnd.text(lineEnding.name) }
     var controller: EditorWindowController?
@@ -154,7 +157,14 @@ final class EditorDocument: NSDocument {
     private var diskText = ""
     private var dataBeingSaved: Data?
     private static let utf8BOM = Data([0xef, 0xbb, 0xbf])
-    private var hasUTF8BOM = false
+    private(set) var hasUTF8BOM = false
+    /// How the text is written, in the window and in the file.
+    struct Form: Equatable { var encoding: String.Encoding, bom: Bool, foreign: Bool }
+    var form: Form {
+        get { Form(encoding: encoding, bom: hasUTF8BOM, foreign: notUTF8) }
+        set { (encoding, hasUTF8BOM, notUTF8) = (newValue.encoding, newValue.bom, newValue.foreign) }
+    }
+    private var diskForm: Form?
 
     override var fileURL: URL? {
         didSet {
@@ -196,7 +206,11 @@ final class EditorDocument: NSDocument {
         let mine = controller.currentString(), r = Merge.merge(base: diskText, mine: mine, disk: new, marks: controller.outside.marks)
         diskBaseline = version
         diskText = new
-        hasUTF8BOM = disk.starts(with: Self.utf8BOM)
+        let chosen = form == diskForm ? nil : form          // a choice in the status bar that is not saved yet stays
+        form = Form(encoding: .utf8, bom: disk.starts(with: Self.utf8BOM), foreign: false)
+        diskForm = form
+        if let chosen { form = chosen }
+        controller.showForm(self)
         lineEnding = detectLineEnding(Data(r.text.utf8))
         fileModificationDate = modified ?? fileModificationDate
         controller.take(r, instead: mine, document: self)
@@ -207,12 +221,12 @@ final class EditorDocument: NSDocument {
     /// The window is edited, or not, by a change of the file or by a choice too. AppKit hears of neither, and would close such a window, or not save it by itself, as if nothing were to be saved.
     func compareWithFile() { updateChangeCount(.changeDone) }
 
-    /// Whether the window is edited is whether its text is another one than the file's. AppKit counts edits instead, and tells of one only after the event: with a text that was taken
+    /// Whether the window is edited is whether its text, or how it is written, is another one than the file's. AppKit counts edits instead, and tells of one only after the event: with a text that was taken
     /// from the file it would say edited, and unedited after an undo that goes back before it.
     override func updateChangeCount(_ change: NSDocument.ChangeType) {
-        guard change == .changeDone || change == .changeUndone || change == .changeRedone, fileURL != nil, !notUTF8, let storage = controller?.parts.textView.textStorage else { super.updateChangeCount(change); return }
+        guard change == .changeDone || change == .changeUndone || change == .changeRedone, fileURL != nil, let storage = controller?.parts.textView.textStorage else { super.updateChangeCount(change); return }
         let file = diskText as NSString
-        if storage.length == file.length, storage.mutableString.isEqual(to: diskText) { super.updateChangeCount(.changeCleared); return }
+        if form == diskForm, storage.length == file.length, storage.mutableString.isEqual(to: diskText) { super.updateChangeCount(.changeCleared); return }
         super.updateChangeCount(change)
         if !isDocumentEdited { super.updateChangeCount(.changeDone) }
     }
@@ -408,20 +422,24 @@ final class EditorDocument: NSDocument {
         let data = try Data(contentsOf: url)
         try read(from: data, ofType: typeName)
         diskBaseline = DiskVersion(data, at: url)
-        diskText = text
     }
 
     override func read(from data: Data, ofType typeName: String) throws {
-        lineEnding = detectLineEnding(data)
         if let s = String(data: data, encoding: .utf8) {
-            text = s; encoding = .utf8; notUTF8 = false
-            hasUTF8BOM = data.starts(with: Self.utf8BOM)
-        } else if let s = String(data: data, encoding: .isoLatin1) {
-            text = s; encoding = .isoLatin1; notUTF8 = true
-            hasUTF8BOM = false
+            text = s
+            form = Form(encoding: .utf8, bom: data.starts(with: Self.utf8BOM), foreign: false)
+            foreignBytes = nil
+            lineEnding = detectLineEnding(data)
         } else {
-            throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadInapplicableStringEncodingError)
+            let wide = data.starts(with: [0xff, 0xfe]) || data.starts(with: [0xfe, 0xff]), tries = [chosenEncoding, wide ? .utf16 : nil, .isoLatin1].compactMap { $0 }
+            guard let (s, e) = tries.lazy.compactMap({ e in String(data: data, encoding: e).map { ($0, e) } }).first else { throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadInapplicableStringEncodingError) }
+            text = s
+            form = Form(encoding: e, bom: false, foreign: true)
+            foreignBytes = data
+            lineEnding = detectLineEnding(Data(s.utf8))
         }
+        diskForm = form
+        diskText = text
         controller?.load(text, document: self)   // a revert: the window exists already
     }
 
@@ -436,23 +454,24 @@ final class EditorDocument: NSDocument {
         toldNotUTF8 = true
         let a = NSAlert()
         a.messageText = "“\(displayName ?? "This file")” is not UTF-8 text."
-        a.informativeText = "It is shown read-only, read as Latin-1, so that a save cannot turn it into another encoding without a word. Other encodings are not read yet."
+        a.informativeText = "It is shown read-only, read as \(encodingDisplayName(encoding)). pdfmd builds UTF-8 text only. A click on the encoding in the status bar reads it as another one, or converts it to UTF-8."
         a.beginSheetModal(for: window, completionHandler: nil)
     }
 
-    /// A file that is not UTF-8 is never written back (no menu item reaches this for it; this is the last word).
+    /// A file that is not UTF-8 is not written, it cannot be edited (no menu item reaches this for it; this is the last word). Only Undo of its conversion is: its own bytes again.
+    private var nothingToSave: Bool { notUTF8 && !isDocumentEdited }
     static let notUTF8Error = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteInapplicableStringEncodingError, userInfo: [
         NSLocalizedDescriptionKey: "This file is not UTF-8 text, so it is open read-only and is not saved.",
-        NSLocalizedRecoverySuggestionErrorKey: "Copy the text into a new document to keep a UTF-8 version of it."])
+        NSLocalizedRecoverySuggestionErrorKey: "Convert it to UTF-8 with a click on the encoding in the status bar."])
 
     override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
         let saving = [#selector(NSDocument.save(_:)), #selector(NSDocument.saveAs(_:)), #selector(NSDocument.saveTo(_:))]
-        if notUTF8, let action = item.action, saving.contains(action) { return false }
+        if nothingToSave, let action = item.action, saving.contains(action) { return false }
         return super.validateUserInterfaceItem(item)
     }
 
     override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType, completionHandler: @escaping (Error?) -> Void) {
-        if notUTF8 { completionHandler(EditorDocument.notUTF8Error); return }
+        if nothingToSave { completionHandler(EditorDocument.notUTF8Error); return }
         let known = waitingBefore ?? waiting
         waitingBefore = nil
         if url.standardizedFileURL == diskBaseline?.url {
@@ -475,6 +494,7 @@ final class EditorDocument: NSDocument {
 
     override func data(ofType typeName: String) throws -> Data {
         if let dataBeingSaved { return dataBeingSaved }
+        if notUTF8, let foreignBytes { return foreignBytes }
         let s = controller?.currentString() ?? text
         guard let d = s.data(using: encoding) else { throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteInapplicableStringEncodingError) }
         return hasUTF8BOM ? Self.utf8BOM + d : d
@@ -490,12 +510,13 @@ final class EditorDocument: NSDocument {
         }
         // NSDocument can write to a temporary URL first. Give it this snapshot and record it only once the safe write succeeds.
         if diskBaseline?.url == url.standardizedFileURL, let now = try? Data(contentsOf: url), DiskVersion(now, at: url) != diskBaseline { throw Self.changedMeanwhile }
-        let data = try data(ofType: typeName), saved = controller?.currentString() ?? text
+        let data = try data(ofType: typeName), saved = controller?.currentString() ?? text, written = form
         dataBeingSaved = data
         defer { dataBeingSaved = nil }
         try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
         diskBaseline = DiskVersion(data, at: url)
         diskText = saved
+        diskForm = written
     }
 
     override func fileNameExtension(forType typeName: String, saveOperation: NSDocument.SaveOperationType) -> String? {
@@ -750,12 +771,19 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    /// The encoding in the status bar; a file that is not UTF-8 is read-only (a revert, or its conversion, can change that either way).
+    func showForm(_ document: EditorDocument) {
+        statusBar.encodingName = document.encodingName
+        parts.textView.isEditable = !document.notUTF8
+        statusBar.refresh()
+    }
+
     func load(_ text: String, document: EditorDocument) {
-        statusBar.encodingName = encodingDisplayName(document.encoding) + (document.notUTF8 ? ", read-only" : "")
+        statusBar.encodingMenu = { [weak document] in document?.encodingMenu() }
+        showForm(document)
         statusBar.lineEndingName = document.lineEnding.name
         statusBar.fileURL = document.fileURL
         stats.lineBreak = document.lineEnding.unit
-        parts.textView.isEditable = !document.notUTF8   // not UTF-8: read-only (a revert can change that either way)
         outside.reset()
         parts.textView.string = text
         stats.reset()

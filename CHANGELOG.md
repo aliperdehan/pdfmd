@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.192 — 2026-12-25 — Colophon 0.5.37
+
+Pre-edit state: commit `327d77de`.
+
+- New: **the encoding in the status bar can be changed**, on the Mac and in the page: a click offers
+  UTF-8 and UTF-8 with a BOM.
+- New: **a file that is not UTF-8 can be read and converted.** pdfmd builds UTF-8 text
+  only, and until now such a file was shown as Latin-1 on the Mac, read-only, and refused
+  by the page. Its menu now offers the encodings of the new setting `encodings` (Windows
+  and DOS Cyrillic, KOI8-R, UTF-16, Shift JIS and more; any IANA name can be added), and
+  Convert to UTF-8. Reading it in another encoding changes nothing of the file; one that
+  does not fit is said. A file that starts as UTF-16 does is read as that at once.
+- On the Mac both are one step for Undo. Undo of a conversion writes the file's own bytes again, not
+  the text encoded once more. In the page the file is shown in a view of its own, with the encoding
+  and a Convert button above it, and opens in the editor when it is converted; that has no Undo.
+- For it, the server takes `encoding=NAME` in `GET /api/file` for a file that is not UTF-8, and
+  `"convertEncoding": "utf-8"` or `"utf-8-sig"` in `PUT /api/file`. Without them both answer as
+  before; the refusal also says whether the file starts as UTF-16 does (`utf16`).
+- Tests: `--smoke-typing` in both text engines (BOM, Undo and Redo, a cp1251 file read, changed by
+  another program, converted, edited and undone to its own bytes, UTF-16, the setting);
+  tests/test_serve.py; the page's self-test, 166 checks; by script in Edge with a real server.
+- Not verified by hand: the menus on the Mac's screen. Not covered: finding out the encoding by
+  itself, and a conversion of a very big file.
+
 ## v3.35.191 — 2026-12-25 — an absolute path to an SVG no longer stops LaTeX, with the build cache
 
 Pre-edit state: commit `11460c5e`.

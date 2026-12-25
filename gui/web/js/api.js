@@ -85,6 +85,7 @@
     { key: "renderAutoMaxLines", kind: "number", default: "3000", tab: "Live view", help: "render mode auto: a file of up to this many lines renders after every edit (instant); a longer one renders on save (watch)" },
     { key: "renderDelayMs", kind: "number", default: "150", tab: "Live view", help: "instant mode: how long the page waits after the last keystroke before it renders" },
     { key: "statusSliceChars", kind: "number", default: "1000000", tab: "Editor", help: "the words and characters of a text (or of a selection) up to this many characters are counted at every key, those of a longer one after a pause and in steps of this size (0 = always all at once)" },
+    { key: "encodings", kind: "text", default: "utf-16, utf-16le, windows-1251, windows-1252, iso-8859-1, koi8-r, cp866, x-mac-cyrillic, macintosh, windows-1250, windows-1254, shift_jis, gb18030, euc-kr", tab: "Editor", help: "the encodings a file that is not UTF-8 can be read in: IANA names, separated by commas" },
     { key: "statusDelayMs", kind: "number", default: "250", tab: "Editor", help: "how long the count of a long text waits after the last keystroke" },
     { key: "autosaveDelayMs", kind: "number", default: "1000", tab: "Editor", help: "a changed file is saved after a pause of this many milliseconds in the typing (0 = only when you save); not while lines wait for your choice that another program changed too" },
     { key: "autosaveRetryMs", kind: "number", default: "5000", tab: "Editor", help: "a file that could not be saved by itself (no answer, a full disk) is tried again after this many milliseconds (0 = at the next change)" },
@@ -144,7 +145,7 @@
   // another one (an older core knows only the time).
   // Beside it how the file is written (BOM, line endings), which only reading it tells: one that is gone and is written again gets the same.
   const versions = {}, versionOf = (r, was = {}) => ({ mtime: r.mtime, hash: r.hash, encoding: r.encoding || was.encoding, lineEnding: r.lineEnding || was.lineEnding, mixedLineEndings: r.mixedLineEndings ?? was.mixedLineEndings });
-  const wanted = {};          // the line ending a person has chosen for a file, until a save has given it to every line
+  const wanted = {};          // the line ending and the encoding a person has chosen for a file, until a save has written them: {convertLineEnding, convertEncoding}
   let job = null;             // a promise of the id of the build that runs: Stop may be pressed before the core has answered
   // A build of the core: its lines come as server-sent events, its answer is the last one. The browser reconnects a broken stream by itself
   // (with the number of the last event); when the server is gone, the build is over for the page.
@@ -166,8 +167,8 @@
       versions[name] = versionOf(r, { encoding, lineEnding }); return r;
     },
     writeFile: async (p, text) => {
-      const convertLineEnding = wanted[p], r = await call("PUT", "/api/file", { path: p, text, ...versions[p], convertLineEnding }, quick());
-      versions[p] = versionOf(r, versions[p]); if (wanted[p] === convertLineEnding) delete wanted[p]; return r;
+      const chosen = wanted[p], r = await call("PUT", "/api/file", { path: p, text, ...versions[p], ...chosen }, quick());
+      versions[p] = versionOf(r, versions[p]); if (wanted[p] === chosen) delete wanted[p]; return r;
     },
     commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
@@ -251,7 +252,12 @@
     stoppable: async () => (await probe) && !host(),                    // the build runs in the core, which can end it
     live: () => probe,                                                  // true when the core answers
     fileVersion: p => versions[p] ?? null,
-    chooseLineEnding: (p, end) => { wanted[p] = end; },                                                     // the next save gives it to every line
+    chooseLineEnding: (p, end) => { wanted[p] = { ...wanted[p], convertLineEnding: end }; },                // the next save gives it to every line
+    chooseEncoding: (p, encoding) => { wanted[p] = { ...wanted[p], convertEncoding: encoding }; },          // utf-8, or utf-8-sig with a BOM; the next save writes it so
+    encodingOf: p => (versions[p] && versions[p].encoding) || "",
+    // A file that is not UTF-8: its text in an encoding, for a look; and that text written in its place, as UTF-8.
+    readAs: (p, encoding) => call("GET", "/api/file?path=" + encodeURIComponent(p) + "&encoding=" + encodeURIComponent(encoding)),
+    convertFile: (p, read) => call("PUT", "/api/file", { path: p, text: read.text, hash: read.hash, lineEnding: read.lineEnding, convertEncoding: "utf-8" }, quick()),
     lineEnds: p => (versions[p] && versions[p].lineEnding ? versions[p].mixedLineEndings ? ["crlf", "lf"] : [versions[p].lineEnding] : []),        // the kinds in the file; none = not known
     restoreFileVersion: (p, version) => { if (version !== null) versions[p] = version; },
   };

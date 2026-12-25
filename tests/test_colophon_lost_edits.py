@@ -166,6 +166,7 @@ class Controller {
         document.updateChangeCount(.changeDone)     // as AppKit does for an edit
     }
     func nameChanged() {}
+    func showForm(_ document: EditorDocument) {}
     func currentString() -> String { parts.textView.string }
 }
 class NSAlert {
@@ -226,7 +227,8 @@ class EditorDocument: NSDocument {
     var text = ""
     var encoding: String.Encoding = .utf8
     var lineEnding: (name: String, unit: unichar) = ("LF", 10)
-    var notUTF8 = false
+    var notUTF8 = false, chosenEncoding: String.Encoding?, foreignBytes: Data?
+    var nothingToSave: Bool { notUTF8 && !isDocumentEdited }
     var lastReloadError: Error?
     func tellNotUTF8() {}
     enum Lost { case write, drop, cancel }

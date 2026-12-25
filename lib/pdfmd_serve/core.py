@@ -129,6 +129,18 @@ def is_utf8(data: bytes) -> bool:
     return True
 
 
+def read_as(data: bytes, encoding: object, name: str) -> str:
+    """The text of a file that is not UTF-8, in the encoding a person has chosen (an IANA name)."""
+    if not isinstance(encoding, str) or not encoding:
+        raise ApiError(415, "not_text", f"{name} is not UTF-8 text", utf16=data.startswith((b"\xff\xfe", b"\xfe\xff")))
+    try:
+        return data.decode(encoding[2:] if encoding.lower().startswith("x-") else encoding)       # Python knows x-mac-cyrillic without the x
+    except LookupError:
+        raise ApiError(400, "encoding", f"no encoding is called {encoding}") from None
+    except ValueError:
+        raise ApiError(415, "not_text", f"{name} cannot be read as {encoding}: some of its bytes mean nothing in it") from None
+
+
 def line_ends(data: bytes) -> dict:
     """How the lines of a file end, as the answers name it: `crlf` when any line does, and whether some end otherwise."""
     windows = data.count(b"\r\n")
@@ -426,12 +438,14 @@ class Core:
         # overwriting a text nobody saw
         version = path.stat().st_mtime_ns
         data = path.read_bytes()
-        bom = data.startswith(b"\xef\xbb\xbf")
-        try:
-            text = data.decode("utf-8-sig" if bom else "utf-8")
-        except UnicodeDecodeError:
-            raise ApiError(415, "not_text", f"{name} is not UTF-8 text") from None
-        return 200, {"path": name, "text": text.replace("\r\n", "\n"), "encoding": "utf-8-sig" if bom else "utf-8", **line_ends(data),
+        encoding = "utf-8-sig" if data.startswith(b"\xef\xbb\xbf") else "utf-8"
+        if is_utf8(data):
+            text, ends = data.decode(encoding), line_ends(data)
+        else:
+            encoding = query.get("encoding")
+            text = read_as(data, encoding, name)
+            ends = line_ends(text.encode("utf-8", "replace"))
+        return 200, {"path": name, "text": text.replace("\r\n", "\n"), "encoding": encoding, **ends,
                      "mtime": str(version), "hash": content_hash(data)}
 
     def raw(self, query: dict) -> tuple[FilePart, str]:
@@ -463,6 +477,9 @@ class Core:
         convert = body.get("convertLineEnding")
         if convert not in (None, "lf", "crlf"):
             raise ApiError(400, "text", "`convertLineEnding` (every line of the file gets this end) is lf or crlf")
+        encoding = body.get("convertEncoding")
+        if encoding not in (None, "utf-8", "utf-8-sig"):
+            raise ApiError(400, "text", "`convertEncoding` is utf-8 or utf-8-sig (with a BOM)")
         with self.lock:
             if path.exists():
                 if not path.is_file():
@@ -479,13 +496,16 @@ class Core:
             else:
                 raise ApiError(404, "no_file", f"{name} does not exist: create it with POST /api/file")
             if is_utf8(old):
-                bom = b"\xef\xbb\xbf" if old.startswith(b"\xef\xbb\xbf") else b""
+                had = b"\xef\xbb\xbf" if old.startswith(b"\xef\xbb\xbf") else b""
+                bom = had if encoding is None else b"\xef\xbb\xbf" if encoding == "utf-8-sig" else b""
                 new = text.replace("\r\n", "\n").encode("utf-8")
-                data = bom + (restore_line_endings(old[len(bom):], new) if convert is None else new.replace(b"\n", b"\r\n") if convert == "crlf" else new)
+                data = bom + (restore_line_endings(old[len(had):], new) if convert is None else new.replace(b"\n", b"\r\n") if convert == "crlf" else new)
             else:
-                data = file_bytes(text, body)            # its bytes say nothing about the text that takes their place
+                form = {"encoding": encoding or body.get("encoding"), "lineEnding": convert or body.get("lineEnding")}
+                data = file_bytes(text, form)            # its bytes say nothing about the text that takes their place
             self.write_bytes(path, data)
-            return 200, {"path": name, **line_ends(data), "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(data)}
+            return 200, {"path": name, "encoding": "utf-8-sig" if data.startswith(b"\xef\xbb\xbf") else "utf-8", **line_ends(data),
+                         "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(data)}
 
     def create_file(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(body.get("path"))

@@ -453,6 +453,42 @@ class Handlers(Folder):
             _, read = self.get("/api/file?path=mixed.md")
             self.assertEqual((read["lineEnding"], read["mixedLineEndings"]), ends, data)
 
+    def test_a_save_can_give_or_take_the_bom(self):
+        path, bom = self.root / "bom.md", b"\xef\xbb\xbf"
+        text = b"one\r\ntwo\n"
+        for before, convert, after in ((text, "utf-8-sig", bom + text), (bom + text, "utf-8", text), (bom + text, "utf-8-sig", bom + text), (text, "utf-8", text)):
+            with self.subTest(before=before, convert=convert):
+                path.write_bytes(before)
+                _, read = self.get("/api/file?path=bom.md")
+                status, saved = self.core.handle("PUT", "/api/file", {"path": "bom.md", "text": read["text"], "hash": read["hash"], "convertEncoding": convert})
+                self.assertEqual((status, path.read_bytes(), saved["encoding"]), (200, after, convert), "and each line keeps its end")
+        for wrong in ("utf-16", "", 8, ["utf-8"]):
+            with self.subTest(wrong=wrong):
+                status, _ = self.core.handle("PUT", "/api/file", {"path": "bom.md", "text": "x", "hash": saved["hash"], "convertEncoding": wrong})
+                self.assertEqual((status, path.read_bytes()), (400, text))
+
+    def test_a_file_in_another_encoding_is_read_as_told_and_converted(self):
+        path, text = self.root / "old.md", "# Отчёт\nтекст\n"
+        old = text.replace("\n", "\r\n").encode("cp1251")
+        path.write_bytes(old)
+        status, refused = self.get("/api/file?path=old.md")
+        self.assertEqual((status, refused["code"], refused["utf16"]), (415, "not_text", False))
+        status, read = self.get("/api/file?path=old.md&encoding=windows-1251")
+        self.assertEqual((status, read["text"], read["encoding"], read["lineEnding"], read["mixedLineEndings"]), (200, text, "windows-1251", "crlf", False))
+        self.assertEqual(path.read_bytes(), old, "reading changes nothing")
+        for wrong, code in (("no-such-thing", 400), ("zip", 400), ("hex", 400), ("ascii", 415), ("utf-8", 415), ("a%00b", 415)):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.get("/api/file?path=old.md&encoding=" + wrong)[0], code)
+        status, saved = self.core.handle("PUT", "/api/file", {"path": "old.md", "text": read["text"], "hash": read["hash"], "lineEnding": read["lineEnding"], "convertEncoding": "utf-8"})
+        self.assertEqual((status, path.read_bytes(), saved["encoding"]), (200, text.replace("\n", "\r\n").encode("utf-8"), "utf-8"))
+        status, again = self.get("/api/file?path=old.md&encoding=windows-1251")
+        self.assertEqual((again["text"], again["encoding"]), (text, "utf-8"), "a file that is UTF-8 is read as that, whatever is asked for")
+        path.write_bytes(text.encode("utf-16"))
+        self.assertTrue(self.get("/api/file?path=old.md")[1]["utf16"])
+        self.assertEqual(self.get("/api/file?path=old.md&encoding=utf-16")[1]["text"], text)
+        path.write_bytes(text.encode("mac_cyrillic"))
+        self.assertEqual(self.get("/api/file?path=old.md&encoding=x-mac-cyrillic")[1]["text"], text)
+
     def test_a_new_file_never_overwrites(self):
         status, made = self.core.handle("POST", "/api/file", {"path": "deep/new.md", "text": "a\nb"})
         self.assertEqual(status, 201)

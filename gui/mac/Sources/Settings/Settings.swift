@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.36"
+let appVersion = "0.5.37"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -176,6 +176,7 @@ enum Settings {
         Text(key: "htmlPreviewCSS", value: "", label: "Style sheet for the preview", help: "the path of a .css file that is added to the preview's own style (empty = none)", tab: "Studio"),
         Text(key: "newFileName", value: "Untitled", label: "Name of a new document", help: "what a new, unsaved document is called (its window's title, and the name the save panel proposes: a second one is “name 2”). Empty = Untitled", tab: "Editor"),
         Text(key: "newFileExtension", value: "md", label: "Extension of a new document", help: "the extension a new document gets when it is saved, with or without the dot (md, txt, tex ...); the save panel shows it after the name, with the name selected so typing replaces the name only. A name typed with another extension keeps it. none = no extension; empty = md", tab: "Editor"),
+        Text(key: "encodings", value: "utf-16, utf-16le, windows-1251, windows-1252, iso-8859-1, koi8-r, cp866, x-mac-cyrillic, macintosh, windows-1250, windows-1254, shift_jis, gb18030, euc-kr", label: "Encodings to read", help: "the encodings a click on the encoding in the status bar offers for a file that is not UTF-8: IANA names, separated by commas", tab: "Editor"),
         Text(key: "fontName", value: "JetBrains Mono", label: "Font", help: "editor font: a font family (monospaced fonts are listed by --fonts); if it is not installed the system monospaced font is used", tab: "Editor", kind: .fonts),
         Text(key: "theme", value: "Anura", label: "Theme (light appearance)", help: "colour theme in a light appearance: the name of a .cottheme file (CotEditor's format), see --themes", tab: "Colours", kind: .themes),
         Text(key: "popHotkey", value: "⌥⇧T", label: "Shortcut", help: "the global shortcut that opens the popup while Colophon keeps running in the menu bar: symbols (⌥⇧T) or words (option+shift+t), with Control, Option or Command; none = no shortcut", tab: "Popup", kind: .hotkey),

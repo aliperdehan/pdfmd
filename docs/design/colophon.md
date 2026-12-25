@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.36; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.37; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -438,7 +438,11 @@ has not left CotEditor.
   choice from its menu gives every line the same end. On the Mac that is one undo step, and CR is offered too; the page saves
   it at once (`convertLineEnding` in `PUT /api/file`), as its text has no line ends of its own. On the Mac a click on the line
   or the column opens Go to Line, as one on the place does in the page.
-- Then in the status bar: the encoding as a picker.
+- Built, on the Mac and in the page: the encoding in the status bar: UTF-8 with or without a BOM. A file that is not UTF-8
+  is only shown, read as UTF-16 when it starts as such a file does, else as Latin-1; one can read it in another encoding
+  (the setting `encodings` lists them), and convert it to UTF-8, the only text pdfmd builds. Saving in any other encoding
+  is not offered. On the Mac Undo of a conversion brings the file's own bytes back; the page has no such Undo, it shows
+  the text as it will be before the button is pressed.
 - Smaller gaps: text inset, matching-brace highlight, highlight of the other instances of the selection, click or drag on
   a line number to select lines, a separator line and a theme role for the number column's colour.
 - Traps. CotEditor's editor is TextKit 1 with its own `NSLayoutManager` to this day (invisibles, rounded selection,
@@ -810,9 +814,8 @@ today every file shows the one app icon.
   (`/Library/Caches/com.apple.iconservices.store`, cleared with sudo), not a bug of the app.
 
 ### Encodings and line endings
-Not built.
-- A file that is not UTF-8 opens read-only, read as Latin-1. Wanted: detection from a candidate list with BOM and UTF-16,
-  the encoding remembered per file, a warning on a lossy save, fixture tests.
+Partly built: the pickers in the status bar ("Typing like CotEditor").
+- Not built: finding out by itself which encoding a file is in, from a list of candidates, and remembering it per file.
 - A file with mixed endings says so in the status bar only; CotEditor warns when it opens one.
 
 ### Robustness ideas, not decided

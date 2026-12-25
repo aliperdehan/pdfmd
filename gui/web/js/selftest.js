@@ -464,6 +464,26 @@
       rows[1].click(); await sleep(50); check("the same once more writes nothing", wrote === 0, wrote);
       rows = await menu(); rows[0].click(); await sleep(80); check("another one is saved at once", wrote === 1 && chosen === "lf" && said() === "LF", [wrote, chosen, said()].join());
       Object.assign(api, kept); }
+    // the encoding in the status bar, and a file that is not UTF-8
+    { const kept = Object.fromEntries(["encodingOf", "chooseEncoding", "writeFile", "readFile", "readAs", "convertFile"].map(k => [k, api[k]])), back = S.cur; let now = "utf-8", chosen = "", wrote = 0;
+      Object.assign(api, { encodingOf: () => now, chooseEncoding: (p, e) => { chosen = e; }, writeFile: async () => { wrote++; if (chosen) now = chosen; } });
+      window.appCommand("file.save"); await sleep(50); wrote = 0; const said = () => $("#stEncoding").textContent;
+      check("the status bar says the encoding", said() === "UTF-8" && !$("#stEncoding").hidden, said());
+      $("#stEncoding").click(); await sleep(20); const rows = $$(".popover .mi");
+      check("its menu: with and without a BOM", rows.map(r => r.textContent).join("|") === "✓ UTF-8|UTF-8 with BOM", rows.map(r => r.textContent).join("|"));
+      rows[1].click(); await sleep(80); check("the other one is saved at once", wrote === 1 && said() === "UTF-8 with BOM", [wrote, said()].join());
+      let utf8 = false, sent = null; const mine = S.editor.getText(); const texts = { "iso-8859-1": "Îò÷¸ò", "windows-1251": "Отчёт" }, no = Object.assign(new Error("not UTF-8 text"), { status: 415, answer: { utf16: false } });
+      Object.assign(api, { writeFile: kept.writeFile, readFile: async p => { if (p !== "old.md") return kept.readFile(p); if (!utf8) throw no; return { text: "Отчёт" }; },
+        readAs: async (p, e) => { if (!texts[e]) throw new Error("cannot be read as " + e); return { text: texts[e], encoding: e, hash: "h", lineEnding: "crlf" }; }, convertFile: async (p, read) => { sent = read; utf8 = true; } });
+      await window.appOpen("old.md"); await sleep(50); const pre = () => $(".foreign pre")?.textContent, pick = $("#foreignEncoding"), button = $(".foreign button");
+      check("a file that is not UTF-8 is shown, not refused", S.cur === "old.md" && pre() === "Îò÷¸ò" && $("#editor").hidden && $("#stEncoding").hidden && $("#stEnds").hidden && !window.appDirty(), pre());
+      const read = async e => { pick.value = e; pick.dispatchEvent(new Event("change")); await sleep(20); };
+      await read("koi8-r"); check("an encoding that does not fit is said, and converts nothing", /cannot be read/.test(pre()) && button.disabled, pre());
+      await read("windows-1251"); check("the right one shows the text", pre() === "Отчёт" && !button.disabled, pre());
+      await window.appOpen(back); await window.appOpen("old.md"); await sleep(50); check("the choice stays while its tab is open", pre() === "Отчёт" && $("#foreignEncoding").value === "windows-1251", pre());
+      $(".foreign button").click(); await sleep(80); check("converted, it opens in the editor", sent?.text === "Отчёт" && sent.hash === "h" && !$("#editor").hidden && S.editor.getText() === "Отчёт" && S.tabs.filter(t => t === "old.md").length === 1, S.editor.getText());
+      check("... and the tab before it keeps its own text", S.files[back].text === mine && S.files["old.md"].saved === "Отчёт", S.files[back].text.slice(0, 40));
+      await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.md"), 1); delete S.files["old.md"]; Object.assign(api, kept); window.appCommand("checkDisk"); await sleep(50); }
     // Go to Line: the key, an answer that is no place, a column with an emoji before it; the text comes back as it was
     { const keep = S.editor.getText(), last = S.editor.lineCount();
       S.editor.setText("one\ntwo \u{1F600} x\n" + "more\n".repeat(90) + "end", S.cur);

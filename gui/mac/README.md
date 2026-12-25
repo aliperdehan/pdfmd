@@ -29,8 +29,8 @@ this is **not tested yet** in this alpha.
 ## What it does
 
 - Opens any file (the Open panel is not limited to known types) as UTF-8; a file that is not UTF-8 (Latin-1, UTF-16, Shift-JIS) is
-  shown read-only, read as Latin-1, with a message and "read-only" in the status bar, and is never saved back (reading other encodings
-  is a later step). A UTF-8 BOM survives saving and reverting. Opening a symlink opens
+  shown read-only, read as UTF-16 when it starts as such a file does, else as Latin-1, with a message and "read-only" in the status bar. A click there reads it
+  in another encoding or converts it to UTF-8; it is not saved otherwise. A UTF-8 BOM survives saving and reverting. Opening a symlink opens
   its target, and a save keeps the link. Both text engines treat CRLF as one unit for
   navigation, selection and edits; Return and pasted lines get the line ends the file has. A reload of a file changed on disk that fails says why. Tested without a window: real saves of `.tex`, `.hst`,
   `.yaml.bak` and a file without extension; a Latin-1 and a UTF-16 file refused. It is an `NSDocument` app, so autosave in place, versions, Revert, Open Recent and the Find bar
@@ -38,7 +38,7 @@ this is **not tested yet** in this alpha.
 - Colours Markdown (headings, lists, quotes, emphasis, links, code spans and fences, `$math$`, comments) and a
   YAML front matter. The colours cover the visible lines plus a margin and are kept out of the text storage,
   so colouring never delays a key press.
-- A status bar like CotEditor's (Lines, Characters, Words, Location, Line, Column, in brackets how many are selected; file size, encoding, line ending), every element a setting. A character is what one sees as one, a word a run without a space that has a letter or a digit (`Counts.swift`). A click on the line opens Go to Line, one on the line ending a menu that gives all lines another one. The
+- A status bar like CotEditor's (Lines, Characters, Words, Location, Line, Column, in brackets how many are selected; file size, encoding, line ending), every element a setting. A character is what one sees as one, a word a run without a space that has a letter or a digit (`Counts.swift`). A click on the line opens Go to Line, one on the line ending a menu that gives all lines another one. The encoding's menu adds or removes a BOM; a file that is not UTF-8 is read-only, and the menu reads it in another encoding (setting `encodings`) or converts it to UTF-8. The
   counts of a big text are made in slices between key presses (a 50 MB file: nothing waits), the caret's line from an anchor that
   typing does not invalidate. "Characters" counts UTF-16 units (an emoji is two); the encoding and line ending are shown, not yet
   changeable.

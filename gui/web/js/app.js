@@ -104,20 +104,46 @@
     v.hidden = !path; editor.hidden = !!path; bar.hidden = !!path;
     if (!path) return;
     v.textContent = "";
+    if (kind === "foreign") { await showForeign(path, v); return; }
     const url = await api.rawUrl(path);
     if (!url) v.append(el("div", { className: "dim" }, "This file is shown only in the app with a project folder (the demo has no " + (kind === "pdf" ? "PDF" : "picture") + ")."));
     else v.append(kind === "image" ? el("img", { src: url, alt: path }) : el("iframe", { src: url, title: path }));
   }
+  // A file that is not UTF-8 is shown as it reads in an encoding, not in the editor: pdfmd builds UTF-8 text only, so it can be converted here.
+  async function showForeign(path, v) {
+    const f = S.files[path], names = setting("encodings").split(",").map(s => s.trim()).filter(Boolean); if (!names.includes(f.encoding)) names.unshift(f.encoding);
+    const pick = el("select", { id: "foreignEncoding" }, ...names.map(n => el("option", { value: n, textContent: n }))), text = el("pre", { tabIndex: 0 }), convert = el("button", { type: "button", className: "btn", textContent: "Convert to UTF-8" });
+    let read = null;
+    // Without a file in front: the editor still holds the text of the tab before, and openFile would keep that as this file's.
+    const openAsText = async () => { if (S.cur !== path) return; delete S.files[path]; S.cur = null; await openFile(path); };
+    const look = async () => {
+      convert.disabled = true; read = null;
+      try { read = await api.readAs(path, f.encoding = pick.value); } catch (e) { text.textContent = e.message; text.className = "dim"; return; }
+      if (/^utf-8/.test(read.encoding)) { await openAsText(); return; }        // another program has converted it
+      text.textContent = read.text; text.className = ""; convert.disabled = false;
+    };
+    pick.value = f.encoding; pick.addEventListener("change", look);
+    convert.addEventListener("click", async () => {
+      convert.disabled = true;
+      try { await api.convertFile(path, read); } catch (e) { toast("Not converted: " + e.message, 4500); await look(); return; }
+      toast(path + " is UTF-8 now"); await openAsText();
+    });
+    v.append(el("div", { className: "foreign" }, el("div", {}, el("label", {}, path + " is not UTF-8 text. Read as ", pick), convert), text));
+    await look();
+  }
   async function openFile(path, line) {
-    const kind = kindOf(path);
-    if (kind === "image" || kind === "pdf") {
+    let kind = S.files[path]?.view || kindOf(path), utf16 = false;
+    if (!S.files[path] && kind !== "image" && kind !== "pdf") {
+      try { const text = asText((await api.readFile(path)).text); S.files[path] = opened({ text, saved: text, sel: Math.min(S.left[path] || 0, text.length), original: text }); }
+      catch (e) { if (e.status !== 415 || !api.readAs) throw e; kind = "foreign"; utf16 = !!e.answer?.utf16; }
+    }
+    if (kind === "image" || kind === "pdf" || kind === "foreign") {
       if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
-      S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "" };
+      S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: utf16 ? "utf-16" : "iso-8859-1" } : {}) };
       if (!S.tabs.includes(path)) S.tabs.push(path);
       S.cur = path; await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
       return;
     }
-    if (!S.files[path]) { const text = asText((await api.readFile(path)).text); S.files[path] = opened({ text, saved: text, sel: Math.min(S.left[path] || 0, text.length), original: text }); }
     await showViewer(null);          // after the read: a file that is refused leaves the window as it was
     if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
     if (!S.tabs.includes(path)) S.tabs.push(path);
@@ -326,8 +352,14 @@
     counting("selectTimer", size, () => S.editor.selectedTexts(), n => { S.chosen = n; showCounts(); });
   }
   // How the lines of the file end. A choice in its menu is saved at once: the text in the editor has no line ends of its own.
-  const ENDS = { lf: "LF (macOS, Linux)", crlf: "CRLF (Windows)" }, endsHere = () => (S.cur && api.lineEnds ? api.lineEnds(S.cur) : []);
-  function showEnds() { const ends = endsHere(); $("#stEnds").textContent = ends.map(e => e.toUpperCase()).join(" + "); $("#stEnds").hidden = !ends.length; }
+  const ENDS = { lf: "LF (macOS, Linux)", crlf: "CRLF (Windows)" }, endsHere = () => (S.cur && !file()?.view && api.lineEnds ? api.lineEnds(S.cur) : []);
+  function showEnds() { const ends = endsHere(); $("#stEnds").textContent = ends.map(e => e.toUpperCase()).join(" + "); $("#stEnds").hidden = !ends.length; showEncoding(); }
+  const ENCODINGS = { "utf-8": "UTF-8", "utf-8-sig": "UTF-8 with BOM" }, encodingHere = () => (S.cur && !file()?.view && api.encodingOf ? api.encodingOf(S.cur) : "");
+  function showEncoding() { const e = encodingHere(); $("#stEncoding").textContent = ENCODINGS[e] || e; $("#stEncoding").hidden = !e; }
+  function encodingMenu(e) {
+    const here = encodingHere();
+    showAt(e.currentTarget, Object.entries(ENCODINGS).map(([name, label]) => ({ label, check: name === here, run: () => { if (name === here) return; api.chooseEncoding(S.cur, name); save(); } })));
+  }
   function endsMenu(e) {
     const ends = endsHere();
     showAt(e.currentTarget, Object.entries(ENDS).map(([end, label]) => ({ label, check: ends.length === 1 && ends[0] === end, run: () => { if (ends.length === 1 && ends[0] === end) return; api.chooseLineEnding(S.cur, end); save(); } })));
@@ -957,6 +989,7 @@
   function withOutside(run) { const n = outsideOf(S.cur); if (n.taken + n.both) run(S.editor.outside); else toast("No changes from outside in this file"); }
   $("#stPos").addEventListener("click", goToLine);
   $("#stEnds").addEventListener("click", endsMenu);
+  $("#stEncoding").addEventListener("click", encodingMenu);
   $("#stOutside").addEventListener("click", e => showAt(e.currentTarget, ["edit.nextChange", "edit.keepChanges", "edit.putBackChanges"].map(id => ({ label: titleOf(id), keys: keyLabel(id), run: COMMANDS[id] }))));
   async function checkDisk() {
     if (S.checkingDisk || document.body.inert) return;

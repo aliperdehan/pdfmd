@@ -145,6 +145,8 @@ final class StatusBar: NSView {
     private let numbers = NumberFormatter()
     private var stats: TextStats?
     var encodingName = "Unicode (UTF-8)"
+    /// What a click on it offers: the document's.
+    var encodingMenu: (() -> NSMenu?)?
     var lineEndingName = "LF"
     var fileURL: URL?
 
@@ -165,6 +167,8 @@ final class StatusBar: NSView {
             views[key]?.toolTip = "Go to Line"
         }
         views["statusLineEnding"]?.press = { [weak self] v in self?.lineEndMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: v.bounds.maxY + 4), in: v) }
+        views["statusEncoding"]?.press = { [weak self] v in self?.encodingMenu?()?.popUp(positioning: nil, at: NSPoint(x: 0, y: v.bounds.maxY + 4), in: v) }
+        views["statusEncoding"]?.toolTip = "Text encoding of the file"
         changes.isBordered = false
         changes.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
         changes.refusesFirstResponder = true

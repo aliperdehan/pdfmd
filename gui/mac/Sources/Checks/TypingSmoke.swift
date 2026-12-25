@@ -28,6 +28,7 @@ enum TypingSmoke {
             zoom(dir)
             counts(dir)
             changedEnds(dir)
+            encodings(dir)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -53,6 +54,9 @@ enum TypingSmoke {
     private static func open(_ dir: URL, _ name: String, _ text: String) -> Window {
         let url = dir.appendingPathComponent(name)
         try! Data(text.utf8).write(to: url)
+        return openFile(url)
+    }
+    private static func openFile(_ url: URL) -> Window {
         let doc = try! EditorDocument(contentsOf: url, ofType: "Markdown and text")
         doc.makeWindowControllers()
         doc.controller!.window!.layoutIfNeeded()
@@ -177,6 +181,63 @@ enum TypingSmoke {
         if let i = big.c.statusBar.lineEndMenu().items.first(where: { $0.representedObject as? String == "CRLF" }) { big.c.changeLineEnds(i) }
         print(String(format: "     300,000 lines: other line ends %.2f s", Date().timeIntervalSince(began)))
         big.close()
+    }
+
+    /// The encoding in the status bar: a BOM, and a file that is not UTF-8 read in another encoding and converted.
+    private static func encodings(_ dir: URL) {
+        set([:])
+        EditorDocument.quietErrors = true
+        let bom = Data([0xef, 0xbb, 0xbf])
+        func file(_ name: String, _ bytes: Data) -> (w: Window, url: URL) {
+            let url = dir.appendingPathComponent("enc-\(engine)-\(name)"); try! bytes.write(to: url)
+            return (openFile(url), url)
+        }
+        func bytes(_ f: (w: Window, url: URL)) -> Data { (try? Data(contentsOf: f.url)) ?? Data() }
+        func menu(_ f: (w: Window, url: URL)) -> NSMenu { f.w.c.statusBar.encodingMenu?() ?? NSMenu() }
+        func choose(_ f: (w: Window, url: URL), _ title: String) -> Bool { guard let i = menu(f).items.first(where: { $0.title == title }) else { return false }; f.w.doc.chooseEncoding(i); turn(); return true }
+        func save(_ f: (w: Window, url: URL)) -> Error? {
+            var e: Error?, done = false
+            f.w.doc.save(to: f.url, ofType: f.w.doc.fileType ?? "", for: .saveOperation) { e = $0; done = true }
+            while !done { turn() }
+            return e
+        }
+        func said(_ f: (w: Window, url: URL)) -> String { f.w.c.statusBar.texts.right }
+
+        let plain = Data("# Süß 😀\r\ntext\r\n".utf8), a = file("bom.md", plain)
+        check("the encoding's menu ticks UTF-8", menu(a).items.map(\.title) == ["UTF-8", "UTF-8 with BOM"] && menu(a).items.map(\.state) == [.on, .off])
+        check("a BOM: the bar says it, and there is something to save", choose(a, "UTF-8 with BOM") && said(a).contains("(UTF-8) with BOM") && a.w.doc.isDocumentEdited, said(a))
+        check("... it is written, and nothing else changes", save(a) == nil && bytes(a) == bom + plain && !a.w.doc.isDocumentEdited)
+        a.w.tv.undoManager?.undo(); turn()
+        check("... Undo takes it away again", !said(a).contains("BOM") && a.w.doc.isDocumentEdited && save(a) == nil && bytes(a) == plain, said(a))
+        a.w.tv.undoManager?.redo(); turn()
+        check("... and Redo brings it back", said(a).contains("BOM") && a.w.doc.isDocumentEdited)
+        try! Data("# Süß 😀\r\ntext\r\nmore\r\n".utf8).write(to: a.url); a.w.doc.diskChanged(asked: true)
+        check("... another program's change does not undo a choice that is not saved yet", said(a).contains("BOM") && a.w.tv.string.hasSuffix("more\r\n") && a.w.doc.isDocumentEdited)
+        a.w.close()
+
+        let russian = "# Отчёт\r\nтекст\r\n", cp1251 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.windowsCyrillic.rawValue)))
+        let old = russian.data(using: cp1251)!, b = file("cp1251.md", old), name = encodingDisplayName(cp1251)
+        check("a file in another encoding: read-only, with its own menu", !b.w.tv.isEditable && menu(b).items.first?.title == "Read As" && menu(b).items.suffix(2).map(\.title) == ["Convert to UTF-8", "Convert to UTF-8 with BOM"] && menu(b).items.contains { $0.title == name }, menu(b).items.map(\.title).joined(separator: "|"))
+        check("... read as what it is", choose(b, name) && b.w.tv.string == russian && !b.w.tv.isEditable && !b.w.doc.isDocumentEdited && said(b).contains(name) && said(b).hasSuffix("CRLF") && b.w.c.stats.lines == 3, said(b))
+        check("... which changes nothing of the file", save(b) != nil && bytes(b) == old)
+        check("... one that cannot be is refused", { b.w.doc.chooseEncoding({ let i = NSMenuItem(); i.representedObject = EditorDocument.EncodingChoice.readAs(.ascii); return i }()); return b.w.tv.string == russian && b.w.doc.lastReloadError != nil }())
+        b.w.doc.diskChanged(asked: true)
+        try! (russian + "ещё\r\n").data(using: cp1251)!.write(to: b.url); b.w.doc.diskChanged(asked: true)
+        check("... the choice holds when another program changes the file", b.w.tv.string == russian + "ещё\r\n", b.w.tv.string)
+        check("converted: it can be edited, and is written as UTF-8", choose(b, "Convert to UTF-8") && b.w.tv.isEditable && b.w.doc.isDocumentEdited && save(b) == nil && bytes(b) == Data((russian + "ещё\r\n").utf8) && said(b).contains("Unicode (UTF-8)   "), said(b))
+        b.w.tv.setSelectedRange(NSRange(location: 0, length: 0)); b.w.tv.insertText("x", replacementRange: b.w.tv.selectedRange()); turn()
+        b.w.tv.undoManager?.undo(); turn(); b.w.tv.undoManager?.undo(); turn()
+        check("... Undo brings the file's own bytes back", !b.w.tv.isEditable && b.w.doc.isDocumentEdited && save(b) == nil && bytes(b) == (russian + "ещё\r\n").data(using: cp1251)! && !b.w.doc.isDocumentEdited, said(b))
+        b.w.close()
+
+        let c = file("utf16.md", Data([0xff, 0xfe]) + "# Ünï\ntext\n".data(using: .utf16LittleEndian)!)
+        check("a file that starts as UTF-16 does is read as that", c.w.tv.string == "# Ünï\ntext\n" && !c.w.tv.isEditable && c.w.c.stats.lines == 3 && said(c).hasSuffix("LF") && !said(c).hasSuffix("CRLF"), said(c))
+        c.w.close()
+        set(["encodings": "koi8-r, no-such-thing"])
+        let d = file("koi.md", "да".data(using: String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringConvertIANACharSetNameToEncoding("koi8-r" as CFString))))!)
+        check("the setting says which are offered", menu(d).items.map(\.title).prefix(3) == ["Read As", encodingDisplayName(.isoLatin1), encodingDisplayName(EditorDocument.readable[0])] && EditorDocument.readable.count == 1, menu(d).items.map(\.title).joined(separator: "|"))
+        d.w.close()
+        set([:])
     }
 
     /// What is put into a file with Windows (or old Mac) line ends has them too.
