@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.199a — 2026-12-26 — Colophon 0.5.49
+
+Pre-edit state: commit `b769e665`.
+
+- New, for a window that draws the tabs itself (Windows, in its title bar): with `tabs: true` in
+  what it gives the page, the page hides its own row of tabs. Its state message then also carries
+  `open`, the tabs in their order with a mark for unsaved text and one for a file that waits for a
+  choice, and `look`, the colours of the page's top row, sent again when they change. The window
+  can close a tab (`appCloseTab`, with the page's own questions) and move one (`appMoveTab`).
+- The state is also sent when a place that another program changed is settled; before, the window
+  heard of it with the next change.
+- Without that window nothing changes: in the browser and on the Mac the page shows its tabs.
+- Tests: the page's self-test (12 more checks). Not tried in the Windows window, which is being
+  built on it.
+
 ## v3.35.199 — 2026-12-26
 
 Pre-edit state: commit `f60c6d25`.

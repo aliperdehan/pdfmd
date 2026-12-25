@@ -64,7 +64,7 @@
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
     setIndent(); sizeText(); spaceText(); setPairs();
-    S.editor.outside?.onChange(() => { renderNotice(); saveSoon(); });
+    S.editor.outside?.onChange(() => { renderNotice(); reportState(); saveSoon(); });
     applySyntax(S.cur);
     $("#stEditor").textContent = S.editor.kind === "codemirror" ? "editor: CodeMirror 6" : "editor: plain text box";
   }
@@ -211,8 +211,10 @@
     if (f.lost && !(told && !isDirty(f))) return confirm(path + LOST[f.lost] + "." + ONLY_HERE + " Close it anyway?");
     return f.lost || !isDirty(f) || confirm(path + " has changes that are not saved. Close it anyway?");
   }
+  const waits = p => !!(S.files[p]?.conflict || S.files[p]?.lost || outsideOf(p).both);      // something about this file is left to the person
+  const hostTabs = () => !!(window.__colophonHost && window.__colophonHost.tabs === true);     // the window draws the tabs (Windows, in its title bar); the list stays here
   function renderTabs() {
-    const box = $("#tabs"); box.textContent = "";
+    const box = $("#tabs"); box.textContent = ""; box.hidden = hostTabs();
     for (const p of S.tabs) {
       const f = S.files[p], on = p === S.cur;
       const tab = el("div", { className: "tab" + (on ? " on" : ""), title: f.conflict ? p + " changed on disk" : p }, p, !f.view && isDirty(f) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", textContent: "✕", title: "Close" }));
@@ -859,6 +861,14 @@
   COMMANDS.tabLast = () => { const p = S.tabs[S.tabs.length - 1]; if (p) openFile(p); };   // command-9: the last tab, whatever their number
   // The native window opens a file of the project in a tab (the file it was editing); false when there is no such file.
   window.appOpen = async path => { try { await openFile(path); return true; } catch (e) { toast("Could not open " + path + ": " + (e.message || e)); return false; } };
+  // A window that draws the tabs itself: the cross of a tab (true = it is closed), and a tab dragged to another place, counted from 0 among the others.
+  window.appCloseTab = async path => { if (!S.tabs.includes(path)) return false; await closeTab(path); return !S.tabs.includes(path); };
+  window.appMoveTab = (path, index) => {
+    if (!S.tabs.includes(path)) return false;
+    const others = S.tabs.filter(p => p !== path);
+    others.splice(Math.max(0, Math.min(Math.trunc(index) || 0, others.length)), 0, path);
+    S.tabs = others; renderTabs(); return true;
+  };
   // The native window hands over the text of an unsaved new file: a new tab of the project that holds it (unsaved, so the dot shows).
   window.appAdopt = async text => { try { await newFile(); S.editor.replaceSelection(text, false); return true; } catch (e) { toast("Could not take the text over: " + (e.message || e)); return false; } };
   // The native window saves the current file before it leaves for the plain editor: {saved: the file has nothing unsaved now, dirty: some tab has}.
@@ -1024,7 +1034,17 @@
   window.appCommand = name => { const c = COMMANDS[NAMES[name] || name]; if (!c) return false; c(); return true; };
   window.appHas = name => (NAMES[name] || name) in COMMANDS;
   function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
-  function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: window.appDirty(), checked: Object.keys(CHECKED).filter(id => CHECKED[id]()) }; }
+  function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: window.appDirty(), checked: Object.keys(CHECKED).filter(id => CHECKED[id]()),
+    ...(hostTabs() ? { open: S.tabs.map(p => ({ path: p, dirty: !S.files[p].view && isDirty(S.files[p]), conflict: waits(p) })), look: topColours() } : {}) }; }
+  // The colours of the top row, for a window that draws its title bar in them. They change with the look alone.
+  function topColours() {
+    const look = document.documentElement.dataset.look;
+    if (topColours.of !== look) {
+      const css = getComputedStyle(document.documentElement), of = name => css.getPropertyValue("--" + name).trim();
+      topColours.of = look; topColours.are = { dark: look === "dark", back: of("bg2"), text: of("fg"), dim: of("dim"), line: of("line"), accent: of("accent") };
+    }
+    return topColours.are;
+  }
   function reportState() {
     if (!window.NATIVE || !S.project) return;
     const st = JSON.stringify(nativeState());
@@ -1113,6 +1133,7 @@
     });
     tips();
     document.addEventListener("keydown", onKey, true);
+    new MutationObserver(() => reportState()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
     $("#menus").hidden = !!(window.NATIVE && window.__colophonMenuBar);         // the Mac's menu bar has the same commands
     drag($("#splitSide"), ev => { const w = Math.max(160, Math.min(520, ev.clientX - 44)); document.documentElement.style.setProperty("--side", w + "px"); });
     drag($("#splitWork"), ev => { const r = $("#work").getBoundingClientRect(); const p = Math.max(20, Math.min(80, ((ev.clientX - r.left) / r.width) * 100)); document.documentElement.style.setProperty("--split", p + "%"); });
