@@ -11,14 +11,16 @@ FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 FRONT_BLOCK_RE = re.compile(r"(?ms)\A\ufeff?(?:[ \t]*\n)*(?:---[ \t]*\n(?=[ \t]*\S).*?^(?:---|\.\.\.)"
                     r"|\+\+\+[ \t]*\n.*?^\+\+\+)[ \t]*(?:\n|$)")
 # Front matter as settings: the one rule for every lookup, Pandoc's own. `---` and then a blank line is a horizontal rule,
-# and the text up to a second rule is prose; `---` straight after `---` is an empty block, which has nothing to read.
-FRONT_MATTER = (r"---[ \t]*\r?\n(?=[ \t]*\S)(?!(?:---|\.\.\.)[ \t]*\r?(?:\n|$))"
+# and the text up to a second rule is prose; `---` straight after `---` is an empty block, which has nothing to read. Any
+# number of lines that are empty or hold spaces and tabs may come first; the `---` itself is not indented.
+BLANK_LINES = r"(?:[ \t]*\r?\n)*"
+FRONT_MATTER = (BLANK_LINES + r"---[ \t]*\r?\n(?=[ \t]*\S)(?!(?:---|\.\.\.)[ \t]*\r?(?:\n|$))"
                 r"(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)")
 FRONT_MATTER_RE = re.compile(r"\A" + FRONT_MATTER, re.DOTALL)
-# The same block for the scans that pass over it: blank lines and a byte order mark may come first, and an empty block counts.
-FRONT_LINES_RE = re.compile(r"\A\ufeff?(?:[ \t]*\r?\n)*(?:" + FRONT_MATTER + r"|---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$))", re.DOTALL)
+# The same block for what passes over it: a byte order mark may come first, and an empty block counts.
+FRONT_LINES_RE = re.compile(r"\A\ufeff?(?:" + FRONT_MATTER + "|" + BLANK_LINES + r"---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$))", re.DOTALL)
 # A metadata file is YAML from its first line, so a blank line after its `---` changes nothing there.
-METADATA_FENCE_RE = re.compile(r"\A---[ \t]*\r?\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)", re.DOTALL)
+METADATA_FENCE_RE = re.compile(r"\A" + BLANK_LINES + r"---[ \t]*\r?\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)", re.DOTALL)
 DISPLAY_MATH = r"(?<![\\$])(?:\\\\)*\$\$.*?(?<![\\$])(?:\\\\)*\$\$"
 THEMATIC_BREAK_RE = re.compile(r"^(?:(?:- *){3,}|(?:\* *){3,}|(?:_ *){3,})$")
 PARAGRAPH_BOUNDARY_RE = re.compile(r"(?:#{1,6}(?: |$)|(?:=+|-+) *$|" + THEMATIC_BREAK_RE.pattern[1:] + ")")

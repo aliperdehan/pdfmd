@@ -214,7 +214,7 @@ def apply(core, text: str, chapter: Chapter) -> str:
     head, body = "", text
     found = core.LEADING_FRONT_MATTER_RE.match(text)
     if found:
-        head, body = text[:found.end()], text[found.end():]
+        head, body = text[:found.end()].lstrip(), text[found.end():]
         head = put_keys(drop_keys(head, chapter.drop), chapter.put)
         if not [line for line in head.rstrip("\n").split("\n")[1:-1] if line.strip()]:
             head = ""                                       # nothing is left of the front matter: no empty block

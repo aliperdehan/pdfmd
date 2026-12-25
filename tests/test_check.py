@@ -144,6 +144,11 @@ class Reading(unittest.TestCase):
         self.assertEqual(codes("---\ntitle: [unclosed\n---\n\n# A\n"), ["front-matter"])
         self.assertEqual(codes("---\ntitle: T\nauthor: X\n\n# A\n"), ["front-matter"])
         self.assertEqual(codes("---\ntitle: T\ntitle: U\n---\n\n# A\n"), ["front-matter-duplicate"])
+        for block, line, code in (("---\ntitle: [unclosed\n---\n", 4, "front-matter"), ("---\ntitle: T\n", 3, "front-matter"),
+                                  ("---\ntitle: T\ntitle: U\n---\n", 5, "front-matter-duplicate")):
+            with self.subTest(block):                                        # blank lines may come first
+                self.assertEqual([(item.line, item.code) for item in
+                                  lint([Source("doc.md", None, "\n \n" + block + "\n# A\n")])], [(line, code)])
         self.assertEqual(codes("---\n\n# A\n\ntext\n"), [])                 # a rule, not metadata
         problem = lint([Source("d.md", None, "---\ntitle: T\nbad: [x\n---\n\n# A\n")])[0]
         self.assertEqual((problem.line, problem.severity), (3, "error"))

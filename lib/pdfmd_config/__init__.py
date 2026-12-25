@@ -8,7 +8,7 @@ import os
 import re
 import sys
 from pdfmd_base import core, default_data_root
-from pdfmd_base.markdown import FRONT_MATTER_RE, METADATA_FENCE_RE
+from pdfmd_base.markdown import FRONT_LINES_RE, FRONT_MATTER_RE, METADATA_FENCE_RE
 from pdfmd_base import spelling
 from pdfmd_log import emit
 from pdfmd_yaml_support import safe_load_settings
@@ -304,17 +304,11 @@ def has_yaml_frontmatter(text: str) -> bool:
     """Whether Pandoc's Markdown reader finds a YAML metadata block at the top of ``text`` (v3.32.4: it used to be only
     "the first line is ``---``", so a file that opens with a thematic break counted).
 
-    Pandoc's rule, measured with 3.13: blank lines may come first; then a line of three dashes (trailing spaces allowed)
+    Pandoc's rule, measured with 3.13: blank lines (spaces and tabs) may come first; then a line of three dashes (trailing spaces allowed)
     followed by a NON-BLANK line, and a later line of ``---`` or ``...`` that closes it. ``---`` straight after ``---``
     is an empty block, which counts (the documented way to ask for Pandoc's reader). ``---`` then a blank line is a
     horizontal rule, and so is an opening line that nothing closes."""
-    lines = text.lstrip("﻿").splitlines()
-    start = 0
-    while start < len(lines) and not lines[start].strip():
-        start += 1
-    if start + 1 >= len(lines) or lines[start].rstrip() != "---" or not lines[start + 1].strip():
-        return False
-    return any(line.rstrip() in ("---", "...") for line in lines[start + 1:])
+    return FRONT_LINES_RE.match(text) is not None
 
 
 def frontmatter_value(md_path: Path, key: str) -> str | None:

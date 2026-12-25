@@ -243,7 +243,7 @@ def embedded_lines(text: str) -> dict[str, int]:
     found: dict[str, int] = {}
     front = FRONT_MATTER_RE.match(text)
     if front:
-        found["front matter"] = 1
+        found["front matter"] = text.count("\n", 0, front.start(1))
         header = re.search(r"^header-includes:", front.group(1), re.MULTILINE)
         if header:
             found["preamble"] = text.count("\n", 0, front.start(1)) + front.group(1).count("\n", 0, header.start()) + 1

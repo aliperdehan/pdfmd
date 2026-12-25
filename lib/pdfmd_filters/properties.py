@@ -99,7 +99,7 @@ def written_value(node, parents, *, tags=False):
 def selected_rows(source: Path, metadata: list[Path], no_auto, options: dict) -> list[list]:
     try:
         text = source.read_text(encoding="utf-8-sig")
-        front = core.LEADING_FRONT_MATTER_RE.match(text.lstrip("\n"))
+        front = core.LEADING_FRONT_MATTER_RE.match(text)
         root = core.yaml.compose(front.group("yaml"), Loader=core.yaml.SafeLoader) if front else None
     except (OSError, UnicodeError, core.yaml.YAMLError):
         return []

@@ -605,7 +605,7 @@ def restore_front_matter(text: str, manifest: dict, parts_held: bool = False) ->
     original = manifest.get("front_matter_text")
     if original:
         try:
-            if yaml.safe_load(re.sub(r"^---[ \t]*\n|(?:---|\.\.\.)[ \t]*\n?$", "", original)) == data:
+            if yaml.safe_load(re.sub(r"^---[ \t]*\n|(?:---|\.\.\.)[ \t]*\n?$", "", original.lstrip())) == data:
                 return original.rstrip("\n") + "\n" + text[front.end():]
         except yaml.YAMLError:
             pass

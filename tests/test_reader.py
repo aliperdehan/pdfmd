@@ -533,6 +533,8 @@ class OneFrontMatterRule(unittest.TestCase):
     def test_text_between_two_rules_is_no_setting(self):
         for name, text in (("two rules", self.PROSE), ("spaces after the dashes", self.PROSE.replace("---\n", "---  \n")),
                            ("a line of spaces", self.PROSE.replace("---\n\n", "---\n  \n", 1)),
+                           ("blank lines first", "\n \n" + self.PROSE), ("an indented opening line", "\n " + self.FRONT),
+                           ("text first", "Text.\n\n" + self.FRONT), ("a no-break space first", "\u00a0\n" + self.FRONT),
                            ("an empty block first", "---\n---\n\n" + self.PROSE[5:]),
                            ("closed by dots", self.PROSE.replace("\n\n---\n\nThe", "\n\n...\n\nThe"))):
             for newline in ("", "\r\n"):
@@ -542,7 +544,10 @@ class OneFrontMatterRule(unittest.TestCase):
     def test_front_matter_is_read_as_before(self):
         for name, text, newline, bom in (("plain", self.FRONT, "", False), ("crlf", self.FRONT, "\r\n", False),
                                          ("bom", self.FRONT, "", True), ("bom and crlf", self.FRONT, "\r\n", True),
-                                         ("dots", self.FRONT.replace("\n---\n\nThe", "\n...\n\nThe"), "", False)):
+                                         ("dots", self.FRONT.replace("\n---\n\nThe", "\n...\n\nThe"), "", False),
+                                         ("a blank line first", "\n" + self.FRONT, "", False),
+                                         ("many lines, spaces and tabs first", "\n \n\t\n      \n" + "\n" * 50 + self.FRONT, "", False),
+                                         ("blank lines, crlf and bom", "\n \n" + self.FRONT, "\r\n", True)):
             with self.subTest(name):
                 found = self.read(text, newline, bom)
                 self.assertEqual([key for key, value in found.items() if value is None], [])
@@ -562,6 +567,26 @@ class OneFrontMatterRule(unittest.TestCase):
         self.assertTrue(marked.startswith("---\n\ntitle"), marked[:40])
         self.assertTrue(pdfmd.is_assembled_text(marked))
         self.assertTrue(mark_assembled("---\ntitle: T\n---\n").startswith("---\npdfmd-assembled: true\ntitle"))
+
+    def test_blank_lines_before_the_block_stay_in_what_is_written(self):
+        from pdfmd_assemble import mark_assembled
+        from pdfmd_assemble.embed import embedded_lines
+
+        text = "\n \n---\ntitle: T\nheader-includes: x\n---\n\nBody.\n"
+        marked = mark_assembled(text)
+        self.assertEqual(marked, text.replace("---\ntitle", "---\npdfmd-assembled: true\ntitle"))
+        self.assertTrue(pdfmd.is_assembled_text(marked))
+        self.assertEqual(embedded_lines(text), {"front matter": 3, "preamble": 5})
+        self.assertEqual(pdfmd.strip_part_front_matter(text), "\nBody.\n")
+
+    def test_blank_lines_first_are_allowed_as_pandoc_allows_them(self):
+        """Measured with Pandoc 3.13: any number of lines, empty or of spaces and tabs."""
+        for start in ("\n", "\n" * 200, "   \n", "\t\n", "      \n", "\n \n\t \n", "\ufeff\n"):
+            with self.subTest(start=start):
+                self.assertTrue(pdfmd.has_yaml_frontmatter(start + self.FRONT))
+        for start in ("\f\n", "\v\n", "\u00a0\n", "\n ", "\n\t", "\n\ufeff", "<!-- c -->\n"):
+            with self.subTest(start=start):
+                self.assertFalse(pdfmd.has_yaml_frontmatter(start + self.FRONT))
 
     def test_chapter_in_prose_leaves_the_file_in_a_report(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -634,7 +659,8 @@ class OneFrontMatterRule(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             note, metadata = Path(folder, "note.md"), Path(folder, "metadata.yaml")
             note.write_text("Text.\n", encoding="utf-8")
-            for text in ("---\n\nmargin: 3cm\n---\n", "---\nmargin: 3cm\n---\n", "\nmargin: 3cm\n", "margin: 3cm\n"):
+            for text in ("---\n\nmargin: 3cm\n---\n", "---\nmargin: 3cm\n---\n", "\nmargin: 3cm\n", "margin: 3cm\n",
+                         "\n \n---\nmargin: 3cm\n---\n"):
                 with self.subTest(text):
                     metadata.write_text(text, encoding="utf-8")
                     self.assertEqual(pdfmd.metadata_file_yaml(metadata).get("margin"), "3cm")
@@ -652,10 +678,11 @@ class OneFrontMatterRule(unittest.TestCase):
 
         with mock.patch.object(detach, "rewrite", rewrite):
             for text in ("abstract: see @a\n", "\nabstract: see @a\n", "---\nabstract: see @a\n---\n",
-                         "---\n\nabstract: see @a\n---\n", "---\nabstract: see @a\n"):
+                         "---\n\nabstract: see @a\n---\n", "---\nabstract: see @a\n",
+                         "\n---\nabstract: see @a\n---\n"):
                 with self.subTest(text):
                     self.assertEqual(detach.rewrite_metadata(text, None, [], None), text.replace("@a", "@changed"))
-        self.assertEqual(seen, ["see @a"] * 5)
+        self.assertEqual(seen, ["see @a"] * 6)
 
 
 @needs_pandoc(3, 1, 3)

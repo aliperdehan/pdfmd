@@ -11,8 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pdfmd_base.markdown import (DISPLAY_MATH, FENCE_RE, FRONT_MATTER, LIST_MARKER_RE, PARAGRAPH_BOUNDARY_RE,
-                                 continue_containers, escaped_opener, open_containers)
+from pdfmd_base.markdown import (BLANK_LINES, DISPLAY_MATH, FENCE_RE, FRONT_MATTER, LIST_MARKER_RE,
+                                 PARAGRAPH_BOUNDARY_RE, continue_containers, escaped_opener, open_containers)
 
 try:
     from pdfmd_yaml_support import yaml
@@ -518,7 +518,7 @@ class Analysis:
         front = FRONT_RE.match(text)
         self.front_end = front.end() if front else 0
         self.front_yaml = front.group("yaml") if front else ""
-        self.front_start_line = 2
+        self.front_start_line = text.count("\n", 0, front.start("yaml")) + 1 if front else 2
         body_first_line = text.count("\n", 0, self.front_end) + 1
         self.pre_blocks = []
         masked_body, self.open_things = mask_code(text[self.front_end:], pre_blocks=self.pre_blocks,
@@ -636,9 +636,11 @@ def lint(sources: list[Source], bibliography: Bibliography | None = None, ignore
 def front_matter(analysis: Analysis, findings: Findings) -> None:
     text = analysis.source.text
     if not analysis.front_end:
-        first = text.lstrip("\ufeff").split("\n", 2)
+        text = text.lstrip("\ufeff")
+        opened = re.match(BLANK_LINES, text).end()
+        first = text[opened:].split("\n", 2)
         if first[0].strip() == "---" and len(first) > 1 and re.match(r"[\w-]+\s*:", first[1]):
-            findings.add(analysis, 1, "front-matter", "the front matter opened here is never closed (--- or ...)")
+            findings.add(analysis, text.count("\n", 0, opened) + 1, "front-matter", "the front matter opened here is never closed (--- or ...)")
         return
     if yaml is not None:
         try:

@@ -47,7 +47,7 @@ from tempfile import mkdtemp
 from .paths import check_portable_parts, confined_destination
 
 from pdfmd_base import UsageError, core
-from pdfmd_base.markdown import FRONT_MATTER_RE
+from pdfmd_base.markdown import BLANK_LINES, FRONT_MATTER_RE
 from pdfmd_base import timed
 
 from pdfmd_base import pandoc_run
@@ -66,11 +66,11 @@ def mark_assembled(text: str, no_auto: list[str] | None = None, partial: bool = 
     promoted to the title (promote_bare_title) in a document with no front
     matter at all.
     """
-    if text.startswith("---") and core.has_yaml_frontmatter(text):
+    if core.has_yaml_frontmatter(text):
         # A partial build (`report#methods`) tells Pandoc `-M pdfmd-partial=true`
         # on the command line; the assembled file has to carry it itself.
         marks = f"{core.ASSEMBLED_KEY}: true\n" + (f"{PARTIAL_KEY}: true\n" if partial else "")
-        return re.sub(r"^---[ \t]*\n", f"---\n{marks}", text, count=1)
+        return re.sub(r"\A(\ufeff?" + BLANK_LINES + r")---[ \t]*\n", rf"\1---\n{marks}", text, count=1)
     if partial:
         emit("warning", "partial-marker-missing", f"WARN  a partial build with no front matter cannot record {PARTIAL_KEY}; a filter "
               "that reads it will not see it when the assembled file is built", file=sys.stderr)

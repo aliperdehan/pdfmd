@@ -1,5 +1,34 @@
 # Changelog — pdfmd.py
 
+## v3.35.143 — 2026-12-25 — blank lines may stand before the front matter
+
+Pre-edit state: commit `8fedf7b8`.
+
+- Fix: **a document with blank lines before the opening `---` lost its settings without a
+  word.** Pandoc and the choice of the reader accept such a block, the lookups expected
+  the `---` on the first line. The title, language and header reached the document, but
+  `pdfmd-options` (engine, table of contents, `parts: auto`, aliases), `pagesize:` and
+  `margin:` did nothing, `--check` found nothing in the block, and the built-in renderer
+  printed it as text.
+- The one pattern of 3.35.108 (`lib/pdfmd_base/markdown.py`) now allows what Pandoc
+  allows, measured with 3.13: any number of lines that are empty or hold only spaces and
+  tabs. An indented `---`, or a line with a no-break space, a form feed, a comment or text
+  before it, opens nothing; the reader's own test accepted the no-break space and the form
+  feed and now follows the same pattern. A metadata file may begin with blank lines too.
+- A part or a chapter of a report that begins with blank lines has its front matter taken
+  off like any other. Before, its `title:` replaced the document's.
+- `--check` counts the lines from the top of the file, and names a block that is never
+  closed there as well. The mark of an assembled file goes into the block.
+- A document of this kind comes out differently, since its own settings now apply. No
+  other document is read differently.
+- Tests: `tests/test_reader.py` (thirteen lookups over an empty line, fifty lines, spaces
+  and tabs, CRLF with a byte order mark; eight shapes that open nothing; metadata files,
+  the assembled mark, a part), `tests/test_check.py` (line numbers). Built as well: HTML
+  (the same as without the blank lines), Typst chosen by the document, inkmd, a scaffold
+  with parts, a report of two files, `--stop-at markdown`, `--attach-source` and
+  `--restore`. Not covered: `lib/pdfmd_serve/`, which was left alone, and `.qmd` files,
+  which Quarto reads.
+
 ## v3.35.142 — 2026-12-25 — tables and pictures between two rules are read
 
 Pre-edit state: commit `70cf0f35`.

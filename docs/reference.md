@@ -2011,6 +2011,10 @@ has raw content (`` `x`{=html} `` or a fenced `{=latex}` block); a document usin
 entirely, since Pandoc has no way to add citation parsing onto `gfm`.
 So does one with line blocks (two or more lines that begin with `| ` and
 have no other bar), raw LaTeX or inline notes outside code.
+Front matter opens with `---` and closes with `---` or `...`. Blank lines may
+stand before it; a blank line straight after the first `---` makes that line a
+horizontal rule and the text below it prose.
+
 A document that already has front matter is assumed to already target
 Pandoc and is left on the default reader -- as is anything given
 explicitly via --from. Report mode decides this once, from the first

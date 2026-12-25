@@ -213,7 +213,7 @@ def rewrite_metadata(text, document, metadata, state):
     first line is (FRONT_MATTER_RE reads `---` and a blank line as a rule)."""
     from pdfmd_base.markdown import METADATA_FENCE_RE
 
-    head = re.match(r"(?:---[ \t]*\n)?", text)[0]
+    head = re.match(r"(?:(?:[ \t]*\n)*---[ \t]*\n)?", text)[0]
     tail = text[len(head):].rstrip("\n") + "\n"
     closing = "" if METADATA_FENCE_RE.match(text) else "---\n"
     marked = rewrite(f"---\n#\n{tail}{closing}", document, metadata, state)[0]
