@@ -437,6 +437,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `report-failed` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `report-file-unusable` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
 | `report-filter` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
+| `report-folder-closed` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
 | `report-folder-empty` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
 | `report-log` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `report-note` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |

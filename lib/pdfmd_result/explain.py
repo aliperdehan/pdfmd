@@ -130,6 +130,9 @@ def catalogue():
     add("report-folder-empty",
         "A folder given to -r has no Markdown file, so nothing of it is in the report; --strict then writes nothing.",
         "Correct the path, add --recursive when the chapters are in folders below it, or leave the folder out with -i FOLDER.")
+    add("report-folder-closed",
+        "With -r and --recursive, a folder below a given one cannot be opened, so its chapters are missing; --strict then writes nothing.",
+        "Correct the folder's permissions, or leave it out on purpose with -i FOLDER.")
     add("report-strict-unread",
         "A report would lack a file that cannot be used, and --strict does not let a report drop one.",
         "Repair the file or its path, leave it out on purpose with -i FILE, or run without --strict.")

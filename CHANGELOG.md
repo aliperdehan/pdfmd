@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.186 — 2026-12-25 — a closed folder below the one given to -r --recursive is said
+
+Pre-edit state: commit `5fd3a66d`.
+
+- Fix: **`pdfmd -r FOLDER --recursive` left out the chapters of a folder further down that
+  cannot be opened, without a word.** It is a warning now, `report-folder-closed`, and
+  with `--strict` the report is not written, as for a folder without a Markdown file
+  (3.35.158).
+- `-i NAME` leaves such a folder out on purpose; `--mute report-folder-closed` silences
+  the warning, and `--strict` does not count it then. Without `--recursive` nothing is
+  said, since nothing further down is asked for.
+- To know: the exit status stays 0 without `--strict`. When no chapter is left at all, the
+  folder is named above the error.
+- Not changed: a batch (`-b --recursive`) still passes over such a folder without a word.
+- Tests: `tests/test_undecodable_input.py`: a folder given once, twice in two spellings,
+  and together with one below it; without `--recursive`; `-i`; `--mute`; each with
+  `--strict`; no chapter left; the record of `--json`.
+
 ## v3.35.185 — 2026-12-25 — a file that is already assembled is named when an assembly passes over it
 
 Pre-edit state: commit `b5af1009`.

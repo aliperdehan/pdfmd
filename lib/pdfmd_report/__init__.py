@@ -109,9 +109,9 @@ def _run(core, *, records, unread,
         for path in paths:
             if not path.exists():
                 raise UsageError(f"{path}: no such file or directory")
-    empty = []
+    empty, closed = [], []
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
-                                     unread, empty)
+                                     unread, empty, closed)
     if target_format == ASSEMBLED_FORMAT:
         from pdfmd_assemble.embed import left_assembled
 
@@ -120,6 +120,7 @@ def _run(core, *, records, unread,
         route.name_missing(core, missing(unread))
         raise SystemExit(1)
     if not files:
+        route.name_closed(core, closed)
         raise UsageError("No Markdown files found for the report")
     # Not to be written over. What -i leaves out may be replaced under its own name, unless nobody can read it.
     unread_files = [file for file, error in unread if (error is not None or route.is_chapter_name(file)) and os.path.exists(file)]
@@ -201,7 +202,7 @@ def _run(core, *, records, unread,
     unread_files = [file for file in unread_files if file not in listed]
     records.enter_context(input_scope(unread_files))
     route.name_missing(core, missing(unread))
-    lacking = [*(file for file, _ in missing(unread)), *route.name_empty(core, empty)]
+    lacking = [*(file for file, _ in missing(unread)), *route.name_empty(core, empty), *route.name_closed(core, closed)]
     result_event("route", f"report-{report_build}")
     if report_build == "patch" and target_format != "pdf":
         converters = core.load_package("pdfmd_bridge.converters")

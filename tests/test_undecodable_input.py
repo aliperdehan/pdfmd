@@ -500,6 +500,33 @@ class Undecodable(unittest.TestCase):
         self.addCleanup(closed.chmod, 0o700)
         self.unusable("closed", "Permission denied", "z.md", "closed")
         self.assertIn("closed: Permission denied", self.run_pdfmd("-r", "closed", "--to", "html", "-o", "none.html"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "permissions do not stop this user")
+    def test_a_closed_folder_further_down_is_said(self):
+        self.write("in/z.md", b"Zed.\n")
+        self.write("in/open/y.md", b"Why.\n")
+        self.write("only/readme.txt", b"No chapter.\n")
+        for name in ("in/open/shut", "only/shut"):
+            shut = (self.folder / self.write(f"{name}/in.md", b"In.\n")).parent
+            shut.chmod(0)
+            self.addCleanup(shut.chmod, 0o700)
+        output = self.folder / "all.html"
+        for paths, options, warned in ((("in",), ("--recursive",), 1), (("in", "./in"), ("--recursive",), 1), (("in", "in/open"), ("--recursive",), 1),
+                                       (("in",), (), 0), (("in/z.md", "in/open"), (), 0), (("in",), ("--recursive", "-i", "shut"), 0),
+                                       (("in",), ("--recursive", "--mute", "report-folder-closed"), 0)):
+            with self.subTest(paths=paths, options=options):
+                said = self.run_pdfmd("-r", *paths, *options, "--to", "html", "-o", "all.html", code=0)
+                self.assertEqual(said.count("in/open/shut: this folder cannot be opened"), warned, said)
+                self.assertIn("Zed", output.read_text(encoding="utf-8"))
+                output.write_bytes(b"an earlier build")
+                said = self.run_pdfmd("-r", *paths, *options, "--to", "html", "-o", "all.html", "--strict", code=warned)
+                self.assertEqual(output.read_bytes() == b"an earlier build", bool(warned), said)
+        said = self.run_pdfmd("-r", "only", "--recursive", "--to", "html")
+        self.assertIn("only/shut: this folder cannot be opened", said)
+        self.assertIn("No Markdown files found", said)
+        self.run_pdfmd("-r", "in", "--recursive", "--to", "html", "--json", "-o", "all.html", code=0)
+        self.assertEqual([warning["id"] for warning in json.loads(self.stdout)["warnings"] if "shut" in warning["message"]], ["report-folder-closed"])
         self.run_pdfmd("-r", "z.md", "closed", "-i", "closed", "--strict", "--to", "html", "-o", "all.html", code=0)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")

@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.186 (2026-12-25, `-r --recursive` and closed folders).
 True as of pdfmd 3.35.185 (2026-12-25, an assembled file among the files of an assembly).
 True as of pdfmd 3.35.184 (2026-12-25, `-i` and an unreadable file in a batch).
 True as of pdfmd 3.35.180 (2026-12-25, `-b FOLDER` and `.MD`).
@@ -119,7 +120,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   `book.EXT`, the name pdfmd picks, is replaced and not named (3.35.155). The run's own
   output is known by its place, folder and name, and never by what a link there leads to; every other listed file is
   kept from each file the run writes, through symbolic and hard links too (3.35.161, `keep_unread`). A folder that cannot be opened has the same rule; one
-  without a Markdown file is a warning (`report-folder-empty`), which stops `--strict` before anything is written (3.35.158). `--from docx` does not build
+  without a Markdown file is a warning (`report-folder-empty`), which stops `--strict` before anything is written (3.35.158), and so is a folder further down that cannot be opened (`report-folder-closed`, 3.35.186). `--from docx` does not build
   such a file: Office files have no route through Pandoc, under their own extension either.
 - Windows PATH lookup skips unlaunchable bare files with `tool-path-unusable`, checking the same folder for an executable before moving on.
 - Pandoc template and partial text uses LF before editing, so the Typst page-number override also matches Windows CRLF output.
@@ -433,7 +434,6 @@ Touches lib/pdfmd_routing, README, reference and security.md.
 ### Known faults of the cache, folders and names
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
 - `\graphicspath` in a preamble under `metadata/` works with `--cache` and not with `--no-cache`.
-- With `-r` a closed folder below the given one is passed over without a word (read in the code).
 - `pdfmd -r * --to png` in a folder with one chapter makes the folder `a/`, which the next strict run reports.
 - `--restore` of a document made with `--attach-source` writes its front matter anew; a PDF with small PNG pictures "could
   not be taken out".

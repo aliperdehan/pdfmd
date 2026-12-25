@@ -184,6 +184,7 @@ Markdown files. In a folder given to `-r`, a file that cannot be opened counts t
 `x.md` and the lock link Emacs makes (`.#x.md`) do not. The ending `.md` counts in any letter case.
 A folder given to `-r` that cannot be opened counts as well. One without a Markdown file gets the warning
 `report-folder-empty` (exit status 0), and with `--strict` the report is not written; `-i FOLDER` leaves it out.
+With `--recursive`, a folder further down that cannot be opened gets the warning `report-folder-closed`, with the same rules.
 The folder of `-o` and the page folder of a picture format (`book/`) are the run's own and say nothing.
 With `--json`, a path that does not exist is a usage error: nothing is built and the exit status is 2.
 

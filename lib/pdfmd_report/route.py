@@ -150,6 +150,14 @@ def name_empty(core, folders: list[Path]) -> list[Path]:
     return [] if is_muted("report-folder-empty") else folders
 
 
+def name_closed(core, folders: list[Path]) -> list[Path]:
+    """Warn about the folders below a given one that cannot be opened; return those --strict counts, none when the warning is muted."""
+    for folder in folders:
+        emit("warning", "report-folder-closed", f"WARN  {core.display_path(folder)}: this folder cannot be opened, so chapters in it are not "
+             "in the report", file=sys.stderr, source=folder)
+    return [] if is_muted("report-folder-closed") else folders
+
+
 def keep_unread(core, unread: list[Path], written: list[tuple[str, Path]]) -> None:
     """Refuse to write over a file the build no longer knows: one left out as unreadable, or one named that is no chapter. A link
     at the output's place, symbolic or hard, leads to such a file as well."""

@@ -125,7 +125,7 @@ is low priority.
 ## Faults of pdfmd seen in passing
 
 - [ ] Fix: keys dropped without a word [flavour.md: Known faults of reading]
-- [ ] Fix: `-r` passes over closed folders without a word; `--restore` after `--attach-source` [routes.md: Known faults of the cache, folders and names]
+- [ ] Fix: `--restore` after `--attach-source` [routes.md: Known faults of the cache, folders and names]
 
 ## Colophon, agreed on 2026-11-16, in this order
 

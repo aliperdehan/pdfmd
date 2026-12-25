@@ -647,6 +647,14 @@ def unusable_reason(path: Path) -> str | None:
         return getattr(error, "strerror", None) or str(error)
 
 
+def closed_folders(path: Path) -> list[Path]:
+    """The folders below ``path`` that cannot be listed: `rglob` passes over them without a word."""
+    closed = []
+    for _ in os.walk(path, onerror=lambda error: closed.append(Path(error.filename))):
+        pass
+    return sorted(folder for folder in closed if folder != path)
+
+
 def _place(path: Path) -> str:
     """One name for a path however it is written (`sub/../x.md`); a link in the last place stays the link."""
     return os.path.join(os.path.realpath(path.parent), path.name) if path.name not in ("", "..") else os.path.realpath(path)
@@ -654,11 +662,13 @@ def _place(path: Path) -> str:
 
 def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered: bool = False,
                    recursive: bool = False, include_never: bool = False,
-                   unread: list | None = None, empty: list | None = None) -> tuple[list[Path], list[Path]]:
+                   unread: list | None = None, empty: list | None = None,
+                   closed: list | None = None) -> tuple[list[Path], list[Path]]:
     """(the files of a report in order, the files left out). A file that is not text raises, or goes into ``unread`` as
     (file, error) when the caller gives that list, and so does (file, reason) for one that cannot be opened and for a path
     that was named and is no chapter: missing, not Markdown, a folder ``x.md`` without any. The error is None for one left out by name (``exclusions``): nothing is
-    missing then, but the caller still must not write over it. ``empty`` gets the named folders without a Markdown file."""
+    missing then, but the caller still must not write over it. ``empty`` gets the named folders without a Markdown file,
+    ``closed`` with ``recursive`` the folders below them that cannot be opened."""
     # .resolve() for the same reason as find_markdown(): a relative directory
     # plus a file in a subdirectory would otherwise make Pandoc's cwd and its
     # source-file arguments both relative, and doubling up into a bad path.
@@ -671,6 +681,9 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
         inside = [file for file in (path.rglob("*") if recursive else path.glob("*"))
                   if file.name.lower().endswith(".md") and not (os.path.isdir(file) or file.name.startswith(".#") and file.is_symlink())]       # .#x.md: Emacs' lock on x.md
         found += inside
+        if recursive and closed is not None:
+            closed += [folder for folder in closed_folders(path)
+                       if _place(folder) not in map(_place, closed) and not excluded_by_cli(folder, exclusions)]
         if inside:
             continue
         reason = unusable_reason(path)
