@@ -60,9 +60,9 @@ enum StudioSmoke {
         let textView = c.content!, frameBefore = c.window!.frame, textBefore = textView.frame.size
         picture("text")
         check("the text fills the window", textView.frame.width == c.window!.contentLayoutRect.width && textView.frame.height == c.window!.contentLayoutRect.height, "\(textView.frame) \(c.window!.contentLayoutRect)")
-        check("the bar's button for the result is not pressed in", c.bar.resultItem?.isSelected(at: 0) == false)
+        check("the bar's button offers to show the result", c.bar.resultItem?.label == "Show Result")
         c.bar.pressResult(nil)
-        check("the bar's button shows the pane beside the text", s.isShown && c.split.splitViewItems.count == 3 && c.bar.resultItem?.isSelected(at: 0) == true)
+        check("the bar's button shows the pane beside the text", s.isShown && c.split.splitViewItems.count == 3 && c.bar.resultItem?.label == "Hide Result")
         c.window!.layoutIfNeeded()
         let wanted = CGFloat(Settings.number("studioPaneWidth"))
         check("the pane has the width of the setting", abs(s.pane!.frame.width - wanted) < 2 || textView.frame.width == CGFloat(Settings.number("studioMinEditorWidth")), "\(s.pane!.frame.width) \(wanted), text \(textView.frame.width)")

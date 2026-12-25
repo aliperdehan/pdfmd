@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.123c — 2026-12-25 — Colophon 0.5.6
+
+Pre-edit state: commit `b82e655a`.
+
+- **Build is the only coloured button of the Mac's bar.** The buttons of the sidebar and
+  of the result turned blue while their pane was shown, so three blue buttons stood side
+  by side. They look the same in both states now, as in the system's own apps; what a
+  press does is in the label ("Show Sidebar", "Hide Sidebar") for VoiceOver.
+- Tests: `--smoke-sidebar`, `--smoke-studio`.
+
 ## v3.35.123b — 2026-12-25 — Colophon 0.5.5
 
 Pre-edit state: commit `7ae09274`.

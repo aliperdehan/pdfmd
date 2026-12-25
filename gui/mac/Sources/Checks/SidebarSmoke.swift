@@ -50,7 +50,7 @@ enum SidebarSmoke {
 
         guard let doc = Smoke.open(dir.appendingPathComponent("report.md")), let c = doc.controller else { print("FAIL open"); exit(1) }
         let side = c.sidebar, tv = c.parts.textView
-        check("a new window has no sidebar, and nothing was started", !c.split.sidebarShown && !side.isActive && FolderServer.running == 0 && c.bar.sideItem?.isSelected(at: 0) == false)
+        check("a new window has no sidebar, and nothing was started", !c.split.sidebarShown && !side.isActive && FolderServer.running == 0 && c.bar.sideItem?.label == "Show Sidebar")
         // opened as a person opens it: it slides out of nothing, and what is put in then must grow with it
         let before = c.window!.frame
         c.split.setSidebar(true, animated: true)
@@ -64,7 +64,7 @@ enum SidebarSmoke {
         PDFSmoke.wait(0.5) { false }
         let full = c.content.frame.width, started = Bench.now()
         c.bar.pressSidebar(nil)
-        check("the button shows it, the window keeps its size", c.split.sidebarShown && side.isActive && c.bar.sideItem?.isSelected(at: 0) == true && Settings.flag("sidebarShown"))
+        check("the button shows it, the window keeps its size", c.split.sidebarShown && side.isActive && c.bar.sideItem?.label == "Hide Sidebar" && Settings.flag("sidebarShown"))
         c.window!.layoutIfNeeded()
         check("opening it leaves the setting alone", Settings.number("sidebarWidth") == 220, "\(Settings.number("sidebarWidth"))")
         check("it has the width of the setting", abs(c.split.sidebarWidth - 220) < 2 && c.content.frame.width <= full - 220, "\(c.split.sidebarWidth), text \(c.content.frame.width) of \(full)")

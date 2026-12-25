@@ -98,10 +98,10 @@ extension NSSplitView {
 final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
     weak var owner: EditorWindowController?
     private static let build = NSToolbarItem.Identifier("build"), result = NSToolbarItem.Identifier("result"), side = NSToolbarItem.Identifier("sidebar"), insert = NSToolbarItem.Identifier("insert")
-    private(set) var sideItem: NSToolbarItemGroup?
+    private(set) var sideItem: NSToolbarItem?
     private(set) var insertItem: NSMenuToolbarItem?
     private(set) var buildItem: NSMenuToolbarItem?
-    private(set) var resultItem: NSToolbarItemGroup?
+    private(set) var resultItem: NSToolbarItem?
 
     /// Before the window gets its remembered frame: a bar added afterwards makes the window higher every time it opens.
     func install(in window: NSWindow) {
@@ -144,13 +144,13 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
             insertItem = item
             return item
         case Self.side:
-            let item = pane(id, "Sidebar", "sidebar.leading", #selector(pressSidebar(_:)))
+            let item = pane(id, "sidebar.leading", #selector(pressSidebar(_:)))
             item.isNavigational = true          // left of the name
             sideItem = item
             refresh()
             return item
         case Self.result:
-            let item = pane(id, "Result", "sidebar.trailing", #selector(pressResult(_:)))
+            let item = pane(id, "sidebar.trailing", #selector(pressResult(_:)))
             resultItem = item
             refresh()
             return item
@@ -159,11 +159,14 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
         }
     }
 
-    /// A button that stays pressed in while its pane is shown.
-    private func pane(_ id: NSToolbarItem.Identifier, _ label: String, _ symbol: String, _ action: Selector) -> NSToolbarItemGroup {
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)!
-        let item = NSToolbarItemGroup(itemIdentifier: id, images: [image], selectionMode: .selectAny, labels: [label], target: self, action: action)
-        item.label = label
+    /// The button of a pane. It looks the same whether the pane is shown or not, as in the system's apps: the pane says that itself, and Build stays the only button in colour.
+    /// What a press does is in its label (`refresh`), for VoiceOver and the menu of a narrow window.
+    private func pane(_ id: NSToolbarItem.Identifier, _ symbol: String, _ action: Selector) -> NSToolbarItem {
+        let item = NSToolbarItem(itemIdentifier: id)
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        item.isBordered = true
+        item.target = self
+        item.action = action
         return item
     }
 
@@ -173,16 +176,16 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
         return key.isEmpty ? "" : " (\(Shortcuts.label(key)))"
     }
 
-    /// What the buttons say and which one is pressed in.
+    /// What the buttons say.
     func refresh() {
         let running = owner?.builder.running == true, shown = owner?.studio.isShown == true, side = owner?.split?.sidebarShown == true
         let name: String = (owner?.document as? NSDocument)?.displayName ?? "this file"
         buildItem?.title = running ? "Stop" : "Build"
         buildItem?.toolTip = running ? "Stop the build" : "Build \(name)" + key("file.build")
-        sideItem?.setSelected(side, at: 0)
-        sideItem?.subitems.first?.toolTip = (side ? "Hide the files and the outline" : "Show the files and the outline") + key("view.sidePanel")
-        resultItem?.setSelected(shown, at: 0)
-        resultItem?.subitems.first?.toolTip = (shown ? "Hide the result" : "Show the result beside the text") + key("view.preview")
+        sideItem?.label = side ? "Hide Sidebar" : "Show Sidebar"
+        sideItem?.toolTip = (side ? "Hide the files and the outline" : "Show the files and the outline") + key("view.sidePanel")
+        resultItem?.label = shown ? "Hide Result" : "Show Result"
+        resultItem?.toolTip = (shown ? "Hide the result" : "Show the result beside the text") + key("view.preview")
     }
 
     @objc func pressBuild(_ sender: Any?) { owner?.builder.running == true ? owner?.builder.stop() : owner?.buildDocument(sender) }
