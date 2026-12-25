@@ -16,7 +16,7 @@ from contextvars import ContextVar
 from pathlib import Path, PureWindowsPath
 
 from pdfmd_base import core
-from pdfmd_base.markdown import DISPLAY_MATH, escaped_opener
+from pdfmd_base.markdown import DISPLAY_MATH, escaped_opener, front_block_end
 from pdfmd_config import limits
 from pdfmd_log import emit
 
@@ -130,9 +130,8 @@ def _source_lines(text):
 
 
 def _without_metadata(text):
-    front = _COMMENTS.match(text)
-    if front and front.lastgroup == "front":
-        text = text[front.end():].lstrip("\n")
+    if end := front_block_end(text):
+        text = text[end:].lstrip("\n")
     text = core.strip_part_front_matter(text)
     for comment in source_matches(text, _COMMENTS, container_fences=True):
         if comment.lastgroup == "html" and not comment[0].endswith("-->"):

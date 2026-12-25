@@ -2,23 +2,72 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 
 LIST_MARKER_RE = re.compile(r" {0,3}(?:[-+*]|([0-9]+)[.)]) +")
 QUOTE_MARKER_RE = re.compile(r" {0,3}> ?")
 ATX_START_RE = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
-FRONT_BLOCK_RE = re.compile(r"(?ms)\A\ufeff?(?:[ \t]*\n)*(?:---[ \t]*\n(?=[ \t]*\S).*?^(?:---|\.\.\.)"
-                    r"|\+\+\+[ \t]*\n.*?^\+\+\+)[ \t]*(?:\n|$)")
+# What stands before the first line of a YAML block that says anything, and such a line when it is plainly `key:`.
+YAML_COMMENTS_RE = re.compile(r"(?:[ \t]*(?:#[^\n]*|\r)?\n)*(?:[ \t]*#[^\n]*\Z)?")
+YAML_KEY_RE = re.compile(r"[ \t]*\w[\w .-]*:(?:[ \t\r\n]|\Z)")
+
+
+@lru_cache(maxsize=32)
+def yaml_root_is_text(block: str) -> bool:
+    """Whether the YAML between two fences is something else than a mapping: a sentence, a number, a list. Pandoc then
+    reads the block as text. A block with nothing in it but comments, or `null`, is empty front matter; one that does
+    not parse is front matter with a mistake, which Pandoc's error names."""
+    start = YAML_COMMENTS_RE.match(block).end()
+    if not block[start:start + 1] or YAML_KEY_RE.match(block, start):
+        return False                                       # empty, or a mapping (or a mistake): nothing to parse
+    from pdfmd_yaml_support import yaml
+    if yaml is None:
+        return False
+    loader = None
+    try:
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)(block)
+        root = loader.get_node() if loader.check_node() else None        # the first document only, as Pandoc does
+    except (yaml.YAMLError, RecursionError, ValueError):
+        return False
+    finally:
+        if loader is not None:
+            loader.dispose()
+    return not (root is None or isinstance(root, yaml.MappingNode) or root.tag == "tag:yaml.org,2002:null")
+
+
+class FrontPattern:
+    """A pattern for the front matter at the top of a text, which matches only when its group ``yaml`` is front matter
+    (`yaml_root_is_text`). It has the two methods of a compiled pattern that its readers use."""
+
+    def __init__(self, pattern: str, flags=0):
+        self.pattern = re.compile(pattern, flags)
+
+    def match(self, text: str):
+        found = self.pattern.match(text)
+        return None if found is None or yaml_root_is_text(found["yaml"] or "") else found
+
+    def sub(self, replacement, text: str, count: int = 0) -> str:
+        found = self.match(text)
+        if found is None:
+            return text
+        new = replacement(found) if callable(replacement) else found.expand(replacement)
+        return new + text[found.end():]
+
+
+FRONT_BLOCK_RE = FrontPattern(r"(?ms)\A\ufeff?(?:[ \t]*\n)*(?:---[ \t]*\n(?=[ \t]*\S)(?P<yaml>.*?)^(?:---|\.\.\.)"
+                              r"|\+\+\+[ \t]*\n.*?^\+\+\+)[ \t]*(?:\n|$)")
 # Front matter as settings: the one rule for every lookup, Pandoc's own. `---` and then a blank line is a horizontal rule,
 # and the text up to a second rule is prose; `---` straight after `---` is an empty block, which has nothing to read. Any
-# number of lines that are empty or hold spaces and tabs may come first; the `---` itself is not indented.
+# number of lines that are empty or hold spaces and tabs may come first; the `---` itself is not indented. A block that is
+# no mapping (a sentence, a list) is text as well, which FrontPattern checks.
 BLANK_LINES = r"(?:[ \t]*\r?\n)*"
 FRONT_MATTER = (BLANK_LINES + r"---[ \t]*\r?\n(?=[ \t]*\S)(?!(?:---|\.\.\.)[ \t]*\r?(?:\n|$))"
                 r"(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)")
-FRONT_MATTER_RE = re.compile(r"\A" + FRONT_MATTER, re.DOTALL)
+FRONT_MATTER_RE = FrontPattern(r"\A" + FRONT_MATTER, re.DOTALL)
 # The same block for what passes over it: a byte order mark may come first, and an empty block counts.
-FRONT_LINES_RE = re.compile(r"\A\ufeff?(?:" + FRONT_MATTER + "|" + BLANK_LINES + r"---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$))", re.DOTALL)
+FRONT_LINES_RE = FrontPattern(r"\A\ufeff?(?:" + FRONT_MATTER + "|" + BLANK_LINES + r"---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$))", re.DOTALL)
 # A metadata file is YAML from its first line, so a blank line after its `---` changes nothing there.
 METADATA_FENCE_RE = re.compile(r"\A" + BLANK_LINES + r"---[ \t]*\r?\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)", re.DOTALL)
 DISPLAY_MATH = r"(?<![\\$])(?:\\\\)*\$\$.*?(?<![\\$])(?:\\\\)*\$\$"

@@ -1,5 +1,43 @@
 # Changelog — pdfmd.py
 
+## v3.35.148 — 2026-12-25 — a sentence between two rules is text, not front matter
+
+Pre-edit state: commit `e2c0eade`.
+
+- Fix: **a sentence between two rules at the top of a part or a chapter was dropped
+  without a word.** Such a block has the shape of front matter:
+
+  ```
+  ---
+  Important prose, no YAML
+  ---
+  ```
+
+  pdfmd went by the shape alone, so a part, a chapter of a report (`-r`), an embedded note
+  and the built-in renderer (`--engine inkmd`) took the sentence off as front matter. With
+  `--stop-at markdown` the line `pdfmd-assembled: true` landed inside the prose, and the
+  written file did not build.
+- **A block that is no mapping (a sentence, a number, a list) is text**, with or without
+  blank lines before it, as in Pandoc (measured with 3.13). An empty block, a block of
+  comments and one that says `null` stay front matter. So does one whose YAML does not
+  parse, since that is usually a mistake, which Pandoc's error names.
+- The rule stands in one place, `FrontPattern` and `yaml_root_is_text()` in
+  `lib/pdfmd_base/markdown.py`, which all lookups share. The YAML is parsed only when its
+  first line does not look like `key:`, and once per block. A block of 5 MB of prose takes
+  0.1 s, or 2 s with the bundled PyYAML; 20,000 rules in a file take no measurable time.
+- The entry of 3.35.143 says "No other document is read differently". That was wrong: a
+  document with blank lines before such a block of prose lost the prose from that version
+  on. Without blank lines it had been lost before that.
+- A document that begins with such a block and has no other front matter is now read as
+  GitHub Markdown, like any document without front matter: a rule and a heading, where
+  Pandoc's Markdown reader made a small table of it.
+- Tests: `tests/test_reader.py`: 15 blocks that are text and 24 that are front matter, each
+  with three beginnings, with the installed and the bundled PyYAML; a part, a chapter, an
+  embedded note, `--stop-at markdown` and the build of what it wrote; no parsing for
+  ordinary front matter. Built by hand as well: inkmd to PDF, lists, numbers and a comment
+  before the text. Not changed: `%%comments%%`, tags and links of an Obsidian document stay
+  as typed inside such a block.
+
 ## v3.35.147 — 2026-12-25 — an output never replaces an input that could not be read
 
 Pre-edit state: commit `37ef6b48`.

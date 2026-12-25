@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -588,6 +589,68 @@ class OneFrontMatterRule(unittest.TestCase):
             with self.subTest(start=start):
                 self.assertFalse(pdfmd.has_yaml_frontmatter(start + self.FRONT))
 
+    # Measured with Pandoc 3.13, with and without blank lines before the block.
+    TEXT_BLOCKS = ("Important prose, no YAML", "two lines\nof prose", "42", "true", "- a\n- b", "- a: b", "[a, b]", "a:b", "http://x.y/z",
+                   '"quoted: prose"', "# Heading\ntext", "# c\n\nprose", "x #y: z", "\u2014 dash", "text\n--- more")
+    FRONT_BLOCKS = ("a: b", "a:", "# c\na: b", "a: b\n\nc: d", '"a": b', "? a\n: b", "{a: b}", "{}", "&x a: b", "1: b", "\u0416\u0443\u043a: b",
+                    "Note: important text", "# c", "# c\n# d", "null", "~",                              # empty, or only comments
+                    "a: b: c", "[unclosed", "**Bold** text", "one\ntwo: three", "text\n\nmore: x", "- a\nb", "a\x07b", "- *x")   # mistakes
+
+    def test_a_block_that_is_no_mapping_is_text(self):
+        import pdfmd_yaml
+        import pdfmd_yaml_support
+        from pdfmd_assemble import mark_assembled
+        from pdfmd_base import markdown
+
+        self.addCleanup(markdown.yaml_root_is_text.cache_clear)
+        for backend in (pdfmd_yaml_support.yaml, pdfmd_yaml):
+            markdown.yaml_root_is_text.cache_clear()
+            with mock.patch.object(pdfmd_yaml_support, "yaml", backend):
+                for blocks, front in ((self.TEXT_BLOCKS, False), (self.FRONT_BLOCKS, True)):
+                    for block in blocks:
+                        for start in ("", "\n", " \n\n"):
+                            with self.subTest(backend=backend.__name__, block=block, start=start):
+                                text = f"{start}---\n{block}\n---\n\nBeta\n"
+                                self.assertEqual(pdfmd.has_yaml_frontmatter(text), front)
+                                self.assertEqual(markdown.front_block_end(text) > 0, front)
+                                self.assertEqual(markdown.front_line_count(text.split("\n")) > 0, front)
+                                self.assertEqual(pdfmd.strip_part_front_matter(text), "\nBeta\n" if front else text)
+                                if not front:
+                                    self.assertTrue(mark_assembled(text).startswith(text))
+        self.assertTrue(pdfmd.has_yaml_frontmatter("---\n---\n\nBeta\n"))
+        self.assertEqual(markdown.front_block_end("+++\nprose\n+++\n"), 14)
+
+    def test_the_yaml_is_parsed_only_when_the_first_line_leaves_a_doubt(self):
+        import pdfmd_yaml_support
+        from pdfmd_base import markdown
+
+        markdown.yaml_root_is_text.cache_clear()
+        self.addCleanup(markdown.yaml_root_is_text.cache_clear)
+        with mock.patch.object(pdfmd_yaml_support, "yaml") as backend:
+            for text in (self.FRONT, "---\n# c\n\n  a b-c.d: 1\n---\n", "---\n# c\n---\n", "---\n---\n", "Text.\n", "\n# Title\n"):
+                pdfmd.has_yaml_frontmatter(text)
+            self.assertEqual(backend.mock_calls, [])
+
+    @needs_pandoc(3, 1, 3)
+    def test_prose_between_two_rules_reaches_the_output(self):
+        for start in ("\n", ""):
+            with self.subTest(start=start), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                prose = f"{start}---\nImportant prose, no YAML\n---\n\nBeta\n"
+                (root / "parts").mkdir()
+                for name, text in (("c.md", prose), ("parts/01.md", prose), ("a.md", "# First\n"),
+                                   ("s.md", "---\ntitle: T\npdfmd-options: {parts: true}\n---\n\nStart\n"),
+                                   ("n.md", "---\ntitle: T\npdfmd-options: {flavour: obsidian}\n---\n\n![[c]]\n")):
+                    (root / name).write_text(text, encoding="utf-8")
+                for arguments, output in ((("s.md", "--to", "plain"), "s.txt"), (("-r", "a.md", "c.md", "--to", "plain"), "r.txt"),
+                                          (("n.md", "--to", "plain"), "n.txt"), (("c.md", "--stop-at", "markdown"), "whole.md"),
+                                          (("whole.md", "--to", "plain"), "w.txt")):
+                    done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments, "-o", output], cwd=root,
+                                          capture_output=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertIn("Important prose, no YAML", (root / output).read_text(encoding="utf-8"), output)
+                self.assertTrue((root / "whole.md").read_text(encoding="utf-8").startswith(prose))
+
     def test_chapter_in_prose_leaves_the_file_in_a_report(self):
         with tempfile.TemporaryDirectory() as folder:
             for name, text in (("a.md", self.PROSE), ("b.md", "Words.\nchapter: one of them\n"),
@@ -668,7 +731,6 @@ class OneFrontMatterRule(unittest.TestCase):
 
     def test_excerpt_edits_keep_every_shape_of_a_metadata_file(self):
         from pdfmd_excerpts import detach
-        from unittest import mock
 
         seen = []
 

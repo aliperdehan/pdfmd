@@ -2016,7 +2016,8 @@ So does one with line blocks (two or more lines that begin with `| ` and
 have no other bar), raw LaTeX or inline notes outside code.
 Front matter opens with `---` and closes with `---` or `...`. Blank lines may
 stand before it; a blank line straight after the first `---` makes that line a
-horizontal rule and the text below it prose.
+horizontal rule and the text below it prose. What is not `key: value` lines (a
+sentence, a number or a list between two rules) is text too, as in Pandoc.
 
 A document that already has front matter is assumed to already target
 Pandoc and is left on the default reader -- as is anything given
