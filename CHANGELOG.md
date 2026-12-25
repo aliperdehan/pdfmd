@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.152 — 2026-12-25 — a chapter that cannot be used is named, not dropped
+
+Pre-edit state: commit `4d11c81a`.
+
+- Fix: **a chapter named on the command line that could not be used was dropped without a
+  word.** `pdfmd -r z.md nothere.md --to html -o o.html` wrote the report without
+  `nothere.md`, never named it and ended with exit status 0, with `--strict` too. So did a
+  link that leads nowhere, a folder called `bad.md` without Markdown files, and a file
+  that is not `.md`.
+- Each now has the rule of a file that is not UTF-8 text (3.35.146, 3.35.150): the report
+  is written, the path is named with the reason (`report-file-unusable`) and again as
+  `FAIL  nothere.md  (not in the report)`, and the exit status is 1. With `--strict`
+  nothing is written and an earlier output stays. `-i` leaves such a path out on purpose.
+- Fix: `pdfmd -r .` ended in a traceback when the folder held a file without read
+  permission or a link that leads nowhere; they now have the same rule. A folder called
+  `x.md` that is only found there ended in a traceback as well and is passed over.
+- With `--json` a path that does not exist stopped the report before anything was built.
+  It now goes on like the same command without `--json`.
+- To know: `pdfmd -r *` in a folder with other files (pictures, an earlier PDF) names each
+  of them and ends with exit status 1, since the shell puts them on the command line. Name
+  the folder (`-r .`) or the chapters (`-r *.md`).
+- Tests: `tests/test_undecodable_input.py`: nine paths and folders, each without and with
+  `--strict`, the records, `-i`, `--recursive`, and `-o` naming a closed file. The permission test
+  is skipped on Windows and for root, the links where none can be made.
+
 ## v3.35.151 — 2026-12-25 — an unreadable file left out with -i is not replaced either
 
 Pre-edit state: commit `4313de35`.

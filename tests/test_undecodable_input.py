@@ -212,6 +212,87 @@ class Undecodable(unittest.TestCase):
         self.run_pdfmd("-r", "z.md", "b.md", "-i", "b.md", "--strict", "--to", "html", "-o", "all.html", code=0)
         self.assertEqual(self.built(), ["all.html"])
 
+    def link(self, name: str, target: str) -> str:
+        path = self.folder / name
+        path.parent.mkdir(exist_ok=True)
+        try:
+            path.symlink_to(target)
+        except OSError:                                                         # Windows without the right to make links
+            self.skipTest("no symbolic links here")
+        return name
+
+    def unusable(self, name: str, reason: str, *paths: str) -> None:
+        """The report of ``paths`` lacks ``name``: written with a failure, and under --strict not written."""
+        output = self.folder / "all.html"
+        if output.exists():
+            output.unlink()
+        said = self.run_pdfmd("-r", *paths, "--to", "html", "-o", "all.html")
+        self.assertEqual(said.count(f"{name}: {reason}"), 1, said)
+        self.assertIn(f"FAIL  {name}  (not in the report)", self.stdout)
+        self.assertIn("Zed", output.read_text(encoding="utf-8"))
+        output.write_bytes(b"an earlier build")
+        said = self.run_pdfmd("-r", *paths, "--to", "html", "-o", "all.html", "--strict")
+        self.assertIn(f"--strict stopped it, because it would lack {name}; nothing was written", said)
+        self.assertEqual(output.read_bytes(), b"an earlier build")
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_named_path_that_is_no_chapter_is_said(self):
+        self.write("z.md", b"Zed.\n")
+        self.write("c.rst", b"C\n")
+        (self.folder / "bad.md").mkdir()
+        for name, reason in (("nothere.md", "no such file"), ("nothere", "no such file"), ("c.rst", "a chapter of a report is a Markdown"),
+                             ("bad.md", "a folder with no Markdown (.md) file in it")):
+            with self.subTest(name=name):
+                self.unusable(name, reason, "z.md", name)
+        self.run_pdfmd("-r", "z.md", "nothere.md", "c.rst", "-i", "nothere.md", "-i", "c.rst", "--strict", "--to", "html", "-o", "all.html", code=0)
+        self.assertIn("nothere.md: no such file", self.run_pdfmd("-r", "nothere.md", "--to", "html", "-o", "none.html"))
+        self.assertFalse((self.folder / "none.html").exists())
+        self.write("bad.md/in.md", b"Inside.\n")                               # a folder like any other
+        self.run_pdfmd("-r", "z.md", "bad.md", "--strict", "--to", "html", "-o", "all.html", code=0)
+        self.assertIn("Inside", (self.folder / "all.html").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_the_record_of_a_report_with_a_missing_chapter(self):
+        self.write("z.md", b"Zed.\n")
+        for strict in ((), ("--strict",)):
+            with self.subTest(strict=strict):
+                self.run_pdfmd("-r", "z.md", "nothere.md", "--to", "html", "-o", "all.html", "--json", *strict)
+                record = json.loads(self.stdout)
+                self.assertEqual((record["status"], record["exit_code"], record["error"]["id"]), ("failed", 1, "report-file-unusable"))
+                self.assertEqual(self.built(), [] if strict else ["all.html"])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_links_that_lead_nowhere(self):
+        self.write("in/z.md", b"Zed.\n")
+        for name, target, reason in (("in/dead.md", "gone.md", "a link to a file that does not exist"), ("in/loop.md", "loop.md", "")):
+            self.link(name, target)
+            for paths in (("in/z.md", name), ("in",)):
+                with self.subTest(name=name, paths=paths):
+                    self.unusable(name, reason, *paths)
+            (self.folder / name).unlink()
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "permissions do not stop this user")
+    def test_a_file_without_permission(self):
+        self.write("in/z.md", b"Zed.\n")
+        closed = self.folder / self.write("in/closed.md", b"Closed.\n")
+        closed.chmod(0)
+        self.addCleanup(closed.chmod, 0o600)
+        for paths in (("in/z.md", "in/closed.md"), ("in",)):
+            with self.subTest(paths=paths):
+                self.unusable("in/closed.md", "Permission denied", *paths)
+        self.run_pdfmd("-r", "in", "-i", "closed.md", "--strict", "--to", "html", "-o", "all.html", code=0)
+        self.assertIn("is the source itself", self.run_pdfmd("-r", "in", "-i", "closed.md", "--to", "gfm", "-o", "in/closed.md"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_folder_named_like_a_chapter_is_passed_over(self):
+        self.write("in/z.md", b"Zed.\n")
+        self.write("in/x.md/y.md", b"Why.\n")
+        said = self.run_pdfmd("-r", "in", "--strict", "--to", "html", "-o", "all.html", code=0)
+        self.assertNotIn("x.md", said + self.stdout)
+        self.run_pdfmd("-r", "in", "--recursive", "--strict", "--to", "html", "-o", "all.html", code=0)
+        self.assertIn("Why", (self.folder / "all.html").read_text(encoding="utf-8"))
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_a_report_still_knows_what_the_unread_file_is(self):
         self.write("a.md", b"# Alpha\n")

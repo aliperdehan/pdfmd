@@ -107,7 +107,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   `input-not-text` (lib/pdfmd_run/undecodable.py, 3.35.123), which names the file and what it is. In a batch (`-j`
   included) that input alone fails, and a report is written without it, both with exit status 1 (3.35.146). It stays
   a source in every check that keeps an output from replacing one (3.35.147). With `--strict` or the setting
-  `strict`, `-r` writes nothing rather than drop a file (`report-strict-unread`, 3.35.150); `-b` does not change. `--from docx` does not build
+  `strict`, `-r` writes nothing rather than drop a file (`report-strict-unread`, 3.35.150); `-b` does not change. The same goes for a path given to `-r` that is no
+  chapter (missing, not `.md`) and a file that cannot be opened (`report-file-unusable`, 3.35.152). `--from docx` does not build
   such a file: Office files have no route through Pandoc, under their own extension either.
 - Windows PATH lookup skips unlaunchable bare files with `tool-path-unusable`, checking the same folder for an executable before moving on.
 - Pandoc template and partial text uses LF before editing, so the Typst page-number override also matches Windows CRLF output.

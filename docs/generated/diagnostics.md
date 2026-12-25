@@ -433,6 +433,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `remote-images-off` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `report-chapter-unnumbered` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
 | `report-failed` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
+| `report-file-unusable` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `report-filter` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `report-log` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `report-note` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |

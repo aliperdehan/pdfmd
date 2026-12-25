@@ -7,6 +7,7 @@ a second copy with its own state). Every helper is called through the names boun
 from __future__ import annotations
 
 import contextlib
+import os
 import re
 import sys
 from pathlib import Path
@@ -38,7 +39,7 @@ def run(core, **options) -> None:
 
 
 def missing(unread) -> list:
-    """The unread files the report should have had: not one left out with -i, whose error is None."""
+    """The files the report should have had, each with its error or the reason in words: not one left out with -i, whose error is None."""
     return [(file, error) for file, error in unread if error is not None]
 
 
@@ -105,23 +106,22 @@ def _run(core, *, records, unread,
     warning_capture, weasyprint_math_args = core.warning_capture, core.weasyprint_math_args
     width_filter_args, write_assembled_markdown = core.width_filter_args, core.write_assembled_markdown
 
-    if args.json:
-        for path in paths:
-            if not path.exists():
-                raise UsageError(f"{path}: no such file or directory")
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
                                      unread)
-    for _, error in missing(unread):
+    for file, error in missing(unread):
         from pdfmd_run.undecodable import message
 
-        emit("error", "input-not-text", message(error) or str(error), file=sys.stderr)
+        if isinstance(error, UnicodeDecodeError):
+            emit("error", "input-not-text", message(error) or str(error), file=sys.stderr)
+        else:
+            emit("error", "report-file-unusable", f"{display_path(file)}: {error}", file=sys.stderr)
     if target_format == ASSEMBLED_FORMAT:
         files = [file for file in files if not is_assembled_document(file)]
     if not files and missing(unread):
         raise SystemExit(1)
     if not files:
         raise UsageError("No Markdown files found for the report")
-    unread_files = [file for file, _ in unread]
+    unread_files = [file for file, _ in unread if os.path.exists(file)]
     records.enter_context(input_scope([*files, *unread_files]))
     # --no-auto and its pdfmd-options counterpart are decided from
     # files[0] only, same as the reader/documentclass/pdf-engine
