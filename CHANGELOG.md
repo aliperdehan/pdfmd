@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.195a — 2026-12-25
+
+Pre-edit state: commit `19d5f170`.
+
+- Tests only: `tests/test_brand.py` takes the scratch folders every test module has to use
+  (`isolation_support`); it reads files of the repository only, so nothing had gone wrong.
+
 ## v3.35.195 — 2026-12-25 — Colophon 0.5.46
 
 Pre-edit state: commit `c802c2f7`.
