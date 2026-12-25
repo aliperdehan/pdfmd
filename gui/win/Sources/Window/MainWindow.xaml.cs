@@ -80,6 +80,21 @@ public partial class MainWindow : Window
     }
 
     internal TabStrip TabsForSmoke => Tabs;
+
+    /// <summary>A press in the title bar as it arrives here: on a tab from WPF, on a part of the frame from Windows (the maximise button, let go outside it).</summary>
+    internal void PressBarForSmoke(bool onTab)
+    {
+        if (onTab)
+        {
+            Tabs.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+                { RoutedEvent = PreviewMouseDownEvent });
+            return;
+        }
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        WindowFrame.SendMessage(handle, 0x00A1, (nint)WindowFrame.Part.Maximise, 0);
+        WindowFrame.SendMessage(handle, 0x02A2, 0, 0);
+    }
+
     internal string BarForSmoke => TitleBar.Background + " " + (TitleBar.TryFindResource("PanelBrush") ?? "none");
 
     internal bool IsSmoke { get; set; }
@@ -163,7 +178,10 @@ public partial class MainWindow : Window
         System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)?.AddHook(
             (nint _, int message, nint command, nint key, ref bool handled) => { handled |= IsLoneAlt(message, command, key); return 0; });
         Theme.ApplyTitleBar(this, Theme.IsDark());
-        new WindowFrame(this, TitleBar, MaximiseButton).Attach();
+        var frame = new WindowFrame(this, TitleBar, MaximiseButton);
+        frame.Pressed += ClosePageMenus;
+        TitleBar.PreviewMouseDown += (_, _) => ClosePageMenus();
+        frame.Attach();
         ShowState();      // a window that opens maximised sends no change of its state
     }
 
