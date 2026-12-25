@@ -1183,7 +1183,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--tables-inline", action="store_true",
                         help="with --extract-tables: write each table's data inside its `.csv` block, no files")
     parser.add_argument("--dry-run", action="store_true",
-                        help="with --json and a named input, preview a build without writing. "
+                        help="with a named input, say what a build would read and write (--json: the plan). "
                              "With --fix-tables, --extract-tables, --expand-tables, --history-to-file, --history-to-notes or "
                              "--history-restore: show what would change and write nothing")
     parser.add_argument("--line-numbers", nargs="?", const="1", metavar="STEP",

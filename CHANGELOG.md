@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.206 — 2026-12-26
+
+Pre-edit state: commit `0c66652f`.
+
+- `pdfmd report --dry-run` wrote the PDF: without `--json` the option was ignored for a
+  build. It now says in words what a build would read and write (and whether that file is
+  there already), the engine that is tried first and what was found beside the document,
+  and writes nothing. It is the plan that `--json --dry-run` gives, which is unchanged.
+- One document, or one report with `-r`. Without a name, for a batch and with `-o -` it is
+  refused with a sentence, where it built before. So it is for commands that write and
+  have no preview (`--split`, `--init`, `--clear-cache`, `--trust` and others): "--dry-run
+  has no preview for --split".
+- Not covered: like the JSON plan it needs a source document, so a PDF or an e-book as
+  input is refused.
+- Tests: tests/test_dry_run.py (files and times unchanged, a report, `-q`, the refusals,
+  and a test that makes a new command say whether it writes).
+
 ## v3.35.205 — 2026-12-26 — Colophon 0.5.61
 
 Pre-edit state: commit `011feac3`.

@@ -2883,7 +2883,12 @@ stderr. This also works for one combined report (`--report`) from source
 documents. Use separate invocations for PDF inputs, batch files or unrelated
 writers. The command needs a file destination.
 
-Add `--dry-run` to preview a named source or combined report. The result
+`pdfmd FILE --dry-run` says what a build of the document would read and write, which engine
+it tries first and what it found beside it, and writes nothing (one document, or one report
+with `-r`). A command that writes and has no preview, such as `--split` or `--init`, refuses
+the option.
+
+With `--json` the preview is the whole plan. The result
 includes `dry_run: true`, the ordered `inputs` in the selected path form,
 the planned `outputs` with null byte counts and the first available engine
 in `engine.chosen` (null for an engine-free writer). `engine.used` stays null.

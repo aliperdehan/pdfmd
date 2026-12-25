@@ -527,6 +527,9 @@ def catalogue():
     add("output-large",
         "The generated file exceeds the output size budget.",
         "Reduce embedded resources or adjust --max-output-mb.")
+    add("dry-run",
+        "The plan of a build that was asked for with --dry-run; nothing was written.",
+        "Run the same command without --dry-run to build.")
     add("output-locked",
         "The file to be written is there already and another program holds it, or it is write-protected.",
         "Close the file in the other program, or remove its write protection, and build again.")

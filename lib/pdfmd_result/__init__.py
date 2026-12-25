@@ -386,8 +386,12 @@ class Result:
         }
 
 
-def run(build, argv):
-    """Write the one stdout object after the command and its diagnostics finish."""
+def as_json(payload):
+    print(json.dumps(payload, default=str))
+
+
+def run(build, argv, write=as_json):
+    """Write the one stdout object after the command and its diagnostics finish. `write`: who writes it, when it is not the JSON."""
     result = Result()
     token = RESULT_LISTENER.set(result.event)
     status, detail = 0, None
@@ -419,4 +423,4 @@ def run(build, argv):
     finally:
         RESULT_LISTENER.reset(token)
         payload = result.report if status in (0, 1, None) and result.report is not None else result.record(status, detail)
-        print(json.dumps(payload, default=str))
+        write(payload)

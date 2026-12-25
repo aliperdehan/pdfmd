@@ -156,6 +156,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `document-limit-permission` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `document-tool-path` | [lib/pdfmd_config/tool_paths.py](../../lib/pdfmd_config/tool_paths.py) |
 | `document-user-setting` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
+| `dry-run` | [lib/pdfmd_result/dry_run.py](../../lib/pdfmd_result/dry_run.py) |
 | `ebook-math-text` | [lib/pdfmd_lua/ebook.lua](../../lib/pdfmd_lua/ebook.lua) |
 | `edit-attachment-loss` | [lib/pdfmd_edit/command.py](../../lib/pdfmd_edit/command.py) |
 | `edit-build` | [lib/pdfmd_edit/command.py](../../lib/pdfmd_edit/command.py) |
