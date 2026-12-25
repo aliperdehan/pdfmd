@@ -18,7 +18,8 @@ YAML_KEY_RE = re.compile(r"[ \t]*\w[\w .-]*:(?:[ \t\r\n]|\Z)")
 def yaml_root_is_text(block: str) -> bool:
     """Whether the YAML between two fences is something else than a mapping: a sentence, a number, a list. Pandoc then
     reads the block as text. A block with nothing in it but comments, or `null`, is empty front matter; one that does
-    not parse is front matter with a mistake, which Pandoc's error names."""
+    not parse is front matter with a mistake. Pandoc's error names that in the first file it reads; where pdfmd takes the
+    block off before Pandoc sees it, pdfmd_metadata.left_out warns."""
     start = YAML_COMMENTS_RE.match(block).end()
     if not block[start:start + 1] or YAML_KEY_RE.match(block, start):
         return False                                       # empty, or a mapping (or a mistake): nothing to parse
@@ -153,6 +154,25 @@ def front_block_end(text: str) -> int:
     """End of leading YAML or TOML, including its closing delimiter."""
     front = FRONT_BLOCK_RE.match(text)
     return front.end() if front else 0
+
+
+def front_matter_mistake(text: str) -> tuple[int, str] | None:
+    """(line, what is wrong) for leading YAML front matter that does not parse, else None."""
+    front = FRONT_MATTER_RE.match(text)
+    from pdfmd_yaml_support import yaml
+    if front is None or yaml is None:
+        return None
+    first = text.count("\n", 0, front.start("yaml")) + 1
+    try:
+        yaml.compose(front["yaml"], Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    except yaml.YAMLError as error:
+        mark = getattr(error, "problem_mark", None)
+        reason = (getattr(error, "problem", None) or str(error)).split("\n")[0]
+        lines = front["yaml"].count("\n")
+        return first + (min(mark.line, lines) if mark else 0), reason
+    except (RecursionError, ValueError) as error:
+        return first, str(error).split("\n")[0]
+    return None
 
 
 def front_line_count(lines: list[str]) -> int:

@@ -435,13 +435,14 @@ def scaffold_inputs(files: list[Path], active: bool,
                     markers: dict[Path, str] | None = None,
                     select: "set[Path] | None" = None,
                     transform: "Callable[..., str] | None" = None,
-                    metadata_files=(), *, pandoc_source: bool = True, prepare_part=None, reader=None) -> Iterator[list[Path]]:
+                    metadata_files=(), *, pandoc_source: bool = True, prepare_part=None, reader=None,
+                    quiet: bool = False) -> Iterator[list[Path]]:
     """Yield the files to hand Pandoc: the scaffold as is, each part with its
     front matter removed (a hidden temp copy beside it, deleted afterwards;
     a part with nothing to remove is passed through untouched). ``markers``
     maps a part to its key: that part then starts with a raw
     ``\\pdfmdpart{key}`` line (see PARTS_MARKER_DEFS), which records LaTeX's
-    counters at that point in the .aux.
+    counters at that point in the .aux. ``quiet`` is for a pass that prints nothing of the parts.
     """
     if not active:
         yield list(files)
@@ -456,6 +457,8 @@ def scaffold_inputs(files: list[Path], active: bool,
     try:
         for part in files[1:]:
             text = part.read_text(encoding="utf-8-sig")
+            if not (quiet or part in core.PART_CUTS) and (select is None or part in select):       # its top is printed
+                core.deferred("pdfmd_metadata.left_out", "warn")(text, part)
             repaired = core.block_comment_source(text, part, metadata_files)
             if pandoc_source:
                 repaired = repair_controls(repaired, part)

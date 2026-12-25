@@ -651,6 +651,58 @@ class OneFrontMatterRule(unittest.TestCase):
                     self.assertIn("Important prose, no YAML", (root / output).read_text(encoding="utf-8"), output)
                 self.assertTrue((root / "whole.md").read_text(encoding="utf-8").startswith(prose))
 
+    def test_the_line_of_a_mistake_in_the_front_matter(self):
+        from pdfmd_base.markdown import front_matter_mistake
+
+        for text, line in (("---\n**Bold** text\n---\n", 2), ("\n \n---\na: 1\nb: c: d\n---\n", 5), ("---\nauthor: [a, b\n---\n\nT\n", 2),
+                           ("---\nx: *gone\n---\n", 2)):
+            with self.subTest(text=text):
+                self.assertEqual(front_matter_mistake(text)[0], line)
+                self.assertTrue(front_matter_mistake(text)[1])
+        for text in (self.FRONT, self.PROSE, "---\nprose\n---\n", "---\n# c\n---\n", "---\n---\n", "Text.\n", "---\na: [b\n"):
+            with self.subTest(text=text):
+                self.assertIsNone(front_matter_mistake(text))
+
+    @needs_pandoc(3, 1, 3)
+    def test_a_block_that_does_not_parse_is_said_where_it_is_left_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "parts").mkdir()
+            bad = "\n---\n%s\n---\n\n# Sec\n\nBeta\n"
+            note = "---\ntitle: T\npdfmd-options: {flavour: obsidian}\n---\n\n"
+            for name, text in (("c.md", bad % "**KEEPME** do not do this"), ("d.md", bad % "title: X\nauthor: [a, b"), ("parts/01.md", bad % "Note: a: b"),
+                               ("parts/02.md", "# Two\n\nTwo.\n"), ("a.md", "First.\n"),
+                               ("s.md", "---\ntitle: T\npdfmd-options: {parts: true}\n---\n\nStart.\n"),
+                               ("n.md", note + "![[c]]\n\n![[c]]\n"), ("h.md", note + "![[c#Sec]]\n\n[[c#Sec]]\n")):
+                (root / name).write_text(text, encoding="utf-8")
+
+            def run(*arguments):
+                done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=root, capture_output=True, encoding="utf-8")
+                return done.returncode, done.stdout + done.stderr
+
+            plain = ("--to", "plain", "-o", "out.txt")
+            for arguments, said in ((("s.md", *plain), ("parts/01.md:3",)), (("s.md", "--stop-at", "markdown", "-o", "whole.md"), ("parts/01.md:3",)),
+                                    (("s.md", "--engine", "inkmd", "--to", "pdf", "-o", "s.pdf"), ("parts/01.md:3",)),
+                                    (("-r", "a.md", "c.md", "d.md", *plain), ("c.md:3", "d.md:4")), (("n.md", *plain), ("c.md:3",)),
+                                    (("c.md", "--engine", "inkmd", "--to", "pdf", "-o", "c.pdf"), ("c.md:3",)),
+                                    (("h.md", *plain), ()), (("s.md#Two", *plain), ()),                    # only a section is asked for
+                                    (("n.md", "--stop-at", "markdown", "-o", "n2.md"), ()),               # the embed stays a link
+                                    (("-r", "a.md", "c.md", "--stop-at", "markdown", "-o", "r2.md"), ())):  # the block is in the file
+                with self.subTest(arguments=arguments):
+                    code, output = run(*arguments)
+                    self.assertEqual(code, 0, output)
+                    self.assertEqual(output.count("is left out, because its YAML does not parse"), len(said), output)
+                    for place in said:
+                        self.assertIn(f"WARN  {place}: ", output.replace("\\", "/"))
+            self.assertIn("KEEPME", (root / "r2.md").read_text(encoding="utf-8"))
+            for arguments in (("s.md",), ("-r", "a.md", "c.md"), ("n.md",)):
+                with self.subTest(strict=arguments):
+                    self.assertEqual(run(*arguments, *plain, "--strict")[0], 1)
+                    self.assertEqual(run(*arguments, *plain, "--strict", "--mute", "front-matter-left-out,report-chapter-unnumbered")[0], 0)
+            done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "s.md", *plain, "--json"], cwd=root, capture_output=True, encoding="utf-8")
+            warning, = json.loads(done.stdout)["warnings"]
+            self.assertEqual((warning["id"], warning["line"], Path(warning["source"]).name), ("front-matter-left-out", 3, "01.md"))
+
     def test_chapter_in_prose_leaves_the_file_in_a_report(self):
         with tempfile.TemporaryDirectory() as folder:
             for name, text in (("a.md", self.PROSE), ("b.md", "Words.\nchapter: one of them\n"),

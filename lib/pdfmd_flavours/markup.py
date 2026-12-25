@@ -227,7 +227,8 @@ def obsidian_source(text: str, md_path: Path, metadata_files=(), show: bool | No
             from pdfmd_obsidian.notes import embed_notes
 
             show_notes = show_comments_on(md_path, list(metadata_files)) if show is None else show
-            text = embed_notes(text, md_path, metadata_files, embed_directory, preset.comments, show_notes)
+            text = embed_notes(text, md_path, metadata_files, embed_directory, preset.comments, show_notes,
+                               quiet=show is False)
         text = core.embed_source(text, md_path, metadata_files, directory=embed_directory)
     if preset.wikilinks and "[[" in text and not keep_wikilinks:
         try:

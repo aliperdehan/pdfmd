@@ -166,6 +166,7 @@ def assemble_markdown_text(sources: list[Path], drop_later_front_matter: bool,
         if mask_inert:
             text = core.block_comment_source(text, source, plan.metadata_files if plan else excerpt_metadata)
         if index and drop_later_front_matter:
+            core.deferred("pdfmd_metadata.left_out", "warn")(text, source)
             text = core.strip_part_front_matter(text)
         if "hidden" in kinds:
             text = core.deferred("pdfmd_filters.hidden", "strip_hidden")(text)

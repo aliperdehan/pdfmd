@@ -2023,6 +2023,9 @@ Front matter opens with `---` and closes with `---` or `...`. Blank lines may
 stand before it; a blank line straight after the first `---` makes that line a
 horizontal rule and the text below it prose. What is not `key: value` lines (a
 sentence, a number or a list between two rules) is text too, as in Pandoc.
+A block whose YAML does not parse stops a build with Pandoc's error when it opens the document. At the top
+of a part, a later chapter or an embedded note it is left out, with the warning `front-matter-left-out`,
+which names the file, the line and the mistake and makes `--strict` fail.
 
 A document that already has front matter is assumed to already target
 Pandoc and is left on the default reader -- as is anything given

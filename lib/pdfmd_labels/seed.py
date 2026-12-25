@@ -287,7 +287,7 @@ def build_calc_seed(md_path: Path, metadata_files: list[Path], selected: list[Pa
     core.log_cmd(cmd, cwd, verbose)
     started = time.time()
     try:
-        with core.scaffold_inputs(inputs, True, metadata_files=metadata_files) as prepared:
+        with core.scaffold_inputs(inputs, True, metadata_files=metadata_files, quiet=True) as prepared:
             text = core.read_text_best_effort(prepared[0])
             masked = core.block_comment_source(text, md_path, metadata_files)
             if text != masked:

@@ -216,6 +216,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `folder-config-read-failed` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `font-download` | [lib/pdfmd_unicode/download.py](../../lib/pdfmd_unicode/download.py) |
 | `font-retry` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
+| `front-matter-left-out` | [lib/pdfmd_metadata/left_out.py](../../lib/pdfmd_metadata/left_out.py) |
 | `fullcite-block-missing` | [lib/pdfmd_lua/fullcite.lua](../../lib/pdfmd_lua/fullcite.lua) |
 | `fullcite-inline-missing` | [lib/pdfmd_lua/fullcite.lua](../../lib/pdfmd_lua/fullcite.lua) |
 | `global-lua-reader-relative` | [lib/pdfmd_reader/__init__.py](../../lib/pdfmd_reader/__init__.py) |

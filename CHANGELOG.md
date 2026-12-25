@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.153 — 2026-12-25 — a block whose YAML does not parse is named when it is left out
+
+Pre-edit state: commit `f5fb0ec7`.
+
+- Fix: **a block at the top of a part, a later chapter or an embedded note was dropped
+  without a word when its YAML does not parse**, for example `**Important** do not do this`
+  between two rules, `Note: a: b`, or front matter with a mistake such as
+  `author: [a, b`. pdfmd takes the block off before Pandoc reads the file, so Pandoc's
+  error, which names such a block in a document built alone, never came.
+- The build now warns (`front-matter-left-out`) with the file, the line, what the YAML
+  parser says and what to do. `--strict` counts it, `--mute` accepts it, and `--json`
+  lists it with file and line. What is written into the document is the same as before.
+- The built-in renderer (inkmd) and `--to ansi` without Pandoc drop such a block from the
+  document itself as well, so they warn too.
+- Each file is named once per output. Nothing is said where the block is not missing: an
+  embed or a build of one section, `--stop-at markdown` of a report (the block is in the
+  file) and of a document with embedded notes (the embed stays as it is typed).
+- The entry of 3.35.148, `docs/design/flavour.md` and a comment in the code said that
+  Pandoc's error names the mistake. That holds only for the first file; corrected.
+- Tests: `tests/test_reader.py`: ten builds with parts, reports, notes, inkmd and
+  `--stop-at markdown`; `--strict`, `--mute` and the record; the line of the mistake. Tried
+  by hand: PDF with LuaLaTeX and Typst, docx, LaTeX, `--attach-source`, a batch, a
+  report with `report-build: patch` (Pandoc's own error stops it, as before).
+  `--to ansi` without Pandoc was tried by hand only.
+
 ## v3.35.152 — 2026-12-25 — a chapter that cannot be used is named, not dropped
 
 Pre-edit state: commit `4d11c81a`.
@@ -106,7 +131,9 @@ Pre-edit state: commit `e2c0eade`.
 - **A block that is no mapping (a sentence, a number, a list) is text**, with or without
   blank lines before it, as in Pandoc (measured with 3.13). An empty block, a block of
   comments and one that says `null` stay front matter. So does one whose YAML does not
-  parse, since that is usually a mistake, which Pandoc's error names.
+  parse, since that is usually a mistake. Pandoc's error names it only in the first file
+  of a build; in a part, a later chapter or an embedded note it was dropped silently until
+  3.35.153, which warns.
 - The rule stands in one place, `FrontPattern` and `yaml_root_is_text()` in
   `lib/pdfmd_base/markdown.py`, which all lookups share. The YAML is parsed only when its
   first line does not look like `key:`, and once per block. A block of 5 MB of prose takes

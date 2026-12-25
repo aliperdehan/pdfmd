@@ -285,6 +285,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         # The native tier (see the section after dependency_report()): no
         # Pandoc, no engine, none of the discovery below applies to it.
         result_event("route", "native")
+        if md_path.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:         # no Pandoc here to name a mistake in it
+            core.deferred("pdfmd_metadata.left_out", "warn")(md_path.read_text(encoding="utf-8-sig"), md_path)
         native_source, temporaries = md_path, []
         if parts_inputs or source_override is not None:
             # The renderers read one Markdown file: the parts are joined after the document and a section is
@@ -1299,6 +1301,7 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
     core.BUILD.pop("bibliography-discovery", None)
     core.BUILD.pop("bibliography-warnings", None)
     core.BUILD.pop("outside-bibliography-warnings", None)
+    core.BUILD.pop("front-matter-left-out", None)
     core.BUILD.pop("tex-resources", None)
     history_record = core.load_package("pdfmd_history.record")
     history_record.begin_history()

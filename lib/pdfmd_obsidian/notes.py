@@ -232,7 +232,7 @@ def _placement(text, match, body):
 
 class NoteEmbeds:
     def __init__(self, document, metadata, directory, percent_comments, show, *,
-                 wikilink_depth=None, maximum=None, root=None, target_limited=False, total_cap=None, budget_owner=None):
+                 wikilink_depth=None, maximum=None, root=None, target_limited=False, total_cap=None, budget_owner=None, quiet=False):
         self.document = document.resolve()
         self.metadata = list(metadata)
         self.here = directory.resolve() if directory is not None else self.document.parent
@@ -241,6 +241,8 @@ class NoteEmbeds:
         self.search = self.image_settings["search"]
         self.depth_option = "embed-depth" if wikilink_depth is None else WIKILINK_DEPTH
         self.depth = _limit(document, self.metadata, self.depth_option, DEFAULT_DEPTH, 0) if wikilink_depth is None else wikilink_depth
+        self.quiet = quiet or wikilink_depth is not None       # a pass whose text is not printed
+        self.whole = {}                                        # each note read, with its front matter
         self.target_limited = target_limited
         self.stopped_at_target_depth = False
         self.maximum = _limit(document, self.metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1) if maximum is None else maximum
@@ -323,6 +325,7 @@ class NoteEmbeds:
             text = payload.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
         except (OSError, UnicodeError):
             raise Unresolved("the note could not be read as UTF-8") from None
+        self.whole[target] = text
         text = _without_metadata(text)
         text = core.block_comment_source(text, self.document, self.metadata)
         if self.percent_comments and "%%" in text:
@@ -348,6 +351,8 @@ class NoteEmbeds:
         if len(body) > self.remaining or (size := len(body.encode("utf-8"))) > self.remaining:
             raise TotalLimit(target)
         self.remaining -= size
+        if not (selector or self.quiet):
+            core.deferred("pdfmd_metadata.left_out", "warn")(self.whole[target], target)
         text = self.expand(text, target, (*chain, target))
         if "![[" in text:
             text = embed_source(text, target, relative_to=self.here, settings=self.image_settings, check_path=self._guard)
@@ -421,7 +426,7 @@ class _Trace(NoteEmbeds):
     """The notes an expansion reads, in place of the expanded text; it says nothing, since the build itself will."""
 
     def __init__(self, document, metadata, directory, percent_comments):
-        super().__init__(document, metadata, directory, percent_comments, False)
+        super().__init__(document, metadata, directory, percent_comments, False, quiet=True)
         self.read = []
 
     def _read(self, target):
@@ -452,10 +457,10 @@ def embedded_notes(text, document, metadata, directory):
     return trace.expand(text, trace.document, (trace.document,)), trace.read
 
 
-def embed_notes(text, document, metadata, directory, percent_comments, show):
+def embed_notes(text, document, metadata, directory, percent_comments, show, *, quiet=False):
     if not _TRANSCLUDE.get():
         return text
     if next(_note_markers(text), None) is None:
         return text
-    embeds = NoteEmbeds(document, metadata, directory, percent_comments, show)
+    embeds = NoteEmbeds(document, metadata, directory, percent_comments, show, quiet=quiet)
     return embeds.expand(text, embeds.document, (embeds.document,))

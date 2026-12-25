@@ -130,6 +130,9 @@ def catalogue():
     add("report-strict-unread",
         "A report would lack a file that cannot be used, and --strict does not let a report drop one.",
         "Repair the file or its path, leave it out on purpose with -i FILE, or run without --strict.")
+    add("front-matter-left-out",
+        "A part, a chapter or an embedded note begins with a block between two rules whose YAML does not parse, so the block is in no output.",
+        "Correct the YAML at the line named, or put a blank line after the first --- to print the block as text.")
     add("check-strict",
         "--check found warnings only, and --strict counts a warning as a failure.",
         "Fix the warnings listed in findings, leave one out with --check-ignore CODE, or run without --strict.")
