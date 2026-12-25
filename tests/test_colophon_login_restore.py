@@ -38,7 +38,7 @@ enum Settings {
     }
     static func remove(_ keys: [String]) { for key in keys { store.values.removeValue(forKey: key) } }
 }
-enum Palette { struct Role { let key: String }; static let roles: [Role] = [] }
+enum Palette { struct Role { let key: String }; static let roles: [Role] = []; static let marks: [(key: String, title: String)] = [] }
 enum Shortcuts { struct Row { let setting: String }; static let rows: [Row] = [] }
 class PreferencesController {
     func refresh() {}

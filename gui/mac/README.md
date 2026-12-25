@@ -172,7 +172,7 @@ saved or not, drawn after the typing has paused (`studioPreviewDelayMs`; about 0
 
 *PDF* shows the last build: ⌘↩ builds, and while the pane is open the PDF appears in it instead of a window of its own. The line at the top says when the PDF is older than the text.
 
-`startupWindow` = 1 (Settings > Studio) opens every new editor window with the result. Each window's temporary files are removed when it closes, also while a page is being made.
+`startupWindow` = 1 (Settings > Result) opens every new editor window with the result. Each window's temporary files are removed when it closes, also while a page is being made.
 
 **Build (⌘↩ in an editor window and in the studio).** File > Build saves the file (an untitled one asks where) and runs pdfmd on it: a file of
 `parts/` alone, or, with Shift (⇧⌘↩, Build the Whole Document), all of the document it belongs to (`pdfmd --whole`, 3.35.105 or newer). It runs the newest pdfmd
@@ -190,12 +190,13 @@ more build. When a `pdfmd --watch` is already rebuilding the file on every save 
 changes that are not saved, whatever `reloadOnDiskChange` says) and the preview beside it, a PDF or an HTML file in its window, the open files and
 the result in the studio. It is needed only where the automatic reload is off, or to make a preview anew: windows follow the disk by themselves.
 
-**The Settings window (⌘,)** has eleven tabs (the window is sized to the tab shown): General (quit when the last window closes, the pdfmd command), Editor (font, size, wrapping, spelling, text engine), Status bar (which elements show), PDF (thumbnails, layout, zoom, reload), HTML (open as page or as text, reload, zoom step), Studio (the preview pane), Build (extra pdfmd words, time limit, opening the PDF, a watcher already running), Shortcuts (a row for each command: click, then press the new keys; Delete takes a shortcut away; a key that another command of the same window has is refused by name), Popup, Colours (the two themes,
-whether the theme sets the background, and for each colouring role the category it takes its colour from plus its light and
-dark colour, with a Reset) and Performance (the colouring delays and limits). It is generated from the tables in
-`Settings.swift` and `Palette.swift`, so it cannot drift from the shell: a change is stored at once, applied to the open
-windows (all but the text engine), and every setting stays a `defaults write` command for scripts and agents. "Restore
-defaults" clears one tab's keys.
+**The Settings window (⌘,)** has its pages in a list at the left: General, Editor, Colours, Shortcuts, Status Bar, Build, Result (the pane beside the text), PDF,
+HTML and Equations (the popup). The search field over the list looks through all of them, by a setting's name, its sentence or its key. A setting that is a number
+stands behind Advanced, except the size of the text, the line height and the tab width. The window keeps its size on every page and nothing in it moves when a control
+appears. It is generated: the settings come from the tables in `Settings.swift`, `Shortcuts.swift` and `Palette.swift`, what the window says about them from `SettingsWords.swift`
+(the command line keeps the table's own words), so it cannot drift from the shell. A change is stored at once and applied to the open windows (all but the text engine), and
+every setting stays a `defaults write` command for scripts and agents. Restore Defaults clears one page's keys. A new setting needs a row in the table; without a sentence of its
+own it takes the table's help, and `--smoke-prefs` fails when that still speaks in numbers ("1 = ..."). `--smoke-prefs FILE --png DIR` draws every page into pictures without showing a window.
 
 
 Every number that changes behaviour is a setting (UserDefaults), none is a constant in the code:

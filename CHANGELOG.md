@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.208a — 2026-12-26 — Colophon 0.5.68
+
+Pre-edit state: commit `6c5545bd`.
+
+- The Mac's Settings window is laid out anew. Its pages stand in a list at the left, with
+  a search field over them that looks through every page by a setting's name, its sentence
+  or its key. Before, eleven tabs changed the size of the window each time, every row
+  explained itself in the command line's words ("1 = ...; 0 = ..."), menus offered bare
+  numbers, and limits in milliseconds stood between everyday switches.
+- Each row has a name and, where that is not enough, one sentence (`SettingsWords.swift`);
+  menus have words; switches are switches. Numbers wait behind Advanced, except the size
+  of the text, the line height and the tab width. The page Performance is gone: its
+  numbers are under Advanced on the pages they belong to. No key and no default changed,
+  and `colophon settings` and `--settings` keep their text.
+- New rows under Colours: the line numbers, the lines that another program changed, and
+  the lines both changed (`color.lineNumbers`, `color.outside`, `color.bothChanged`; until
+  now only settable from the shell). Reset appears only where there is something to take
+  back, and in its own place, so nothing moves.
+- Tests: `--smoke-prefs` checks that the window keeps its size, that opening Advanced and
+  showing Reset move nothing, the search, that no sentence speaks in numbers and no menu
+  lacks a name; it draws every page, light and dark, with `--png DIR`. Looked at in those
+  pictures only: not verified by hand on a screen. The panel of the page (browser,
+  Windows) is still the old one.
+
 ## v3.35.208 — 2026-12-26 — Colophon 0.5.67
 
 Pre-edit state: commit `113a6117`.

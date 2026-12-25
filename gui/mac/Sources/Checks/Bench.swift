@@ -845,26 +845,68 @@ enum PrefsSmoke {
         func choose(_ key: String, title: String) { let p = control(key) as! NSPopUpButton; p.selectItem(withTitle: title); fire(p) }
 
         check("settings window not shown", prefs.window?.isVisible == false)
-        check("controls generated from the tables", prefs.controls.count >= Settings.items.count + Settings.texts.count + Palette.roles.count * 4 + PreferencesController.tabs.count,
+        check("controls generated from the tables", prefs.controls.count >= Settings.items.count + Settings.texts.count + Palette.roles.count * 4 + Palette.marks.count * 3 + PreferencesController.tabs.count,
               "(\(prefs.controls.count) controls)")
-        check("every tab has a page", prefs.window?.contentView is NSTabView && (prefs.window!.contentView as! NSTabView).numberOfTabViewItems == PreferencesController.tabs.count)
+        let pages = PreferencesController.tabs
+        check("every setting is on a page of the list, and every page holds something", Set(Settings.items.map(\.tab) + Settings.texts.map(\.tab)) == Set(pages) && prefs.pages.allSatisfy { !$0.groups.isEmpty })
 
-        // no tab makes the window taller than the screen; what does not fit scrolls
-        if let tabs = prefs.window?.contentView as? NSTabView, let window = prefs.window {
-            let room = (window.screen ?? NSScreen.main)?.visibleFrame.height ?? 900
-            var worst = 0.0, scrolled = 0
-            for item in tabs.tabViewItems {
-                tabs.selectTabViewItem(item)
-                worst = max(worst, window.frame.height)
-                if let sv = item.view as? NSScrollView, let doc = sv.documentView, doc.frame.height > sv.contentSize.height + 1 { scrolled += 1 }
-            }
-            check("the window is never taller than the screen", worst <= room + 0.5, "(tallest \(Int(worst)), room \(Int(room)))")
-            check("every tab is a scroll view, and some do scroll", tabs.tabViewItems.allSatisfy { $0.view is NSScrollView } && scrolled > 0, "(\(scrolled) tabs scroll)")
-            tabs.selectTabViewItem(at: 0)
+        // the words: no row speaks in the command line's numbers, every menu has a name for each value, and no word is left of a setting that is gone
+        let known = Set(Settings.items.map(\.key) + Settings.texts.map(\.key))
+        let sentences = Settings.items.map { ($0.key, SettingsWords.sentence($0.key, $0.help)) } + Settings.texts.map { ($0.key, SettingsWords.sentence($0.key, $0.help)) }
+        let numeric = sentences.filter { $0.1.range(of: "[0-9a-z] = ", options: .regularExpression) != nil }.map(\.0)
+        check("no sentence speaks in the command line's numbers", numeric.isEmpty, numeric.joined(separator: ", "))
+        let unnamed = Settings.items.filter { if case .choice(let v) = $0.kind { return SettingsWords.names[$0.key]?.count != v.count }; return false }.map(\.key)
+        check("every menu has a name for each value", unnamed.isEmpty, unnamed.joined(separator: ", "))
+        let stale = (Array(SettingsWords.said.keys) + SettingsWords.names.keys + SettingsWords.labels.keys + SettingsWords.options.keys + SettingsWords.groups.values.flatMap { $0.flatMap(\.keys) } + SettingsWords.everyday + SettingsWords.rare).filter { !known.contains($0) }
+        check("no words for a setting that is gone", stale.isEmpty, stale.joined(separator: ", "))
+        check("every role of the colouring has a name", Palette.roles.allSatisfy { SettingsWords.roles[$0.key] != nil }, Palette.roles.filter { SettingsWords.roles[$0.key] == nil }.map(\.key).joined(separator: ", "))
+
+        // the window stays as it is on every page, nothing is wider than it, and Advanced moves nothing above it
+        func visible(_ key: String) -> Bool { !control(key).isHiddenOrHasHiddenAncestor }
+        func place(_ key: String) -> NSRect { prefs.scroll.documentView!.layoutSubtreeIfNeeded(); return control(key).convert(control(key).bounds, to: prefs.scroll.documentView) }
+        let frame = prefs.window!.frame
+        var moved: [String] = [], wide: [String] = []
+        for id in pages {
+            prefs.select(tab: id); prefs.window!.layoutIfNeeded()
+            if prefs.window!.frame != frame { moved.append(id) }
+            for p in prefs.pages where !p.isHidden { if p.id != id { moved.append("\(p.id) beside \(id)") }; if p.fittingSize.width > PreferencesController.rowWidth + 0.5 { wide.append("\(id) \(p.fittingSize.width)") } }
         }
+        check("the window keeps its size on every page, and shows one", moved.isEmpty, moved.joined(separator: ", "))
+        check("no page is wider than the window", wide.isEmpty, wide.joined(separator: ", "))
+        prefs.window!.layoutIfNeeded()
+        let titles = pages.indices.compactMap { prefs.list.view(atColumn: 0, row: $0, makeIfNecessary: true) as? NSTableCellView }
+        titles.forEach { $0.layoutSubtreeIfNeeded() }
+        check("the list names every page, in full", titles.count == pages.count && titles.allSatisfy { $0.textField!.frame.width >= $0.textField!.intrinsicContentSize.width && !$0.textField!.stringValue.isEmpty },
+              titles.map { "\($0.textField!.stringValue) \(Int($0.textField!.frame.width))/\(Int($0.textField!.intrinsicContentSize.width))" }.joined(separator: ", "))
+        prefs.select(tab: "Editor")
+        let editorPage = prefs.pages.first { $0.id == "Editor" }!, before = place("wrapLines")
+        check("numbers wait behind Advanced, the size of the text does not", visible("fontSize") && visible("wrapLines") && !visible("lineNumberPadding"))
+        editorPage.advanced.performClick(nil)
+        check("Advanced opens them and moves nothing above", visible("lineNumberPadding") && place("wrapLines") == before)
+        editorPage.advanced.performClick(nil)
+        check("and closes again", !visible("lineNumberPadding"))
+
+        // the search: over all pages, Advanced or not, by the name, the sentence or the key
+        func look(_ s: String) { prefs.search.stringValue = s; prefs.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: prefs.search)) }
+        look("zoom")
+        check("a search finds on every page, behind Advanced too", visible("pdfZoomMaxPercent") && visible("htmlZoomStepPercent") && visible("pdfOpenFit") && !visible("wrapLines") && prefs.nothing.isHidden && prefs.list.selectedRow == -1)
+        look("  Wrap LONG ")
+        check("in any case, all of its words", visible("wrapLines") && !visible("fontSize") && prefs.pages.filter { !$0.isHidden }.count == 1)
+        look("lineNumberPadding"); check("by the key of the command line", visible("lineNumberPadding"))
+        look("italic"); check("the colours and the shortcuts as well", visible("color.italic.light") && visible("shortcut.format.italic"))
+        look("qqzz"); check("a search that finds nothing says so", !prefs.nothing.isHidden && prefs.nothing.stringValue.contains("qqzz") && prefs.pages.allSatisfy(\.isHidden))
+        look(""); check("without a search the page is back", visible("wrapLines") && !visible("lineNumberPadding") && prefs.nothing.isHidden && prefs.list.selectedRow == pages.firstIndex(of: "Editor"))
+        look("zoom"); prefs.select(tab: "PDF"); check("a page chosen ends the search", prefs.search.stringValue.isEmpty && visible("pdfDisplayMode") && !visible("pdfZoomMaxPercent"))
+        prefs.select(tab: "Colours")
+        let well = place("color.heading.light"), marks = place("color.lineNumbers.dark")
+        (control("color.lineNumbers.light") as! NSColorWell).color = .red; fire(control("color.lineNumbers.light"))
+        check("the line numbers have a colour here", (stored("color.lineNumbers") as? String ?? "").hasPrefix("#") && Palette.lineNumbers != nil && visible("reset.lineNumbers"))
+        check("Reset appears and moves nothing", place("color.heading.light") == well && place("color.lineNumbers.dark") == marks && !visible("reset.heading"))
+        fire(control("reset.lineNumbers")); check("and takes it back", stored("color.lineNumbers") == nil && !visible("reset.lineNumbers"))
+        prefs.select(tab: "General")
 
         // a flag: wrap lines
-        let wrap = control("wrapLines") as! NSButton
+        let wrap = control("wrapLines") as! NSSwitch
         wrap.state = .off; fire(wrap)
         check("flag stored", (stored("wrapLines") as? NSNumber)?.intValue == 0)
         check("flag applied to the open window", tv.textContainer?.widthTracksTextView == false)
@@ -893,16 +935,16 @@ enum PrefsSmoke {
         let bg = Palette.resolved("heading", dark: true)
         check("a role takes the new theme's colour", Palette.hex(bg) == Palette.hex(Palette.darkTheme!.categories["types"]!), "(\(Palette.hex(bg)))")
         let engine = tv.textLayoutManager != nil ? 2 : 1
-        choose("textKit", title: "1")
+        choose("textKit", title: "Older")
         check("text engine stored, the open window keeps its engine", (stored("textKit") as? NSNumber)?.intValue == 1 && (tv.textLayoutManager != nil ? 2 : 1) == engine)
 
         // a role's colour, its category, its reset
-        let well = control("color.heading.light") as! NSColorWell
-        well.color = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1); fire(well)
+        let red = control("color.heading.light") as! NSColorWell
+        red.color = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1); fire(red)
         let spec = stored("color.heading") as? String ?? ""
         check("colour stored as light,dark", spec.hasPrefix("#FF0000,#"), "(\(spec))")
         check("colour applied", Palette.hex(Palette.resolved("heading", dark: false)) == "#FF0000")
-        choose("category.math", title: "text")
+        choose("category.math", title: "plain text")
         check("category `text` stored and the role follows the plain text", stored("category.math") as? String == "text"
               && Palette.hex(Palette.resolved("math", dark: true)) == Palette.hex(Palette.darkTheme!.text))
         fire(control("reset.heading"))
@@ -919,15 +961,6 @@ enum PrefsSmoke {
             content.cacheDisplay(in: content.bounds, to: rep)
             check("the window renders", rep.pixelsWide > 100 && rep.pixelsHigh > 100, "(\(rep.pixelsWide)x\(rep.pixelsHigh) px)")
         }
-        // `--png DIR`: a picture of every tab (drawn into a bitmap, never shown), to look at the layout
-        // the settings window follows the tab that is shown, and stays smaller than the old fixed 780 x 620
-        if let tabs = prefs.window?.contentView as? NSTabView, let window = prefs.window {
-            var sizes: [String] = []
-            for item in tabs.tabViewItems { tabs.selectTabViewItem(item); sizes.append("\(item.label) \(Int(window.frame.width))x\(Int(window.frame.height))") }
-            check("settings window fits each tab", window.frame.width < 780 && window.frame.height < 620 && Set(sizes.map { $0.split(separator: " ").last! }).count > 1, "(\(sizes.joined(separator: ", ")))")
-            tabs.selectTabViewItem(at: 0)
-        }
-
         // the status bar: counts worked out independently from the file's own bytes
         let data = try! Data(contentsOf: URL(fileURLWithPath: path))
         let source = String(decoding: data, as: UTF8.self)
@@ -1039,17 +1072,17 @@ enum PrefsSmoke {
         Settings.set("lineNumbers", 1)
         check("line numbers back", editor.parts.scroll.rulersVisible)
 
-        if let i = CommandLine.arguments.firstIndex(of: "--png"), i + 1 < CommandLine.arguments.count, let tabs = prefs.window?.contentView as? NSTabView {
+        // `--png DIR`: a picture of every page, of an open Advanced and of a search, in both appearances (drawn into a bitmap, never shown)
+        if let i = CommandLine.arguments.firstIndex(of: "--png"), i + 1 < CommandLine.arguments.count, let view = prefs.window?.contentView {
             let dir = URL(fileURLWithPath: CommandLine.arguments[i + 1])
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            prefs.window?.appearance = NSAppearance(named: .aqua)   // an undisplayed window has no background: light text would vanish
-            for (n, item) in tabs.tabViewItems.enumerated() {
-                tabs.selectTabViewItem(item)
-                tabs.layoutSubtreeIfNeeded()
-                if let rep = tabs.bitmapImageRepForCachingDisplay(in: tabs.bounds) {
-                    tabs.cacheDisplay(in: tabs.bounds, to: rep)
-                    try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("tab\(n + 1)-\(item.label).png"))
-                }
+            for look_ in [NSAppearance.Name.aqua, .darkAqua] {
+                prefs.window?.appearance = NSAppearance(named: look_)
+                func shot(_ name: String) { SidebarSmoke.picture(view, dir.appendingPathComponent("\(look_ == .aqua ? "light" : "dark")-\(name).png").path) }
+                for id in pages { prefs.select(tab: id); shot(id) }
+                prefs.select(tab: "Editor"); editorPage.open = true; prefs.scroll.documentView?.layoutSubtreeIfNeeded()
+                prefs.scroll.contentView.scroll(to: NSPoint(x: 0, y: 560)); shot("Editor-advanced"); editorPage.open = false
+                look("zoom"); shot("search"); look("qqzz"); shot("search-none"); look("")
             }
         }
         check("settings window still not shown", prefs.window?.isVisible == false)
