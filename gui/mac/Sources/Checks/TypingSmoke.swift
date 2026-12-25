@@ -24,6 +24,7 @@ enum TypingSmoke {
             lines(dir, pictures)
             lineEnds(dir)
             tabs(dir)
+            wraps(dir, pictures)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -119,6 +120,62 @@ enum TypingSmoke {
         old.tv.setSelectedRange(NSRange(location: 9, length: 0)); old.tv.insertNewline(nil); old.tv.insertTab(nil); turn()
         check("a file of the old Mac: Return starts as far in, Tab is a tab character", old.text == "one\r  two\r  \t\r", old.text.debugDescription)
         old.close()
+    }
+
+    /// Where the second row of a wrapped line starts.
+    private static func wraps(_ dir: URL, _ pictures: URL?) {
+        set([:])
+        let words = String(repeating: "that goes on ", count: 30), deep = String(repeating: " ", count: 200)
+        let w = open(dir, "wraps-\(engine).md", "plain \(words)\n    - four \(words)\n\t  six \(words)\n\(deep)deep \(words)\n    \n"), tv = w.tv
+        let space = (" " as NSString).size(withAttributes: [.font: tv.font!]).width, edge = w.caret(0).minX
+        /// How many characters in the second row of the line with this word starts.
+        func second(_ word: String) -> CGFloat {
+            var at = w.at(word)
+            let top = w.caret(at).minY
+            while abs(w.caret(at).minY - top) < 2 { at += 1 }
+            return ((w.caret(at).minX - edge) / space * 100).rounded() / 100
+        }
+        func rows() -> [CGFloat] { ["plain", "- four", "six", "deep"].map(second) }
+        let half = (tv.textContainer!.size.width - 2 * tv.textContainer!.lineFragmentPadding) / space / 2
+        if engine == 1 { check("the older engine wraps at the left edge, as the setting says", rows().allSatisfy { $0 == 0 }, "\(rows())"); w.close(); return }
+        let width = tv.textContainer!.size.width
+        w.c.settingsChanged(); turn()
+        check("a change of the settings leaves the lines as wide as they were", tv.textContainer!.size.width == width, "\(width) \(tv.textContainer!.size.width)")
+        check("wrapped lines go on as far in as they start: 0, 4, a tab and 2", Array(rows().prefix(3)) == [0, 4, 6], "\(rows())")
+        check("... and by half the width at most", abs(rows()[3] - half) < 0.1, "\(rows()[3]) of \(half)")
+        if let pictures { try? w.picture().representation(using: .png, properties: [:])?.write(to: pictures.appendingPathComponent("wraps.png")) }
+        let frame = w.c.window!.frame
+        w.c.window!.setFrame(NSRect(x: frame.minX, y: frame.minY, width: frame.width * 0.7, height: frame.height), display: false); turn()
+        let less = (tv.textContainer!.size.width - 2 * tv.textContainer!.lineFragmentPadding) / space / 2
+        check("a narrower window: half of its width", less < half - 5 && abs(rows()[3] - less) < 0.1 && Array(rows().prefix(3)) == [0, 4, 6], "\(rows()) half \(less)")
+        tv.insertText("  ", replacementRange: NSRange(location: 0, length: 0)); turn()
+        check("two spaces typed at the start of a line move its other rows", second("plain") == 2, "\(second("plain"))")
+        tv.undoManager?.undo(); turn()
+        check("... and undo moves them back", second("plain") == 0, "\(second("plain"))")
+        set(["wrapIndent": 0]); w.c.settingsChanged(); turn()
+        check("0: every row starts at the left edge", rows().allSatisfy { $0 == 0 }, "\(rows())")
+        set(["wrapIndent": 10]); w.c.settingsChanged(); turn()
+        check("10 per cent at most", second("- four") == 4 && abs(rows()[3] - less / 5) < 0.1, "\(rows()) of \(less * 2)")
+        let narrow = tv.textContainer!.size.width
+        set(["wrapLines": 0]); w.c.settingsChanged(); turn()
+        // AppKit gives no height for a place outside the window, so three are looked at, each scrolled to
+        let one = [w.at("- four"), w.at("- four") + 200, w.at("- four") + 380].map { at -> NSRect in tv.scrollRangeToVisible(NSRange(location: at, length: 0)); turn(); return w.caret(at) }
+        check("without wrapping a line is one row", one.allSatisfy { abs($0.minY - one[0].minY) < 1 } && one[2].minX > one[0].minX + 379 * space, "\(one)")
+        tv.scrollRangeToVisible(NSRange(location: 0, length: 0))
+        set([:]); w.c.settingsChanged(); turn()
+        check("wrapped again, the lines are as wide as before", abs(tv.textContainer!.size.width - narrow) < 1, "\(tv.textContainer!.size.width), \(narrow) before")
+        check("... and the rows go in again", Array(rows().prefix(3)) == [0, 4, 6], "\(rows())")
+        w.close()
+        // a big file full of deep lines: a new width of the window reaches all of them
+        let many = (0..<300_000).map { String(repeating: " ", count: $0 % 90) + "line \($0) with words enough to fill the width of the window and to go on in a second row of it" }.joined(separator: "\n") + "\n"
+        let b = open(dir, "deep.md", many), size = b.c.window!.frame
+        b.tv.scrollRangeToVisible(NSRange(location: (many as NSString).length / 2, length: 0)); _ = b.picture()
+        let began = Date()
+        for i in 1...10 { b.c.window!.setFrame(NSRect(x: size.minX, y: size.minY, width: size.width - CGFloat(i * 12), height: size.height), display: false); _ = b.picture() }
+        let took = Date().timeIntervalSince(began) / 10
+        print(String(format: "     300,000 deep lines: a new width %.0f ms", took * 1000))
+        check("a new width stays quick in a big file", took < 0.3, "\(took)")
+        b.close()
     }
 
     /// The highest and lowest row with ink between two heights of the text view, in its own points.

@@ -3,7 +3,8 @@
 //   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  onChange(fn(text))  onSelection(fn({from,to,line,col}))  selection()  setSelection(from,to)
 //   setSyntax(table, name)  (colours: the table is syntax/syntaxes.json, name one of its syntaxes; a plain textarea cannot colour)
 //   outside {take(key, edits, marks, text), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
-//   setIndent(width, spaces)  (how wide a tab is, and whether Tab puts in spaces; in a plain textarea Tab goes on to the next control)
+//   setIndent(width, spaces, wrapped)  (how wide a tab is, whether Tab puts in spaces, and how far in the rows of a wrapped line go at most, in per cent of the width;
+//   in a plain textarea Tab goes on to the next control and rows start at the left edge)
 //   scrollTo(line)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
 (function () {
   "use strict";

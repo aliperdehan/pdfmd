@@ -52,6 +52,23 @@ final class EditorTextView: NSTextView {
         return true
     }
 
+    /// Where input methods, dictation and the emoji picker open their windows. With TextKit 2 AppKit leaves out how far in a wrapped row starts.
+    override func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
+        var rect = super.firstRect(forCharacterRange: range, actualRange: actualRange)
+        guard let layout = textLayoutManager, let window, let from = layout.location(layout.documentRange.location, offsetBy: range.location),
+              let to = layout.location(from, offsetBy: range.length), let part = NSTextRange(location: from, end: to) else { return rect }
+        layout.enumerateTextSegments(in: part, type: .selection, options: .rangeNotRequired) { _, frame, _, _ in
+            rect.origin.x = window.convertToScreen(self.convert(frame.offsetBy(dx: self.textContainerOrigin.x, dy: self.textContainerOrigin.y), to: nil)).minX
+            return false
+        }
+        return rect
+    }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        look?.widthChanged()
+    }
+
     override func didChangeText() {
         super.didChangeText()
         follower?.textChanged()

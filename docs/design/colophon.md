@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.29; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.30; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -400,7 +400,7 @@ This replaces "Studio window of panels" and "Web studio polish" where they diffe
 "Decisions pending": the page is the base, the native windows are optional.
 
 ### Typing like CotEditor
-Partly built: the line height (Colophon 0.5.23), and the keys that indent (0.5.29). It is the parity seen every second, and one of the main reasons the author
+Partly built: the line height (Colophon 0.5.23), the keys that indent (0.5.29) and wrapped lines (0.5.30). It is the parity seen every second, and one of the main reasons the author
 has not left CotEditor.
 - Built: every line has 1.3 times the font's own height (`lineHeight`; 0 = as high as its letters), the letters in its
   middle, in both text engines, the empty last line and lines with an emoji included. `LineLook.swift` answers what the
@@ -417,17 +417,20 @@ has not left CotEditor.
   in as the old one, and leaves no space in a line that has nothing else; in the page it is CodeMirror's Return, which also
   goes on with a list. In the page's plain text box Tab stays the browser's. The rules are `insert.js` and `Insert.swift`,
   with `tests/fixtures/insert-cases.json` for both. No file is looked at for the kind of indent it has already.
-- Then, in this order: wrapped lines indented to the line's own indent; Go to Line (Cmd-L); font bigger and smaller in the
-  editor (today Cmd-+ and Cmd-- zoom only PDF and HTML windows).
+- Built, on the Mac and in the page: a long line that is wrapped goes on as far in as it starts, by at most `wrapIndent`
+  (50) per cent of the width; 0 = at the left edge. A list item goes on under its bullet, not under its words. On the Mac
+  this needs TextKit 2: with the older engine, and in the page's plain text box, every row starts at the left edge. In the
+  page a line that starts with a tab goes on at the tab stop, not at the spaces after it.
+- Then, in this order: Go to Line (Cmd-L); font bigger and smaller in the editor (today Cmd-+ and Cmd-- zoom only PDF and
+  HTML windows).
 - Then the status bar: the selection's counts, the column, a word count, and characters counted as grapheme clusters
   (today UTF-16 units, so an emoji is two); encoding and line ending as pickers.
 - Smaller gaps: text inset, matching-brace highlight, highlight of the other instances of the selection, click or drag on
   a line number to select lines, a separator line and a theme role for the number column's colour.
 - Traps. CotEditor's editor is TextKit 1 with its own `NSLayoutManager` to this day (invisibles, rounded selection,
-  current-line highlight, hanging indent and non-contiguous layout hang on it, by inference). In TextKit 2 the line height
-  and tab stops come from a paragraph style on the storage and in the typing attributes; the hanging indent is a
-  `headIndent` per paragraph, which changes where lines wrap, so on a big file it must be set in slices (as the counting
-  is), not only for the visible lines, or the scroll position drifts. Rendering attributes do not refresh themselves when
+  current-line highlight, hanging indent and non-contiguous layout hang on it, by inference). In TextKit 2 the hanging
+  indent is a `headIndent` per paragraph, given when the paragraph is laid out; AppKit's `firstRect(forCharacterRange:)`
+  leaves it out, so `EditorTextView` corrects it (input methods and the emoji picker open their windows there). Rendering attributes do not refresh themselves when
   the text changes (Colophon recolours on edit and scroll; a live window resize is not covered). Where CotEditor used
   TextKit 2, in small fields, each use needed a workaround.
 - The Mac editor paints colour only: the syntax table's `style` (bold headings, italic) is not drawn there, and whether

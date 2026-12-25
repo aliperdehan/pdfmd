@@ -61,7 +61,7 @@
     S.editor = createEditor(kind, $("#editor"), initial || "");
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
-    S.editor.setIndent(indent().width, indent().spaces);
+    setIndent();
     S.editor.outside?.onChange(() => { renderNotice(); saveSoon(); });
     applySyntax(S.cur);
     $("#stEditor").textContent = S.editor.kind === "codemirror" ? "editor: CodeMirror 6" : "editor: plain text box";
@@ -402,6 +402,7 @@
 
   // ---------- toolbar and insert templates --------------------------------------------------------------------------------------
   // What Insert and Format put in stands in the command table, what they do to the text in js/insert.js.
+  const setIndent = () => S.editor.setIndent(indent().width, indent().spaces, Math.min(100, Math.max(0, num("wrapIndent"))));
   const indent = () => ({ width: Math.min(1000, Math.max(1, Math.floor(num("tabWidth")) || 1)), spaces: flag("tabSpaces") });
   function insert(id) {
     const ed = S.editor, sel = ed.selection(), again = S.last && S.last.id === id && S.last.file === S.cur ? S.last : null;
@@ -652,7 +653,7 @@
     if (/^(theme|color\.|category\.)/.test(key)) colourText();
     if (key === "editorKind") switchEditorKind(setting("editorKind"));
     if (key === "diskCheckMs") scheduleDiskCheck();
-    if (key === "tabWidth" || key === "tabSpaces") S.editor.setIndent(indent().width, indent().spaces);
+    if (key === "tabWidth" || key === "tabSpaces" || key === "wrapIndent") setIndent();
     if (key === "autosaveDelayMs") saveSoon();
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
     if (key === "focusLeaveButton") document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";

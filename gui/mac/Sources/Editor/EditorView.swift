@@ -94,16 +94,20 @@ func applyCanvas(_ tv: NSTextView, _ scroll: NSScrollView) {
 
 func setWrap(_ wrap: Bool, _ tv: NSTextView, _ scroll: NSScrollView) {
     guard let container = tv.textContainer else { return }
+    if container.widthTracksTextView == wrap, tv.autoresizingMask.contains(.width) == wrap { return }       // it is so already, and its size is right
     scroll.hasHorizontalScroller = !wrap
     tv.isHorizontallyResizable = !wrap
     container.widthTracksTextView = wrap
     if wrap {
-        container.size = NSSize(width: scroll.contentSize.width, height: CGFloat.greatestFiniteMagnitude)
+        let clip = scroll.contentView, width = clip.bounds.width - clip.contentInsets.left - clip.contentInsets.right       // without the line numbers, which stand over the clip view
+        if width > 0 { tv.setFrameSize(NSSize(width: width, height: tv.frame.height)) }      // it grew as wide as the longest line
+        container.size = NSSize(width: max(0, width - 2 * tv.textContainerInset.width), height: CGFloat.greatestFiniteMagnitude)
         tv.autoresizingMask = [.width]
     } else {
         container.size = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         tv.autoresizingMask = []
     }
+    (tv as? EditorTextView)?.look?.widthChanged()
 }
 
 // MARK: document and window

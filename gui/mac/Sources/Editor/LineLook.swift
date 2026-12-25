@@ -1,6 +1,6 @@
 import Cocoa
 
-/// How the lines of an editor stand: every line has the same height (`lineHeight`), with the letters in its middle, a tab goes to a stop `tabWidth` characters apart, and there is room between lines where a card stands (`OutsideChanges`).
+/// How the lines of an editor stand: every line has the same height (`lineHeight`), with the letters in its middle, a tab goes to a stop `tabWidth` characters apart, the rows of a wrapped line start as far in as the line (`wrapIndent`; TextKit 2 only), and there is room between lines where a card stands (`OutsideChanges`).
 /// Nothing of it is stored in the text: TextKit 2 asks for the look of a paragraph when it comes near the screen, so a big file costs nothing. TextKit 1 asks for each line.
 final class LineLook: NSObject, NSTextContentStorageDelegate, NSTextLayoutManagerDelegate, NSLayoutManagerDelegate {
     private unowned let tv: NSTextView
@@ -9,6 +9,9 @@ final class LineLook: NSObject, NSTextContentStorageDelegate, NSTextLayoutManage
     /// The height of a line; 0: each line is as high as its letters are.
     private(set) var height: CGFloat = 0
     private var tab: CGFloat = 0
+    private var space: CGFloat = 0, indent = Insert.Indent()
+    /// The looks of lines that start so many characters in, and the farthest of them: only when that one meets the limit does a new width of the window matter.
+    private var hanging: [Int: NSParagraphStyle] = [:], farthest = 0, limit: CGFloat = 0
     /// How much higher than where TextKit 2 puts them the letters are drawn: it leaves all the room of a high line above them.
     private(set) var raise: CGFloat = 0
     /// From the top of a line to where its letters stand.
@@ -30,9 +33,9 @@ final class LineLook: NSObject, NSTextContentStorageDelegate, NSTextLayoutManage
     func apply() {
         let font = tv.font ?? editorFont(), factor = CGFloat(Settings.number("lineHeight")), measure = NSLayoutManager()
         let own = measure.defaultLineHeight(for: font), wanted = factor > 0 ? max(1, (own * factor).rounded()) : 0
-        let stops = CGFloat(Settings.int("tabWidth")) * (" " as NSString).size(withAttributes: [.font: font]).width
-        guard font != self.font || wanted != height || stops != tab else { return }
-        (self.font, tab) = (font, stops)
+        let one = (" " as NSString).size(withAttributes: [.font: font]).width, stops = CGFloat(Settings.int("tabWidth")) * one, most = widest()
+        guard font != self.font || wanted != height || stops != tab || most != limit else { return }
+        (self.font, tab, space, indent, limit, hanging, farthest) = (font, stops, one, .chosen, most, [:], 0)
         height = wanted
         raise = height > 0 ? ((height - own) / 2).rounded(.down) : 0
         baseline = height > 0 ? measure.defaultBaselineOffset(for: font) + height - own - raise : font.ascender
@@ -52,6 +55,35 @@ final class LineLook: NSObject, NSTextContentStorageDelegate, NSTextLayoutManage
         layOutAgain(all)
     }
 
+    /// How far in the rows of a wrapped line may start.
+    private func widest() -> CGFloat {
+        guard tv.textLayoutManager != nil, let container = tv.textContainer, container.widthTracksTextView else { return 0 }
+        return max(0, (container.size.width - 2 * container.lineFragmentPadding) * CGFloat(Settings.number("wrapIndent")) / 100)
+    }
+    func widthChanged() {
+        let most = widest(), far = CGFloat(farthest) * space
+        guard most != limit else { return }
+        let same = min(far, most) == min(far, limit)
+        limit = most
+        if same { return }
+        hanging = [:]
+        layOutAgain(NSRange(location: 0, length: tv.textStorage?.length ?? 0))
+    }
+    /// The look of a line by the white space it starts with.
+    private func look(of line: NSString) -> NSParagraphStyle {
+        var end = 0
+        while end < line.length, [32, 9].contains(line.character(at: end)) { end += 1 }
+        guard end > 0 else { return style }
+        let far = indent.column(line, from: 0, to: end)
+        farthest = max(farthest, far)           // also while nothing goes in: the limit may change
+        guard limit > 0 else { return style }
+        if let known = hanging[far] { return known }
+        let p = style.mutableCopy() as! NSMutableParagraphStyle
+        p.headIndent = min(CGFloat(far) * space, limit)
+        hanging[far] = p
+        return p
+    }
+
     func layOutAgain(_ range: NSRange) {
         if let content = tv.textContentStorage, let storage = tv.textStorage {
             content.performEditingTransaction { storage.edited(.editedAttributes, range: range, changeInLength: 0) }
@@ -65,7 +97,7 @@ final class LineLook: NSObject, NSTextContentStorageDelegate, NSTextLayoutManage
         guard let text = content.textStorage?.attributedSubstring(from: range) else { return nil }
         let shown = NSMutableAttributedString(attributedString: text)
         // also where nothing is set: AppKit writes the style that is typed with into a text it loads, and that one may be an older one
-        shown.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: shown.length))
+        shown.addAttribute(.paragraphStyle, value: look(of: shown.mutableString), range: NSRange(location: 0, length: shown.length))
         return NSTextParagraph(attributedString: shown)
     }
 

@@ -97,8 +97,26 @@
     await choose("tabSpaces", false); await choose("tabWidth", "8"); S.editor.setSelection(0);
     typeKey("Tab");
     check("with the settings changed Tab puts in a tab character, as wide as they say", S.editor.getText().startsWith("\t- one") && getComputedStyle($("#editor .cm-content")).tabSize === "8", JSON.stringify(S.editor.getText().slice(0, 12)) + getComputedStyle($("#editor .cm-content")).tabSize);
-    await choose("tabSpaces", true); await choose("tabWidth", "4"); $("#rail [data-panel=" + panel + "]").click(); await sleep(30);
+    await choose("tabSpaces", true); await choose("tabWidth", "4");
+    // where the second row of a wrapped line starts, in characters
+    {
+      const words = "that goes on ".repeat(30), row2 = word => {
+        const line = $$("#editor .cm-line").find(l => l.textContent.trim().startsWith(word)), range = document.createRange(), nodes = []; let at = null;
+        for (const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT); walk.nextNode();) nodes.push(walk.currentNode);
+        const last = nodes[nodes.length - 1], box = i => { range.setStart(last, i); range.setEnd(last, i + 1); return range.getBoundingClientRect(); }, top = box(1).top;
+        for (let i = 1; i < last.length && at === null; i++) if (box(i).top > top + 5) at = box(i).left;
+        const plain = $$("#editor .cm-line").find(l => l.textContent.startsWith("plain")), ch = document.createElement("span"); ch.textContent = "0".repeat(100); ch.style.cssText = "position:absolute;white-space:pre"; plain.append(ch); const one = ch.getBoundingClientRect().width / 100; ch.remove();
+        return at === null ? null : Math.round((at - plain.getBoundingClientRect().left - 6) / one * 10) / 10;
+      };
+      S.editor.setSelection(0, S.editor.getText().length); S.editor.replaceSelection("plain " + words + "\n    four " + words + "\n\teight " + words + "\n" + " ".repeat(200) + "deep " + words + "\n"); S.editor.setSelection(0); await sleep(60);
+      const rows = () => ["plain", "four", "eight", "deep"].map(row2), first = rows(), wide = $("#editor .cm-line").getBoundingClientRect().width;
+      check("a wrapped line goes on as far in as it starts, by half the width at most", first[0] === 0 && first[1] === 4 && first[2] === 4 && first[3] > 20 && first[3] < 60, JSON.stringify(first) + " in " + wide);
+      await choose("wrapIndent", "0");
+      check("0: every row starts at the left edge", rows().every(r => r === 0), JSON.stringify(rows()));
+      await choose("wrapIndent", "50");
+    }
     typeKey("Escape"); check("after Esc, Tab is left to the browser: it leaves the text", !typeKey("Tab"));
+    $("#rail [data-panel=" + panel + "]").click(); await sleep(30);
     S.editor.setSelection(0, S.editor.getText().length); S.editor.replaceSelection(t0); await sleep(20);
 
     // the keys and the words of the menus come from commands.json

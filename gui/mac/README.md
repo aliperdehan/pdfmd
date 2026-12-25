@@ -45,6 +45,7 @@ this is **not tested yet** in this alpha.
 - Every line has the same height, 1.3 times the font's own, with the letters in its middle (setting `lineHeight`; 0 = as high as its letters).
 - Tab puts in spaces up to the next stop (`tabWidth` 4, `tabSpaces`; Option-Tab: a tab character), or moves the selected lines; Shift-Tab, Shift Right (⌘]) and Shift Left (⌘[)
   move them too; Backspace among the spaces that start a line goes back one stop; Return starts the new line as far in as the old one. The page has the same keys (Ctrl+] and Ctrl+[).
+- A long line that is wrapped goes on as far in as it starts, by at most half the width (`wrapIndent`, per cent; 0 = at the left edge). Not with the older text engine.
 - Line numbers in the margin (View > Hide/Show Line Numbers, ⌥⌘N; setting `lineNumbers`): only the visible lines are numbered, a wrapped line once,
   the caret's line at full strength. The number of the first visible line is counted from an anchor kept between draws, so
   scrolling and typing never count from the top again. CRLF and stray CR each advance

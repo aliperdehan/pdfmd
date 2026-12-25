@@ -79,6 +79,28 @@ const colours = ViewPlugin.fromClass(class {
   update(u) { if (u.docChanged || u.viewportChanged || u.transactions.some(tr => tr.effects.some(e => e.is(setSyntax)))) this.decorations = colourMarks(u.view) }
 }, {decorations: v => v.decorations})
 
+// A line that is wrapped goes on as far in as it starts, by at most a share of the width (setIndent's `wrap`, in per cent; 0 = at the left edge). Only what is shown is looked at.
+const setHang = StateEffect.define()
+const hangLimit = StateField.define({create: () => 50, update(value, tr) { for (const e of tr.effects) if (e.is(setHang)) value = e.value; return value }})
+function hangMarks(view) {
+  const limit = view.state.field(hangLimit), tab = view.state.tabSize, out = []
+  if (limit > 0) for (const {from, to} of view.visibleRanges) for (let at = from; at <= to;) {
+    const line = view.state.doc.lineAt(at), white = /^[ \t]+/.exec(line.text)
+    if (white) {
+      let n = 0
+      for (const c of white[0]) n = c === "\t" ? n - n % tab + tab : n + 1
+      if (white[0].includes("\t")) n -= n % tab                  // the browser counts tab stops from where the other rows start
+      if (n) out.push(Decoration.line({attributes: {style: `--in:min(${n}ch,${limit}%);padding-left:calc(6px + var(--in));text-indent:calc(-1*var(--in))`}}).range(line.from))
+    }
+    at = line.to + 1
+  }
+  return Decoration.set(out, true)
+}
+const hang = ViewPlugin.fromClass(class {
+  constructor(view) { this.decorations = hangMarks(view) }
+  update(u) { if (u.docChanged || u.viewportChanged || u.startState.tabSize !== u.state.tabSize || u.startState.field(hangLimit) !== u.state.field(hangLimit)) this.decorations = hangMarks(u.view) }
+}, {decorations: v => v.decorations})
+
 // decorate(ranges, cls): marks ranges with a class (the source side of "this part of the source is that part of the preview")
 const setMarks = StateEffect.define()
 const marks = StateField.define({
@@ -100,7 +122,7 @@ window.AppEditorCM = function (parent, initial) {
   const states = new Map()
   let documentKey = null
   // Tab, Shift+Tab and Backspace as ../../js/insert.js has them (window.AppInsert), for the Mac's editor too; Esc and then Tab leaves the editor. Return is CodeMirror's.
-  let indent = {width: 4, spaces: true}
+  let indent = {width: 4, spaces: true}, wrap = 50
   const tabs = new Compartment(), tabLook = () => [EditorState.tabSize.of(indent.width), indentUnit.of(indent.spaces ? " ".repeat(indent.width) : "\t")]
   const press = name => v => {
     const s = v.state.selection.main, e = window.AppInsert && !v.state.readOnly ? window.AppInsert.key(name, v.state.doc.toString(), s.from, s.to, indent) : null
@@ -114,7 +136,7 @@ window.AppEditorCM = function (parent, initial) {
       doc: text || "",
       extensions: [
         lineNumbers(), foldGutter(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
-        tabs.of(tabLook()), tabKeys, markdown(), syntaxState, regions, colours, look, marks, outside,
+        tabs.of(tabLook()), tabKeys, hangLimit, hang, markdown(), syntaxState, regions, colours, look, marks, outside,
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap]),
         EditorView.updateListener.of(u => {
           if (u.docChanged && !silent) changeFn(u.state.doc.toString())
@@ -143,7 +165,7 @@ window.AppEditorCM = function (parent, initial) {
         documentKey = key
         const cached = states.get(key)
         view.setState(cached && cached.doc.toString() === text ? cached : newState(text))
-        view.dispatch({effects: tabs.reconfigure(tabLook())})           // the setting may have changed while another tab was shown
+        view.dispatch({effects: [tabs.reconfigure(tabLook()), setHang.of(wrap)]})           // the setting may have changed while another tab was shown
       } else {
         view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: text}})
       }
@@ -154,7 +176,7 @@ window.AppEditorCM = function (parent, initial) {
       if (documentKey === key) documentKey = null
     },
     getText: () => view.state.doc.toString(),
-    setIndent(width, spaces) { indent = {width, spaces}; view.dispatch({effects: tabs.reconfigure(tabLook())}) },
+    setIndent(width, spaces, wrapped = wrap) { indent = {width, spaces}; wrap = wrapped; view.dispatch({effects: [tabs.reconfigure(tabLook()), setHang.of(wrap)]}) },
     onChange(fn) { changeFn = fn },
     onSelection(fn) { selectionFn = fn },
     selection,

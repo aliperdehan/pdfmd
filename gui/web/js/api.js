@@ -78,6 +78,7 @@
     { key: "editorKind", kind: "choice", choices: ["codemirror", "plain"], default: "codemirror", tab: "Editor", help: "which editor the page uses: the vendored CodeMirror 6, or a plain text box (the Mac app can use its native editor)" },
     { key: "tabWidth", kind: "number", default: "4", tab: "Editor", help: "how wide a tab is, in characters (1 to 1000): for Tab, Shift Right and Shift Left, and for the tab characters in the text" },
     { key: "tabSpaces", kind: "flag", default: "1", tab: "Editor", help: "1 = Tab and Shift Right put in spaces up to the next tab stop, 0 = a tab character (which YAML front matter does not allow). Esc and then Tab goes on to the next control" },
+    { key: "wrapIndent", kind: "number", default: "50", tab: "Editor", help: "a long line that is wrapped goes on as far in as it starts, by at most this share of the width, in per cent; 0 = at the left edge" },
     { key: "symbolInsert", kind: "choice", choices: ["ascii", "unicode"], default: "ascii", tab: "Editor", help: "the symbols picker (Greek letters, math) inserts the LaTeX equivalent ($\\alpha$, plain ASCII, preferred) or the Unicode character itself" },
     { key: "renderAutoMaxLines", kind: "number", default: "3000", tab: "Live view", help: "render mode auto: a file of up to this many lines renders after every edit (instant); a longer one renders on save (watch)" },
     { key: "renderDelayMs", kind: "number", default: "150", tab: "Live view", help: "instant mode: how long the page waits after the last keystroke before it renders" },

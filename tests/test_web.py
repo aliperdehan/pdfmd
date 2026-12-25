@@ -27,7 +27,7 @@ class EditorHistory(unittest.TestCase):
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const path = require("path"), {createRequire} = require("module");
 const web = process.argv[1], load = createRequire(path.join(web, "vendor/cm/package.json"));
-const {EditorState, Compartment, Prec} = load("@codemirror/state");
+const {EditorState, StateEffect, Compartment, Prec} = load("@codemirror/state");
 const {history, undo, redo} = load("@codemirror/commands"), {indentUnit} = load("@codemirror/language");
 // Real CodeMirror state/history; the DOM view is replaced with its state/dispatch contract.
 class EditorView {
@@ -40,7 +40,7 @@ class EditorView {
 EditorView.lineWrapping = [];
 EditorView.updateListener = {of: () => []};
 const empty = () => [], context = {
-  window: {}, EditorState, EditorView, history, undo, redo, Compartment, Prec, indentUnit,
+  window: {}, EditorState, EditorView, history, undo, redo, Compartment, Prec, indentUnit, hang: [], hangLimit: [], setHang: StateEffect.define(),
   lineNumbers: empty, foldGutter: empty, drawSelection: empty, highlightActiveLine: empty,
   markdown: empty, syntaxState: [], regions: [], colours: [], look: [], marks: [], outside: [],
   keymap: {of: empty}, defaultKeymap: [], historyKeymap: [], searchKeymap: [], foldKeymap: [],

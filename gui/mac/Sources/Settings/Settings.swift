@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.29"
+let appVersion = "0.5.30"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -57,6 +57,7 @@ enum Settings {
         Item(key: "tabWidth", value: 4, label: "Tab width (characters)", help: "how wide a tab is, in characters: for Tab, Shift Right and Shift Left, and for the tab characters in the text", tab: "Editor"),
         Item(key: "tabSpaces", value: 1, label: "Tab puts in spaces", help: "1 = Tab and Shift Right put in spaces up to the next tab stop, 0 = a tab character (which YAML front matter does not allow). Option-Tab always puts in a tab character", tab: "Editor", kind: .flag),
         Item(key: "wrapLines", value: 1, label: "Wrap long lines", help: "1 = wrap long lines, 0 = scroll sideways", tab: "Editor", kind: .flag),
+        Item(key: "wrapIndent", value: 50, label: "Indent of wrapped lines (% at most)", help: "a long line that is wrapped goes on as far in as it starts, by at most this share of the width; 0 = at the left edge. Not with the older text engine", tab: "Editor"),
         Item(key: "spellCheck", value: 0, label: "Check spelling while typing", help: "1 = check spelling while typing", tab: "Editor", kind: .flag),
         Item(key: "textKit", value: 2, label: "Text engine", help: "text engine: 2 (system default, fast on huge pastes and jumps) or 1 (older, non-contiguous layout)", tab: "Editor", kind: .choice([2, 1]), live: false),
         Item(key: "themeCanvas", value: 1, label: "Theme sets text and background", help: "1 = the theme also sets the text, background, caret and selection colours; 0 = only the syntax colours", tab: "Colours", kind: .flag),

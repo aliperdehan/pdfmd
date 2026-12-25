@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.170g — 2026-12-25 — Colophon 0.5.30
+
+Pre-edit state: commit `5a8f0798`.
+
+- New: **a long line that is wrapped goes on as far in as it starts**, on the Mac and in the page,
+  so an indented list item or block stays one shape. New setting `wrapIndent`: the most it may go
+  in, in per cent of the width (50; 0 = at the left edge, as before). With the Mac's older text
+  engine and in the page's plain text box every row still starts at the left edge.
+- Fixed, on the Mac: Wrap Lines switched off and on again left the text as wide as its longest line,
+  so nothing was wrapped until the window's size changed.
+- Fixed, on the Mac: with an indent, AppKit names a wrong place for the caret in a wrapped row, and
+  input methods and the emoji picker open their windows there. The editor now asks the layout.
+- In the page a line that starts with a tab and then spaces goes on at the tab stop: a browser
+  counts tab stops from where the other rows start.
+- Tests: `pdfmdedit --smoke-typing` (the rows of lines with no, four, a tab and 200 characters of
+  indent; a narrower window; typing and undo; the setting at 0 and 10; wrapping off and on; a new
+  width with 300,000 indented lines, about 15 ms) and two checks in the page's self-test. The Mac
+  workflow now runs `--smoke-typing` too.
+- Not verified: an input method's window by hand, Firefox, and the real Windows window.
+
 ## v3.35.170f — 2026-12-25 — Colophon 0.5.29
 
 Pre-edit state: commit `f7785a3c`.
