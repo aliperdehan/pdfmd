@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.186a — 2026-12-25 — a line of a test back in its place
+
+Pre-edit state: commit `8b2e2d9c`.
+
+- `tests/test_undecodable_input.py`: the last line of the test of a closed folder given to
+  `-r` had moved into the new test of 3.35.186, which failed for it. No code changes.
+
 ## v3.35.186 — 2026-12-25 — a closed folder below the one given to -r --recursive is said
 
 Pre-edit state: commit `5fd3a66d`.

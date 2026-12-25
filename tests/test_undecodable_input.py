@@ -500,6 +500,7 @@ class Undecodable(unittest.TestCase):
         self.addCleanup(closed.chmod, 0o700)
         self.unusable("closed", "Permission denied", "z.md", "closed")
         self.assertIn("closed: Permission denied", self.run_pdfmd("-r", "closed", "--to", "html", "-o", "none.html"))
+        self.run_pdfmd("-r", "z.md", "closed", "-i", "closed", "--strict", "--to", "html", "-o", "all.html", code=0)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "permissions do not stop this user")
@@ -527,7 +528,6 @@ class Undecodable(unittest.TestCase):
         self.assertIn("No Markdown files found", said)
         self.run_pdfmd("-r", "in", "--recursive", "--to", "html", "--json", "-o", "all.html", code=0)
         self.assertEqual([warning["id"] for warning in json.loads(self.stdout)["warnings"] if "shut" in warning["message"]], ["report-folder-closed"])
-        self.run_pdfmd("-r", "z.md", "closed", "-i", "closed", "--strict", "--to", "html", "-o", "all.html", code=0)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_a_folder_named_like_a_chapter_is_passed_over(self):
