@@ -11,6 +11,9 @@ ATX_START_RE = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 # What stands before the first line of a YAML block that says anything, and such a line when it is plainly `key:`.
 YAML_COMMENTS_RE = re.compile(r"(?:[ \t]*(?:#[^\n]*|\r)?\n)*(?:[ \t]*#[^\n]*\Z)?")
+# PyYAML refuses a tab in many places where Pandoc takes it as a space, more of them without its C part, and it ends a line
+# at U+0085, U+2028 and U+2029, which Pandoc reads as ordinary characters (measured with Pandoc 3.13).
+PANDOC_READS = {0x09: " ", 0x85: "x", 0x2028: "x", 0x2029: "x"}
 YAML_KEY_RE = re.compile(r"[ \t]*\w[\w .-]*:(?:[ \t\r\n]|\Z)")
 
 
@@ -157,21 +160,29 @@ def front_block_end(text: str) -> int:
 
 
 def front_matter_mistake(text: str) -> tuple[int, str] | None:
-    """(line, what is wrong) for leading YAML front matter that does not parse, else None."""
+    """(line, what is wrong) for leading YAML front matter that neither PyYAML nor Pandoc reads, else None."""
     front = FRONT_MATTER_RE.match(text)
     from pdfmd_yaml_support import yaml
     if front is None or yaml is None:
         return None
     first = text.count("\n", 0, front.start("yaml")) + 1
+    problem = _yaml_problem(yaml, front["yaml"])
+    plain = front["yaml"].translate(PANDOC_READS)
+    if problem and plain != front["yaml"]:                 # a tab at the start of a line is one space or more to Pandoc
+        problem = _yaml_problem(yaml, front["yaml"].replace("\t", "    ").translate(PANDOC_READS)) and _yaml_problem(yaml, plain)
+    return problem and (first + problem[0], problem[1])
+
+
+def _yaml_problem(yaml, block: str) -> tuple[int, str] | None:
+    """(line in ``block`` from 0, what is wrong) when PyYAML does not read it."""
     try:
-        yaml.compose(front["yaml"], Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        yaml.compose(block, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except yaml.YAMLError as error:
         mark = getattr(error, "problem_mark", None)
         reason = (getattr(error, "problem", None) or str(error)).split("\n")[0]
-        lines = front["yaml"].count("\n")
-        return first + (min(mark.line, lines) if mark else 0), reason
+        return (min(mark.line, block.count("\n")) if mark else 0), reason
     except (RecursionError, ValueError) as error:
-        return first, str(error).split("\n")[0]
+        return 0, str(error).split("\n")[0]
     return None
 
 

@@ -659,6 +659,19 @@ class OneFrontMatterRule(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(front_matter_mistake(text)[0], line)
                 self.assertTrue(front_matter_mistake(text)[1])
+        import pdfmd_yaml
+        import pdfmd_yaml_support
+
+        for loader in (pdfmd_yaml_support.yaml, pdfmd_yaml):                    # Pandoc's verdict, with and without PyYAML's C part
+            with mock.patch.object(pdfmd_yaml_support, "yaml", loader):
+                for block in ("title:\tFoo", "a:\n\tb: 1\n\tc: 2", "\ta: 1", "a: [1,\n\t2]", "a: |\n\tx", "a: >\n  x\n\ty", "a: 1\t# c",
+                              "a: x\u0085y", "a\u0085: 1", "a: x\u2028y"):
+                    with self.subTest(loader=loader.__name__, reads=block):
+                        self.assertIsNone(front_matter_mistake(f"---\n{block}\n---\n"))
+                for block, line in (("a:\tb: c", 2), ("a:\n\tb: @x", 3), ("a:\n  b: 1\n\tc: 2", 4), ("\ta: 1\nb: 2", 3), ("t:\tx\nb: @x", 3),
+                                    ("a: x\u0085y\nb: @x", 3)):
+                    with self.subTest(loader=loader.__name__, refuses=block):
+                        self.assertEqual((front_matter_mistake(f"---\n{block}\n---\n") or (0,))[0], line)
         for text in (self.FRONT, self.PROSE, "---\nprose\n---\n", "---\n# c\n---\n", "---\n---\n", "Text.\n", "---\na: [b\n"):
             with self.subTest(text=text):
                 self.assertIsNone(front_matter_mistake(text))

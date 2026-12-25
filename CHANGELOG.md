@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.157 — 2026-12-25 — no warning about YAML that only PyYAML refuses
+
+Pre-edit state: commit `f0161d06`.
+
+- Fix: **`front-matter-left-out` warned about YAML that Pandoc reads.** PyYAML refuses a tab
+  after a key (`title:<TAB>Foo`, in the copy pdfmd carries), a child indented by a tab, and
+  U+0085 or U+2028 in a value, so a good block was called a mistake and `--strict` failed.
+- When PyYAML refuses a block with such a character, it is now read again as Pandoc takes
+  it, the tab as spaces and the others as letters, and the warning comes only if a mistake
+  is left. It then names that mistake and not the tab.
+- 58 blocks were compared with Pandoc 3.13, with PyYAML's C part and with the bundled copy:
+  no warning is left for a block that Pandoc reads. Pandoc refuses some that stay without a
+  warning: duplicate keys, `{{title}}`, U+0085 or a byte order mark that hides a mistake,
+  and two mixtures of tabs and spaces. An older Pandoc was not tried.
+- Tests: `tests/test_reader.py`: ten blocks that say nothing and six that still do, with
+  both loaders.
+
 ## v3.35.156 — 2026-12-25 — no warning about a block outside the section that is built
 
 Pre-edit state: commit `57673b2c`.
