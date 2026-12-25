@@ -29,6 +29,11 @@ public partial class MainWindow
                 if (_settings.KeepPageSettings) OnPageStorage(root);
                 return;
             }
+            if (type == "tabsAsked")
+            {
+                Tabs.ShowAgain();
+                return;
+            }
             if (type == "command")
             {
                 var command = root.TryGetProperty("command", out var c) ? c.GetString() : null;
@@ -44,16 +49,44 @@ public partial class MainWindow
             if (type != "state") return;
 
             _dirty = root.TryGetProperty("dirty", out var d) && d.ValueKind == JsonValueKind.True;
-            _tabs = root.TryGetProperty("tabs", out var n) && n.TryGetInt32(out var tabs) ? tabs : 0;
             _currentFile = root.TryGetProperty("cur", out var cur) && cur.ValueKind == JsonValueKind.String ? cur.GetString() : null;
             _project = root.TryGetProperty("project", out var project) && project.ValueKind == JsonValueKind.String
                 ? project.GetString() : _project;
             _main = root.TryGetProperty("main", out var main) && main.ValueKind == JsonValueKind.String ? main.GetString() : _main;
             UpdateTitle();
+            if (OpenFiles(root) is { } open) ShowTabs(open, _currentFile);
         }
         catch (JsonException)
         {
         }
+    }
+
+    /// <summary>The open files in the page's state; null from a page that keeps its tabs to itself.</summary>
+    internal static IReadOnlyList<OpenFile>? OpenFiles(JsonElement state)
+    {
+        if (!state.TryGetProperty("open", out var open) || open.ValueKind != JsonValueKind.Array) return null;
+        static bool Yes(JsonElement file, string name) => file.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+        return open.EnumerateArray()
+            .Where(f => f.ValueKind == JsonValueKind.Object && f.TryGetProperty("path", out var p) && p.ValueKind == JsonValueKind.String)
+            .Select(f => new OpenFile(f.GetProperty("path").GetString()!, Yes(f, "dirty"), Yes(f, "conflict")))
+            .DistinctBy(f => f.Path).ToList();
+    }
+
+    /// <summary>The bar shows the tabs, or the window's title while there are none.</summary>
+    private void ShowTabs(IReadOnlyList<OpenFile> files, string? current)
+    {
+        Tabs.Show(files, current);
+        Tabs.Visibility = files.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        TitleText.Visibility = files.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Asks the page for something about its tabs. Its new state says what came of it; where nothing came of it no state follows, so the
+    /// page also says when it is done, and the tabs show its last list again.</summary>
+    private async void AskPage(string call)
+    {
+        FocusPage();
+        await EvalAsync("Promise.resolve().then(function(){return " + call + "}).catch(function(){})" +
+            ".then(function(){window.chrome.webview.postMessage({type:'tabsAsked'})}); 0");
     }
 
     private void OnPageStorage(JsonElement message)
@@ -143,7 +176,7 @@ public partial class MainWindow
   // (the lines come back through line(), the end through done()) and to open a folder (the File menu entry). The key that opens a folder
   // is a setting (OpenFolderKey), found by its position (e.code) so a Russian or Greek layout works; Ctrl+B is Bold in the page.
   window.__colophonHost = {
-    build: true, openFolder: true, onLine: null, onDone: null,
+    build: true, openFolder: true, tabs: true, onLine: null, onDone: null,
     keys: { openFolder: @@CHORD@@ }, openFolderLabel: @@LABEL@@, answerSeconds: @@ANSWER@@,
     line: function (text) { if (this.onLine) this.onLine(text); },
     done: function (result) { if (this.onDone) this.onDone(result); }

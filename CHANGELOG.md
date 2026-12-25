@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.199c — 2026-12-26 — Colophon 0.5.51
+
+Pre-edit state: commit `58e54983`.
+
+- New (Windows): the open files are tabs in the title bar. A click opens one, the cross or the
+  middle button closes it, a drag moves it, the wheel scrolls when they do not fit, the plus makes
+  a new file. A dot marks unsaved text, "!" a file that another program changed. Two files of the
+  same name show their paths. The page stays the owner of the list and asks its own questions.
+- A window that opens maximised shows Restore on its button, not Maximise.
+- Tests, on a Windows 10 PC: `--selftest` 41 of 41 (4 new), `--smoke` 35 of 35, and by hand on
+  screen. Not tried: Windows 11.
+
 ## v3.35.199b — 2026-12-26 — Colophon 0.5.50
 
 Pre-edit state: commit `93e8ba94`.

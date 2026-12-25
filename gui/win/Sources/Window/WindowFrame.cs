@@ -101,9 +101,10 @@ internal sealed class WindowFrame
         var point = _bar.PointFromScreen(screen);
         var inBar = point.X >= 0 && point.Y >= 0 && point.X < _bar.ActualWidth && point.Y < _bar.ActualHeight;
         var hit = inBar ? _bar.InputHitTest(point) as DependencyObject : null;
-        Button? button = null;
-        for (var at = hit; at is not null && button is null && at != _bar; at = VisualTreeHelper.GetParent(at)) button = at as Button;
-        return At(screen.Y - window.Top, Edge(handle), IsZoomed(handle), inBar, button is not null, button == _maximise);
+        Control? control = null;
+        for (var at = hit; at is not null && control is null && at != _bar; at = VisualTreeHelper.GetParent(at))
+            if (at is Button or ListBoxItem) control = (Control)at;
+        return At(screen.Y - window.Top, Edge(handle), IsZoomed(handle), inBar, control is not null, control == _maximise);
     }
 
     internal static void Toggle(Window window)

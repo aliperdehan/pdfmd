@@ -29,7 +29,11 @@ Needs the .NET 10 SDK (the long-term-support release; .NET 8 went out of support
 in `%LOCALAPPDATA%\Colophon`; `COLOPHON_DATA_DIR` moves it.
 
 The window is a title bar of its own (`WindowFrame.cs`) and the page: no toolbar, no bottom pane. Only the top of Windows' frame is
-replaced; the other three edges, dragging, snapping and the window's menu are Windows' own. A thin bar under the page appears only when the page
+replaced; the other three edges, dragging, snapping and the window's menu are Windows' own. The bar holds the tabs of the open files (`TabStrip`): the page owns the list
+and says it in its state (`open`), the window draws it and asks the page to open, close or move a file. A page that does not send the list
+keeps its own tabs, and the bar shows the window's title.
+
+A thin bar under the page appears only when the page
 cannot speak (no folder yet, the server did not start, the server stopped, a job warning) and then carries an Open
 Folder button.
 
