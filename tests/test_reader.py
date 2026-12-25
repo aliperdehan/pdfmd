@@ -737,7 +737,8 @@ class OneFrontMatterRule(unittest.TestCase):
             cases += [("s.md#P3", ("--to", "html"), 1), ("s.md#02", ("--to", "html"), 1), ("n.md", ("--to", "html"), 1)]
             for source, target, count in cases:
                 with self.subTest(source=source, target=target):
-                    done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), source, *target, "--strict", "-o", "out." + target[-1]],
+                    done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), source, *target, "--strict", "-o", "out." + target[-1],
+                                           "--mute", "preferred-font-missing,main-font-missing,mono-font-missing"],
                                           cwd=root, capture_output=True, encoding="utf-8")
                     output = done.stdout + done.stderr
                     self.assertEqual("bad.md:2: the block" in output or "c.md:2: the block" in output, bool(count), output)

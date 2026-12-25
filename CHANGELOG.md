@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.170c — 2026-12-25
+
+Pre-edit state: commit `6546ca8e`.
+
+- Tests: what failed on GitHub's two Linux jobs with Pandoc (run of 3.35.167) and passed
+  here. The machines there have neither pdfmd's default font, whose warning made the
+  `--strict` builds of tests/test_cache_missing_images.py and one of tests/test_reader.py
+  fail, nor Pillow, which pypdf wants for the size of a picture, nor `rsvg-convert`. The
+  tests mute that warning, read the size from the PDF itself and skip the one that needs
+  the converter. Pandoc 3.1.3 gives the end of a list item another line than today's;
+  tests/test_serve.py takes both.
+- Tests: the stand-ins of tests/test_colophon_lost_edits.py know a file that is gone (it
+  did not compile after 3.35.170a), with two new checks: nothing writes such a file by
+  itself, and one that is back counts as there.
+- Tried with a font list without the default font and a Python without Pillow: the
+  failures were the same as on GitHub before, and none after. Pandoc 3.1.3 was not tried
+  here.
+
 ## v3.35.170b — 2026-12-25
 
 Pre-edit state: commit `663f3148`.

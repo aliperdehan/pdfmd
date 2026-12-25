@@ -111,6 +111,9 @@ if pane.questions != 1 || pane.preambleView.string != "changed again" { exit(5) 
     def test_what_another_program_writes_is_merged_and_never_written_over(self):
         source = (ROOT / 'gui/mac/Sources/Editor/EditorView.swift').read_text(encoding='utf-8')
         watcher = source[source.index('    private var watcher:'):source.index('    // the system\'s names for the types')]
+        # the answer to AppKit's own selectors needs the real NSDocument: `--smoke-outside` checks it
+        start, end = watcher.index("    /// The answer that AppKit's selectors want"), watcher.index('    /// The user was asked about it and closes')
+        watcher = watcher[:start] + watcher[end:]
         reading = source[source.index('    override func read(from'):source.index('    override func showWindows()')]
         writing = source[source.index('    override func save(to url: URL, ofType'):source.index('    override func fileNameExtension(')]
         swift(self, r'''
@@ -140,9 +143,11 @@ class DiskWatcher {
     init(url: URL, onChange: @escaping () -> Void) {}
     func stop() {}
 }
+enum OutsideChanges { struct Waiting: Equatable { let old: [String], theirs: [String] } }
 class Outside {
     var marks: [Merge.Mark] = []
-    var both: Int { marks.filter { $0.kind == .both }.count }
+    var waiting: [OutsideChanges.Waiting] { marks.filter { $0.kind == .both }.map { .init(old: $0.old, theirs: $0.theirs) } }
+    func unseen(_ seen: [OutsideChanges.Waiting]) -> Bool { waiting.contains { !seen.contains($0) } }
 }
 class Bar { func refresh() {} }
 class Side { var server: Bar? }
@@ -151,6 +156,9 @@ class Controller {
     var window: Int? = 1
     var outside = Outside()
     let statusBar = Bar(), sidebar = Side()
+    var lost = false
+    func sayLost() { lost = true }
+    func endLost() -> Bool { defer { lost = false }; return lost }
     func load(_ text: String, document: EditorDocument) { parts.textView.string = text; outside.marks = [] }
     func take(_ r: Merge.Result, instead: String, document: EditorDocument) {
         parts.textView.string = r.text
@@ -221,6 +229,10 @@ class EditorDocument: NSDocument {
     var notUTF8 = false
     var lastReloadError: Error?
     func tellNotUTF8() {}
+    enum Lost { case write, drop, cancel }
+    func tell(_ delegate: Any?, _ selector: Selector?, _ yes: Bool, _ context: UnsafeMutableRawPointer?) {}
+    func askAboutLost(_ leave: String, _ done: @escaping (Lost) -> Void) { fatalError("unexpected question about a file that is gone") }
+    func drop() {}
     func edit(_ value: String) { controller!.parts.textView.string = value; updateChangeCount(.changeDone) }
 ''' + watcher + reading + writing + r'''
 }
@@ -284,8 +296,16 @@ doc.diskChanged()
 check(doc.controller!.currentString() == "after autosave" && doc.isDocumentEdited && marks.map(\.theirs) == [["external change"]] && NSAlert.respond == nil, "a genuine rewrite was not kept beside the edits")
 try fm.removeItem(at: file)
 doc.diskChanged()
-check(doc.controller!.currentString() == "after autosave" && marks.count == 1, "a file that went away dropped the edits")
+check(doc.controller!.currentString() == "after autosave" && marks.count == 1 && doc.controller!.lost, "a file that went away dropped the edits, or nothing said so")
+let before = doc.writes, parked = marks
+doc.controller!.outside.marks = []
+var gone: Error?
+doc.autosave(withImplicitCancellability: true) { gone = $0 }
+check((gone as NSError?)?.code == NSUserCancelledError && doc.writes == before && !fm.fileExists(atPath: file.path), "autosave wrote a file that was deleted")
 try write("external change")
+doc.diskChanged()
+check(!doc.controller!.lost, "a file that is back still counts as gone")
+doc.controller!.outside.marks = parked
 var refused: Error?
 doc.autosave(withImplicitCancellability: true) { refused = $0 }
 check((refused as NSError?)?.code == NSUserCancelledError && doc.writes == 2, "autosave wrote over lines that wait for an answer")

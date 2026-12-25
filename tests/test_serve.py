@@ -934,8 +934,9 @@ class Render(Folder):
 
         self.assertEqual(places("| a | b |\n|---|---|\n| x | *y* z |\n|  | w |\n"), {"table": [(1, 5)], "tr": [(1, 2), (3, 4), (4, 5)]})
         # an item goes on to the end of what is nested in it; the lists in it and the numbered ones count too
-        self.assertEqual(places("- one *two*\n  goes on\n- [ ] task\n  - deep\n- last\n\ntext\n\n1. loose\n\n   more\n\n2. too\n"),
-                         {"li": [(1, 3), (3, 5), (4, 5), (5, 6), (9, 10), (13, 14)]})
+        # (an old Pandoc, 3.1.3 for one, counts the empty lines after an item and all paragraphs of a loose one)
+        self.assertIn(places("- one *two*\n  goes on\n- [ ] task\n  - deep\n- last\n\ntext\n\n1. loose\n\n   more\n\n2. too\n"),
+                      ({"li": [(1, 3), (3, 5), (4, 5), (5, 6), (9, 10), (13, 14)]}, {"li": [(1, 3), (3, 5), (4, 5), (5, 7), (9, 13), (13, 15)]}))
         self.assertEqual(places("- a\n\n  > - quoted\n\n- b\n"), {"li": [(1, 2), (3, 4), (5, 6)]})
 
     def test_places_are_left_out_when_the_items_are_not_the_same(self):

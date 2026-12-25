@@ -135,16 +135,35 @@ class Builds(unittest.TestCase):
         (self.work / name).write_text(text, encoding="utf-8")
         env = {**os.environ, "XDG_CONFIG_HOME": str(self.root / "config"), "XDG_CACHE_HOME": str(self.root / "cache"),
                "XDG_DATA_HOME": str(self.root / "data"), "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
+        # a machine without pdfmd's default fonts warns about them, which is not what these tests ask
+        mute = "preferred-font-missing,main-font-missing,mono-font-missing"
+        if "--mute" in options:
+            at = options.index("--mute") + 1
+            mute, options = f"{mute},{options[at]}", options[:at - 1] + options[at + 1:]
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), name, "--cache", "-e", engine, "--no-stamp",
-                               "--no-backup", *options], cwd=self.work, env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                               "--no-backup", "--mute", mute, *options], cwd=self.work, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                               encoding="utf-8")
         self.assertEqual(done.returncode, code, done.stdout + done.stderr)
         return done
 
-    def pictures(self):
+    def sides(self):
+        """The width of every picture in the PDF, read without Pillow (pypdf's own `page.images` decodes them with it)."""
         if pdfmd.pypdf is None:
             self.skipTest("needs pypdf")
-        return sum(len(page.images) for page in pdfmd.pypdf.PdfReader(str(self.work / "doc.pdf")).pages)
+
+        empty = pdfmd.pypdf.generic.DictionaryObject()
+
+        def within(holder):
+            for item in holder.get("/Resources", empty).get_object().get("/XObject", empty).get_object().values():
+                item = item.get_object()
+                if item["/Subtype"] == "/Image":
+                    yield int(item["/Width"])
+                elif item["/Subtype"] == "/Form" and "/Resources" in item:
+                    yield from within(item)
+        return [side for page in pdfmd.pypdf.PdfReader(str(self.work / "doc.pdf")).pages for side in within(page)]
+
+    def pictures(self):
+        return len(self.sides())
 
     def check_two_missing(self, engine):
         done = self.build("# T\n\n![One](gone.png)\n\n![Here](pic)\n\nText ![two](figs/gone2) here.\n", engine)
@@ -165,7 +184,8 @@ class Builds(unittest.TestCase):
 
     def test_the_record_has_the_warning_and_not_the_first_failure(self):
         record = json.loads(self.build("![One](gone.png)\n", "pdflatex", "--json").stdout)
-        self.assertEqual((record["status"], [item["id"] for item in record["degraded"]]), ("degraded", ["asset-skipped"]), record)
+        degraded = [item["id"] for item in record["degraded"] if item["id"] != "font-substituted"]
+        self.assertEqual((record["status"], degraded), ("degraded", ["asset-skipped"]), record)
         self.assertNotIn("not found", json.dumps(record))
         self.assertNotIn("Could not fetch", self.build("![One](gone.png)\n", "pdflatex", "--mute", "asset-skipped").stdout)
         self.assertIn("gone.png", self.build("![One](gone.png)\n", "pdflatex", "--strict", code=1).stdout)
@@ -179,11 +199,6 @@ class Builds(unittest.TestCase):
                 done = self.build(text, "pdflatex", code=1)
                 self.assertIn(reason, done.stdout + done.stderr)
                 self.assertNotIn("Could not fetch", done.stdout + done.stderr)
-
-    def sides(self):
-        if pdfmd.pypdf is None:
-            self.skipTest("needs pypdf")
-        return [image.image.width for page in pdfmd.pypdf.PdfReader(str(self.work / "doc.pdf")).pages for image in page.images]
 
     def picture(self, name, side):
         path = self.root / name
@@ -443,6 +458,7 @@ class Builds(unittest.TestCase):
         self.assertEqual((len(self.inner()), max(self.inner()) > max(first)), (2, True))
         self.assertEqual(len(list((self.root / "cache").rglob("picture-*"))), 2)
 
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
     def test_the_svg_package_is_loaded_only_for_a_document_that_uses_it(self):
         self.drawing("work/a.svg", 20)
         for text, wanted in (("![A](a.svg)\n", False), ("![A](a.svg)\n\n```{=latex}\n% \\includesvg{b}\n```\n", False),
