@@ -279,10 +279,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if let url = pickStudioFolder() { WebStudioController.open(folder: url) }
     }
 
-    /// Quitting asks about the studio windows' changes that are not saved (the documents' own were asked about before this is called).
+    /// Quitting asks about the studio windows' changes that are not saved, and about places of a document that wait for an answer (what is not saved of the documents was asked about before this).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard !WebStudioController.all.isEmpty else { return .terminateNow }
-        WebStudioController.reviewBeforeQuit { sender.reply(toApplicationShouldTerminate: $0) }
+        let waiting = NSDocumentController.shared.documents.contains { ($0 as? EditorDocument)?.controller?.outside.both ?? 0 > 0 }
+        guard waiting || !WebStudioController.all.isEmpty else { return .terminateNow }
+        // after this call: an answer that comes at once would be given before AppKit knows that it waits for one
+        DispatchQueue.main.async {
+            EditorDocument.reviewBeforeQuit { go in
+                guard go, !WebStudioController.all.isEmpty else { sender.reply(toApplicationShouldTerminate: go); return }
+                WebStudioController.reviewBeforeQuit { sender.reply(toApplicationShouldTerminate: $0) }
+            }
+        }
         return .terminateLater
     }
 

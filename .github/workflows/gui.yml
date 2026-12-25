@@ -40,6 +40,7 @@ jobs:
           "$app" --smoke-insert ../../tests/fixtures/insert-cases.json
           "$app" --smoke-sidebar ../../tests/fixtures/outline-cases.json
           "$app" --smoke-merge ../../tests/fixtures/merge-cases.json
+          "$app" --smoke-outside
           "$app" --smoke "$work/small.md"
           "$app" --smoke-prefs "$work/gen.md"
           "$app" --smoke-untitled

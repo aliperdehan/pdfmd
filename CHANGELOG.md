@@ -1,5 +1,53 @@
 # Changelog — pdfmd.py
 
+## v3.35.125e — 2026-12-25 — Colophon 0.5.18
+
+Pre-edit state: commit `46938de3`.
+
+**A file that another program changes while it is open in the Mac's text window is merged,
+not asked about.** Until now an unedited window loaded the new text without a sign of what
+was new, and an edited one offered Keep Mine or Load from Disk: one of the two versions
+was lost either way. The merge of 3.35.125d now runs in the window:
+
+- Lines that only the file changed are taken as one undo step and marked at their left
+  edge. A click on the mark opens the old lines under the new ones, with Put Back and Keep
+  (new lines: Take Out). A mark goes when its lines are edited.
+- Lines that only you changed stay. Where both changed the same lines, yours stay in the
+  text and the other program's stand under them, with Use This and Keep Mine; a strip says
+  so and leads there. Until you choose, the document is not saved by itself, Save writes
+  your lines, and closing the window or quitting asks.
+- The caret, the selection and the place on the screen stay where they were.
+- When more than 60 % of the lines changed, no line is marked: the strip offers Compare
+  and Put Back.
+- The status bar counts the places; its menu and the Edit menu have Next Change from
+  Outside, Keep All and Put All Back (without keys for now).
+- Every save compares the file first and merges what it finds, also what is written
+  between the comparison and the save. Only a file that is no UTF-8 text any more still
+  asks, when the window has changes.
+
+The cards are views: the paragraph above one gets a margin, in both text engines, so the
+text and its undo stack know nothing of them. Signs exist only for the lines on the screen
+(10,000 changed places in 20,000 lines: 0.7 s).
+
+Whether a window is edited is now a comparison of its text with the file's instead of a
+count of edits: typing a letter and taking it out leaves an unedited window, and an undo
+that goes back past a change of the file leaves an edited one.
+
+Fixed on the way: in the old text engine (`textKit` 1) the numbers of empty lines stood too low.
+
+New settings: `outsideMarks` (1), `outsideWholeFilePercent` (60), `outsideMarkOpacity`
+(10), `outsideCardLines` (12), and the colours `color.outside` and `color.bothChanged`.
+`reloadOnDiskChange` 0 keeps the window as it is until it is saved, reloaded or reverted.
+
+Tests: the new check `--smoke-outside` (both engines: what is marked, where signs, cards
+and line numbers are, where a click goes, every button, undo and redo, both ends of the
+text, Windows line ends, a byte order mark, narrow and dark, a save at the same moment as
+the other program's), `--smoke-save`, and `tests/test_colophon_lost_edits.py`, which
+compiles the document's own reading and saving with the merge. In the running app: the
+marks after a change from outside, and Next Change from Outside. Not verified by hand:
+clicks with the mouse, the sheet when a window is closed, input methods. The page still
+asks as before.
+
 ## v3.35.125d — 2026-12-25 — Colophon 0.5.17
 
 Pre-edit state: commit `591c2b23`.

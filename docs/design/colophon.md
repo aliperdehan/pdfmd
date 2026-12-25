@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.17; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.18; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -129,7 +129,7 @@ on). The shell's settings are its own file, not yet rows of the shared settings 
 ## 4. What the reviews of the native editor found
 Two reviews (3fu: the code and what a locked screen allowed; 3fw: CotEditor's history read against Colophon). Fixed since:
 the false "changed by another program" question on the editor's own autosave (the DISK is compared with the digest and
-size the document last read or wrote; Keep Mine acknowledges the external version; a failed save keeps the old baseline),
+size the document last read or wrote; a failed save keeps the old baseline),
 the hanging `--smoke-prefs`, a UTF-8 BOM dropped at save, saving through a file symlink, the caret splitting a CRLF pair,
 a second project's token cookie overwriting the first, mixed line endings turned into CRLF by a server save, preview files
 never removed (they belong to the editor window and go at close, even if a render finishes later, D207 #31), checks
@@ -247,7 +247,8 @@ editor's preview pane already does. Nothing native is laid over the page.
 - **A folder** opens in the native window where there is one; Window, Switch to Studio still opens the page.
 
 #### Changes made by another program
-Today an unedited window loads the new text without a sign, and an edited one makes the user drop one of the versions.
+Built in the Mac's text window (Colophon 0.5.18). In the page an unedited tab still loads the new text without a sign, and
+an edited one makes the user drop one of the versions.
 - The base is the text as last loaded or saved. A change on disk is merged line by line against it: base, mine, disk.
 - Lines only the other program changed are taken and marked; lines only the user changed are kept. The caret and the
   scroll place stay. The load is one undo step.
@@ -261,10 +262,15 @@ Today an unedited window loads the new text without a sign, and an edited one ma
 - Saving compares the content on disk, not its time (built for the server and the page, 3.35.96). A difference is merged first and then saved, so autosave cannot
   overwrite an agent. The page saves by itself after `autosaveDelayMs`.
 - The merge is editor behaviour, not pdfmd logic: the page (`gui/web/js/merge.js`) and the Mac window (`Merge.swift`) each
-  implement it and run one shared file of cases, `tests/fixtures/merge-cases.json` (built, Colophon 0.5.17; no window uses
-  it yet). A mark is the difference between the window's text without the program's changes and the text now, so a change
+  implement it and run one shared file of cases, `tests/fixtures/merge-cases.json`. A mark is the difference between the window's text without the program's changes and the text now, so a change
   that the program takes back leaves none. A place that waits for the user's answer counts as changed in the window, also
   after a save: what the program writes there next is not taken without a word.
+- Until the user has chosen, the document is not saved by itself (the other lines are nowhere but in the window), Save
+  writes the user's lines, and closing or quitting asks. A window is edited when its text is another one than the file's:
+  the texts are compared, edits are not counted.
+- The cards are views, not text. On the Mac the paragraph above a card gets a margin (TextKit 2: a layout fragment with a
+  bottom margin; TextKit 1: a higher last line), so the text, its undo stack, search and saving know nothing of them.
+- Only a file that is no UTF-8 text any more still asks, when the window has changes: there is nothing to merge.
 
 #### Build and its problems
 - The result record gives the place of a TeX error in its fields: the warning `tex-error-location` carries `source` and
@@ -803,8 +809,8 @@ its settings apart from the real ones. Add a line here whenever a batch leaves a
 - Studio: a reload with an unsaved tab must ask (and a `#anchor` link must not); a background tab changed on disk shows
   the new text when opened, and saving does not bring the old text back; a link to another project file opens it in a tab.
 - Editor to Studio handover: edit while Studio is starting; the editor stays open with the edits.
-- Editor: change a file on disk, then delete or `chmod 000` it and choose "Load the File on Disk": an error, the text
-  stays marked edited, closing asks to save. A non-UTF-8 file opens read-only with a note.
+- Editor: change lines of an open file with another program: marks, cards, Put Back, undo; the same lines in both: Use This,
+  Keep Mine, closing asks. Delete the file or `chmod 000` it: the text stays. A non-UTF-8 file opens read-only with a note.
 - Popup: change the preamble file on disk, `chmod 000` it and edit in the pane: the write is refused and the file is
   unchanged. An outside change offers Keep Mine and Load from Disk, and both do what they say. Showing the popup must not
   lift the editor windows. A login launch opens no untitled window (needs a real login; only with the author's OK).

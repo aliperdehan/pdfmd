@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 struct EditorParts {
     let scroll: NSScrollView
-    let textView: NSTextView
+    let textView: EditorTextView
     let highlighter: Highlighter?
 }
 
@@ -125,8 +125,8 @@ final class EditorDocument: NSDocument {
 
     // MARK: a file that another program changes
 
-    /// For the self-test: answers the question of an edited window without a sheet (true = load the file on disk, false = keep mine).
-    static var diskChoice: Bool?
+    /// For the self-test: answers without a sheet: "keep" or "load" for a file that is no text any more, "keep" or "cancel" for closing over places that wait for an answer.
+    static var answer: String?
     private var watcher: DiskWatcher?
     private var asking = false
     private struct DiskVersion: Equatable {
@@ -141,8 +141,9 @@ final class EditorDocument: NSDocument {
         }
     }
 
+    /// The file as it was last read or written here, or as its text was last merged into the window; `diskText` is that text, what the window's changes are measured against.
     private var diskBaseline: DiskVersion?
-    private var acknowledgedDiskVersion: DiskVersion?
+    private var diskText = ""
     private var dataBeingSaved: Data?
     private static let utf8BOM = Data([0xef, 0xbb, 0xbf])
     private var hasUTF8BOM = false
@@ -153,7 +154,6 @@ final class EditorDocument: NSDocument {
             // A move keeps the last read or written bytes. A Save As has already recorded its new URL.
             if let url = fileURL?.standardizedFileURL, let oldURL = oldValue?.standardizedFileURL {
                 if diskBaseline?.url == oldURL { diskBaseline?.url = url }
-                if acknowledgedDiskVersion?.url == oldURL { acknowledgedDiskVersion?.url = url }
             }
             controller?.nameChanged()
             controller?.parts.highlighter?.use(fileName: fileURL?.lastPathComponent)      // a new name (Save As) can mean another syntax
@@ -167,17 +167,43 @@ final class EditorDocument: NSDocument {
     /// is on and went against the setting when it is off ("the window keeps what it has until you revert").
     override func presentedItemDidChange() {}
 
-    /// For different bytes on disk, an unedited window loads the new text with its caret where it was; an edited one asks which version to keep.
-    /// With `asked` (View > Reload) it does so whatever the setting says, and asks again about a version that was turned down before.
+    /// For different bytes on disk, the file's changes are merged into the window (`Merge`): its own changes stay, the program's are taken and marked (`OutsideChanges`), and nothing is
+    /// asked. With `asked` (View > Reload, and before every save) it does so whatever the setting says.
     func diskChanged(asked: Bool = false) {
         guard asked || Settings.flag("reloadOnDiskChange"), let url = fileURL, !asking, let disk = try? Data(contentsOf: url) else { return }
         let version = DiskVersion(disk, at: url)
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        if asked || acknowledgedDiskVersion != version { acknowledgedDiskVersion = nil }
-        if version == diskBaseline || version == acknowledgedDiskVersion {
+        if version == diskBaseline {
             fileModificationDate = modified ?? fileModificationDate
             return
         }
+        if !asked, controller?.parts.textView.hasMarkedText() == true {     // a character is being composed: the text must not change under it
+            DispatchQueue.main.asyncAfter(deadline: .now() + Settings.number("diskChangeDelayMs") / 1000) { [weak self] in self?.diskChanged() }
+            return
+        }
+        guard let controller, !notUTF8, let new = String(data: disk, encoding: .utf8) else { noText(url, version, modified); return }
+        let mine = controller.currentString(), r = Merge.merge(base: diskText, mine: mine, disk: new, marks: controller.outside.marks)
+        diskBaseline = version
+        diskText = new
+        hasUTF8BOM = disk.starts(with: Self.utf8BOM)
+        lineEnding = detectLineEnding(Data(r.text.utf8))
+        fileModificationDate = modified ?? fileModificationDate
+        controller.take(r, instead: mine, document: self)
+        text = r.text
+    }
+
+    /// Whether the window is edited is whether its text is another one than the file's. AppKit counts edits instead, and tells of one only after the event: with a text that was taken
+    /// from the file it would say edited, and unedited after an undo that goes back before it.
+    override func updateChangeCount(_ change: NSDocument.ChangeType) {
+        guard change == .changeDone || change == .changeUndone || change == .changeRedone, fileURL != nil, !notUTF8, let storage = controller?.parts.textView.textStorage else { super.updateChangeCount(change); return }
+        let file = diskText as NSString
+        if storage.length == file.length, storage.mutableString.isEqual(to: diskText) { super.updateChangeCount(.changeCleared); return }
+        super.updateChangeCount(change)
+        if !isDocumentEdited { super.updateChangeCount(.changeDone) }
+    }
+
+    /// The file is not UTF-8 now (or was not, and the window is read-only): there is nothing to merge. An unedited window shows it, an edited one asks.
+    private func noText(_ url: URL, _ version: DiskVersion, _ modified: Date?) {
         if !isDocumentEdited { loadFromDisk(url); return }
         let choose = { [weak self] (loadIt: Bool) in
             guard let self else { return }
@@ -185,18 +211,35 @@ final class EditorDocument: NSDocument {
             guard self.fileURL == url else { return }
             if loadIt { self.loadFromDisk(url) }
             else {
-                self.acknowledgedDiskVersion = version
+                self.diskBaseline = version
                 self.fileModificationDate = modified ?? self.fileModificationDate   // kept: no second question at the save
             }
         }
         asking = true
-        if let answer = EditorDocument.diskChoice { choose(answer); return }
+        if let answer = EditorDocument.answer { choose(answer == "load"); return }
         let alert = NSAlert()
-        alert.messageText = "“\(url.lastPathComponent)” was changed by another program."
+        alert.messageText = "“\(url.lastPathComponent)” was changed by another program and is not UTF-8 text any more."
         alert.informativeText = "This window has changes that are not saved. Keep yours (the file on disk is replaced when you save), or load the file on disk (your changes are lost)."
         alert.addButton(withTitle: "Keep Mine"); alert.addButton(withTitle: "Load the File on Disk")
         if let window = controller?.window { alert.beginSheetModal(for: window) { choose($0 == .alertSecondButtonReturn) } }
         else { choose(alert.runModal() == .alertSecondButtonReturn) }
+    }
+
+    // MARK: saving never writes over what another program wrote meanwhile
+
+    private static let changedMeanwhile = NSError(domain: "ColophonFile", code: 1, userInfo: [NSLocalizedDescriptionKey: "Another program changed the file while it was being saved."])
+
+    /// Before AppKit compares the dates of the file: it would ask whether to save anyway.
+    override func save(withDelegate delegate: Any?, didSave: Selector?, contextInfo: UnsafeMutableRawPointer?) {
+        diskChanged(asked: true)
+        super.save(withDelegate: delegate, didSave: didSave, contextInfo: contextInfo)
+    }
+
+    /// The document is not saved by itself while a place waits for an answer: the other program's lines are only in this window then. A save that is asked for is made.
+    override func autosave(withImplicitCancellability cancellable: Bool, completionHandler: @escaping (Error?) -> Void) {
+        diskChanged(asked: true)
+        if cancellable, controller?.outside.both ?? 0 > 0 { completionHandler(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)); return }
+        super.autosave(withImplicitCancellability: cancellable, completionHandler: completionHandler)
     }
 
     /// Loads the file on disk into the window (the caret stays where it was). A reload that fails says why and leaves the window as it was.
@@ -232,14 +275,41 @@ final class EditorDocument: NSDocument {
     /// Closing an empty new document never asks whether to keep it, whatever the change count says.
     override func canClose(withDelegate delegate: Any, shouldClose shouldCloseSelector: Selector?, contextInfo: UnsafeMutableRawPointer?) {
         if fileURL == nil, isDocumentEdited, (controller?.currentString() ?? text).isEmpty { updateChangeCount(.changeCleared) }
-        super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo)
+        guard let outside = controller?.outside, outside.both > 0 else { super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo); return }
+        askAboutBoth("Keep Mine and Close") { keep in
+            if keep { outside.keepMine(); super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo); return }
+            guard let shouldCloseSelector, let to = delegate as AnyObject?, let method = to.method(for: shouldCloseSelector) else { return }
+            typealias Answer = @convention(c) (AnyObject, Selector, NSDocument, Bool, UnsafeMutableRawPointer?) -> Void
+            unsafeBitCast(method, to: Answer.self)(to, shouldCloseSelector, self, false, contextInfo)
+        }
+    }
+
+    /// Closing would drop the other program's lines at the places that wait for an answer: they are nowhere but in this window.
+    private func askAboutBoth(_ go: String, _ done: @escaping (Bool) -> Void) {
+        if let answer = EditorDocument.answer { done(answer == "keep"); return }
+        let n = controller?.outside.both ?? 0, a = NSAlert()
+        a.messageText = n == 1 ? "You and another program changed the same lines of “\(displayName ?? "")”." : "You and another program changed the same lines of “\(displayName ?? "")” in \(n) places."
+        a.informativeText = "Your lines are in the text. The other program's are only in the cards under them, and are gone when the window closes."
+        a.addButton(withTitle: go); a.addButton(withTitle: "Cancel")
+        if let window = controller?.window, window.isVisible { a.beginSheetModal(for: window) { done($0 == .alertFirstButtonReturn) } } else { done(a.runModal() == .alertFirstButtonReturn) }
+    }
+
+    /// Quitting: whether every document may go. The first one that may not comes to the front.
+    static func reviewBeforeQuit(_ done: @escaping (Bool) -> Void) {
+        guard let next = NSDocumentController.shared.documents.compactMap({ $0 as? EditorDocument }).first(where: { $0.controller?.outside.both ?? 0 > 0 }) else { done(true); return }
+        next.controller?.window?.makeKeyAndOrderFront(nil)
+        next.askAboutBoth("Keep Mine and Quit") { keep in
+            guard keep else { done(false); return }
+            next.controller?.outside.keepMine()
+            reviewBeforeQuit(done)
+        }
     }
 
     override func read(from url: URL, ofType typeName: String) throws {
         let data = try Data(contentsOf: url)
         try read(from: data, ofType: typeName)
         diskBaseline = DiskVersion(data, at: url)
-        acknowledgedDiskVersion = nil
+        diskText = text
     }
 
     override func read(from data: Data, ofType typeName: String) throws {
@@ -284,7 +354,14 @@ final class EditorDocument: NSDocument {
 
     override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType, completionHandler: @escaping (Error?) -> Void) {
         if notUTF8 { completionHandler(EditorDocument.notUTF8Error); return }
+        if url.standardizedFileURL == diskBaseline?.url { diskChanged(asked: true) }
         super.save(to: url, ofType: typeName, for: saveOperation) { [weak self] error in
+            if let self, let e = error as NSError?, e.domain == Self.changedMeanwhile.domain {
+                // merged and written again; not while the question about a file that is no text any more is open: its answer comes first
+                if self.asking { completionHandler(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)) }
+                else { self.save(to: url, ofType: typeName, for: saveOperation, completionHandler: completionHandler) }
+                return
+            }
             completionHandler(error)
             self?.controller?.statusBar.refresh()   // the size on disk changed
             self?.controller?.sidebar.server?.refresh()
@@ -307,12 +384,13 @@ final class EditorDocument: NSDocument {
             return
         }
         // NSDocument can write to a temporary URL first. Give it this snapshot and record it only once the safe write succeeds.
-        let data = try data(ofType: typeName)
+        if diskBaseline?.url == url.standardizedFileURL, let now = try? Data(contentsOf: url), DiskVersion(now, at: url) != diskBaseline { throw Self.changedMeanwhile }
+        let data = try data(ofType: typeName), saved = controller?.currentString() ?? text
         dataBeingSaved = data
         defer { dataBeingSaved = nil }
         try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
         diskBaseline = DiskVersion(data, at: url)
-        acknowledgedDiskVersion = nil
+        diskText = saved
     }
 
     override func fileNameExtension(forType typeName: String, saveOperation: NSDocument.SaveOperationType) -> String? {
@@ -393,6 +471,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     private(set) var content: EditorContent!
     private(set) var ruler: LineNumberRuler!
     private(set) var split: EditorSplit!
+    /// The places that another program changed in the file.
+    private(set) var outside: OutsideChanges!
     let sidebar = SidebarController()
     let bar = EditorBar()
     let builder = BuildController()
@@ -412,6 +492,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         shouldCascadeWindows = false            // `stepAside` does it
         content = EditorContent(frame: window.contentLayoutRect)
         parts = makeEditor(frame: content.bounds, highlight: true)
+        outside = OutsideChanges(parts.textView) { [weak self] in self?.parts.highlighter?.visibleCharacters() }
         statusBar = StatusBar(frame: .zero)
         stats = TextStats(parts.textView)
         statusBar.attach(stats)
@@ -423,6 +504,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         content.editor = parts.scroll
         content.bar = statusBar
         content.strip = strip
+        outside.changed = { [weak self] in self?.outsideChanged() }
         strip.changed = { [weak self] in self?.content.place() }
         content.addSubview(parts.scroll)
         content.addSubview(strip)
@@ -497,6 +579,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         strip.applyColours()
         split.applySettings()
         studio.coloursChanged()
+        outside.lookChanged()
         bar.refresh()
         showStatusBar()
         showLineNumbers()
@@ -523,6 +606,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         statusBar.fileURL = document.fileURL
         stats.lineBreak = document.lineEnding.unit
         parts.textView.isEditable = !document.notUTF8   // not UTF-8: read-only (a revert can change that either way)
+        outside.reset()
         parts.textView.string = text
         stats.reset()
         ruler.reset()
@@ -533,6 +617,64 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         sidebar.documentChanged()
         studio.textEdited()
     }
+
+    // MARK: what another program changed
+
+    /// The merge of the window's text (`mine`) with the file: into the text, with the marks, and a word in the strip where the window has to say more than they do.
+    func take(_ r: Merge.Result, instead mine: String, document: EditorDocument) {
+        let whole = Double(r.share) > Settings.number("outsideWholeFilePercent"), marked = Settings.flag("outsideMarks") && !whole, had = outside.both
+        statusBar.lineEndingName = document.lineEnding.name
+        stats.lineBreak = document.lineEnding.unit
+        outside.take(Merge.Result(text: r.text, edits: r.edits, marks: marked ? r.marks : r.marks.filter { $0.kind == .both }, share: r.share))
+        parts.highlighter?.highlightNow()
+        if outside.both > 0, outside.both != had || r.marks.contains(where: { $0.kind == .both }) { sayBoth() }
+        else if whole, Settings.flag("outsideMarks"), !r.edits.isEmpty { sayWhole(r.share, mine) }
+    }
+
+    /// The sentence that is in the strip about the file; a problem of a build that took its place is left alone.
+    private var said: String?
+    private func tell(_ text: String, _ whole: String?, _ symbol: String, _ tint: NSColor, _ actions: [NoticeStrip.Action]) {
+        said = text
+        strip.show(text, whole: whole, symbol: symbol, tint: tint, actions: actions)
+    }
+
+    private func sayBoth() {
+        let n = outside.both
+        tell(n == 1 ? "You and another program changed the same lines. Yours are in the text, the other ones stand under them."
+                    : "You and another program changed the same lines in \(n) places. Yours are in the text, the other ones stand under them.",
+             "The file is not saved by itself until you have chosen; Save writes your lines.", "arrow.triangle.branch", Palette.bothChanged, [.init(title: "Show") { [weak self] in self?.showOutside(.both) }])
+    }
+
+    private func sayWhole(_ share: Int, _ mine: String) {
+        tell("Another program wrote most of this file anew (\(share) %).", nil, "doc.badge.arrow.up", Palette.outside, [
+            .init(title: "Compare") { [weak self] in
+                guard let self else { return }
+                self.outside.take(Merge.merge(base: mine, mine: mine, disk: self.currentString(), marks: []).marksOnly)
+                self.strip.hide()
+                self.showOutside(.taken)
+            },
+            .init(title: "Put Back") { [weak self] in
+                guard let self else { return }
+                let now = self.currentString()
+                self.outside.take(Merge.Result(text: mine, edits: [Merge.Edit(range: NSRange(location: 0, length: (now as NSString).length), put: mine)], marks: [], share: 100))
+                self.strip.hide()
+            }])
+    }
+
+    private func outsideChanged() {
+        statusBar.outsideChanges = outside.places.count
+        if outside.both == 0, let said, strip.text == said, said.contains("same lines") { strip.hide(); self.said = nil }
+    }
+
+    /// The next place after the caret, in the middle of the view, with what stood there before.
+    private func showOutside(_ kind: Merge.Mark.Kind? = nil) {
+        guard let p = outside.next(after: parts.textView.selectedRange().location, only: kind) else { return }
+        outside.open(p.id)
+        go(to: p.range)
+    }
+    @objc func nextOutsideChange(_ sender: Any?) { showOutside() }
+    @objc func keepOutsideChanges(_ sender: Any?) { outside.keepAll() }
+    @objc func putBackOutsideChanges(_ sender: Any?) { outside.putAllBack() }
 
     func currentString() -> String { parts.textView.textStorage?.string ?? "" }
 
@@ -548,11 +690,16 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         }
         var start = 0
         for _ in 1..<max(1, line) { if let n = next(from: start) { start = n } else { break } }
-        tv.setSelectedRange(NSRange(location: start, length: 0))
+        go(to: NSRange(location: start, length: (next(from: start).map { $0 - 1 } ?? text.length) - start))
+    }
+
+    /// The caret goes to the start of some characters, in the middle of the view, and they flash once.
+    private func go(to whole: NSRange) {
+        let tv = parts.textView
+        tv.setSelectedRange(NSRange(location: whole.location, length: 0))
         tv.scrollRangeToVisible(tv.selectedRange())
         tv.centerSelectionInVisibleArea(nil)
         window?.makeFirstResponder(tv)
-        let whole = NSRange(location: start, length: (next(from: start).map { $0 - 1 } ?? text.length) - start)
         if window?.isVisible == true, whole.length > 0 { tv.showFindIndicator(for: whole) }
     }
 
@@ -608,6 +755,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(showBuildLog(_:)) { return builder.hasLog }
+        if item.action == #selector(nextOutsideChange(_:)) { return !outside.places.isEmpty }
+        if item.action == #selector(keepOutsideChanges(_:)) || item.action == #selector(putBackOutsideChanges(_:)) { return outside.taken > 0 }
         if item.action == #selector(insertTemplate(_:)) { return parts.textView.isEditable && (document as? EditorDocument)?.lineEnding.name != "CR" }        // the rule reads lines by their line feeds
         if item.action == #selector(exportAs(_:)) {
             ExportAvailability.ensureLoaded()

@@ -117,6 +117,7 @@ final class StatusBar: NSView {
 
     private let left = NSTextField(labelWithString: "")
     private let right = NSTextField(labelWithString: "")
+    private let changes = NSButton(title: "", target: nil, action: nil)
     private let rule = NSBox()
     private let numbers = NumberFormatter()
     private var stats: TextStats?
@@ -134,6 +135,14 @@ final class StatusBar: NSView {
             addSubview(f)
         }
         right.alignment = .right
+        changes.isBordered = false
+        changes.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+        changes.refusesFirstResponder = true
+        changes.isHidden = true
+        changes.target = self
+        changes.action = #selector(showChanges(_:))
+        changes.toolTip = "Places that another program changed in this file"
+        addSubview(changes)
         addSubview(rule)
         autoresizingMask = [.width]
         applyColours()
@@ -158,8 +167,9 @@ final class StatusBar: NSView {
         super.layout()
         func width(_ s: String) -> CGFloat { s.isEmpty ? 0 : ceil((s as NSString).size(withAttributes: [.font: left.font!]).width) + 4 }
         var shown = parts
+        let counted = changes.isHidden ? 0 : changes.frame.width + 24       // the changes from outside stand between the two; the others give way to them
         for key in Self.givesWay {
-            if width(Self.joined(shown, right: false)) + width(Self.joined(shown, right: true)) + 36 <= bounds.width { break }
+            if width(Self.joined(shown, right: false)) + width(Self.joined(shown, right: true)) + counted + 36 <= bounds.width { break }
             shown.removeAll { $0.key == key }
         }
         for (label, side) in [(left, false), (right, true)] {
@@ -172,10 +182,29 @@ final class StatusBar: NSView {
         let y = (h - 1 - text) / 2
         let rightWidth = width(right.stringValue)
         right.frame = NSRect(x: bounds.width - rightWidth - 12, y: y, width: rightWidth, height: text)
-        left.frame = NSRect(x: 12, y: y, width: max(0, bounds.width - rightWidth - 36), height: text)
+        left.frame = NSRect(x: 12, y: y, width: max(0, bounds.width - rightWidth - counted - 36), height: text)
+        if counted > 0 { changes.frame.origin = NSPoint(x: min(left.frame.minX + width(left.stringValue) + 14, right.frame.minX - changes.frame.width - 12), y: ((h - 1 - changes.frame.height) / 2).rounded()) }
     }
 
     static var height: CGFloat { 22 }
+
+    /// How many places another program changed: in the middle of the bar, with the commands for them in its menu; nothing when there are none.
+    var outsideChanges = 0 {
+        didSet {
+            guard outsideChanges != oldValue else { return }
+            changes.isHidden = outsideChanges == 0
+            changes.title = outsideChanges == 1 ? "1 change from outside" : "\(outsideChanges) changes from outside"
+            changes.sizeToFit()
+            needsLayout = true
+        }
+    }
+    @objc private func showChanges(_ sender: NSButton) {
+        let menu = NSMenu()
+        for id in ["edit.nextChange", "edit.keepChanges", "edit.putBackChanges"] {
+            if let title = CommandTable.shared.commands[id]?.title, let action = CommandTable.actions[id] { menu.addItem(withTitle: title, action: Selector(action.selector), keyEquivalent: "") }
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY + 4), in: sender)
+    }
 
     /// What there is to say, and what the two labels show of it (the checks read both).
     var texts: (left: String, right: String) { (Self.joined(parts, right: false), Self.joined(parts, right: true)) }
@@ -184,6 +213,7 @@ final class StatusBar: NSView {
     func applyColours() {
         let ink = Palette.text.withAlphaComponent(0.6)
         left.textColor = ink
+        changes.contentTintColor = Palette.outside
         right.textColor = ink
         needsDisplay = true
     }

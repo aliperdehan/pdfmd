@@ -729,7 +729,7 @@ enum Smoke {
             doc.updateChangeCount(.changeCleared)
             doc.close()
         }
-        // a file that another program rewrites while it is open: an unedited window follows it, an edited one asks (CotEditor does both)
+        // a file that another program rewrites while it is open: an unedited window follows it, an edited one keeps its lines and shows the others (`--smoke-outside` has the rest)
         let outside = base.appendingPathComponent("outside.md")
         try! "one\n".write(to: outside, atomically: true, encoding: .utf8)
         if let doc = open(outside), let controller = doc.controller {
@@ -742,13 +742,14 @@ enum Smoke {
             rewrite("two\n")
             report("an unedited window follows a file another program rewrote", wait("two\n"), controller.currentString().debugDescription)
             controller.parts.textView.insertText("MINE ", replacementRange: NSRange(location: 0, length: 0))
-            EditorDocument.diskChoice = false
+            spin(0.2)
             rewrite("three\n")
-            spin(1.0)
-            report("an edited window keeps its text when told to", controller.currentString() == "MINE two\n" && doc.isDocumentEdited, controller.currentString().debugDescription)
-            EditorDocument.diskChoice = true
+            for _ in 0..<40 where controller.outside.both == 0 { spin(0.1) }
+            report("an edited window keeps its line and has the other one beside it", controller.currentString() == "MINE two\n" && doc.isDocumentEdited && controller.outside.places.map(\.theirs) == [["three"]], controller.currentString().debugDescription)
+            controller.outside.places.first.map { controller.outside.putOther($0.id) }
+            report("... which takes its place with Use This", controller.currentString() == "three\n" && controller.outside.places.isEmpty, controller.currentString().debugDescription)
             rewrite("four\n")
-            report("... and loads the file on disk when told to, unedited again", wait("four\n") && !doc.isDocumentEdited, controller.currentString().debugDescription)
+            report("... and the next change is taken again, the window is unedited", wait("four\n") && !doc.isDocumentEdited, controller.currentString().debugDescription)
             controller.parts.textView.insertText("X", replacementRange: NSRange(location: 0, length: 0))
             spin(0.2)   // let the undo group close before checking for unautosaved changes
             var autosaveDone = false
@@ -770,7 +771,6 @@ enum Smoke {
             report("touching the file leaves both the saved bytes and the edits",
                    (try? Data(contentsOf: outside)) == saved && controller.currentString() == "YXfour\n" && doc.isDocumentEdited,
                    controller.currentString().debugDescription)
-            EditorDocument.diskChoice = nil
             doc.updateChangeCount(.changeCleared)
             doc.close()
         }
@@ -792,7 +792,7 @@ enum Smoke {
             let ok = controller.currentString() == "first\n" && (try? String(contentsOf: still, encoding: .utf8)) == "second\n"
             print("\(ok ? "ok  " : "FAIL") reloadOnDiskChange 0: the window keeps its text when the file is rewritten \(ok ? "" : controller.currentString().debugDescription)")
             if !ok { failures += 1 }
-            // View > Reload reads it all the same; with changes in the window it asks, and asks again after "Keep Mine"
+            // View > Reload reads it all the same; changes in the window stay, with the file's beside them where both changed a line
             controller.reloadFile(nil)
             let read = controller.currentString() == "second\n" && !doc.isDocumentEdited
             controller.parts.textView.insertText("mine ", replacementRange: NSRange(location: 0, length: 0))
@@ -800,14 +800,12 @@ enum Smoke {
             controller.reloadFile(nil)
             let same = controller.currentString() == "mine second\n"            // the file is the one that was read: nothing to ask
             try? "third\n".write(to: still, atomically: false, encoding: .utf8)
-            EditorDocument.diskChoice = false
             controller.reloadFile(nil)
-            let kept = controller.currentString() == "mine second\n" && doc.isDocumentEdited
-            EditorDocument.diskChoice = true
-            controller.reloadFile(nil)
-            let loaded = controller.currentString() == "third\n" && !doc.isDocumentEdited
-            EditorDocument.diskChoice = nil
-            print("\(read && same && kept && loaded ? "ok  " : "FAIL") View > Reload reads the file, asking when the window has changes \(read) \(same) \(kept) \(loaded)")
+            let kept = controller.currentString() == "mine second\n" && doc.isDocumentEdited && controller.outside.both == 1
+            controller.outside.places.first.map { controller.outside.putOther($0.id) }
+            let loaded = controller.currentString() == "third\n"
+            print("\(read && same && kept && loaded ? "ok  " : "FAIL") View > Reload reads the file and keeps the window's changes \(read) \(same) \(kept) \(loaded)")
+            doc.updateChangeCount(.changeCleared)
             if !(read && same && kept && loaded) { failures += 1 }
             doc.close()
         }

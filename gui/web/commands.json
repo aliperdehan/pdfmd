@@ -12,7 +12,7 @@
     {"id": "edit", "title": "Edit", "items": [
       "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste",
       "edit.selectAll", "-", "edit.find", "edit.findNext", "edit.findPrevious", "edit.findSelection",
-      "edit.jumpToSelection", "edit.findAll"]},
+      "edit.jumpToSelection", "edit.findAll", "-", "edit.nextChange", "edit.keepChanges", "edit.putBackChanges"]},
     {"id": "view", "title": "View", "items": [
       "view.split", "view.editorOnly", "view.previewOnly", "view.previewTab", "view.focus", "-",
       "view.sidePanel", "view.files", "-",
@@ -65,6 +65,9 @@
     "edit.findSelection": {"title": "Use Selection for Find", "mac": "⌘E", "in": ["text"]},
     "edit.jumpToSelection": {"title": "Jump to Selection", "mac": "⌘J", "in": ["text"]},
     "edit.findAll": {"title": "Find in All Files…", "mac": "⇧⌘F", "in": ["studio"]},
+    "edit.nextChange": {"title": "Next Change from Outside", "in": ["text"]},
+    "edit.keepChanges": {"title": "Keep All Changes from Outside", "in": ["text"]},
+    "edit.putBackChanges": {"title": "Put All Changes from Outside Back", "in": ["text"]},
     "view.split": {"title": "Editor and Result", "in": ["studio"]},
     "view.editorOnly": {"title": "Editor Only", "in": ["studio"]},
     "view.previewOnly": {"title": "Result Only", "in": ["studio"]},

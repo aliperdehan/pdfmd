@@ -12,12 +12,12 @@ import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def swift(test, source):
+def swift(test, source, *files):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         (root / 'main.swift').write_text(source, encoding='utf-8')
         env = {**os.environ, 'CLANG_MODULE_CACHE_PATH': str(root / 'clang')}
-        built = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL, timeout=120)
+        built = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), *map(str, files), '-o', str(root / 'test')], capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL, timeout=120)
         test.assertEqual(built.returncode, 0, built.stdout + built.stderr)
         done = subprocess.run([str(root / 'test'), str(root)], capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL, timeout=30)
         test.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -108,20 +108,29 @@ pane.savePane(to: file)
 if pane.questions != 1 || pane.preambleView.string != "changed again" { exit(5) }
 ''')
 
-    def test_disk_changes_use_the_last_successful_read_or_write(self):
+    def test_what_another_program_writes_is_merged_and_never_written_over(self):
         source = (ROOT / 'gui/mac/Sources/Editor/EditorView.swift').read_text(encoding='utf-8')
-        watcher = source[source.index('    private var watcher:'):source.index('    override class var readableTypes:')]
+        watcher = source[source.index('    private var watcher:'):source.index('    // the system\'s names for the types')]
         reading = source[source.index('    override func read(from'):source.index('    override func showWindows()')]
-        writing = source[source.index('    override func data(ofType typeName:'):source.index('    override func fileNameExtension(')]
+        writing = source[source.index('    override func save(to url: URL, ofType'):source.index('    override func fileNameExtension(')]
         swift(self, r'''
 import Foundation
 import CryptoKit
 import Darwin
-enum Change { case changeCleared }
 enum Answer { case alertFirstButtonReturn, alertSecondButtonReturn }
-enum Settings { static func flag(_ key: String) -> Bool { true } }
+enum Settings {
+    static var follow = true
+    static func flag(_ key: String) -> Bool { follow }
+    static func number(_ key: String) -> Double { 1 }
+}
+class Storage {
+    let mutableString = NSMutableString()
+    var length: Int { mutableString.length }
+}
 class Text {
-    var string = ""
+    let textStorage: Storage? = Storage()
+    var string: String { get { textStorage!.mutableString as String } set { textStorage!.mutableString.setString(newValue) } }
+    func hasMarkedText() -> Bool { false }
     func selectedRange() -> NSRange { NSRange(location: 0, length: 0) }
     func setSelectedRange(_ range: NSRange) {}
 }
@@ -131,10 +140,23 @@ class DiskWatcher {
     init(url: URL, onChange: @escaping () -> Void) {}
     func stop() {}
 }
+class Outside {
+    var marks: [Merge.Mark] = []
+    var both: Int { marks.filter { $0.kind == .both }.count }
+}
+class Bar { func refresh() {} }
+class Side { var server: Bar? }
 class Controller {
     var parts = Parts()
     var window: Int? = 1
-    func load(_ text: String, document: EditorDocument) { parts.textView.string = text }
+    var outside = Outside()
+    let statusBar = Bar(), sidebar = Side()
+    func load(_ text: String, document: EditorDocument) { parts.textView.string = text; outside.marks = [] }
+    func take(_ r: Merge.Result, instead: String, document: EditorDocument) {
+        parts.textView.string = r.text
+        outside.marks = r.marks
+        document.updateChangeCount(.changeDone)     // as AppKit does for an edit
+    }
     func nameChanged() {}
     func currentString() -> String { parts.textView.string }
 }
@@ -147,19 +169,34 @@ class NSAlert {
 }
 class NSDocument {
     enum SaveOperationType { case saveOperation, saveAsOperation, saveToOperation, autosaveElsewhereOperation, autosaveInPlaceOperation, autosaveAsOperation }
+    enum ChangeType { case changeDone, changeUndone, changeRedone, changeCleared }
     var fileURL: URL?
     var isDocumentEdited = false
     var fileModificationDate: Date?
     var fileType: String?
     var failReplacement = false
-    var afterWrite: (() -> Void)?
+    var beforeWrite: (() -> Void)?, afterWrite: (() -> Void)?
+    var writes = 0
     func presentedItemDidChange() {}
     func read(from url: URL, ofType typeName: String) throws {
         try read(from: Data(contentsOf: url), ofType: typeName)
     }
     func read(from data: Data, ofType typeName: String) throws { fatalError("missing override") }
     func data(ofType typeName: String) throws -> Data { fatalError("missing override") }
+    func save(withDelegate delegate: Any?, didSave: Selector?, contextInfo: UnsafeMutableRawPointer?) {}
+    func autosave(withImplicitCancellability cancellable: Bool, completionHandler: @escaping (Error?) -> Void) {
+        save(to: fileURL!, ofType: "", for: .autosaveInPlaceOperation, completionHandler: completionHandler)
+    }
+    func save(to url: URL, ofType typeName: String, for operation: SaveOperationType, completionHandler: @escaping (Error?) -> Void) {
+        let hook = beforeWrite
+        beforeWrite = nil
+        hook?()
+        do { try writeSafely(to: url, ofType: typeName, for: operation) } catch { completionHandler(error); return }
+        updateChangeCount(.changeCleared)
+        completionHandler(nil)
+    }
     func writeSafely(to url: URL, ofType typeName: String, for operation: SaveOperationType) throws {
+        writes += 1
         let draft = url.appendingPathExtension("draft")
         try data(ofType: typeName).write(to: draft)
         afterWrite?()
@@ -167,15 +204,16 @@ class NSDocument {
         try Data(contentsOf: draft).write(to: url, options: .atomic)
         try FileManager.default.removeItem(at: draft)
     }
-    func updateChangeCount(_ change: Change) { isDocumentEdited = false }
+    func updateChangeCount(_ change: ChangeType) { isDocumentEdited = change != .changeCleared }
     func revert(toContentsOf url: URL, ofType: String) throws { try read(from: url, ofType: ofType) }
     func presentError(_ error: Error) {}
     func presentError(_ error: Error, modalFor: Int, delegate: Any?, didPresent: Any?, contextInfo: Any?) {}
 }
 func detectLineEnding(_ data: Data) -> (name: String, unit: unichar) { ("LF", 10) }
 class EditorDocument: NSDocument {
-    static var diskChoice: Bool?
+    static var answer: String?
     static var quietErrors = true
+    static let notUTF8Error = CocoaError(.fileWriteInapplicableStringEncoding)
     var controller: Controller? = Controller()
     var text = ""
     var encoding: String.Encoding = .utf8
@@ -183,17 +221,17 @@ class EditorDocument: NSDocument {
     var notUTF8 = false
     var lastReloadError: Error?
     func tellNotUTF8() {}
-    func edit(_ value: String) { controller!.parts.textView.string = value; isDocumentEdited = true }
+    func edit(_ value: String) { controller!.parts.textView.string = value; updateChangeCount(.changeDone) }
 ''' + watcher + reading + writing + r'''
 }
 let fm = FileManager.default
 let file = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("doc.md")
 let type = "Markdown and text"
 let doc = EditorDocument()
+var marks: [Merge.Mark] { doc.controller!.outside.marks }
 
-func write(_ text: String) throws {
-    try Data(text.utf8).write(to: file, options: .atomic)
-}
+func write(_ text: String) throws { try Data(text.utf8).write(to: file, options: .atomic) }
+func onDisk() throws -> String { try String(contentsOf: file, encoding: .utf8) }
 func touch() throws {
     try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 2)], ofItemAtPath: file.path)
     doc.diskChanged()
@@ -207,9 +245,8 @@ func answer(_ response: Answer) {
     NSAlert.respond = nil
     respond?(response)
 }
-func kept(_ text: String) -> Bool {
-    doc.isDocumentEdited && doc.controller?.currentString() == text
-}
+/// The window has this text and changes that are not saved, nothing is marked and nothing was asked.
+func kept(_ text: String) -> Bool { NSAlert.respond == nil && marks.isEmpty && doc.isDocumentEdited && doc.controller?.currentString() == text }
 
 try write("opened")
 try doc.read(from: file, ofType: type)
@@ -217,21 +254,19 @@ doc.fileURL = file  // NSDocument can read before assigning the URL
 
 doc.edit("edits after open")
 try touch()
-check(NSAlert.respond == nil && kept("edits after open"), "the original read did not record a baseline")
-answer(.alertFirstButtonReturn)
+check(kept("edits after open"), "the original read did not record a baseline")
+doc.edit("opened")
+check(!doc.isDocumentEdited, "a text that is the file's again counts as edited")
 
 doc.edit("before autosave")
 doc.afterWrite = { doc.edit("after autosave") }
 try doc.writeSafely(to: file, ofType: type, for: .autosaveInPlaceOperation)
 doc.afterWrite = nil
 doc.diskChanged()
-check(NSAlert.respond == nil && kept("after autosave"), "the autosave was mistaken for an external rewrite")
-answer(.alertFirstButtonReturn)
-check(try String(contentsOf: file, encoding: .utf8) == "before autosave", "autosave did not write its snapshot")
-
+check(kept("after autosave"), "the autosave was mistaken for an external rewrite")
+check(try onDisk() == "before autosave", "autosave did not write its snapshot")
 try touch()
-check(NSAlert.respond == nil && kept("after autosave"), "the mtime-only touch was mistaken for an external rewrite")
-answer(.alertFirstButtonReturn)
+check(kept("after autosave"), "the mtime-only touch was mistaken for an external rewrite")
 
 doc.failReplacement = true
 do {
@@ -240,41 +275,70 @@ do {
 } catch {}
 doc.failReplacement = false
 try touch()
-check(NSAlert.respond == nil && kept("after autosave"), "the saved bytes raised a conflict after a failed save")
-answer(.alertFirstButtonReturn)
+check(kept("after autosave"), "the saved bytes were merged after a failed save")
 try fm.removeItem(at: file.appendingPathExtension("draft"))
 
+// both changed the only line: the window's stays, the file's is kept beside it, and nothing is asked
 try write("external change")  // same byte count as "before autosave"
 doc.diskChanged()
-check(NSAlert.respond != nil, "a genuine rewrite did not ask")
+check(doc.controller!.currentString() == "after autosave" && doc.isDocumentEdited && marks.map(\.theirs) == [["external change"]] && NSAlert.respond == nil, "a genuine rewrite was not kept beside the edits")
+try fm.removeItem(at: file)
+doc.diskChanged()
+check(doc.controller!.currentString() == "after autosave" && marks.count == 1, "a file that went away dropped the edits")
+try write("external change")
+var refused: Error?
+doc.autosave(withImplicitCancellability: true) { refused = $0 }
+check((refused as NSError?)?.code == NSUserCancelledError && doc.writes == 2, "autosave wrote over lines that wait for an answer")
+var done: Error?? = nil
+doc.save(to: file, ofType: type, for: .saveOperation) { done = .some($0) }
+check(done != nil && done! == nil && marks.map(\.theirs) == [["external change"]], "a save that was asked for failed or dropped the other lines")
+check(try onDisk() == "after autosave", "a save that was asked for did not write the window's text")
+doc.controller!.outside.marks = []
+
+// other lines: both are in the text; also when the setting is off and only the save looks
+try write("one\ntwo\nthree\n")
+try doc.revert(toContentsOf: file, ofType: type)
+doc.updateChangeCount(.changeCleared)
+doc.edit("ONE\ntwo\nthree\n")
+Settings.follow = false
+try write("one\ntwo\nTHREE\n")
+doc.diskChanged()
+check(kept("ONE\ntwo\nthree\n"), "the setting that is off was not obeyed")
+done = nil
+doc.beforeWrite = { try! write("one\ntwo\nTHREE\nfour\n") }     // between the merge and the write
+doc.save(to: file, ofType: type, for: .saveOperation) { done = .some($0) }
+check(done != nil && done! == nil, "the save did not end")
+check(try onDisk() == "ONE\ntwo\nTHREE\nfour\n", "a save lost a change of the file")
+check(doc.controller!.currentString() == "ONE\ntwo\nTHREE\nfour\n" && marks.map(\.old) == [["three"]], "the window does not show what was saved")
+Settings.follow = true
+
+// a file that is no text any more: nothing to merge, so an edited window asks, once for each version
+let noise = Data([0xff, 0xfe, 0x00, 0xd8]), other = Data([0xff, 0xfe, 0x01, 0xd8])
+doc.edit("mine")
+try noise.write(to: file)
+doc.diskChanged()
+check(NSAlert.respond != nil, "a file that is no text did not ask")
+done = nil
+doc.save(to: file, ofType: type, for: .saveOperation) { done = .some($0) }
+check((done! as NSError?)?.code == NSUserCancelledError, "a save went on while the question was open")
+check(try Data(contentsOf: file) == noise, "a save wrote over it before the answer")
+answer(.alertFirstButtonReturn)
+try touch()
+check(NSAlert.respond == nil && doc.isDocumentEdited && doc.controller?.currentString() == "mine", "the kept version asked again")
+try other.write(to: file)
+doc.diskChanged()
+check(NSAlert.respond != nil, "another version did not ask")
 try fm.removeItem(at: file)
 answer(.alertSecondButtonReturn)
-check(kept("after autosave") && doc.lastReloadError != nil, "a failed load dropped the edits")
-try write("second rewrite")
+check(doc.isDocumentEdited && doc.controller?.currentString() == "mine" && doc.lastReloadError != nil, "a failed load dropped the edits")
+try other.write(to: file)
 doc.diskChanged()
-check(NSAlert.respond != nil, "a genuine rewrite after the failed reload did not ask")
 answer(.alertSecondButtonReturn)
-check(!doc.isDocumentEdited && doc.text == "second rewrite" && doc.lastReloadError == nil, "a successful reload did not load the file")
-doc.edit("edits after reload")
-try touch()
-check(NSAlert.respond == nil && kept("edits after reload"), "the reload did not update the baseline")
-answer(.alertFirstButtonReturn)
+check(!doc.isDocumentEdited && doc.notUTF8 && doc.lastReloadError == nil, "a load did not show the file")
+try write("text again")
+doc.diskChanged()
+check(!doc.notUTF8 && doc.text == "text again" && NSAlert.respond == nil, "a file that is text again was not shown")
 
-try write("keep my edits")
-doc.diskChanged()
-check(NSAlert.respond != nil, "the external version did not ask before Keep Mine")
-answer(.alertFirstButtonReturn)
-try touch()
-check(NSAlert.respond == nil && kept("edits after reload"), "the acknowledged external version asked again")
-answer(.alertFirstButtonReturn)
-try write("second rewrite")
-try touch()
-check(NSAlert.respond == nil && kept("edits after reload"), "Keep Mine replaced the last-read baseline")
-answer(.alertFirstButtonReturn)
-try write("keep my edits")
-doc.diskChanged()
-check(NSAlert.respond != nil, "a fresh rewrite was mistaken for the earlier acknowledged version")
-answer(.alertFirstButtonReturn)
 let bom = Data([0xef, 0xbb, 0xbf])
 try (bom + Data("text\r\n".utf8)).write(to: file)
 try doc.revert(toContentsOf: file, ofType: type)
@@ -287,4 +351,4 @@ try doc.revert(toContentsOf: file, ofType: type)
 try doc.writeSafely(to: file, ofType: type, for: .saveOperation)
 check(try Data(contentsOf: file) == Data("no BOM\r\n".utf8), "revert kept an obsolete UTF-8 BOM")
 if failed { exit(1) }
-''')
+''', ROOT / 'gui/mac/Sources/Editor/Merge.swift')

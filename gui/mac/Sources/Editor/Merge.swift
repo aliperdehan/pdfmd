@@ -20,6 +20,9 @@ enum Merge {
         let marks: [Mark]
         /// How much of the file is new, in per cent of its lines.
         let share: Int
+
+        /// Only what is marked: the text has the changes already.
+        var marksOnly: Result { Result(text: text, edits: [], marks: marks, share: share) }
     }
 
     /// Lines as numbers, equal ones the same: compared by their UTF-16 units. A String's `==` takes two ways of writing an accent for one, the page does not.
@@ -198,21 +201,33 @@ enum Merge {
         return all + lines[at...]
     }
 
+    /// What puts `put` in the place of lines from..to of a text. Where the last line goes or something comes after it, the line break before it goes or comes with it.
+    private static func edit(_ from: Int, _ to: Int, _ put: [String], _ m: Read, _ end: String) -> Edit {
+        let count = m.key.count
+        if to < count { return Edit(range: NSRange(location: m.starts[from], length: m.starts[to] - m.starts[from]), put: put.map { $0 + end }.joined()) }
+        if from == 0 { return Edit(range: NSRange(location: 0, length: m.size), put: put.joined(separator: end)) }
+        let at = from < count ? m.starts[from] - m.ends[from - 1] : m.size
+        return Edit(range: NSRange(location: at, length: m.size - at), put: put.map { end + $0 }.joined())
+    }
+    static func edit(_ from: Int, _ to: Int, put: [String], in text: NSString) -> Edit {
+        let m = Read(text, Names())
+        return edit(from, to, put, m, m.end ?? "\n")
+    }
+    /// The edits that put the old lines of these marks back.
+    static func putBack(_ marks: [Mark], in text: String) -> [Edit] {
+        let names = Names(), m = Read(text as NSString, names), taken = marks.map { Taken(from: $0.from, to: $0.to, put: $0.old.map(names.number)) }
+        return write(text as NSString, m, "", m.end ?? "\n", taken, swap(m.key, taken), false, names).1
+    }
+    /// Where each line of a text starts, as lines are counted here.
+    static func starts(_ text: NSString) -> [Int] { Read(text, Names()).starts }
+
     /// The new text and the edits that lead to it. The window's own line ends stay, unless the program changed those of the whole file.
     private static func write(_ mine: NSString, _ m: Read, _ disk: String, _ end: String, _ taken: [Taken], _ lines: [Int], _ untouched: Bool, _ names: Names) -> (String, [Edit]) {
-        var edits: [Edit] = [], places: [Taken] = []
+        var places: [Taken] = []
         for n in taken {            // two that touch (the window took out what stood between them) are one edit: at the end of the text they would both take the same line break
             if let p = places.last, p.to == n.from { places[places.count - 1].to = n.to; places[places.count - 1].put += n.put } else { places.append(n) }
         }
-        for n in places {
-            let put = names.lines(n.put), count = m.key.count
-            if n.to < count { edits.append(Edit(range: NSRange(location: m.starts[n.from], length: m.starts[n.to] - m.starts[n.from]), put: put.map { $0 + end }.joined())) }
-            else if n.from == 0 { edits.append(Edit(range: NSRange(location: 0, length: m.size), put: put.joined(separator: end))) }
-            else {
-                let from = n.from < count ? m.starts[n.from] - m.ends[n.from - 1] : m.size
-                edits.append(Edit(range: NSRange(location: from, length: m.size - from), put: put.map { end + $0 }.joined()))
-            }
-        }
+        let edits = places.map { edit($0.from, $0.to, names.lines($0.put), m, end) }
         let text = NSMutableString()
         var at = 0
         for e in edits { text.append(mine.substring(with: NSRange(location: at, length: e.range.location - at))); text.append(e.put); at = NSMaxRange(e.range) }

@@ -3506,7 +3506,11 @@ window.FIXTURES = {
      "edit.findPrevious",
      "edit.findSelection",
      "edit.jumpToSelection",
-     "edit.findAll"
+     "edit.findAll",
+     "-",
+     "edit.nextChange",
+     "edit.keepChanges",
+     "edit.putBackChanges"
     ]
    },
    {
@@ -3772,6 +3776,24 @@ window.FIXTURES = {
     "mac": "⇧⌘F",
     "in": [
      "studio"
+    ]
+   },
+   "edit.nextChange": {
+    "title": "Next Change from Outside",
+    "in": [
+     "text"
+    ]
+   },
+   "edit.keepChanges": {
+    "title": "Keep All Changes from Outside",
+    "in": [
+     "text"
+    ]
+   },
+   "edit.putBackChanges": {
+    "title": "Put All Changes from Outside Back",
+    "in": [
+     "text"
     ]
    },
    "view.split": {

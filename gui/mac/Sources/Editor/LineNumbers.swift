@@ -154,10 +154,11 @@ final class LineNumberRuler: NSRulerView {
             }
         } else if let lm = tv.layoutManager, let container = tv.textContainer {   // TextKit 1
             let glyphs = lm.glyphRange(forBoundingRect: rect, in: container)
-            lm.enumerateLineFragments(forGlyphRange: glyphs) { lineRect, _, _, glyphRange, _ in
+            lm.enumerateLineFragments(forGlyphRange: glyphs) { lineRect, used, _, glyphRange, _ in
                 let chars = lm.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
                 guard chars.location <= ns.length, ns.paragraphRange(for: NSRange(location: chars.location, length: 0)).location == chars.location else { return }
-                add(chars.location, lineRect.minY + lm.location(forGlyphAt: glyphRange.location).y)
+                let empty = [10, 13].contains(ns.character(at: chars.location))     // the place of a line break alone is the bottom of its line
+                add(chars.location, empty ? used.minY + (tv.font ?? self.label).ascender : lineRect.minY + lm.location(forGlyphAt: glyphRange.location).y)
             }
             let extra = lm.extraLineFragmentRect
             if extra.height > 0, extra.intersects(rect) {   // the empty last line after a final line break

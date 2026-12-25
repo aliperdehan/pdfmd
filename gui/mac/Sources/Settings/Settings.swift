@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.17"
+let appVersion = "0.5.18"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -83,7 +83,11 @@ enum Settings {
         Item(key: "studioServerTimeout", value: 30, label: "Wait for the studio's server (s)", help: "the web studio starts `pdfmd --serve` for its folder and waits this long for it to say where it listens; then it gives up and shows why", tab: "Studio"),
         Item(key: "studioRestartLimit", value: 1, label: "Studio server restarts per window", help: "maximum number of automatic restarts within the restart window; 0 disables recovery", tab: "Studio"),
         Item(key: "studioRestartWindowSeconds", value: 60, label: "Studio restart window (s)", help: "seconds during which a previous server restart counts towards the limit", tab: "Studio"),
-        Item(key: "reloadOnDiskChange", value: 1, label: "Follow a file that another program changes", help: "1 = an editor window shows a file again when another program rewrites it (at once when you have not edited it; when you have, it asks which version to keep); 0 = the window keeps what it has until you revert", tab: "Editor", kind: .flag),
+        Item(key: "reloadOnDiskChange", value: 1, label: "Follow a file that another program changes", help: "1 = when another program rewrites the file, an editor window takes its changes at once and keeps yours; 0 = the window keeps what it has until you save, reload or revert", tab: "Editor", kind: .flag),
+        Item(key: "outsideMarks", value: 1, label: "Mark what another program changed", help: "1 = the lines that another program changed in an open file have a sign at their edge; a click on it shows what stood there, with Put Back and Keep; 0 = they are taken without a sign (lines that you changed too are always shown in both versions)", tab: "Editor", kind: .flag),
+        Item(key: "outsideWholeFilePercent", value: 60, label: "A file counts as rewritten above (%)", help: "when another program changed more than this share of the lines, no line is marked: the strip under the text says so and offers the comparison; 100 = the lines are always marked", tab: "Editor"),
+        Item(key: "outsideMarkOpacity", value: 10, label: "Ground of changed lines (%)", help: "how strongly the lines that another program changed are tinted; 0 = only the sign at their edge", tab: "Editor"),
+        Item(key: "outsideCardLines", value: 12, label: "Rows in the card of a change", help: "the other version of changed lines is shown in at most this many rows; a longer one scrolls in its card", tab: "Editor"),
         Item(key: "diskChangeDelayMs", value: 150, label: "Pause before a changed file is read again (ms)", help: "a program that writes a file in several steps is waited for this long, so that it is read once", tab: "Editor"),
         Item(key: "buildTimeout", value: 600, label: "Stop a build after (s)", help: "a build (command return in an editor window) that has not ended after this many seconds is stopped, with everything it started; 0 = never", tab: "Build"),
         Item(key: "buildStopGrace", value: 3, label: "Build stop grace (s)", help: "positive seconds to wait before forcing a stopped build to end, and to drain its output after it ends; also used for tool discovery and SVG export; invalid values use the default", tab: "Build"),

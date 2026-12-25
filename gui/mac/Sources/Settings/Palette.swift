@@ -105,6 +105,14 @@ enum Palette {
         return themed({ $0.selection }, fallback: .selectedTextBackgroundColor)
     }
 
+    // The marks of what another program changed: `color.outside` and `color.bothChanged` ("#RRGGBB" or "#LIGHT,#DARK") replace the system's.
+    private static func own(_ key: String, _ system: NSColor) -> NSColor {
+        let parts = (Settings.store.string(forKey: "color." + key) ?? "").split(separator: ",").compactMap { parse(String($0)) }
+        return parts.first.map { dynamic($0, parts.last!) } ?? system
+    }
+    static var outside: NSColor { own("outside", .controlAccentColor) }
+    static var bothChanged: NSColor { own("bothChanged", .systemOrange) }
+
     /// Whether the window around the text is dark while the system is light (`dark` = false) or dark: as the theme's canvas is, dark when it is darker than its text.
     /// The same rule as `resolve` in `gui/web/js/colours.js`.
     static func windowIsDark(dark: Bool) -> Bool {
