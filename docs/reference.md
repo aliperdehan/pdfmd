@@ -2990,6 +2990,8 @@ An image that LaTeX cannot find is replaced by its description, with Pandoc's
 warning (`asset-skipped`), as without the cache: the engine stops at it, pdfmd
 has the .tex written once more without every such image, and runs the engine
 again. An image that raw LaTeX names is not replaced.
+An image that Pandoc finds through its resource path (`--resource-path`, also in
+a `--defaults` file) is found with the cache too, in the same order of folders.
 
 An image named without its extension: `![Cap](pic)` shows `pic.png` in every
 output that shows pictures, and in the live view, when no file is called `pic`

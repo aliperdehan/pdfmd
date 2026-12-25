@@ -764,6 +764,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     cmd += core.flat_filter_args(flat, target_format)       # last: it sees what every other filter made
                 if is_tex_target:
                     cmd += core.deferred("pdfmd_bibliography", "native_path_args")(cmd)
+                if cache_engine is not None:
+                    cmd += core.load_package("pdfmd_tex.missing_images").search_arguments(output.parent, md_path.parent, pandoc_cwd)
                 if missing_images:
                     cmd += core.load_package("pdfmd_tex.missing_images").filter_arguments(missing_images)
                 ascii_scratch = tempfile.TemporaryDirectory(prefix="pdfmd-ascii-") if ascii_on else None

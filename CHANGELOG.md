@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.130 — 2026-12-25 — the cache finds the images of Pandoc's resource path
+
+Pre-edit state: commit `78d450d6`.
+
+- Fix: **with `--cache` an image that is only in a folder of `--resource-path` was
+  replaced by its description**, with a warning that it could not be fetched, although the
+  file is there and the PDF without the cache shows it. Until 3.35.128 the build stopped
+  there with "File not found". Pandoc uses its resource path only when it makes the PDF
+  itself; into a `.tex` it writes the name as it stands, and LaTeX looks in other folders.
+- Now a last filter looks each image up in Pandoc's folders, in Pandoc's order (command
+  line, `--defaults` files, pdfmd's own), and writes the folder with the name when LaTeX
+  would find nothing, or another file. A name without its extension is found the same way.
+  An image that both find in the same place keeps its name in the `.tex`.
+- A picture from a folder whose name TeX cannot read (`%`, `#` and the like) is copied
+  into the document's cache folder.
+- Fix: a picture that is there but that the engine cannot read is no longer called
+  missing; the engine's error is shown.
+- The filter runs in every build with the cache; on a document of 1 MB it costs about 0.8
+  s beside Pandoc's 4.5 s (measured under load), on a short one nothing measurable.
+- Unchanged: raw LaTeX's `\includegraphics`, which Pandoc does not look up without the cache either.
+- Tried: pdfLaTeX, LuaLaTeX, XeLaTeX; `-b`, `-r`, `--no-auto`, a `metadata/` folder, a
+  picture changed between two builds. Not Tectonic, which cannot make a PDF from these
+  documents here for another cause, and not Windows.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.129a — 2026-12-25 — tests that compile Swift wait longer and leave nothing behind
 
 Pre-edit state: commit `121c06f0`.

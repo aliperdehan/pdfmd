@@ -1,4 +1,7 @@
-r"""Images that LaTeX cannot find, in a `.tex` that Pandoc wrote and pdfmd compiles (`--cache`).
+r"""Images in a `.tex` that Pandoc wrote and pdfmd compiles (`--cache`): where LaTeX looks for them, and those it cannot find.
+
+Pandoc looks an image up through its resource path only when it makes the PDF itself. `cache_images.lua` (`search_arguments()`)
+therefore writes an image that Pandoc finds elsewhere than LaTeX with its folder.
 
 When Pandoc makes the PDF itself, it replaces an image it cannot fetch with its description and warns. When it only writes the
 `.tex`, `\includegraphics{gone.png}` reaches the engine, which stops at it. So after such a stop (and only then: LaTeX finds
@@ -68,13 +71,13 @@ def named_missing(log: str, names: list[str]) -> set[str]:
     return {name for name in names if name in said}
 
 
-def findable(name: str, tex: str, cwd: Path, env: dict | None) -> bool:
-    """Whether LaTeX finds the image ``name`` from ``cwd``: as it is or with an extension of a picture, there, in the folders of
+def findable(name: str, tex: str, cwd: Path, env: dict | None, extensions=("", *TRIED)) -> bool:
+    """Whether LaTeX finds the image ``name`` from ``cwd``: as it is or with one of ``extensions``, there, in the folders of
     TEXINPUTS and `\\graphicspath`, or in the TeX tree."""
     paths = GRAPHICS_PATH.findall(tex)
     prefixes = ["", *re.findall(r"\{([^{}]*)\}", paths[-1])] if paths else [""]
     folders = [cwd, *(cwd / folder.rstrip("/") for folder in ((env or os.environ).get("TEXINPUTS") or "").split(os.pathsep) if folder)]
-    wanted = [prefix + name + extension for prefix in prefixes for extension in ("", *TRIED)]
+    wanted = [prefix + name + extension for prefix in prefixes for extension in extensions]
     try:
         if any((folder / file).is_file() for folder in folders for file in wanted):
             return True
@@ -86,10 +89,23 @@ def findable(name: str, tex: str, cwd: Path, env: dict | None) -> bool:
 
 
 def missing(log: str, tex: str, cwd: Path, env: dict | None) -> list[str]:
-    """Every image of ``tex`` that LaTeX would not find, when ``log`` says that it stopped at one of them; else none."""
+    """Every image of ``tex`` that LaTeX would not find, when ``log`` says that it stopped at one of them; else none. An image that
+    the log names although the file is there (a picture the engine cannot read) is not missing: the engine's error stays."""
     names = image_names(tex)
     stopped = named_missing(log, names)
-    return [name for name in names if name in stopped or not findable(name, tex, cwd, env)] if stopped else []
+    return [name for name in names
+            if not findable(name, tex, cwd, env, ("",) if name in stopped else ("", *TRIED))] if stopped else []
+
+
+def search_arguments(folder: Path, document_directory: Path, pandoc_cwd: Path) -> list[str]:
+    """Pandoc's arguments that make LaTeX find the images Pandoc finds. ``folder`` is the cache folder of the document."""
+    import pdfmd_lua
+    shipped = pdfmd_lua.path("cache_images")
+    if shipped is None:
+        return []
+    latex = [] if document_directory == pandoc_cwd else [str(document_directory)]           # tex_search_env() puts it first
+    given = {"folder": folder.absolute().as_posix(), "latex": [*latex, "."], "extensions": TRIED}
+    return ["-V", "pdfmd-cache-images=" + json.dumps(given), "--lua-filter", str(shipped)]
 
 
 def filter_arguments(names) -> list[str]:

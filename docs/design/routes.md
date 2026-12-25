@@ -420,10 +420,17 @@ image as LaTeX does (the working folder, `TEXINPUTS`, `\graphicspath` when the `
 with and without an extension), has the `.tex` written again with the ones not found replaced by their descriptions, and
 compiles once more, once in a build. The first failure is in no message and not in the record; the warnings are Pandoc's
 (`asset-skipped`). Not replaced beforehand: LaTeX finds `![Cap](pic)` as `pic.png` where Pandoc does not, so documents
-that build today would lose a picture. An image that raw LaTeX names still stops the build, as without the cache. Left:
+that build today would lose a picture. A picture that is there but that the engine cannot read is not missing: the error
+stays. An image that raw LaTeX names still stops the build, as without the cache. Left:
 a `\graphicspath` inside a package or a file that the preamble reads is not seen, so an image found only through it is
 replaced too when another one is missing; a document whose bibliography goes through natbib or biblatex without the
 cache has its own `.tex` route (`convert_via_native_bibliography()`), where a missing image still stops the engine.
+
+Pandoc uses its resource path only when it makes the PDF itself. So with the cache a last filter
+(lib/pdfmd_lua/cache_images.lua, 3.35.130) looks every image up as Pandoc does (`PANDOC_STATE.resource_path`, which has the
+command line, the defaults files and pdfmd's own folders in Pandoc's order) and as LaTeX does (the document's folder, the
+working folder). Where the two differ, the image is written with its folder; a picture from a folder whose name TeX cannot
+read (`%`, `#` ...) is copied into the cache folder. An image that both find in the same place keeps its name.
 
 ### An image named without its extension
 Built (3.35.129, lib/pdfmd_images/extension.py and lib/pdfmd_lua/image_extension.lua). LaTeX finds `![Cap](pic)` as

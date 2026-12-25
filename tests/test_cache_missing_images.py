@@ -24,12 +24,12 @@ from pdfmd_tex import missing_images  # noqa: E402
 
 
 
-def png() -> bytes:
-    """A red picture of 10 by 10 pixels."""
+def png(side=10) -> bytes:
+    """A red picture, ``side`` pixels wide and high."""
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 10, 10, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress((b"\0" + b"\xc8\0\0" * 10) * 10)) + chunk(b"IEND", b""))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress((b"\0" + b"\xc8\0\0" * side) * side)) + chunk(b"IEND", b""))
 
 
 PNG = png()
@@ -77,6 +77,12 @@ class Names(unittest.TestCase):
             self.assertEqual(missing(r"\graphicspath{{x/}{figs/}}" + tex), ["gone.png", "other"])
             self.assertEqual(missing(env={"TEXINPUTS": f"{self.folder / 'figs'}{os.pathsep}"}), ["gone.png", "other"])
             self.assertEqual(missing(log="! Undefined control sequence.\n"), [], "another failure is left alone")
+
+    def test_a_picture_that_is_there_but_cannot_be_read_is_not_missing(self):
+        (self.folder / "bad.png").write_bytes(b"no picture")
+        log = "! Unable to load picture or PDF file 'bad.png'.\n"
+        with mock.patch.object(pdfmd, "which", lambda name: None):
+            self.assertEqual(missing_images.missing(log, r"\includegraphics{bad.png}", self.folder, None), [])
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_the_filter_replaces_only_the_named_images_as_pandoc_does(self):
@@ -152,6 +158,70 @@ class Builds(unittest.TestCase):
                 done = self.build(text, "pdflatex", code=1)
                 self.assertIn(reason, done.stdout + done.stderr)
                 self.assertNotIn("Could not fetch", done.stdout + done.stderr)
+
+    def sides(self):
+        if pdfmd.pypdf is None:
+            self.skipTest("needs pypdf")
+        return [image.image.width for page in pdfmd.pypdf.PdfReader(str(self.work / "doc.pdf")).pages for image in page.images]
+
+    def picture(self, name, side):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(png(side))
+
+    def check_resource_path(self, engine):
+        self.picture("img/in.png", 21)
+        for text in ("![i](in.png)\n", "![i](in)\n"):
+            with self.subTest(text=text):
+                self.assertNotIn("Could not fetch", self.build(text, engine, "--resource-path=../img").stdout)
+                self.assertEqual(self.sides(), [21])
+
+    def test_the_resource_path_with_pdflatex(self):
+        self.check_resource_path("pdflatex")
+
+    def test_the_resource_path_with_lualatex(self):
+        self.check_resource_path("lualatex")
+
+    def test_the_resource_path_with_xelatex(self):
+        self.check_resource_path("xelatex")
+
+    def test_the_folders_of_the_resource_path_in_pandocs_order(self):
+        self.picture("one/in.png", 21)
+        self.picture("two words/in.png", 22)
+        self.picture("a#b/in.png", 23)
+        self.picture("work/in.png", 24)
+        self.picture("work/sub/in.png", 25)
+        (self.root / "defaults").mkdir()
+        (self.root / "defaults" / "def.yaml").write_text('resource-path: ["../one"]\n', encoding="utf-8")
+        for options, side in ((["--resource-path=../one"], 21), ([f"--resource-path={self.root / 'one'}"], 21),
+                              (["--resource-path=" + os.pathsep.join(("../two words", "../one"))], 22),
+                              (["--resource-path=../one", "--resource-path=../two words"], 22), (["--resource-path=../a#b"], 23),
+                              (["--resource-path=" + os.pathsep.join((".", "../one"))], 24), (["--resource-path=sub"], 25),
+                              (["--resource-path=../nowhere"], 24), ([], 24), (["--defaults=../defaults/def.yaml"], 21)):
+            with self.subTest(options=options):
+                self.build("![i](in.png)\n", "pdflatex", *options)
+                self.assertEqual(self.sides(), [side])
+
+    def test_the_document_beside_a_metadata_folder(self):
+        self.picture("img/in.png", 21)
+        self.picture("work/own.png", 22)
+        self.picture("work/metadata/own.png", 23)
+        (self.work / "metadata" / "metadata.yaml").write_text("lang: en\n", encoding="utf-8")
+        text = "![i](own.png)\n\n![i](in.png)\n"
+        self.build(text, "pdflatex", "--resource-path=../../img")
+        self.assertEqual(self.sides(), [22, 21])
+        self.build(text, "pdflatex", "--resource-path=" + os.pathsep.join((".", "../../img")))
+        self.assertEqual(self.sides(), [23, 21])
+
+    def test_a_missing_picture_beside_one_of_the_resource_path_and_a_changed_one(self):
+        self.picture("img/in.png", 21)
+        text = "![i](in.png)\n\n![g](gone.png)\n"
+        said = self.build(text, "pdflatex", "--resource-path=../img").stdout
+        self.assertEqual([line for line in said.splitlines() if "WARN" in line], [WARNING.format("gone.png")], said)
+        self.assertEqual(self.sides(), [21])
+        self.picture("img/in.png", 22)
+        self.build(text, "pdflatex", "--resource-path=../img")
+        self.assertEqual(self.sides(), [22])
 
 
 if __name__ == "__main__":
