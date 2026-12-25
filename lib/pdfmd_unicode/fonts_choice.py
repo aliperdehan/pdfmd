@@ -462,11 +462,13 @@ def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables:
         # Code is set in the monofont, which lacks other characters than the main font does.
         code_text = unicode_code_text(md_paths)
         latex = engine is None or engine in core.LATEX_ENGINES
-        mono = (core.document_font_setting("monofont", md_paths, metadata_files, variables)
-                or (default_monofont() if latex else next(
-                    (family for family in (CODE_FONTS_TYPST if engine == "typst" else CODE_FONTS_HTML)
-                     if index.has(family)), "DejaVu Sans Mono")))
-        code_plan = module.plan_text(code_text, mono, index, language, fonts=fonts_on) if code_text.strip() else None
+        code_plan = None
+        if code_text.strip():       # `default_monofont` says when its font is missing, which is no news for a document without code
+            mono = (core.document_font_setting("monofont", md_paths, metadata_files, variables)
+                    or (default_monofont() if latex else next(
+                        (family for family in (CODE_FONTS_TYPST if engine == "typst" else CODE_FONTS_HTML)
+                         if index.has(family)), "DejaVu Sans Mono")))
+            code_plan = module.plan_text(code_text, mono, index, language, fonts=fonts_on)
         if code_plan is not None:
             code_uncovered = set(code_plan.uncovered)
             if latex:

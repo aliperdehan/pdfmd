@@ -1039,6 +1039,35 @@ class CodeFontsForOtherEngines(unittest.TestCase):
         (header, filter_file), fonts = self.run_fallback("lualatex")
         self.assertEqual(fonts, [])
 
+    def test_the_code_font_is_asked_for_only_by_a_document_with_code(self):
+        """Without JetBrains Mono every document was told which font its code gets, one without any code too."""
+        import contextlib
+        import io
+        from unittest import mock
+        from pdfmd_unicode import fonts_choice
+        code = self.doc.read_text(encoding="utf-8")
+        for engine in ("lualatex", None):
+            for text, told in ((code, True), ("hello \u547d, `x` here\n", True), ("hello \u547d\n", False), ("hello\n", False)):
+                self.doc.write_text(text, encoding="utf-8")
+                pdfmd.reset_font_caches()               # the answer about the code font is kept too: each round asks again
+                pdfmd._FONT_INDEX = pu.FontIndex(self.root, use_system=False)
+                error = io.StringIO()
+                with self.subTest(engine=engine, text=text), contextlib.redirect_stderr(error), \
+                        mock.patch.object(fonts_choice, "font_missing", lambda family: family == pdfmd.DEFAULT_MONOFONT):
+                    self.run_fallback(engine)
+                    self.assertEqual("for code (install it" in error.getvalue(), told, error.getvalue())
+
+    def test_new_fonts_are_seen_in_the_same_run(self):
+        """`reset_font_caches` named the two functions that no longer hold a cache, so the old answers stayed."""
+        from unittest import mock
+        from pdfmd_unicode import fonts_choice
+        for name in ("_default_monofont", "_preferred_font", "fallback_font"):
+            with self.subTest(name=name), mock.patch.object(fonts_choice, "font_missing", return_value=False):
+                getattr(fonts_choice, name)()
+                self.assertEqual(getattr(fonts_choice, name).cache_info().currsize, 1)
+                pdfmd.reset_font_caches()
+                self.assertEqual(getattr(fonts_choice, name).cache_info().currsize, 0)
+
 
 class FallbackErrors(unittest.TestCase):
     def test_missing_error_stops_the_build_naming_the_characters(self):

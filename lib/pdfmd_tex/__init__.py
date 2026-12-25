@@ -362,8 +362,9 @@ def tex_bibliography_tool(text: str) -> str | None:
     return None
 
 
-def latex_engine_command(engine: str, tex_path: Path, output_dir: Path, search_folders: list[str] | None = None) -> list[str] | None:
-    """Build one direct-compile pass's command line for ``engine``.
+def latex_engine_command(engine: str, tex_path: Path, output_dir: Path, search_folders: list[str] | None = None,
+                         folder: Path | None = None) -> list[str] | None:
+    """Build one direct-compile pass's command line for ``engine``, which runs in ``folder``.
 
     lualatex/xelatex/pdflatex share an identical CLI shape and are run
     through compile_tex_direct's own manual rerun/bibliography loop.
@@ -374,7 +375,7 @@ def latex_engine_command(engine: str, tex_path: Path, output_dir: Path, search_f
     """
     if engine in {"lualatex", "xelatex", "pdflatex"}:
         return [engine, "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
-                f"-output-directory={core.tex_argument(output_dir)}", core.tex_file_argument(tex_path)]
+                f"-output-directory={core.tex_argument(output_dir)}", core.tex_file_argument(tex_path, folder)]
     if engine == "latexmk":
         return ["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error",
                 f"-output-directory={core.tex_argument(output_dir)}", core.tex_argument(tex_path)]
@@ -421,7 +422,8 @@ def run_tex_engine(engine: str, tex_path: Path, output_dir: Path,
 
     engine_env = core.load_package("pdfmd_tex.repair").engine_env(engine, env)          # TeX self-repair (v3.33.219)
     cmd = latex_engine_command(engine, tex_path, output_dir,
-                               [folder for folder in (engine_env or {}).get(core.TECTONIC_SEARCH_ENV, "").split(os.pathsep) if folder])
+                               [folder for folder in (engine_env or {}).get(core.TECTONIC_SEARCH_ENV, "").split(os.pathsep) if folder],
+                               work_dir)
     if cmd is None:
         return False, f"{engine} is not supported for direct .tex compilation"
 

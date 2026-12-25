@@ -1,5 +1,76 @@
 # Changelog — pdfmd.py
 
+## v3.35.199b — 2026-12-26 — Colophon 0.5.50
+
+Pre-edit state: commit `93e8ba94`.
+
+- New (Windows): the window draws its own title bar, which makes room for tabs in it. Minimise,
+  Maximise and Close have the size and the signs of Windows' own. The other three edges, dragging,
+  a double click, snapping, resizing at the top and the window's menu stay the work of Windows,
+  which is told what each part of the bar is; so the maximise button is known to it (the snap
+  layouts of Windows 11).
+- Constants: the bar's height (32) and the width of its buttons (46), which are Windows' own, and
+  the 2 pixels left free at the edge where a hidden taskbar comes back.
+- Tests, on a Windows 10 PC: `--selftest` 37 of 37 (one new), `--smoke` 35 of 35 (one new: what
+  Windows is told at the edges, the bar, its buttons and the page); by hand drag, double click,
+  maximise and restore, snap, resize at the top, Alt+Space, right click, hover and close.
+- Not tried: Windows 11, dark colours on screen, a taskbar that hides itself.
+
+## v3.35.199a — 2026-12-26 — Colophon 0.5.49
+
+Pre-edit state: commit `b769e665`.
+
+- New, for a window that draws the tabs itself (Windows, in its title bar): with `tabs: true` in
+  what it gives the page, the page hides its own row of tabs. Its state message then also carries
+  `open`, the tabs in their order with a mark for unsaved text and one for a file that waits for a
+  choice, and `look`, the colours of the page's top row, sent again when they change. The window
+  can close a tab (`appCloseTab`, with the page's own questions) and move one (`appMoveTab`).
+- The state is also sent when a place that another program changed is settled; before, the window
+  heard of it with the next change.
+- Without that window nothing changes: in the browser and on the Mac the page shows its tabs.
+- Tests: the page's self-test (12 more checks). Not tried in the Windows window, which is being
+  built on it.
+
+## v3.35.199 — 2026-12-26
+
+Pre-edit state: commit `f60c6d25`.
+
+- Fixed (Windows with MiKTeX): a `.tex` file in a folder with a `~` in its name (iCloud Drive's
+  `com~apple~CloudDocs`) stopped LuaLaTeX ("I can't find file ..."). MiKTeX's LuaLaTeX turns the
+  backslash of `\string~` on its command line into `/`; TeX Live does not. The engine already runs
+  in the document's folder, so there it is given `./paper.tex`, without the folders. A path
+  without a `~`, and every other system, are unchanged.
+- Found by the Windows run on GitHub.
+- Tests: the name an engine is given on both systems. A document that builds and one
+  that fails were built by hand with both spellings and three engines: the same results.
+- Not verified on Windows yet (GitHub's next run does it). Left: with MiKTeX's LuaLaTeX, a `~` in
+  the name of the file itself, and in the path of the build cache.
+
+## v3.35.198a — 2026-12-26
+
+Pre-edit state: commit `fc957492`.
+
+- Tests only, three checks that failed on GitHub and not here. The Mac's line numbers were compared
+  with the height of the font instead of the line, which only fits JetBrains Mono; now also run
+  with a font that is not installed. Two tests expected what Pandoc 3.1.3 does not print: quotes
+  around the name of a missing file, and a warning about an open `:::`.
+
+## v3.35.198 — 2026-12-26
+
+Pre-edit state: commit `0d7b1c7d`.
+
+- Fixed: on a computer without JetBrains Mono, every document built through LuaLaTeX, or with the
+  build cache through any LaTeX engine, was told which font its code gets ("JetBrains Mono is not
+  installed; using ... for code"), one without any code too, and the build record listed it as
+  `font-substituted`. The font is asked for only when the document has code.
+- Fixed: fonts installed during a run were not seen by the same run for the text and the code font:
+  the list of answers to forget named two functions that no longer keep one.
+- Found by the Windows run on GitHub, where a cached and an uncached build of the same document
+  gave different warnings.
+- Tests: documents with and without code, with LuaLaTeX and for a `.tex` file (four of eight cases
+  failed before), and the forgotten answers of three functions. Tried by hand with pdfLaTeX and
+  the cache.
+
 ## v3.35.197b — 2026-12-25
 
 Pre-edit state: commit `139bf0db`.

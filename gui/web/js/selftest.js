@@ -410,6 +410,31 @@
     check("the text reaches the bottom of its pane", Math.abs(pane.bottom - area.bottom) < 2, Math.round(area.bottom) + " of " + Math.round(pane.bottom));
     check("what is hidden takes no room", $$("[hidden]").every(e => e.getClientRects().length === 0), $$("[hidden]").filter(e => e.getClientRects().length).map(e => "#" + e.id).join(" "));
 
+    // a window that draws the tabs itself (Windows, in its title bar): the list is told to it, and it can close and move a tab
+    { const was = { host: window.__colophonHost, native: window.NATIVE, confirm: window.confirm, delay: S.settings.autosaveDelayMs }, sent = [], start = S.cur, order = [...S.tabs];
+      await window.appOpen("notes.md"); await window.appOpen("report.md"); await sleep(40);
+      check("without such a window the page shows its tabs", $("#tabs").getClientRects().length === 1);
+      window.__colophonHost = { tabs: true }; window.NATIVE = { post: m => { if (m.type === "state") sent.push(m); } }; S.settings.autosaveDelayMs = 0;
+      const last = () => sent[sent.length - 1], paths = () => last().open.map(t => t.path).join(), of = path => last().open.find(t => t.path === path), others = paths => paths.filter(p => p !== "notes.md");
+      check("the window can put a tab in another place", window.appMoveTab("notes.md", 0) && S.tabs[0] === "notes.md" && paths() === S.tabs.join() && last().cur === "report.md", paths());
+      check("... and past the end is the end", window.appMoveTab("notes.md", 99) && S.tabs[S.tabs.length - 1] === "notes.md" && paths() === S.tabs.join() && window.appMoveTab("notes.md", -5) && S.tabs[0] === "notes.md", paths());
+      check("... a tab that is not there goes nowhere", !window.appMoveTab("nothing.md", 0) && !await window.appCloseTab("nothing.md") && S.tabs.join() === ["notes.md", ...others(order)].join() + (order.includes("report.md") ? "" : ",report.md"), S.tabs.join());
+      check("then the page's own row of tabs is gone", $("#tabs").getClientRects().length === 0);
+      const css = getComputedStyle($("#topbar")), dot = document.createElement("i"); document.body.append(dot); const shown = c => { dot.style.color = c; return getComputedStyle(dot).color; };
+      check("the window is told the colours of the top row", shown(last().look.back) === css.backgroundColor && shown(last().look.text) === css.color && shown(last().look.line) === css.borderBottomColor && last().look.dark === (document.documentElement.dataset.look === "dark"), JSON.stringify(last().look));
+      const look = document.documentElement.dataset.look, back = last().look.back; document.documentElement.dataset.look = look === "dark" ? "light" : "dark"; await sleep(20);
+      check("... and again when they change", last().look.back !== back && last().look.dark === (look !== "dark"), JSON.stringify(last().look)); document.documentElement.dataset.look = look; dot.remove(); await sleep(20);
+      await window.appOpen("notes.md"); S.editor.setSelection(0, 0); S.editor.replaceSelection("new ", false); await window.appOpen("report.md"); await sleep(60);
+      check("a changed tab behind the other one is marked", of("notes.md").dirty === true && of("report.md").dirty === false && of("notes.md").conflict === false, JSON.stringify(last().open));
+      S.files["notes.md"].lost = "gone"; window.appMoveTab("notes.md", 0); check("... and one whose file is gone", of("notes.md").conflict === true); S.files["notes.md"].lost = null;
+      const asked = []; let yes = false; window.confirm = q => { asked.push(q); return yes; };
+      check("closing it asks, and No keeps it", await window.appCloseTab("notes.md") === false && asked.length === 1 && S.tabs.includes("notes.md") && of("notes.md"), asked.join());
+      yes = true; check("Yes closes it, and the tab in front stays", await window.appCloseTab("notes.md") === true && !of("notes.md") && S.cur === "report.md", asked.join());
+      Object.assign(window, { __colophonHost: was.host, NATIVE: was.native, confirm: was.confirm }); S.settings.autosaveDelayMs = was.delay;
+      for (const p of order) await window.appOpen(p);
+      window.appMoveTab("report.md", order.indexOf("report.md")); order.forEach((p, i) => window.appMoveTab(p, i)); await window.appOpen(start); await sleep(40);
+      check("and all is as before", S.tabs.join() === order.join() && $("#tabs").getClientRects().length === 1, S.tabs.join()); }
+
     // build
     const front = S.cur, hint = () => $("#buildBtn").title.split("\n"); await window.appOpen("notes.md"); await sleep(20);
     check("the Build button names the open file, and the whole document with Shift", $("#buildBtn").textContent === "Build" && hint()[0].startsWith("Build notes.md") && hint()[1].includes("report.md"), $("#buildBtn").title);

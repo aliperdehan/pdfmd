@@ -219,9 +219,11 @@ is low priority.
 - [ ] Agents [agents.md: Candidates on a refused name; Fonts and files in the build record; Help sized for a small context; Removing old build records]
 - [ ] Security [security.md: Writer-equivalent lookup for defaults files]
 - [ ] Colophon [colophon.md: Markdown keys, commenting and inserts; Quick Look extension; Command line verbs; Installing and distribution; Encodings and line endings; Robustness ideas, not decided]
+- [ ] Colophon 0.6: themes with pictures, after the important work [container.md: Picture themes]
 - [ ] Checks of the documents and tests [docs-and-4.0.md: A check for the design files; Reusable regression tests]
 
 ## In other repositories
 
 - [ ] inkmd: a quote right after a list is read as a paragraph; fix upstream, re-vendor [routes.md: A quote after a list in the built-in parser]
+- [ ] kits: the kits move under `templates/`, now, not with the themes [kits.md: Room for themes in the kits repository]
 - [ ] kits: follow-ups for apa7, mla, moderncv and the class kits [kits.md: Follow-ups in the kits repository]

@@ -190,7 +190,7 @@ class NoAbbreviation(unittest.TestCase):
                     done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments, "--to", "html"], cwd=folder,
                                           capture_output=True, encoding="utf-8")
                     self.assertNotEqual(done.returncode, 0)
-                    self.assertIn(f"'{name}'", done.stdout + done.stderr)
+                    self.assertRegex(done.stdout + done.stderr, rf"['\" ]{re.escape(name)}['\" ]")      # Pandoc 3.1.3 writes it without quotes
                     self.assertNotIn("\0", done.stdout + done.stderr)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
