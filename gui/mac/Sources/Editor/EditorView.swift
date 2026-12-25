@@ -190,7 +190,11 @@ final class EditorDocument: NSDocument {
         fileModificationDate = modified ?? fileModificationDate
         controller.take(r, instead: mine, document: self)
         text = r.text
+        compareWithFile()
     }
+
+    /// The window is edited, or not, by a change of the file or by a choice too. AppKit hears of neither, and would close such a window, or not save it by itself, as if nothing were to be saved.
+    func compareWithFile() { updateChangeCount(.changeDone) }
 
     /// Whether the window is edited is whether its text is another one than the file's. AppKit counts edits instead, and tells of one only after the event: with a text that was taken
     /// from the file it would say edited, and unedited after an undo that goes back before it.
@@ -517,6 +521,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         content.bar = statusBar
         content.strip = strip
         outside.changed = { [weak self] in self?.outsideChanged() }
+        outside.kept = { [weak self] in (self?.document as? EditorDocument)?.compareWithFile() }
         strip.changed = { [weak self] in self?.content.place() }
         content.addSubview(parts.scroll)
         content.addSubview(strip)
@@ -545,6 +550,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         NotificationCenter.default.addObserver(forName: NSText.didChangeNotification, object: parts.textView, queue: .main) { [weak self] _ in
             self?.builder.textEdited()
             self?.exporter.textEdited()
+            self?.endOffer()
         }
         if Settings.int("startupWindow") == 1 { studio.show(growWindow: false) }
         if Settings.flag("sidebarShown") { split.setSidebar(true, animated: false) }
@@ -634,13 +640,21 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
 
     /// The merge of the window's text (`mine`) with the file: into the text, with the marks, and a word in the strip where the window has to say more than they do.
     func take(_ r: Merge.Result, instead mine: String, document: EditorDocument) {
-        let whole = Double(r.share) > Settings.number("outsideWholeFilePercent"), marked = Settings.flag("outsideMarks") && !whole, had = outside.both
+        let whole = Double(r.share) > Settings.number("outsideWholeFilePercent"), marked = Settings.flag("outsideMarks") && !whole, had = outside.both, offer = anew
         statusBar.lineEndingName = document.lineEnding.name
         stats.lineBreak = document.lineEnding.unit
         outside.take(Merge.Result(text: r.text, edits: r.edits, marks: marked ? r.marks : r.marks.filter { $0.kind == .both }, share: r.share))
         parts.highlighter?.highlightNow()
         if outside.both > 0, outside.both != had || r.marks.contains(where: { $0.kind == .both }) { sayBoth() }
-        else if whole, Settings.flag("outsideMarks"), !r.edits.isEmpty { sayWhole(r.share, mine) }
+        else if whole || offer != nil, Settings.flag("outsideMarks"), !r.edits.isEmpty { sayWhole(max(r.share, offer?.share ?? 0), offer?.was ?? mine) }      // still the text before the first of them
+    }
+
+    /// The offer to put back a file that was written anew: the text before, and the share that changed. It ends with the first edit in the window: Put Back would take that out too.
+    private var anew: (was: String, share: Int)?
+    private func endOffer() {
+        guard anew != nil else { return }
+        anew = nil
+        if let said, strip.text == said { strip.hide(); self.said = nil }
     }
 
     /// The sentence that is in the strip about the file; a problem of a build that took its place is left alone.
@@ -658,9 +672,11 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     private func sayWhole(_ share: Int, _ mine: String) {
+        anew = (mine, share)
         tell("Another program wrote most of this file anew (\(share) %).", nil, "doc.badge.arrow.up", Palette.outside, [
             .init(title: "Compare") { [weak self] in
                 guard let self else { return }
+                self.endOffer()
                 self.outside.take(Merge.merge(base: mine, mine: mine, disk: self.currentString(), marks: []).marksOnly)
                 self.strip.hide()
                 self.showOutside(.taken)

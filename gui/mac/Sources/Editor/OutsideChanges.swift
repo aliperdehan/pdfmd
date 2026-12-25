@@ -17,6 +17,12 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
         var last: Bool
         let old: [String], theirs: [String]
         var open: Bool
+
+        /// They have a line in common, or stand at the same one.
+        func meets(_ other: Place) -> Bool {
+            if range.location == other.range.location { return true }
+            return range.location < NSMaxRange(other.range) && other.range.location < NSMaxRange(range)
+        }
     }
 
     private(set) var places: [Place] = []
@@ -26,6 +32,8 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
     private let visible: () -> NSRange?
     /// Called when a place came or went.
     var changed: (() -> Void)?
+    /// Called when the window's lines were chosen over the file's: the text did not change, and yet it is one that the file does not have.
+    var kept: (() -> Void)?
     private var nextID = 0
 
     var taken: Int { places.filter { $0.kind == .taken }.count }
@@ -131,25 +139,46 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
         tv.unmarkText()
         tv.breakUndoCoalescing()
         if own { undo?.groupsByEvent = false; undo?.beginUndoGrouping() }       // closed below: the document counts the change now, not at the end of the event
-        remember(undo: before, redo: nil)
+        let there = edits.map { ($0.0, ($0.1 as NSString).length) }
+        var moved = 0
+        let back = there.map { r, n -> (NSRange, Int) in defer { moved += n - r.length }; return (NSRange(location: r.location + moved, length: n), r.length) }
+        remember(undo: .places(before), redo: .edits(there))
         if tv.shouldChangeText(inRanges: edits.map { NSValue(range: $0.0) }, replacementStrings: edits.map(\.1)) {
             storage.beginEditing()
             for (range, put) in edits.reversed() { storage.replaceCharacters(in: range, with: NSAttributedString(string: put, attributes: tv.typingAttributes)) }
             storage.endEditing()
             tv.didChangeText()
         }
-        let now = after()
-        remember(undo: nil, redo: now)
+        let now = after(), waiting = { (list: [Place]) in Set(list.filter { $0.kind == .both }.map(\.id)) }
+        remember(undo: .edits(back), redo: .places(now, chosen: waiting(before).subtracting(waiting(now))))
         if own { undo?.endUndoGrouping(); undo?.groupsByEvent = true }
         show(now)
     }
 
-    /// The places for undo and redo. One of these stands before the text's own step and one after it, as only the last one to run finds the text as it will be.
-    private func remember(undo: [Place]?, redo: [Place]?) {
+    /// What undo and redo do beside the text's own step. One of these is registered before that step and one after it, so the first to run finds the text as it was and tells which edits
+    /// come (AppKit makes them as one, from the first to the last, and a place between them would seem to be edited); the last finds it as it will be and sets the places.
+    private enum Step {
+        case edits([(NSRange, Int)])
+        /// The places of that moment, and those whose choice is made by going there (redo of Use This).
+        case places([Place], chosen: Set<Int> = [])
+    }
+    private func remember(undo: Step, redo: Step) {
         tv.undoManager?.registerUndo(withTarget: self) { me in
-            if let undo { me.show(undo) }
+            switch undo {
+            case .edits(let edits): me.exact = edits
+            case .places(let list, let chosen): me.go(to: list, chosen: chosen)
+            }
             me.remember(undo: redo, redo: undo)
         }
+    }
+
+    /// The places of another moment, and with them every place that waits for a choice now. Undo takes back what is in the text; the file has the other program's lines still, and without
+    /// their place the next save would write over lines that nobody has decided about.
+    private func go(to list: [Place], chosen: Set<Int>) {
+        exact = nil
+        let waiting = places.filter { $0.kind == .both && !chosen.contains($0.id) }
+        let rest = list.filter { p in !waiting.contains { $0.id == p.id || $0.meets(p) } }
+        show((rest + waiting).sorted { ($0.range.location, $0.gone ? 0 : 1) < ($1.range.location, $1.gone ? 0 : 1) })
     }
 
     // MARK: what the user does with a place
@@ -161,9 +190,14 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
     }
 
     /// The lines stay as they are now: the place is no longer one.
-    func keep(_ id: Int) { show(places.filter { $0.id != id }) }
-    func keepAll() { show(places.filter { $0.kind == .both }) }
-    func keepMine() { show(places.filter { $0.kind == .taken }) }
+    func keep(_ id: Int) { drop { $0.id == id } }
+    func keepAll() { drop { $0.kind == .taken } }
+    func keepMine() { drop { $0.kind == .both } }
+    private func drop(_ which: (Place) -> Bool) {
+        let waiting = both
+        show(places.filter { !which($0) })
+        if both < waiting { kept?() }
+    }
 
     /// The other lines take the place's: what stood there before, or what the other program wrote.
     func putOther(_ id: Int) {
@@ -191,6 +225,7 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
     // MARK: places follow the typing
 
     private var coming: [(NSRange, Int)]?       // the edits that are about to be made; nil = not told
+    private var exact: [(NSRange, Int)]?        // the same, as a step of undo or redo knows them
     private var done = false                    // they are in the places already
 
     func textWillChange(_ ranges: [NSRange], _ strings: [String]) {
@@ -201,15 +236,15 @@ final class OutsideChanges: NSObject, TextFollower, NSTextLayoutManagerDelegate,
 
     @objc private func edited(_ note: Notification) {
         guard let storage = note.object as? NSTextStorage, storage.editedMask.contains(.editedCharacters), !(places.isEmpty && room.isEmpty) else { return }
-        if coming != nil, done { return }
-        let edits = coming ?? [(NSRange(location: storage.editedRange.location, length: storage.editedRange.length - storage.changeInLength), storage.editedRange.length)]
+        if exact != nil || coming != nil, done { return }
+        let edits = exact ?? coming ?? [(NSRange(location: storage.editedRange.location, length: storage.editedRange.length - storage.changeInLength), storage.editedRange.length)]
         done = true
         places = follow(places, edits)
         room = Dictionary(room.compactMap { at, height in Self.shift(at, edits).map { ($0, height) } }) { a, _ in a }
     }
 
     func textChanged() {
-        coming = nil; done = false
+        coming = nil; exact = nil; done = false
         guard !(places.isEmpty && room.isEmpty && cards.isEmpty && signs.isEmpty) else { return }
         arrange()
         changed?()

@@ -215,6 +215,53 @@ enum OutsideSmoke {
         check("... and the next save writes the window's lines", twice.said == true && onDisk() == w.text && w.out.both == 1, onDisk().debugDescription)
         w.out.keepMine(); w.close()
 
+        // ---- a choice is an edit too: the window's line was saved over the other one, the program writes its own again, and the window's is chosen
+        w = open(dir, "again\(engine).md", "one\ntwo\nthree\n")
+        w.type("my ", at: 4)
+        w.disk("one\ntwo, theirs\nthree\n")
+        let third = Closer(), fourth = Closer()
+        w.doc.save(withDelegate: third, didSave: #selector(Closer.document(_:shouldClose:context:)), contextInfo: nil)
+        for _ in 0..<60 where third.said == nil { spin(0.05) }
+        check("Save writes the window's line while its place waits", third.said == true && onDisk() == "one\nmy two\nthree\n" && w.out.both == 1 && !w.doc.isDocumentEdited, onDisk().debugDescription)
+        w.disk("one\ntwo, theirs\nthree\n")
+        check("the program's line again: the window is edited", w.text == "one\nmy two\nthree\n" && w.out.both == 1 && w.doc.isDocumentEdited, "\(w.out.places) \(w.doc.isDocumentEdited)")
+        w.doc.updateChangeCount(.changeCleared)
+        w.out.card(w.out.places[0].id)?.press("Keep Mine"); spin(0.1)
+        check("... and after Keep Mine too", w.out.both == 0 && w.doc.isDocumentEdited)
+        w.doc.canClose(withDelegate: fourth, shouldClose: answer, contextInfo: nil)
+        for _ in 0..<60 where fourth.said == nil { spin(0.05) }
+        check("... so closing writes the chosen line", fourth.said == true && onDisk() == "one\nmy two\nthree\n", onDisk().debugDescription)
+        w.close()
+
+        // ---- undo takes back what is in the text, not what waits for a choice: the file has the other lines still
+        let six = "one\ntwo\nthree\nfour\nfive\nsix\n"
+        func lineOf(_ i: Int) -> String { i < w.out.places.count ? (w.text as NSString).substring(with: w.out.places[i].range) : "no place" }
+        w = open(dir, "waits\(engine).md", six)
+        w.disk(six.replacingOccurrences(of: "six", with: "SIX"))
+        w.type("my ", at: 0)
+        w.disk(six.replacingOccurrences(of: "six", with: "SIX").replacingOccurrences(of: "one", with: "one, theirs"))
+        w.tv.undoManager?.undo(); spin(0.1)
+        check("undo of the typing leaves the place that waits", w.text.hasPrefix("one\n") && w.out.both == 1, "\(w.out.places) \(w.text.debugDescription)")
+        w.tv.undoManager?.undo(); spin(0.1)
+        check("... undo of a change of the file from before it too", w.text == six && w.out.both == 1 && lineOf(0) == "one\n", "\(w.out.places) \(w.text.debugDescription)")
+        w.tv.undoManager?.redo(); spin(0.1)
+        check("... and redo", w.out.places.map(\.kind) == [.both, .taken] && lineOf(0) == "one\n" && lineOf(1) == "SIX\n", "\(w.out.places)")
+        w.close()
+        w = open(dir, "between\(engine).md", six)
+        w.type("my ", at: w.at("three"))
+        w.disk("ONE\ntwo\nthree, theirs\nfour\nFIVE and more\nsix\n")
+        check("a change with lines of both kinds", w.out.places.map(\.kind) == [.taken, .both, .taken] && w.text == "ONE\ntwo\nmy three\nfour\nFIVE and more\nsix\n", "\(w.out.places)")
+        w.tv.undoManager?.undo(); spin(0.1)
+        check("... undone: the place that waits stands at its line", w.text == "one\ntwo\nmy three\nfour\nfive\nsix\n" && w.out.places.map(\.kind) == [.both] && lineOf(0) == "my three\n", "\(w.out.places) \(lineOf(0).debugDescription)")
+        w.tv.undoManager?.redo(); spin(0.1)
+        check("... done again: all three do", w.out.places.map(\.kind) == [.taken, .both, .taken] && lineOf(1) == "my three\n", "\(w.out.places)")
+        w.out.card(w.out.places[1].id)?.press("Use This"); spin(0.1)
+        w.tv.undoManager?.undo(); spin(0.1)
+        check("undo of Use This brings the choice back", w.out.both == 1 && lineOf(1) == "my three\n")
+        w.tv.undoManager?.redo(); spin(0.1)
+        check("... redo makes it again", w.out.both == 0 && w.text.contains("three, theirs"), "\(w.out.places) \(w.text.debugDescription)")
+        w.close()
+
         // ---- undo past a change of the file, a file with a byte order mark
         w = open(dir, "past\(engine).md", "one\ntwo\nthree\n")
         w.type("my ", at: 0)
@@ -277,6 +324,16 @@ enum OutsideSmoke {
         check("Compare marks what is new", !w.out.places.isEmpty && w.text == other && w.c.strip.isHidden)
         w.disk(start + "x\n"); w.c.strip.press("Put Back"); spin(0.1)
         check("Put Back brings the text before it", w.text == other, String(w.text.prefix(60)))
+        w.close()
+        w = open(dir, "twice\(engine).md", start)
+        w.disk(other); w.disk(other + "y\n")
+        check("a small change after it leaves the offer", w.c.strip.titles == ["Compare", "Put Back"] && w.out.taken == 1, "\(w.c.strip.titles) \(w.out.places)")
+        w.c.strip.press("Put Back"); spin(0.1)
+        check("... of the text before both", w.text == start && w.out.places.isEmpty && w.doc.isDocumentEdited, String(w.text.prefix(60)))
+        w.close()
+        w = open(dir, "typed\(engine).md", start)
+        w.disk(other); w.type("Mine. ", at: 0)
+        check("the first letter that is typed ends the offer", w.c.strip.isHidden && w.text == "Mine. " + other, w.c.strip.text)
         w.close()
     }
 

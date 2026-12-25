@@ -1,5 +1,33 @@
 # Changelog — pdfmd.py
 
+## v3.35.166a — 2026-12-25 — Colophon 0.5.20
+
+Pre-edit state: commit `3a50105c`.
+
+A fresh reader looked for ways to lose text in 0.5.18 and found three in the Mac's window.
+
+- Fix: **after an undo, a save could write over the other program's lines unseen.** Every
+  step of undo set the marked places back to what they were before it. A place where both
+  had changed the same lines went with them when it was younger than the step, and nothing
+  held back the next save by itself. Such a place now stays through undo and redo until it
+  is decided. Only redo of Use This makes the choice again.
+- Fix: **a line chosen with Keep Mine could be lost at closing.** Save had written the
+  window's line, the other program wrote its own again, and Keep Mine chose the window's.
+  The text did not change, so the window counted as saved and closed without writing. The
+  window's text is now compared with the file's also when the file changes and after Keep
+  Mine.
+- Fix: **Put Back for a file that was written anew also took out what had been typed since.**
+  The offer now ends with the first edit. What the program changes meanwhile leaves the
+  offer, and Put Back still brings the text before the first change.
+- AppKit undoes a change of several places as one, from the first to the last. A place
+  between them grew over all of that. The step now tells its exact edits before AppKit
+  makes them.
+- Tests: `pdfmdedit --smoke-outside`, 15 new checks in both text engines (the choice after a
+  second save of the other program and closing after it, undo and redo over places that
+  wait, before, between and after the changed lines, the offer). All 20 self-tests of the
+  app pass.
+- Not verified by hand on screen.
+
 ## v3.35.166 — 2026-12-25 — no warning about anchors given twice, escaped emoji and empty keys
 
 Pre-edit state: commit `5604218c`.
