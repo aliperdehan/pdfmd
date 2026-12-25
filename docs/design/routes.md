@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.176 (2026-12-25, Pandoc's warnings with the build cache).
 True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.63 (2026-12-14, the second glyph build only for filters).
 True as of pdfmd 3.35.57 (2026-12-14, verify sweep of the 3gd and 3fg reproductions).
@@ -426,8 +427,6 @@ Touches lib/pdfmd_routing, README, reference and security.md.
 
 ### Known faults of the cache, folders and names
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
-- `convert_via_cache()` drops Pandoc's own warnings, so a build with `--cache` says less than one without. When the cache
-  gives up, `prepare_fallback()` can print the DEFAULTS and AUTO lines twice.
 - With `--cache` a picture whose file name has `%`, `#` or `{`, and a document whose name has `%`, stop LaTeX.
 - `\graphicspath` in a preamble under `metadata/` works with `--cache` and not with `--no-cache`.
 - `--resource-path=.:r x.md`: the option's value before the document's name is taken for a file.
@@ -438,6 +437,15 @@ Not built: repairs. Seen on 25 December 2026 while other faults were repaired; r
 - `-b a.md lat.rst -i lat.md --to gfm` writes over a `lat.md` that could not be read.
 - `--restore` of a document made with `--attach-source` writes its front matter anew; a PDF with small PNG pictures "could
   not be taken out".
+
+### Pandoc's warnings with the build cache
+Built (3.35.176). With `--cache` Pandoc only writes the `.tex`, and what it said while it did (an unknown citation, a div that
+is never closed) was dropped. `convert_via_cache()` returns it now as a build without the cache does, so it is printed,
+recorded and counted for `--strict` the same way. The characters that a font lacks are Pandoc's reading of the engine's log;
+`missing_character_warnings()` in lib/pdfmd_tex reads the log of the cache's run for them, in Pandoc's words. When a table is
+measured, the `.tex` is written again for the next engine; `AutoLog.once()` keeps the decisions from being printed twice.
+Left: without the cache pdfmd builds once more with another font when characters are missing, with the cache it does not; and
+a build that fails names only the engine's error, without Pandoc's warnings above it.
 
 ### A missing image with the build cache
 Built (3.35.128, lib/pdfmd_tex/missing_images.py and lib/pdfmd_lua/missing_images.lua). When Pandoc makes the PDF, it

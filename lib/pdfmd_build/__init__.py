@@ -430,13 +430,14 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
             # filters from that pass (they are not subject to it: see
             # embedded_lua_filters).
             result_event("route", "tex-cache")
-            return convert_via_cache(md_path, out_dir, font, tex_engines, variables, slide_level,
-                                     pandoc_options, metadata_file, output, preamble_files, from_format,
-                                     cli_no_auto, verbose, debug, stamp_overrides, keep_aux, parts_inputs,
-                                     partial, bool(cache["aux"]), full_scaffold, parts_root, note,
-                                     flush_summary, plots=bool(cache["plots"]),
-                                     trust_embedded=trust_embedded, source_override=source_override,
-                                     label_scan=label_scan, skip_stamp=skip_stamp)
+            with core.AUTO_LOG.once(noted):
+                return convert_via_cache(md_path, out_dir, font, tex_engines, variables, slide_level,
+                                         pandoc_options, metadata_file, output, preamble_files, from_format,
+                                         cli_no_auto, verbose, debug, stamp_overrides, keep_aux, parts_inputs,
+                                         partial, bool(cache["aux"]), full_scaffold, parts_root, note,
+                                         flush_summary, plots=bool(cache["plots"]),
+                                         trust_embedded=trust_embedded, source_override=source_override,
+                                         label_scan=label_scan, skip_stamp=skip_stamp)
     if label_scan is not None:
         # the ordinary route: the replay goes in with the other LaTeX headers (the engine loop passes them to the LaTeX engines only)
         preamble_files = [*(preamble_files or []), *label_scan.headers]
@@ -1684,6 +1685,19 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
                            "(approximate: a macro the document defines itself is not counted)")
     absent: list[str] = []           # images LaTeX did not find: every later export leaves them out
     left_out: list[str] = []         # the warnings about them
+    written = ""                     # what Pandoc said when it wrote the .tex that is compiled
+
+    def writer_warnings(engine) -> str:
+        """What a build in which Pandoc runs the engine would have printed: Pandoc's own warnings, then those of the engine's log."""
+        lines = written.splitlines()
+        lines += [line for line in left_out if line not in lines]
+        with contextlib.suppress(OSError):
+            missing = core.load_package("pdfmd_tex").missing_character_warnings(
+                (base / f"{stem}.log").read_text(encoding="utf-8", errors="replace"))
+            if missing:
+                result_event("degrade", "font-substituted", f"{engine} reported missing glyphs.")
+            lines += missing
+        return "\n".join(lines).strip("\n")
 
     def export_tex(engine):
         stage_build = (core.BUILD["output"], list(core.BUILD["sources"]))      # the PDF this build is for (v3.30.1)
@@ -1705,6 +1719,7 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
         built = export_tex(engines[0])
         if not built[1]:
             return built
+        written = built[2]
         pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
         tex_env = core.tex_search_env(md_path.parent, pandoc_cwd, md_path)
         plot_dir = None
@@ -1743,6 +1758,7 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
                 tex_path.write_text(plot_prefix + tex_text, encoding="utf-8")
 
         def prepare_fallback(engine):
+            nonlocal written
             from pdfmd_tables.measure import requested
 
             effective = core.effective_no_auto(md_path, no_auto)
@@ -1754,6 +1770,7 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
             _, ok, reason = export_tex(engine)
             if not ok:
                 return reason
+            written = reason
             if plot_prefix:
                 tex_path.write_text(plot_prefix + tex_path.read_text(encoding="utf-8"), encoding="utf-8")
             return None
@@ -1795,7 +1812,8 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
             core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides,
                                  output, verbose)
         flush_summary()
-        return md_path, ok, WriterDiagnostics("\n".join(left_out)) if ok and left_out else reason[-3000:]
+        said = writer_warnings(core.BUILD["engine"]) if ok else ""
+        return md_path, ok, WriterDiagnostics(said) if said else reason[-3000:]
     finally:
         if not persistent:
             shutil.rmtree(base, ignore_errors=True)

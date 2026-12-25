@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.176 — 2026-12-25 — the build cache passes on Pandoc's warnings
+
+Pre-edit state: commit `0d352339`.
+
+- Fix: **a build with `--cache` kept Pandoc's own warnings to itself**: a citation that is
+  not found, a div that is never closed. They are printed, recorded and counted for
+  `--strict` as without the cache now, through the same code.
+- The same for characters that a font lacks (`[WARNING] Missing character`), which Pandoc
+  takes from the engine's log when it runs the engine: pdfmd reads the log of the cache's
+  run for them, and the record's `degraded` has `font-substituted` as without the cache.
+- To know: a document that passed `--cache --strict` with such a fault fails now, as it
+  did without `--cache`.
+- Fix: **the `DEFAULTS` and `AUTO` lines came once more for each engine that failed**, in
+  a document with measured tables (`column-estimate: measure`) and `--cache`. A decision
+  is told once now, with `--verbose` too.
+- Left: without the cache pdfmd builds again with another font when characters are
+  missing; with it, it only warns.
+- Tests: `tests/test_cache_missing_images.py`: the warnings of the same document with and
+  without the cache, a second run, `--strict`, a document without a fault, a font without
+  Chinese characters and its record, two engines of which the first fails, also with
+  `--verbose`.
+
 ## v3.35.175 — 2026-12-25 — no false warning about notes embedded in a part
 
 Pre-edit state: commit `a90bd039`.

@@ -190,6 +190,43 @@ class Builds(unittest.TestCase):
         self.assertNotIn("Could not fetch", self.build("![One](gone.png)\n", "pdflatex", "--mute", "asset-skipped").stdout)
         self.assertIn("gone.png", self.build("![One](gone.png)\n", "pdflatex", "--strict", code=1).stdout)
 
+    def warned(self, text, engine, *options, code=0):
+        said = self.build(text, engine, *options, code=code).stdout
+        return [line.strip() for line in said.splitlines() if line.startswith("[WARNING]")]
+
+    def test_pandocs_own_warnings_are_those_of_a_build_without_the_cache(self):
+        text = ("---\nreferences:\n- {id: a, type: book, title: B}\n---\n\nText [@nokey], [@a].\n\n![One](gone.png)\n\n"
+                "::: note\nopen\n")
+        plain = self.warned(text, "pdflatex", "--no-cache")
+        self.assertEqual(len(plain), 3, plain)
+        for run in ("first", "second, from the cache"):
+            with self.subTest(run=run):
+                # the lines of the hidden copy differ in nothing but its name
+                cached = self.warned(text, "pdflatex")
+                self.assertEqual([line.split(" at ")[0] for line in cached], [line.split(" at ")[0] for line in plain])
+        self.assertIn("citation nokey not found", self.build(text, "pdflatex", "--strict", code=1).stdout)
+        self.assertEqual(self.warned("Text ![Here](pic.png).\n", "pdflatex", "--strict"), [])
+
+    def test_a_character_that_the_font_lacks(self):
+        text = "---\nmainfont: texgyreheros-regular.otf\n---\n\nText \u6f22 here.\n"
+        options = ("--no-auto", "unicode")
+        plain, cached = (self.warned(text, "lualatex", *options, switch) for switch in ("--no-cache", "--cache"))
+        self.assertTrue(plain and all("Missing character" in line for line in plain), plain)
+        self.assertEqual(set(cached), set(plain))
+        both = [json.loads(self.build(text, "lualatex", *options, switch, "--json").stdout) for switch in ("--no-cache", "--cache")]
+        self.assertEqual(*([item["id"] for item in record["degraded"]] for record in both))
+
+    def test_the_decisions_are_printed_once_when_the_next_engine_takes_over(self):
+        if not shutil.which("xelatex"):
+            self.skipTest("needs xelatex")
+        text = ("---\npdfmd-options: {column-estimate: measure}\n---\n\nText [@nokey] `\\ifdefined\\directlua\\nosuch\\fi`{=latex}.\n\n"
+                "| a | b |\n|---|---|\n| long words | more |\n")
+        done = self.build(text, "lualatex", "-e", "lualatex,xelatex")
+        self.assertEqual([done.stdout.count(word) for word in ("DEFAULTS", "AUTO:", "citation nokey not found")], [1, 1, 1], done.stdout)
+        said = self.build(text, "lualatex", "-e", "lualatex,xelatex", "--engine-fallback", "on", "--verbose").stdout
+        lines = [line for line in said.splitlines() if line.startswith(("AUTO READER", "AUTO MARGIN", "AUTO MAINFONT"))]
+        self.assertEqual(len(lines), len(set(lines)), lines)
+
     def test_another_error_is_reported_and_a_raw_image_is_not_replaced(self):
         bad = "\n```{=latex}\n\\badcommand\n```\n"
         for text, reason in ((bad, "Undefined control sequence"), (bad + "\n![One](gone.png)\n", "Undefined control sequence"),

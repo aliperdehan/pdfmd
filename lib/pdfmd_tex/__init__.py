@@ -292,6 +292,12 @@ def tex_wants_rerun(log_text: str) -> bool:
     return any(trigger in log_text for trigger in TEX_RERUN_TRIGGERS)
 
 
+def missing_character_warnings(log: str) -> list[str]:
+    """What a LaTeX log says of characters that a font lacks, in Pandoc's words for it when Pandoc runs the engine."""
+    return ["[WARNING] " + "".join(char if char.isascii() else f"{char} (U+{ord(char):04X})" for char in line.rstrip())
+            for line in log.split("\n") if line.startswith("Missing character:")]
+
+
 def tex_log_dewrap(text: str, width: int = TEX_LOG_WRAP_WIDTH) -> str:
     """Undo a LaTeX engine's own hard line-wrap in its .log, mid-word,
     at ~max_print_line columns -- confirmed on this machine (kpsewhich

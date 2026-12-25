@@ -481,6 +481,24 @@ class AutoLog:
         self.shown: dict[str, str] = {}
         self.dedupe = False
         self.quiet = False
+        self.said: set | None = None
+
+    @contextmanager
+    def once(self, already=()):
+        """For a build that takes its decisions several times (the cache route writes the `.tex` again for the next engine):
+        a decision already recorded inside is neither printed, listed nor counted again; a new one is. ``already``: (kind, detail) of those recorded before."""
+        before, self.said = self.said, {(kind, str(detail)) for kind, detail in already}
+        try:
+            yield
+        finally:
+            self.said = before
+
+    def repeated(self, kind: str, detail) -> bool:
+        if self.said is None:
+            return False
+        known = (kind, str(detail)) in self.said
+        self.said.add((kind, str(detail)))
+        return known
 
     def snapshot(self) -> tuple[dict, list, dict]:
         return dict(self.items), list(self.other), dict(self.shown)
@@ -529,6 +547,8 @@ class AutoLog:
     def record(self, kind: str, detail: str, verbose: bool, heading: str | None = None,
                short: str | None = None) -> None:
         """One decision: printed at once with ``verbose``, else kept for ``flush``."""
+        if self.repeated(kind, detail):
+            return
         result_event("automatic", kind)
         emit("verbose", kind, f"AUTO {kind}  {detail}", shown=verbose)
         if heading is None:
@@ -561,6 +581,8 @@ class AutoLog:
 
     def record_file(self, kind: str, path: Path, verbose: bool) -> None:
         """A file pdfmd picked up (AUTO YAML / AUTO TEX): FOUND, but the global metadata is a default."""
+        if self.repeated(kind, path):
+            return
         result_event("automatic", kind)
         line = self.file_line(kind, path)
         emit("verbose", kind, line, shown=verbose)
