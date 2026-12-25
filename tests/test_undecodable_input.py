@@ -86,10 +86,14 @@ class Undecodable(unittest.TestCase):
                 self.assertIn(f"{name} is not UTF-8 text (line 1", self.run_pdfmd(*arguments))
 
     def test_the_record_has_an_id(self):
-        self.run_pdfmd(self.write("a.md", LATIN), "--json", code=2)
-        error = json.loads(self.stdout)["error"]
-        self.assertEqual(error["id"], "input-not-text")
-        self.assertIn("a.md is not UTF-8 text", error["message"])
+        for arguments in ((self.write("a.md", LATIN),), (self.write("a.txt", LATIN), "--to", "html"), ("a.md", "--check")):
+            with self.subTest(arguments=arguments):
+                said = self.run_pdfmd(*arguments, "--json", code=1)             # the exit status without --json
+                self.assertEqual(said.count("is not UTF-8 text"), 1, said)
+                record = json.loads(self.stdout)
+                self.assertEqual((record["status"], record["exit_code"]), ("failed", 1))
+                self.assertEqual((record["error"]["id"], record["error"]["fix"]), ("input-not-text", None))   # fix: a command only
+                self.assertIn(f"{arguments[0]} is not UTF-8 text", record["error"]["message"])
 
     def test_each_kind_of_file(self):
         for data, what in ((container("ppt/presentation.xml"), "a PowerPoint file, not text. pdfmd goes by the extension: rename it to x.pptx"),

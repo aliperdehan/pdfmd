@@ -117,8 +117,8 @@ def _run_command(argv, excerpts) -> None:
                 text = message(cause)
             if text is None:
                 raise
-            emit("error", "input-not-text", text, shown=False)            # the exit prints it
-            raise UsageError(text) from None
+            emit("error", "input-not-text", text, file=sys.stderr)
+            raise SystemExit(1) from None                                  # a failed run, not a refused command line (2 with --json)
 
 
 def export_command_line(tools, argv) -> None:

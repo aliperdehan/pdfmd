@@ -17,8 +17,10 @@ Pre-edit state: commit `88f3a2f6`.
 - The message is made only where a run had already failed (lib/pdfmd_run/undecodable.py
   looks up the file in the error's traceback), so no document that builds is touched. An
   error with no file behind it keeps its traceback.
-- With `--json` the record has the id and the message, with exit status 2 as for other
-  refused inputs.
+- With `--json` the record has the id and the message.
+- Fix before release: with `--json` the exit status was 2 and `error.fix` said
+  `pdfmd --help`. The status is 1, as without `--json`, and `fix` is null, since that
+  field holds a command and none helps here; the advice is in the message.
 - Not covered: in a batch one such file still stops the whole batch, now with the file's name.
 - The generated option page picks up a link to tests/test_check.py that 3.35.122 made due.
 - Tests: tests/test_undecodable_input.py.
