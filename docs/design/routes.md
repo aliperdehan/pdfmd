@@ -444,6 +444,10 @@ path stops the engine, as it does without the cache.
 word when it is missing or outside the SVG's folder; the filter looks at the links and warns (`svg-inner-picture`). Not seen:
 a link that leaves the folder through a symbolic link, and links in the style sheet.
 
+The PDF is named by what goes in (the SVG, the dpi, the converter; 3.35.141), not by its bytes, which hold a date, so an
+unchanged SVG is drawn once and the `.tex` stays the same. One with links to files is drawn in every build, under a name to
+which its place belongs. A newer `rsvg-convert` does not draw an unchanged SVG again.
+
 Pandoc's template loads the svg package only when the writer sees an SVG. So when the filter has drawn one and the
 document's own TeX (raw pieces, `header-includes`, header files) uses `\includesvg` or `\svgsetup` without loading the package,
 the filter sets the template's variable `svg` (3.35.137). When that TeX loads the package

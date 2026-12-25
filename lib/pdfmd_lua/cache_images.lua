@@ -59,14 +59,34 @@ local function safe(path)
   return not path:find("[%%#{}$&^~\\]")
 end
 
-local function copy(contents, extension)
-  if not safe(settings.folder) then return nil end
-  local path = settings.folder .. "/picture-" .. pandoc.utils.sha1(contents) .. extension
-  local handle = io.open(path, "wb")
+-- where the file made from `source` lies in the cache folder; nil when TeX could not read the name
+local function cached(source, extension)
+  return safe(settings.folder) and settings.folder .. "/picture-" .. pandoc.utils.sha1(source) .. extension or nil
+end
+
+local function filled(path)
+  local handle = io.open(path, "rb")
+  local size = handle and handle:seek("end") or 0
+  if handle then handle:close() end
+  return size > 0
+end
+
+-- by way of a name of its own, so that another build never reads half a file
+local function store(path, contents)
+  local part = path .. "." .. pandoc.utils.sha1(os.time() .. os.clock() .. tostring({}) .. math.random(1 << 40)):sub(1, 12) .. ".part"
+  local handle = io.open(part, "wb")
   if not handle then return nil end
-  handle:write(contents)
+  local written = handle:write(contents)
   handle:close()
-  return path
+  -- Windows renames onto no existing file
+  if written and (os.rename(part, path) or os.remove(path) and os.rename(part, path)) then return path end
+  os.remove(part)
+  return filled(path) and path or nil
+end
+
+local function copy(contents, extension)
+  local path = cached(contents, extension)
+  return path and (filled(path) and path or store(path, contents))
 end
 
 local function absolute(path)
@@ -74,10 +94,11 @@ local function absolute(path)
   return path
 end
 
+local dpi = tostring(math.floor(PANDOC_WRITER_OPTIONS.dpi or 96))
+
 -- an SVG as a PDF, with Pandoc's options for a PDF of its own; nil without rsvg-convert or when it fails. A file is given by its
 -- absolute path: pictures that it links to are looked for beside it, and no name is taken for an option or an address
 local function svg_to_pdf(contents, file)
-  local dpi = tostring(math.floor(PANDOC_WRITER_OPTIONS.dpi or 96))
   local arguments = {"-f", "pdf", "-a", "--dpi-x", dpi, "--dpi-y", dpi}
   if file then
     arguments[#arguments + 1] = absolute(file)
@@ -99,6 +120,28 @@ local function linked_pictures(contents)
     end
   end
   return found
+end
+
+-- whether the SVG can show anything that is in another file
+local function has_links(contents)
+  if contents:find("@import") or contents:find("<%?xml%-stylesheet") or contents:find("<!ENTITY") or contents:find("include[%s>]") then return true end
+  for _, pattern in ipairs({"href%s*=%s*[\"']%s*([^\"']*)", "url%(%s*[\"']?%s*([^\"')]*)"}) do
+    for link in contents:gmatch(pattern) do
+      if link ~= "" and not link:match("^#") and not link:match("^[Dd][Aa][Tt][Aa]:") then return true end
+    end
+  end
+  return false
+end
+
+-- The PDF of an SVG in the cache folder: its path, false when the folder cannot take it, nil when there is no PDF. The name comes from
+-- what goes in (a PDF holds its date), so the next build finds the file. An SVG with links to files is drawn every time, because they
+-- may have changed, and its own place counts too
+local function draw(contents, file)
+  local links = file and has_links(contents)
+  local path = cached(table.concat({"rsvg-convert", dpi, links and absolute(file) or "", contents}, "\n"), ".pdf")
+  if path and not links and filled(path) then return path end
+  local pdf = svg_to_pdf(contents, file)
+  return pdf and (path and store(path, pdf) or false)
 end
 
 local function collapsed(path)
@@ -128,15 +171,15 @@ local warned = {}
 local function embedded(image)
   local ok, kind, contents = pcall(pandoc.mediabag.fetch, image.src)
   kind = ok and kind and kind:lower():gsub("%s*;.*", "") or ""
-  local extension, problem = types[kind], nil
+  local extension, problem, path = types[kind], nil, nil
   if kind == "image/svg+xml" then
-    local pdf = svg_to_pdf(contents)
-    if pdf then contents, extension = pdf, ".pdf" else problem = "rsvg-convert did not turn it into a PDF" end
+    path = draw(contents)
+    if path == nil then problem = "rsvg-convert did not turn it into a PDF" end
   elseif not extension then
     problem = "LaTeX shows PNG, JPEG, PDF and SVG, not " .. (kind ~= "" and kind or "an address without a type")
   end
-  local path = extension and copy(contents, extension)
-  if extension and not path and not safe(settings.folder) then
+  if extension then path = copy(contents, extension) end
+  if not path and not problem and not safe(settings.folder) then
     problem = "the cache folder's name has a character that TeX cannot read in a file name"
   end
   if path then
@@ -202,14 +245,14 @@ local function drawing(file)
     local handle = io.open(file, "rb")
     local contents = handle and handle:read("a")
     if handle then handle:close() end
-    local pdf = contents and svg_to_pdf(contents, file)
-    local link = pdf and left_out(contents, file)
+    local path = contents and draw(contents, file)
+    local link = path and left_out(contents, file)
     if link then
       io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:cache_images.lua:svg-inner-picture] " or "",
                       "WARN  svg-inner-picture: " .. file:gsub("%c", " ") .. " is shown without its picture " .. link:gsub("%c", " "):sub(1, 200) ..
                       ": rsvg-convert takes only a file that is there, in the SVG's folder or below it\n")
     end
-    drawn[file] = {path = pdf and (copy(pdf, ".pdf") or false)}
+    drawn[file] = {path = path}
   end
   return drawn[file].path
 end

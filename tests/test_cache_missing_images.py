@@ -9,6 +9,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zlib
 from pathlib import Path
@@ -408,6 +409,39 @@ class Builds(unittest.TestCase):
             with self.subTest(setup=load + setup):
                 self.build(f"---\nheader-includes: |\n  {load or chr(92) + 'usepackage{svg}'}\n  {setup}\n---\n\n![One](here.svg)\n", "pdflatex")
                 self.assertEqual(self.forms(), [45])
+
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
+    def test_an_unchanged_svg_is_drawn_once(self):
+        def made():
+            return {path.name: path.stat().st_mtime_ns for path in (self.root / "cache").rglob("picture-*")}
+        self.drawing("work/a.svg", 20)
+        data = self.data("image/svg+xml", b'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><rect width="9" height="9"/></svg>')
+        text = f"![One](a.svg)\n\n![Two]({data})\n\n![Three]({self.data('image/png', png(21))})\n"
+        self.build(text, "pdflatex")
+        first = made()
+        self.assertEqual(len(first), 3)
+        time.sleep(1.1)                              # a PDF holds its date in seconds
+        self.build(text, "pdflatex")
+        self.assertEqual(made(), first)
+        self.drawing("work/a.svg", 40)
+        self.build(text, "pdflatex")
+        self.assertEqual(len(made()), 4)
+        self.assertIn(30, self.forms())
+
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
+    def test_a_changed_picture_inside_an_unchanged_svg(self):
+        text = "![One](one/a.svg)\n\n![Two](two/a.svg)\n"
+        for folder, side in (("one", 21), ("two", 31)):
+            self.linking(f"work/{folder}/a.svg", "b.png")
+            self.picture(f"work/{folder}/b.png", side)
+        self.build(text, "pdflatex")
+        first = self.inner()
+        self.assertEqual(len(first), 2, "the same SVG beside two pictures")
+        self.picture("work/two/b.png", 51)
+        time.sleep(1.1)
+        self.build(text, "pdflatex")
+        self.assertEqual((len(self.inner()), max(self.inner()) > max(first)), (2, True))
+        self.assertEqual(len(list((self.root / "cache").rglob("picture-*"))), 2)
 
     def test_the_svg_package_is_loaded_only_for_a_document_that_uses_it(self):
         self.drawing("work/a.svg", 20)

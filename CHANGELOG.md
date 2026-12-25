@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.141 — 2026-12-25 — an unchanged SVG is drawn once for the cache
+
+Pre-edit state: commit `bcae1e96`.
+
+- Fix: **with `--cache`, every build added one more PDF for each SVG to the document's
+  cache folder**, and the `.tex` named another file each time: the PDF was named by its
+  own bytes, which hold the date. It is named by the SVG's content, the dpi and the
+  converter now, and used again.
+- An SVG that links to other files is drawn in every build, because those may have
+  changed; it replaces its earlier PDF.
+- Files are written under a name of their own and then renamed, so that a build beside
+  this one never reads half a picture.
+- A newer `rsvg-convert` does not draw an unchanged SVG again. The PDFs that earlier
+  builds have left go with the document's cache folder.
+- Tests: tests/test_cache_missing_images.py.
+
 ## v3.35.140 — 2026-12-25 — Inkscape's drawings in the folder that the document names stay in use
 
 Pre-edit state: commit `1dce07f9`.
