@@ -156,6 +156,7 @@ pdfmd_yaml_support = "lib/pdfmd_yaml_support"
 [tool.setuptools.package-data]
 pdfmd_args = ["*.json"]
 pdfmd_config = ["templates/*"]
+pdfmd_serve = ["formats.json"]
 pdfmd_yaml = ["LICENSE", "VENDORED.md"]
 pdfmd_docs = ["*.md", "generated/*.md"]
 pdfmd_inkmd = ["py.typed", "LICENSE", "VENDORED.md", "assets/fonts/*"]

@@ -114,1596 +114,1596 @@ window.FIXTURES = {
  },
  "exports": [
   {
-   "extension": "md",
    "id": "md",
+   "title": "Markdown (standalone)",
+   "extension": "md",
    "menu": [],
-   "needs": null,
    "pdfmd": [
     "--merge"
    ],
-   "title": "Markdown (standalone)"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf",
+   "title": "Auto",
+   "extension": "pdf",
    "menu": [
     "PDF"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf"
    ],
-   "title": "Auto"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf:tex",
+   "title": "Any",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "LaTeX"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "tex"
    ],
-   "title": "Any"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf:lualatex",
+   "title": "LuaLaTeX",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "LaTeX"
    ],
-   "needs": "lualatex",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "lualatex"
    ],
-   "title": "LuaLaTeX"
+   "needs": "lualatex"
   },
   {
-   "extension": "pdf",
    "id": "pdf:xelatex",
+   "title": "XeLaTeX",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "LaTeX"
    ],
-   "needs": "xelatex",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "xelatex"
    ],
-   "title": "XeLaTeX"
+   "needs": "xelatex"
   },
   {
-   "extension": "pdf",
    "id": "pdf:pdflatex",
+   "title": "pdfLaTeX",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "LaTeX"
    ],
-   "needs": "pdflatex",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "pdflatex"
    ],
-   "title": "pdfLaTeX"
+   "needs": "pdflatex"
   },
   {
-   "extension": "pdf",
    "id": "pdf:latexmk",
+   "title": "latexmk",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "LaTeX"
    ],
-   "needs": "latexmk",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "latexmk"
    ],
-   "title": "latexmk"
+   "needs": "latexmk"
   },
   {
-   "extension": "pdf",
    "id": "pdf:tectonic",
+   "title": "Tectonic",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "LaTeX"
    ],
-   "needs": "tectonic",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "tectonic"
    ],
-   "title": "Tectonic"
+   "needs": "tectonic"
   },
   {
-   "extension": "pdf",
    "id": "pdf:typst",
+   "title": "Typst",
+   "extension": "pdf",
    "menu": [
     "PDF"
    ],
-   "needs": "typst",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "typst"
    ],
-   "title": "Typst"
+   "needs": "typst"
   },
   {
-   "extension": "pdf",
    "id": "pdf:html",
+   "title": "Any HTML",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "html"
    ],
-   "title": "Any HTML"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf:weasyprint",
+   "title": "WeasyPrint",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": "weasyprint",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "weasyprint"
    ],
-   "title": "WeasyPrint"
+   "needs": "weasyprint"
   },
   {
-   "extension": "pdf",
    "id": "pdf:wkhtmltopdf",
+   "title": "wkhtmltopdf",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": "wkhtmltopdf",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "wkhtmltopdf"
    ],
-   "title": "wkhtmltopdf"
+   "needs": "wkhtmltopdf"
   },
   {
-   "extension": "pdf",
    "id": "pdf:pagedjs-cli",
+   "title": "Paged.js",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": "pagedjs-cli",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "pagedjs-cli"
    ],
-   "title": "Paged.js"
+   "needs": "pagedjs-cli"
   },
   {
-   "extension": "pdf",
    "id": "pdf:prince",
+   "title": "Prince",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": "prince",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "prince"
    ],
-   "title": "Prince"
+   "needs": "prince"
   },
   {
-   "extension": "pdf",
    "id": "pdf:browser",
+   "title": "Any browser",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "browser"
    ],
-   "title": "Any browser"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf:chrome",
+   "title": "Chrome",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "chrome"
    ],
-   "title": "Chrome"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf:chromium",
+   "title": "Chromium",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "chromium"
    ],
-   "title": "Chromium"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf:edge",
+   "title": "Edge",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "edge"
    ],
-   "title": "Edge"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf:brave",
+   "title": "Brave",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "HTML"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "brave"
    ],
-   "title": "Brave"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf:soffice",
+   "title": "LibreOffice",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "Others"
    ],
-   "needs": "soffice",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "soffice"
    ],
-   "title": "LibreOffice"
+   "needs": "soffice"
   },
   {
-   "extension": "pdf",
    "id": "pdf:calibre",
+   "title": "Calibre",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "Others"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "calibre"
    ],
-   "title": "Calibre"
+   "needs": "calibre"
   },
   {
-   "extension": "pdf",
    "id": "pdf:context",
+   "title": "ConTeXt",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "Others"
    ],
-   "needs": "context",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "context"
    ],
-   "title": "ConTeXt"
+   "needs": "context"
   },
   {
-   "extension": "pdf",
    "id": "pdf:groff",
+   "title": "groff",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "Others"
    ],
-   "needs": "groff",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "groff"
    ],
-   "title": "groff"
+   "needs": "groff"
   },
   {
-   "extension": "pdf",
    "id": "pdf:pdfroff",
+   "title": "pdfroff",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "Others"
    ],
-   "needs": "pdfroff",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "pdfroff"
    ],
-   "title": "pdfroff"
+   "needs": "pdfroff"
   },
   {
-   "extension": "pdf",
    "id": "pdf:inkmd",
+   "title": "inkmd (built in)",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "Others"
    ],
-   "needs": "inkmd",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "inkmd"
    ],
-   "title": "inkmd (built in)"
+   "needs": "inkmd"
   },
   {
-   "extension": "pdf",
    "id": "pdf:md2pdf",
+   "title": "md2pdf",
+   "extension": "pdf",
    "menu": [
     "PDF",
     "Others"
    ],
-   "needs": "md2pdf",
    "pdfmd": [
     "-t",
     "pdf",
     "-e",
     "md2pdf"
    ],
-   "title": "md2pdf"
+   "needs": "md2pdf"
   },
   {
-   "extension": "docx",
    "id": "docx",
+   "title": "Word (.docx)",
+   "extension": "docx",
    "menu": [],
-   "needs": null,
    "pdfmd": [
     "-t",
     "docx"
    ],
-   "title": "Word (.docx)"
+   "needs": null
   },
   {
-   "extension": "html",
    "id": "html",
+   "title": "HTML (.html)",
+   "extension": "html",
    "menu": [],
-   "needs": null,
    "pdfmd": [
     "-t",
     "html"
    ],
-   "title": "HTML (.html)"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "pdf-cropped",
+   "title": "PDF",
+   "extension": "pdf",
    "menu": [
     "Cropped"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "--crop"
    ],
-   "title": "PDF"
+   "needs": null
   },
   {
-   "extension": "svg",
    "id": "svg-cropped",
+   "title": "SVG",
+   "extension": "svg",
    "menu": [
     "Cropped"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "svg",
     "--crop"
    ],
-   "title": "SVG"
+   "needs": null
   },
   {
-   "extension": "png",
    "id": "png-cropped",
+   "title": "PNG",
+   "extension": "png",
    "menu": [
     "Cropped"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "png",
     "--crop"
    ],
-   "title": "PNG"
+   "needs": null
   },
   {
-   "extension": "odt",
    "id": "odt",
+   "title": "OpenDocument text (.odt)",
+   "extension": "odt",
    "menu": [
     "Others",
     "Documents"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "odt"
    ],
-   "title": "OpenDocument text (.odt)"
+   "needs": null
   },
   {
-   "extension": "rtf",
    "id": "rtf",
+   "title": "Rich Text (.rtf)",
+   "extension": "rtf",
    "menu": [
     "Others",
     "Documents"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "rtf"
    ],
-   "title": "Rich Text (.rtf)"
+   "needs": null
   },
   {
-   "extension": "fodt",
    "id": "fodt",
+   "title": "Flat OpenDocument (.fodt)",
+   "extension": "fodt",
    "menu": [
     "Others",
     "Documents"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "fodt"
    ],
-   "title": "Flat OpenDocument (.fodt)"
+   "needs": null
   },
   {
-   "extension": "icml",
    "id": "icml",
+   "title": "InDesign (.icml)",
+   "extension": "icml",
    "menu": [
     "Others",
     "Documents"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "icml"
    ],
-   "title": "InDesign (.icml)"
+   "needs": null
   },
   {
-   "extension": "doc",
    "id": "doc",
+   "title": "Word 97 (.doc, through LibreOffice)",
+   "extension": "doc",
    "menu": [
     "Others",
     "Documents"
    ],
-   "needs": "soffice",
    "pdfmd": [
     "-t",
     "doc"
    ],
-   "title": "Word 97 (.doc, through LibreOffice)"
+   "needs": "soffice"
   },
   {
-   "extension": "pptx",
    "id": "pptx",
+   "title": "PowerPoint (.pptx)",
+   "extension": "pptx",
    "menu": [
     "Others",
     "Slides"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pptx"
    ],
-   "title": "PowerPoint (.pptx)"
+   "needs": null
   },
   {
-   "extension": "html",
    "id": "revealjs",
+   "title": "reveal.js (.html)",
+   "extension": "html",
    "menu": [
     "Others",
     "Slides"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "revealjs"
    ],
-   "title": "reveal.js (.html)"
+   "needs": null
   },
   {
-   "extension": "html",
    "id": "slidy",
+   "title": "Slidy (.html)",
+   "extension": "html",
    "menu": [
     "Others",
     "Slides"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "slidy"
    ],
-   "title": "Slidy (.html)"
+   "needs": null
   },
   {
-   "extension": "html",
    "id": "slideous",
+   "title": "Slideous (.html)",
+   "extension": "html",
    "menu": [
     "Others",
     "Slides"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "slideous"
    ],
-   "title": "Slideous (.html)"
+   "needs": null
   },
   {
-   "extension": "html",
    "id": "s5",
+   "title": "S5 (.html)",
+   "extension": "html",
    "menu": [
     "Others",
     "Slides"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "s5"
    ],
-   "title": "S5 (.html)"
+   "needs": null
   },
   {
-   "extension": "html",
    "id": "dzslides",
+   "title": "DZSlides (.html)",
+   "extension": "html",
    "menu": [
     "Others",
     "Slides"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "dzslides"
    ],
-   "title": "DZSlides (.html)"
+   "needs": null
   },
   {
-   "extension": "tex",
    "id": "beamer",
+   "title": "Beamer (LaTeX source, .tex)",
+   "extension": "tex",
    "menu": [
     "Others",
     "Slides"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "beamer"
    ],
-   "title": "Beamer (LaTeX source, .tex)"
+   "needs": null
   },
   {
-   "extension": "pdf",
    "id": "slides-pdf",
+   "title": "Beamer slides (PDF)",
+   "extension": "pdf",
    "menu": [
     "Others",
     "Slides"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "pdf",
     "-p"
    ],
-   "title": "Beamer slides (PDF)"
+   "needs": null
   },
   {
-   "extension": "epub",
    "id": "epub",
+   "title": "EPUB (.epub)",
+   "extension": "epub",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "epub"
    ],
-   "title": "EPUB (.epub)"
+   "needs": null
   },
   {
-   "extension": "epub",
    "id": "epub2",
+   "title": "EPUB 2 (.epub)",
+   "extension": "epub",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "epub2"
    ],
-   "title": "EPUB 2 (.epub)"
+   "needs": null
   },
   {
-   "extension": "fb2",
    "id": "fb2",
+   "title": "FictionBook (.fb2)",
+   "extension": "fb2",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "fb2"
    ],
-   "title": "FictionBook (.fb2)"
+   "needs": null
   },
   {
-   "extension": "azw3",
    "id": "azw3",
+   "title": "Kindle AZW3 (.azw3)",
+   "extension": "azw3",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "azw3"
    ],
-   "title": "Kindle AZW3 (.azw3)"
+   "needs": "calibre"
   },
   {
-   "extension": "mobi",
    "id": "mobi",
+   "title": "Mobipocket (.mobi)",
+   "extension": "mobi",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "mobi"
    ],
-   "title": "Mobipocket (.mobi)"
+   "needs": "calibre"
   },
   {
-   "extension": "kepub.epub",
    "id": "kepub",
+   "title": "Kobo (.kepub.epub)",
+   "extension": "kepub.epub",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "kepub"
    ],
-   "title": "Kobo (.kepub.epub)"
+   "needs": "calibre"
   },
   {
-   "extension": "lit",
    "id": "lit",
+   "title": "Microsoft Reader (.lit)",
+   "extension": "lit",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "lit"
    ],
-   "title": "Microsoft Reader (.lit)"
+   "needs": "calibre"
   },
   {
-   "extension": "lrf",
    "id": "lrf",
+   "title": "Sony LRF (.lrf)",
+   "extension": "lrf",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "lrf"
    ],
-   "title": "Sony LRF (.lrf)"
+   "needs": "calibre"
   },
   {
-   "extension": "pdb",
    "id": "pdb",
+   "title": "Palm (.pdb)",
+   "extension": "pdb",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "pdb"
    ],
-   "title": "Palm (.pdb)"
+   "needs": "calibre"
   },
   {
-   "extension": "rb",
    "id": "rb",
+   "title": "Rocket eBook (.rb)",
+   "extension": "rb",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "rb"
    ],
-   "title": "Rocket eBook (.rb)"
+   "needs": "calibre"
   },
   {
-   "extension": "snb",
    "id": "snb",
+   "title": "Shanda Bambook (.snb)",
+   "extension": "snb",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "snb"
    ],
-   "title": "Shanda Bambook (.snb)"
+   "needs": "calibre"
   },
   {
-   "extension": "tcr",
    "id": "tcr",
+   "title": "TCR (.tcr)",
+   "extension": "tcr",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "tcr"
    ],
-   "title": "TCR (.tcr)"
+   "needs": "calibre"
   },
   {
-   "extension": "pmlz",
    "id": "pmlz",
+   "title": "Palm Markup (.pmlz)",
+   "extension": "pmlz",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "pmlz"
    ],
-   "title": "Palm Markup (.pmlz)"
+   "needs": "calibre"
   },
   {
-   "extension": "htmlz",
    "id": "htmlz",
+   "title": "Zipped HTML (.htmlz)",
+   "extension": "htmlz",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "htmlz"
    ],
-   "title": "Zipped HTML (.htmlz)"
+   "needs": "calibre"
   },
   {
-   "extension": "txtz",
    "id": "txtz",
+   "title": "Zipped text (.txtz)",
+   "extension": "txtz",
    "menu": [
     "Others",
     "E-books"
    ],
-   "needs": "calibre",
    "pdfmd": [
     "-t",
     "txtz"
    ],
-   "title": "Zipped text (.txtz)"
+   "needs": "calibre"
   },
   {
-   "extension": "html",
    "id": "html4",
+   "title": "HTML 4 (.html)",
+   "extension": "html",
    "menu": [
     "Others",
     "Web"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "html4"
    ],
-   "title": "HTML 4 (.html)"
+   "needs": null
   },
   {
-   "extension": "html",
    "id": "html5",
+   "title": "HTML 5 (.html)",
+   "extension": "html",
    "menu": [
     "Others",
     "Web"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "html5"
    ],
-   "title": "HTML 5 (.html)"
+   "needs": null
   },
   {
-   "extension": "html",
    "id": "html:self-contained",
+   "title": "HTML, one file with the pictures and style inside",
+   "extension": "html",
    "menu": [
     "Others",
     "Web"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "html",
     "--self-contained"
    ],
-   "title": "HTML, one file with the pictures and style inside"
+   "needs": null
   },
   {
-   "extension": "txt",
    "id": "txt",
+   "title": "Plain text (.txt)",
+   "extension": "txt",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "txt"
    ],
-   "title": "Plain text (.txt)"
+   "needs": null
   },
   {
-   "extension": "txt",
    "id": "ascii",
+   "title": "ASCII text (.txt)",
+   "extension": "txt",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "ascii"
    ],
-   "title": "ASCII text (.txt)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "gfm",
+   "title": "GitHub Markdown, flat (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "gfm"
    ],
-   "title": "GitHub Markdown, flat (.md)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "gfm+raw",
+   "title": "GitHub Markdown with raw HTML (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "gfm+raw"
    ],
-   "title": "GitHub Markdown with raw HTML (.md)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "markdown",
+   "title": "Pandoc Markdown (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "markdown"
    ],
-   "title": "Pandoc Markdown (.md)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "markdown_strict",
+   "title": "Original Markdown (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "markdown_strict"
    ],
-   "title": "Original Markdown (.md)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "markdown_mmd",
+   "title": "MultiMarkdown (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "markdown_mmd"
    ],
-   "title": "MultiMarkdown (.md)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "markdown_phpextra",
+   "title": "PHP Markdown Extra (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "markdown_phpextra"
    ],
-   "title": "PHP Markdown Extra (.md)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "commonmark",
+   "title": "CommonMark (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "commonmark"
    ],
-   "title": "CommonMark (.md)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "commonmark_x",
+   "title": "CommonMark with extensions (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "commonmark_x"
    ],
-   "title": "CommonMark with extensions (.md)"
+   "needs": null
   },
   {
-   "extension": "dj",
    "id": "djot",
+   "title": "Djot (.dj)",
+   "extension": "dj",
    "menu": [
     "Others",
     "Plain text and Markdown"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "djot"
    ],
-   "title": "Djot (.dj)"
+   "needs": null
   },
   {
-   "extension": "tex",
    "id": "latex",
+   "title": "LaTeX source (.tex)",
+   "extension": "tex",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "latex"
    ],
-   "title": "LaTeX source (.tex)"
+   "needs": null
   },
   {
-   "extension": "typ",
    "id": "typst",
+   "title": "Typst source (.typ)",
+   "extension": "typ",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "typst"
    ],
-   "title": "Typst source (.typ)"
+   "needs": null
   },
   {
-   "extension": "tex",
    "id": "context",
+   "title": "ConTeXt source (.tex)",
+   "extension": "tex",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "context"
    ],
-   "title": "ConTeXt source (.tex)"
+   "needs": null
   },
   {
-   "extension": "texi",
    "id": "texinfo",
+   "title": "Texinfo (.texi)",
+   "extension": "texi",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "texinfo"
    ],
-   "title": "Texinfo (.texi)"
+   "needs": null
   },
   {
-   "extension": "rst",
    "id": "rst",
+   "title": "reStructuredText (.rst)",
+   "extension": "rst",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "rst"
    ],
-   "title": "reStructuredText (.rst)"
+   "needs": null
   },
   {
-   "extension": "org",
    "id": "org",
+   "title": "Org mode (.org)",
+   "extension": "org",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "org"
    ],
-   "title": "Org mode (.org)"
+   "needs": null
   },
   {
-   "extension": "adoc",
    "id": "asciidoc",
+   "title": "AsciiDoc (.adoc)",
+   "extension": "adoc",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "asciidoc"
    ],
-   "title": "AsciiDoc (.adoc)"
+   "needs": null
   },
   {
-   "extension": "textile",
    "id": "textile",
+   "title": "Textile (.textile)",
+   "extension": "textile",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "textile"
    ],
-   "title": "Textile (.textile)"
+   "needs": null
   },
   {
-   "extension": "wiki",
    "id": "mediawiki",
+   "title": "MediaWiki (.wiki)",
+   "extension": "wiki",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "mediawiki"
    ],
-   "title": "MediaWiki (.wiki)"
+   "needs": null
   },
   {
-   "extension": "txt",
    "id": "dokuwiki",
+   "title": "DokuWiki (.txt)",
+   "extension": "txt",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "dokuwiki"
    ],
-   "title": "DokuWiki (.txt)"
+   "needs": null
   },
   {
-   "extension": "txt",
    "id": "jira",
+   "title": "Jira (.txt)",
+   "extension": "txt",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "jira"
    ],
-   "title": "Jira (.txt)"
+   "needs": null
   },
   {
-   "extension": "txt",
    "id": "xwiki",
+   "title": "XWiki (.txt)",
+   "extension": "txt",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "xwiki"
    ],
-   "title": "XWiki (.txt)"
+   "needs": null
   },
   {
-   "extension": "txt",
    "id": "zimwiki",
+   "title": "ZimWiki (.txt)",
+   "extension": "txt",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "zimwiki"
    ],
-   "title": "ZimWiki (.txt)"
+   "needs": null
   },
   {
-   "extension": "muse",
    "id": "muse",
+   "title": "Muse (.muse)",
+   "extension": "muse",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "muse"
    ],
-   "title": "Muse (.muse)"
+   "needs": null
   },
   {
-   "extension": "1",
    "id": "man",
+   "title": "man page (.1)",
+   "extension": "1",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "man"
    ],
-   "title": "man page (.1)"
+   "needs": null
   },
   {
-   "extension": "ms",
    "id": "ms",
+   "title": "groff ms (.ms)",
+   "extension": "ms",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "ms"
    ],
-   "title": "groff ms (.ms)"
+   "needs": null
   },
   {
-   "extension": "haddock",
    "id": "haddock",
+   "title": "Haddock (.haddock)",
+   "extension": "haddock",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "haddock"
    ],
-   "title": "Haddock (.haddock)"
+   "needs": null
   },
   {
-   "extension": "md",
    "id": "markua",
+   "title": "Markua (.md)",
+   "extension": "md",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "markua"
    ],
-   "title": "Markua (.md)"
+   "needs": null
   },
   {
-   "extension": "t2t",
    "id": "t2t",
+   "title": "txt2tags (.t2t)",
+   "extension": "t2t",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "t2t"
    ],
-   "title": "txt2tags (.t2t)"
+   "needs": null
   },
   {
-   "extension": "txt",
    "id": "vimdoc",
+   "title": "Vim help (.txt)",
+   "extension": "txt",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "vimdoc"
    ],
-   "title": "Vim help (.txt)"
+   "needs": null
   },
   {
-   "extension": "bbcode",
    "id": "bbcode",
+   "title": "BBCode (.bbcode)",
+   "extension": "bbcode",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "bbcode"
    ],
-   "title": "BBCode (.bbcode)"
+   "needs": null
   },
   {
-   "extension": "ans",
    "id": "ansi",
+   "title": "ANSI terminal text (.ans)",
+   "extension": "ans",
    "menu": [
     "Others",
     "Markup"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "ansi"
    ],
-   "title": "ANSI terminal text (.ans)"
+   "needs": null
   },
   {
-   "extension": "xml",
    "id": "docbook",
+   "title": "DocBook (.xml)",
+   "extension": "xml",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "docbook"
    ],
-   "title": "DocBook (.xml)"
+   "needs": null
   },
   {
-   "extension": "xml",
    "id": "jats",
+   "title": "JATS (.xml)",
+   "extension": "xml",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "jats"
    ],
-   "title": "JATS (.xml)"
+   "needs": null
   },
   {
-   "extension": "xml",
    "id": "tei",
+   "title": "TEI (.xml)",
+   "extension": "xml",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "tei"
    ],
-   "title": "TEI (.xml)"
+   "needs": null
   },
   {
-   "extension": "opml",
    "id": "opml",
+   "title": "OPML (.opml)",
+   "extension": "opml",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "opml"
    ],
-   "title": "OPML (.opml)"
+   "needs": null
   },
   {
-   "extension": "json",
    "id": "json",
+   "title": "Pandoc AST (.json)",
+   "extension": "json",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "json"
    ],
-   "title": "Pandoc AST (.json)"
+   "needs": null
   },
   {
-   "extension": "native",
    "id": "native",
+   "title": "Pandoc native (.native)",
+   "extension": "native",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "native"
    ],
-   "title": "Pandoc native (.native)"
+   "needs": null
   },
   {
-   "extension": "json",
    "id": "csljson",
+   "title": "CSL JSON (.json)",
+   "extension": "json",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "csljson"
    ],
-   "title": "CSL JSON (.json)"
+   "needs": null
   },
   {
-   "extension": "ipynb",
    "id": "ipynb",
+   "title": "Jupyter notebook (.ipynb)",
+   "extension": "ipynb",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "ipynb"
    ],
-   "title": "Jupyter notebook (.ipynb)"
+   "needs": null
   },
   {
-   "extension": "bib",
    "id": "bibtex",
+   "title": "BibTeX (.bib)",
+   "extension": "bib",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "bibtex"
    ],
-   "title": "BibTeX (.bib)"
+   "needs": null
   },
   {
-   "extension": "bib",
    "id": "biblatex",
+   "title": "BibLaTeX (.bib)",
+   "extension": "bib",
    "menu": [
     "Others",
     "XML and data"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "biblatex"
    ],
-   "title": "BibLaTeX (.bib)"
+   "needs": null
   },
   {
-   "extension": "png",
    "id": "png",
+   "title": "PNG (.png)",
+   "extension": "png",
    "menu": [
     "Others",
     "Pictures"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "png"
    ],
-   "title": "PNG (.png)"
+   "needs": null
   },
   {
-   "extension": "jpg",
    "id": "jpg",
+   "title": "JPEG (.jpg)",
+   "extension": "jpg",
    "menu": [
     "Others",
     "Pictures"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "jpg"
    ],
-   "title": "JPEG (.jpg)"
+   "needs": null
   },
   {
-   "extension": "tiff",
    "id": "tiff",
+   "title": "TIFF (.tiff)",
+   "extension": "tiff",
    "menu": [
     "Others",
     "Pictures"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "tiff"
    ],
-   "title": "TIFF (.tiff)"
+   "needs": null
   },
   {
-   "extension": "svg",
    "id": "svg",
+   "title": "SVG (.svg)",
+   "extension": "svg",
    "menu": [
     "Others",
     "Pictures"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "svg"
    ],
-   "title": "SVG (.svg)"
+   "needs": null
   },
   {
-   "extension": "eps",
    "id": "eps",
+   "title": "EPS (.eps)",
+   "extension": "eps",
    "menu": [
     "Others",
     "Pictures"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "eps"
    ],
-   "title": "EPS (.eps)"
+   "needs": null
   },
   {
-   "extension": "ps",
    "id": "ps",
+   "title": "PostScript (.ps)",
+   "extension": "ps",
    "menu": [
     "Others",
     "Pictures"
    ],
-   "needs": null,
    "pdfmd": [
     "-t",
     "ps"
    ],
-   "title": "PostScript (.ps)"
+   "needs": null
   }
  ],
  "settingsSchema": [

@@ -49,9 +49,10 @@ saved by itself again. A save, or a look at a file, that pdfmd's server has not 
 `serverAnswerMs` (5,000 ms; 0 = no limit) counts as failed and is tried again.
 A file with old Mac line ends (a lone CR) is not touched by opening it; the first edit gives it
 line feeds. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
-Build runs pdfmd on the project's main file as a job of the server: every open file is saved first, the lines appear in the Log as they come, Build becomes
+Build runs pdfmd on the file in front (with Shift: on the whole document) as a job of the server: every open file is saved first, the lines appear in the Log as they come, Build becomes
 Stop, a failure starts with "Go to line N" when pdfmd knows the place, and the PDF is shown when it is inside the project.
-Everything else (history, checks, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.
+Export As is such a job too: the dialog asks for the file's name, and a file that is there is replaced only after a second press.
+Everything else (history, checks, settings values) is still fixtures in either mode: those endpoints come in later slices.
 In Colophon’s native editor, opening a symlink opens its target, a UTF-8 BOM survives
 saves and reverts, and caret movement and edits keep CRLF pairs together. Studio saves
 use the file endpoint above. The native editor’s separate preview pane stores each
@@ -74,8 +75,8 @@ the selection in memory for its session. Bare pdfmd uses its ranking as usual.
 The placeholder `APP` stands for the product name (undecided).
 
 ## What is in it
-- **Overleaf's layout, free**: one row with the menus, Build (its menu has the engines, the log and Export As, the same table as the Mac app's, from
-  `colophon export --list --json`) and a button each for the sidebar and the result; the sidebar (Files and outline, Search, Settings); tabs of open files; the
+- **Overleaf's layout, free**: one row with the menus, Build (its menu has the engines, the log and Export As, the table
+  `lib/pdfmd_serve/formats.json`) and a button each for the sidebar and the result; the sidebar (Files and outline, Search, Settings); tabs of open files; the
   result (Live, PDF, Log); five layouts in View (both, editor only, result only, in a browser tab, focus), a resizable splitter, light and dark from the system.
   The menus work by the keys too. Up to 700 px of width the result stands under the text.
 - **The live view** (setting `renderMode`: auto, instant, watch or manual; their numbers are settings): headings, text, lists and tables render while you type, and an
@@ -95,7 +96,7 @@ The placeholder `APP` stands for the product name (undecided).
 - **One syntax table** (`syntax/syntaxes.json`, v3.32.44; more rules, languages and file types in 3.32.45; italic and a role's `style` in 3.32.47): what is coloured (rules: a pattern and a role) and the roles with their colours, written once and read by this editor (`syntax/engine.js`, inside `codemirror.js`) and by the Mac app's. `syntax/cases.json` holds the expected colours; `tests/test_syntax_table.py` (a Python copy of the engine, and `engine.js` under node) and `pdfmdedit --smoke-syntax` run them, so the three engines (ICU, JavaScript, Python) cannot drift. The file's header lists the common subset of regular expressions.
 
 ## What is real and what is a stand-in
-Real: the export table, the settings schema, the pandoc render of the demo, `fixtures/report.pdf` (made by pdfmd). Stand-in (marked "sample"): the demo's build run, the history,
+Real: the export table, the settings schema, the pandoc render of the demo, `fixtures/report.pdf` (made by pdfmd). Stand-in (marked "sample"): the demo's build run and exports, the history,
 the checks, the live render of an edited text. Not here: files on disk, git, click in the PDF to the source (later), math and citations in the live view of an edited text.
 
 ## Files

@@ -109,7 +109,8 @@ A command-line usage error also prints about 8 KB of usage text on stderr, with 
 Built: `--serve`, `--api METHOD PATH [JSON]`, the first slice of the JSON core that Colophon uses (lib/pdfmd_serve)
 and the versioned JSON reports. The project, file, outline, render and excerpt routes are served over HTTP and through
 `--api`. A build is one request through `--api` (`POST /api/build` waits and answers with the record) and a job over HTTP
-(`lib/pdfmd_serve/jobs.py`, 3.35.98: 202 with an id, a stream of lines that ends with the record, `DELETE` to stop). Full parity for Colophon, the in-app panel and the assistant are in section 6.
+(`lib/pdfmd_serve/jobs.py`, 3.35.98: 202 with an id, a stream of lines that ends with the record, `DELETE` to stop). With a `format`
+and an `output` the same request exports (3.35.201); it names a row of `GET /api/formats` and can pass no option of pdfmd. Full parity for Colophon, the in-app panel and the assistant are in section 6.
 
 The doctor shares its list of suggested commands between the text report,
 the `missing` array and `--doctor --fix`. A repair checks both the check ID

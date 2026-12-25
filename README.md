@@ -2123,6 +2123,8 @@ The JSON is a public contract for other programs too, and `pdfmd --api METHOD PA
 
 ```
 pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'   # CLI build receipt
+pdfmd --api GET /api/formats                       # what an export can write: {id, title, extension, menu, pdfmd, needs} for each format
+pdfmd --api POST /api/build '{"file":"report.md","format":"docx","output":"report.docx"}'   # an export; "replace": true writes over a file
 pdfmd --api GET /api/project                       # the folder: main document and why, discovered files, tree
 pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mixedLineEndings, mtime, hash}
 pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "hash": "..."}'     # each line keeps its end; "convertLineEnding": "lf" or "crlf" gives all of them that one
@@ -2138,7 +2140,9 @@ pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF,
 Over HTTP (`--serve`) a build is a job: `POST /api/build` with the same body answers 202 and `{"job": ID}` at once, `GET /api/job/ID/events` streams
 pdfmd's lines as server-sent events (`line`) and ends with one `end` event, `GET /api/job/ID` gives the same as one object, and `DELETE /api/job/ID` stops
 the build with everything it started. The `end` event holds `ok`, `result` (the build receipt), `error`, `pdf` (the PDF's name in the project, for
-`/api/raw`) and `place` (`{file, line}` of an error, when pdfmd knows it). `engine` is a name, not a path. One build runs at a time (409 `build_running` with
+`/api/raw`), `outputs` (the project names of all files it made) and `place` (`{file, line}` of an error, when pdfmd knows it). `engine` is a name, not a path.
+An export names a `format` of `GET /api/formats` and an `output` in the project; pdfmd's options cannot be passed. An `output` that is there already is refused
+(409 `exists`, with its name) until `replace` is true, and so is the folder that the pages of a picture would go into; the source itself is always refused (400). One build runs at a time (409 `build_running` with
 the `job` that runs), the last one is kept, and a server that is told to end stops its build and starts no other (503 `closing`).
 
 `GET /api/source?key=KEY` also serves the source PDF over HTTP. Every answer carries an API version when it is JSON (`"api": 1`; additions keep the number); the command-line build returns `ok` and the JSON build receipt in `result`, with the version in `result.api`. An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like

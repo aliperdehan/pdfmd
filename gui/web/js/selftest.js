@@ -398,7 +398,14 @@
     check("PDF has a dropdown in a dropdown", $$(".popover").length === 3 && $$(".popover")[2].textContent.includes("Typst") && $$(".popover")[2].textContent.includes("LaTeX"), $$(".popover")[2] && $$(".popover")[2].textContent.slice(0, 80));
     const docx = $$(".popover .mi").find(m => m.firstChild.textContent === "Word (.docx)"); docx.click(); await sleep(50);
     check("a format opens a dialog with the exact pdfmd command (of the file in front)", $("dialog[open] pre.cmd").textContent === "pdfmd " + S.cur + " -t docx -o " + S.cur.replace(/\.md$/, ".docx"), $("dialog[open] pre.cmd") && $("dialog[open] pre.cmd").textContent);
-    check("... and says that the page does not run it", /cannot export yet/.test($("dialog[open]").textContent) && $$("dialog[open] .btn").map(b => b.textContent).join() === "Copy command,Close"); $$("dialog[open] .btn")[1].click();
+{ const d = $("#dialog"), field = $("#exportName"), go = $("#exportGo"), says = $("#exportSays"), out = S.cur.replace(/\.md$/, ".docx"), type = v => { field.value = v; field.dispatchEvent(new Event("input")); }, tall = d.offsetHeight, view = S.view;
+      check("... whose field has the name without its ending selected", document.activeElement === field && field.value.slice(field.selectionStart, field.selectionEnd) === out.slice(out.lastIndexOf("/") + 1, -5));
+      type(S.cur); go.click(); await sleep(60); check("an export over the document itself is refused, and the dialog says so", d.open && /the document itself/.test(says.textContent) && go.textContent === "Export", says.textContent);
+      type(""); check("without a name there is no Export", go.disabled); type(out); check("... and a new name clears what was said", !go.disabled && !says.textContent && d.offsetHeight === tall);
+      go.click(); await sleep(250); check("Export makes the file, says so, and leaves the result beside the text alone", !d.open && $("#stBuild").textContent.startsWith("exported " + out) && !S.building && S.view === view && S.project.tree.some(n => n.name === out), $("#stBuild").textContent);
+      const again = () => { $("#buildMore").click(); clickMenu("Export As"); $$(".popover .mi").find(m => m.firstChild.textContent === "Word (.docx)").click(); }; again(); await sleep(50);
+      $("#exportGo").click(); await sleep(60); check("a file that is there is replaced only after a second press", d.open && $("#exportGo").textContent === "Replace" && $("#exportSays").textContent === out + " is there already.", $("#exportSays").textContent);
+      $("#exportGo").click(); await sleep(250); check("... which replaces it", !d.open && $("#stBuild").textContent.startsWith("exported " + out)); S.project.tree = S.project.tree.filter(n => n.name !== out); $("#log").textContent = ""; }
 
     // settings: the schema, platforms, validation
     $("#rail [data-panel=settings]").click(); await sleep(60);

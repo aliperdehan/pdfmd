@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copies syntax/syntaxes.json, commands.json and the colours of themes/ into fixtures/fixtures.js (the page opened from disk cannot fetch them), leaving the rest of the
+"""Copies syntax/syntaxes.json, commands.json, the colours of themes/ and the export table (lib/pdfmd_serve/formats.json) into fixtures/fixtures.js (the page opened from disk cannot fetch them), leaving the rest of the
 fixtures as they are. `make_fixtures.py` does the same as part of a full run; run this one after editing a table or a theme: python3 tools/sync_syntax_fixture.py"""
 import json
 from pathlib import Path
@@ -40,8 +40,9 @@ def main():
     fixtures["syntaxes"] = json.loads((HERE / "syntax" / "syntaxes.json").read_text(encoding="utf-8"))
     fixtures["commands"] = json.loads((HERE / "commands.json").read_text(encoding="utf-8"))
     fixtures["themes"] = themes()
+    fixtures["exports"] = json.loads((HERE.parent.parent / "lib" / "pdfmd_serve" / "formats.json").read_text(encoding="utf-8"))
     path.write_text(HEAD + json.dumps(fixtures, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
-    print("fixtures.js now carries the syntax table, the commands and the themes")
+    print("fixtures.js now carries the syntax table, the commands, the themes and the export table")
 
 
 if __name__ == "__main__":

@@ -585,13 +585,60 @@
     // the same order as the Mac menu: Markdown, PDF, Word, HTML, Cropped, Others (the table lists them in that order already)
     return root;
   }
-  function outName(f) { const base = S.cur.replace(/\.[^.]+$/, ""); return f.id === "md" ? base + ".assembled.md" : base + "." + f.extension; }
+  // The name a format proposes, beside the document. GitHub Markdown of a.md would be a.md itself: then the format's name is in it.
+  function outName(f, source) {
+    const base = source.replace(/\.[^./]+$/, ""), name = base + (f.id === "md" ? ".assembled." : ".") + f.extension;
+    return name === source ? base + "." + f.id.replace(/[^A-Za-z0-9]+/g, "-") + "." + f.extension : name;
+  }
   function exportDialog(f) {
-    const cmd = `pdfmd ${S.cur} ${f.pdfmd.join(" ")} -o ${outName(f)}`, d = $("#dialog"); d.textContent = "";
-    d.append(el("h2", {}, "Export as " + (f.menu.length ? f.menu[0] + " › " : "") + f.title), el("div", { className: "dim" }, "The page cannot export yet. This pdfmd command does it, in the folder of the project:"), el("pre", { className: "cmd" }, cmd),
-      el("div", { className: "buttons" }, el("button", { className: "btn", textContent: "Copy command", onclick: () => navigator.clipboard && navigator.clipboard.writeText(cmd).then(() => toast("Copied")) }),
-        el("button", { className: "btn", textContent: "Close", onclick: () => d.close() })));
-    d.showModal();
+    const source = buildTarget(false), d = $("#dialog"); if (!source) { toast("Nothing to export: open a Markdown file"); return; }
+    const name = el("input", { type: "text", id: "exportName", value: outName(f, source), spellcheck: false }), cmd = el("pre", { className: "cmd" }), said = el("div", { id: "exportSays", className: "err", role: "alert" });
+    const go = el("button", { className: "btn primary", id: "exportGo", textContent: "Export", onclick: () => start() }), close = el("button", { className: "btn", textContent: "Cancel", onclick: () => d.close() });
+    const show = () => { cmd.textContent = `pdfmd ${source} ${f.pdfmd.join(" ")} -o ${name.value}`; go.textContent = "Export"; said.textContent = ""; go.disabled = !name.value.trim(); };
+    const start = async () => {
+      const replace = go.textContent === "Replace"; go.disabled = true;
+      const no = await runExport(f, source, name.value.trim(), replace, () => d.close()); go.disabled = false;
+      if (!no || !d.open) return;
+      said.textContent = no.exists ? no.exists + " is there already." : no.message; if (no.exists) go.textContent = "Replace";
+    };
+    name.addEventListener("input", show); name.addEventListener("keydown", e => { if (e.key === "Enter" && !go.disabled) { e.preventDefault(); start(); } });
+    d.replaceChildren(el("h2", {}, "Export as " + (f.menu[0] === "Cropped" ? "cropped " : "") + (f.menu[0] === "PDF" ? "PDF, " : "") + f.title), el("label", { htmlFor: "exportName", className: "dim" }, "File, in the project's folder"), name, said, cmd, el("div", { className: "buttons" }, close, go));
+    show(); d.showModal(); name.focus(); const slash = name.value.lastIndexOf("/") + 1; name.setSelectionRange(slash, name.value.length - f.extension.length - 1);
+  }
+  // Runs as the server's job, as a build does. What it made is said below; the result beside the text stays what it was. It answers with the
+  // reason when nothing was started, which the dialog shows, else with null.
+  async function runExport(f, source, output, replace, started) {
+    if (S.building) return { message: "Wait until the build has ended." };
+    S.building = S.exporting = true;
+    const left = await unsaved(); if (left) { S.building = S.exporting = false; return { message: left }; }
+    const button = $("#buildBtn"), can = await api.stoppable(true), lines = []; let begun = false;
+    const r = await api.build({ file: source, format: f.id, output, replace, started: () => {
+      begun = true; started(); S.stoppable = can; button.textContent = can ? "Stop" : "Exporting…"; $("#stBuild").textContent = "exporting " + output + "…"; $("#log").textContent = ""; buildHint(); showEmpty();
+    } }, line => { lines.push(line); logLine(line); });
+    S.building = S.exporting = S.stoppable = false; button.textContent = "Build"; buildHint(); showEmpty();
+    if (!begun) return r;
+    if (!r.ok) { $("#stBuild").textContent = r.stopped ? "export stopped" : "export failed"; showLog(); outcome(r, r.stopped ? "The export was stopped." : output + " was not made."); return null; }
+    const made = r.outputs || [], folder = made.length > 1 ? made[0].replace(/[^/]*$/, "") : "", what = folder ? folder + " (" + made.length + " pictures)" : made[0] || output;
+    $("#stBuild").textContent = "exported " + what + " in " + r.seconds.toFixed(1) + " s"; toast("Exported " + what + (r.summary ? ". " + r.summary : ""));
+    S.project = await api.project().catch(() => S.project); if (S.panel === "files") renderSide();
+    return null;
+  }
+  const logLine = line => { const log = $("#log"); $("#logEmpty").hidden = true; log.append(el("div", { className: /^OK/.test(line) ? "ok" : "" }, line)); log.scrollTop = log.scrollHeight; };
+  const showLog = () => { setView("log"); if (S.layout === "editor") setLayout("split"); };
+  // what went wrong and what to do come first, above pdfmd's own lines; its whole message only when they do not hold it already
+  function outcome(r, words) {
+    const log = $("#log"), box = el("div", { className: "outcome" }, el("b", { className: r.stopped ? "" : "err" }, words));
+    if (r.summary && !r.stopped) box.append(el("span", {}, r.summary));
+    if (r.place) box.append(goButton(r.place));
+    if (r.message && r.message !== r.summary && !r.stopped && !log.textContent.includes(r.message.split("\n")[0])) box.append(el("div", {}, r.message));
+    log.prepend(box); $("#logEmpty").hidden = true; $("#logView").scrollTop = 0;
+  }
+  // Saves every open file: a part that is not saved would be built as it was. The words that say what could not be saved, else "".
+  async function unsaved() {
+    if (anyDirty()) await saveAll();
+    if (!anyDirty()) return "";
+    const left = S.tabs.filter(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() : f.text) !== f.saved; });
+    return left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict || S.files[p].lost || outsideOf(p).both) ? " (changed on disk: choose a version first)" : "");
   }
   const goButton = place => el("button", { className: "btn", textContent: `Go to line ${place.line} of ${place.file}`, onclick: () => openFile(place.file, place.line).catch(e => toast(e.message)) });
   // Build makes the file that is open, a part of a longer document too. With Shift it makes the whole document: the one the part belongs to, else the
@@ -613,23 +660,14 @@
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
     S.building = true; if (whole) await learnWhole(S.cur);                // from here a second press is no second build
     const target = buildTarget(whole); if (!target) { S.building = false; toast("Nothing to build: open a Markdown file"); return; }
-    if (anyDirty()) await saveAll();          // every open file: a part that is not saved would be built as it was
-    if (anyDirty()) {
-      const left = S.tabs.filter(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() : f.text) !== f.saved; });
-      S.building = false; toast("Not built: " + left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict || S.files[p].lost || outsideOf(p).both) ? " (changed on disk: choose a version first)" : "")); return;
-    }
+    const left = await unsaved(); if (left) { S.building = false; toast("Not built: " + left); return; }
     S.stoppable = await api.stoppable();
-    const log = $("#log"), edits = S.edits; log.textContent = ""; setView("log"); if (S.layout === "editor") setLayout("split"); $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
-    const r = await api.build({ file: target, engine: S.engine }, line => { $("#logEmpty").hidden = true; log.append(el("div", { className: /^OK/.test(line) ? "ok" : "" }, line)); log.scrollTop = log.scrollHeight; });
+    const log = $("#log"), edits = S.edits; log.textContent = ""; showLog(); $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
+    const r = await api.build({ file: target, engine: S.engine }, logLine);
     S.building = S.stoppable = false; $("#buildBtn").textContent = "Build"; buildHint(); showEmpty();
     if (!r.ok) {
       $("#stBuild").textContent = r.stopped ? "build stopped" : r.failed ? "build failed" : "no build here yet";
-      // what went wrong and what to do come first, above pdfmd's own lines; its whole message only when they do not hold it already
-      const box = el("div", { className: "outcome" }, el("b", { className: r.stopped ? "" : "err" }, r.stopped ? "The build was stopped." : "The PDF was not built."));
-      if (r.summary && !r.stopped) box.append(el("span", {}, r.summary));
-      if (r.place) box.append(goButton(r.place));
-      if (r.message && r.message !== r.summary && !r.stopped && !log.textContent.includes(r.message.split("\n")[0])) box.append(el("div", {}, r.message));
-      log.prepend(box); $("#logView").scrollTop = 0; return;
+      outcome(r, r.stopped ? "The build was stopped." : "The PDF was not built."); return;
     }
     $("#stBuild").textContent = "built " + r.output + " in " + r.seconds.toFixed(1) + " s";
     // built, but another engine had to do it: said above the PDF, which can have the bad formula as raw code
@@ -646,7 +684,7 @@
     const make = [one && { label: "Build " + one, keys: keyLabel("file.build"), run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: keyLabel("file.buildWhole"), run: () => runBuild(true) }].filter(Boolean);
     showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
       { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: S.engine === f.id.replace("pdf:", ""), run: () => { S.engine = f.id.replace("pdf:", ""); toast("Build engine: " + f.title); } })) },
-      "-", { label: titleOf("view.log"), keys: keyLabel("view.log"), run: COMMANDS["view.log"] }, ...(S.cur ? [{ label: titleOf("file.export"), sub: exportTree() }] : [])]);
+      "-", { label: titleOf("view.log"), keys: keyLabel("view.log"), run: COMMANDS["view.log"] }, ...(one ? [{ label: titleOf("file.export"), sub: exportTree() }] : [])]);
     void known;
   }
 
@@ -813,8 +851,8 @@
   function showAge() { $("#pdfAge").hidden = S.view !== "pdf" || S.builtAt === null || S.builtAt === S.edits; }
   function showEmpty() {
     const none = !$("#pdfFrame").src; $("#pdfFrame").hidden = none; $("#pdfEmpty").hidden = !none;
-    $("#pdfEmpty span").textContent = S.building ? "The PDF is being made…" : "No PDF yet."; $("#buildFirst").hidden = S.building;
-    $("#logEmpty").hidden = !!$("#log").textContent; $("#logEmpty").textContent = S.building ? "The PDF is being made…" : "Nothing has been built yet."; showAge();
+    $("#pdfEmpty span").textContent = S.building && !S.exporting ? "The PDF is being made…" : "No PDF yet."; $("#buildFirst").hidden = S.building;
+    $("#logEmpty").hidden = !!$("#log").textContent; $("#logEmpty").textContent = S.exporting ? "The file is being made…" : S.building ? "The PDF is being made…" : "Nothing has been built yet."; showAge();
   }
   function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; }
   // A menu of commands.json, with the commands that this page has and can do where it runs. What the Mac keeps in the Colophon menu stands at the end

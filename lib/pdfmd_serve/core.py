@@ -93,6 +93,15 @@ class ApiError(Exception):
         self.status, self.code, self.message, self.extra = status, code, message, extra
 
 
+PAGE_PICTURES = {"png", "jpg", "tiff", "svg", "eps", "ps"}      # formats that hold one page: a longer document becomes a folder of numbered files
+
+
+def export_formats() -> list[dict]:
+    """The export table, `formats.json`: one row for each thing Export As can write."""
+    from importlib import resources
+    return json.loads((resources.files(__package__) / "formats.json").read_text(encoding="utf-8"))
+
+
 def project_path(root: Path, name: str) -> tuple[Path, str]:
     """Share the direct routes' canonical boundary with main-file discovery."""
     target = (root / name).resolve()
@@ -550,26 +559,56 @@ class Core:
         except (ApiError, OSError, RuntimeError, ValueError):
             return None
 
-    def start_build(self, query: dict, body: dict) -> tuple[int, dict]:
-        """`POST /api/build {file, engine?}`: starts pdfmd on a file of the project and answers at once with the job's id (202). One build at
-        a time: a second one is refused (409) with the id of the one that runs."""
-        if self.build_command is None:
-            raise ApiError(501, "no_build", "this server cannot build")
-        if body.keys() - {"file", "engine"}:
-            raise ApiError(400, "body", "a build takes `file` and an optional `engine`")
+    def formats(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`GET /api/formats`: what Export As offers, in menu order. `pdfmd` holds the words each one is made with, `needs` the program it takes."""
+        return 200, {"formats": export_formats()}
+
+    def build_request(self, body: dict) -> tuple[Path, str, dict]:
+        """The source, the engine and, for an export, its words and its output, all checked: what a request may ask of pdfmd is the name of an
+        engine or of a format, never an option. An export writes no file that is there already unless `replace` says so, and never its source."""
+        if not isinstance(body, dict) or body.keys() - {"file", "engine", "format", "output", "replace"}:
+            raise ApiError(400, "body", "a build takes `file` and an optional `engine`, or `format`, `output` and an optional `replace`")
         source, name = self.resolve(body.get("file"))
         engine = body.get("engine", "")
         if not isinstance(engine, str) or not re.fullmatch(r"(?:[A-Za-z0-9][\w.+-]*)?", engine):      # a path would run a program of the folder
             raise ApiError(400, "body", "`engine` must be the name of an engine")
         if not source.is_file():
             raise ApiError(404, "no_file", f"{name} is not a file of this project")
+        if "format" not in body:
+            if body.keys() & {"output", "replace"}:
+                raise ApiError(400, "body", "`output` and `replace` belong to an export: name its `format`")
+            return source, engine, {}
+        row = next((row for row in export_formats() if row["id"] == body["format"]), None)
+        if row is None:
+            raise ApiError(400, "format", "`format` must be an `id` of GET /api/formats")
+        if engine:
+            raise ApiError(400, "body", "a `format` names its engine itself (`pdf:typst`)")
+        if not isinstance(body.get("replace", False), bool):
+            raise ApiError(400, "body", "`replace` is true or false")
+        output, shown = self.resolve(body.get("output"))
+        if output == source or output.exists() and output.samefile(source):
+            raise ApiError(400, "output_is_source", f"{shown} is the document itself: choose another name")
+        if output == self.root or output.is_dir():
+            raise ApiError(400, "output", f"{shown} is a folder: name a file")
+        pages = output.with_suffix("")          # a picture of several pages becomes a folder of that name
+        there = shown if output.exists() else pages.relative_to(self.root).as_posix() + "/" if row["extension"] in PAGE_PICTURES and pages.is_dir() else None
+        if there and not body.get("replace"):
+            raise ApiError(409, "exists", f"{there} is there already", exists=there)
+        return source, "", {"words": tuple(row["pdfmd"]), "output": output}
+
+    def start_build(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`POST /api/build {file, engine?}` or `{file, format, output, replace?}`: starts pdfmd on a file of the project and answers at once with
+        the job's id (202). One build at a time: a second one is refused (409) with the id of the one that runs."""
+        if self.build_command is None:
+            raise ApiError(501, "no_build", "this server cannot build")
+        source, engine, export = self.build_request(body)
         from .jobs import Job
         with self.lock:
             if self.closed:
                 raise ApiError(503, "closing", "the server is ending")
             if self.job is not None and self.job.running:
                 raise ApiError(409, "build_running", "a build is running: wait for it or stop it", job=self.job.id)
-            self.job = Job(self.build_command(source, engine), self.root, self._name_of)
+            self.job = Job(self.build_command(source, engine, **export), self.root, self._name_of)
             return 202, {"job": self.job.id}
 
     def find_job(self, ident: str):
@@ -830,6 +869,7 @@ ROUTES: dict = {
     ("POST", "/api/file"): Core.create_file,
     ("GET", "/api/document"): Core.document,
     ("GET", "/api/outline"): Core.outline,
+    ("GET", "/api/formats"): Core.formats,
     ("POST", "/api/render"): Core.render,
     ("POST", "/api/build"): Core.start_build,
 }

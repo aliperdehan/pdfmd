@@ -112,8 +112,8 @@ class Jobs(unittest.TestCase):
         fake.write_text(FAKE, encoding="utf-8")
         self.asked = []
 
-        def command(source, engine):
-            self.asked.append((source, engine))
+        def command(source, engine, **export):
+            self.asked.append((source, engine, export) if export else (source, engine))
             return [sys.executable, "-X", "utf8", str(fake), str(source)]
 
         self.core = Core(self.root, build_command=command)
@@ -247,6 +247,49 @@ class Jobs(unittest.TestCase):
         self.assertEqual(self.ask("GET", f"/api/job/{job}/events", headers={})[0], 403, "the stream needs the token")
         self.assertEqual(self.ask("POST", "/api/build", {"file": "report.md"}, {**TOKEN, "Origin": "http://evil.example"})[0], 403)
 
+    def test_the_export_table(self):
+        status, answer, _ = self.ask("GET", "/api/formats")
+        rows = answer["formats"]
+        self.assertEqual((status, len({row["id"] for row in rows})), (200, len(rows)))
+        self.assertEqual([row["id"] for row in rows][:2], ["md", "pdf"])
+        for row in rows:
+            self.assertEqual(set(row), {"id", "title", "extension", "menu", "pdfmd", "needs"})
+            self.assertTrue(row["pdfmd"] == ["--merge"] or row["pdfmd"][0] == "-t", row)
+
+    def test_an_export_names_a_format_and_a_file(self):
+        self.events(self.start("report.md", format="docx", output="sub/out.docx"))
+        self.events(self.start("report.md", format="pdf:typst", output="report.pdf"))
+        self.assertEqual(self.asked, [(self.root / "report.md", "", {"words": ("-t", "docx"), "output": self.root / "sub/out.docx"}),
+                                      (self.root / "report.md", "", {"words": ("-t", "pdf", "-e", "typst"), "output": self.root / "report.pdf"})])
+
+    def test_an_export_replaces_a_file_only_when_told_to(self):
+        (self.root / "out.docx").write_bytes(b"mine")
+        (self.root / "pic").mkdir()
+        for output, format, there in (("out.docx", "docx", "out.docx"), ("sub/../out.docx", "docx", "out.docx"), ("pic.png", "png", "pic/")):
+            with self.subTest(output=output):
+                body = {"file": "report.md", "format": format, "output": output}
+                status, answer, _ = self.ask("POST", "/api/build", body)
+                self.assertEqual((status, answer["code"], answer["exists"]), (409, "exists", there))
+                self.assertEqual(self.asked, [])
+                self.events(self.start(**body, replace=True))
+                self.assertEqual(len(self.asked), 1)
+                self.asked.clear()
+        self.events(self.start("report.md", format="docx", output="pic.docx"))      # a folder of that name is in the way of pictures only
+
+    def test_what_an_export_refuses(self):
+        export = {"file": "report.md", "format": "docx", "output": "a.docx"}
+        for change, status, code in (({"format": "exe"}, 400, "format"), ({"format": ["docx"]}, 400, "format"), ({"format": None}, 400, "format"),
+                                     ({"output": "../a.docx"}, 403, "outside"), ({"output": ".git/a.docx"}, 403, "outside"), ({"output": ""}, 400, "path"),
+                                     ({"output": None}, 400, "path"), ({"output": "sub"}, 400, "output"), ({"output": "."}, 400, "output"),
+                                     ({"output": "report.md", "replace": True}, 400, "output_is_source"),
+                                     ({"output": "sub/../report.md", "replace": True}, 400, "output_is_source"),
+                                     ({"engine": "typst"}, 400, "body"), ({"replace": "yes"}, 400, "body"), ({"words": ["--lua-filter=x"]}, 400, "body")):
+            with self.subTest(change=change):
+                answer = self.ask("POST", "/api/build", {**export, **change})
+                self.assertEqual((answer[0], answer[1]["code"]), (status, code))
+        self.assertEqual(self.ask("POST", "/api/build", {"file": "report.md", "output": "a.pdf"})[1]["code"], "body")
+        self.assertEqual(self.asked, [], "nothing was started")
+
     def test_a_core_without_a_builder_says_so(self):
         status, answer = Core(self.root).handle("POST", "/api/build", {"file": "report.md"})
         self.assertEqual((status, answer["code"]), (501, "no_build"))
@@ -364,11 +407,21 @@ const api = context.api, tick = () => new Promise(r => setTimeout(r, 5)), plain 
   streams[2].on.end({data: JSON.stringify({ok: false, pdf: null, place: {file: "a.md", line: 9}, error: {message: "Undefined", summary: "Undefined: \\\\x"}, result: {timings: {}}})});
   r = await done; assert.deepEqual(plain([r.failed, r.message, r.summary, r.place]), [true, "Undefined", "Undefined: \\\\x", {file: "a.md", line: 9}]);
 
+  const shownPdf = api.pdfUrl().replace(/&v=.*/, ""); let begun = 0;           // an export: another body, and the PDF beside the text stays
+  done = api.build({file: "a.md", format: "pdf:typst", output: "b.pdf", started: () => begun++}, () => {}); await tick();
+  assert.deepEqual(plain(asked.at(-1)), ["POST", "/api/build", {file: "a.md", format: "pdf:typst", output: "b.pdf", replace: false}]); assert.equal(begun, 1);
+  streams.at(-1).on.end({data: JSON.stringify({ok: true, pdf: "b.pdf", outputs: ["b.pdf"], place: null, error: null, result: {timings: {total_s: 1}}})});
+  r = await done; assert.deepEqual(plain(r.outputs), ["b.pdf"]); assert.equal(api.pdfUrl().replace(/&v=.*/, ""), shownPdf); const seen = streams.length;
+  for (const [code, more] of [["exists", {exists: "b.pdf"}], ["build_running", {job: "ff"}]]) {
+    started = {status: 409, body: {error: "no", code, ...more}}; r = await api.build({file: "a.md", format: "pdf", output: "b.pdf", started: () => begun++}, () => {});
+    assert.deepEqual([r.ok, r.code, r.exists], [false, code, more.exists]); }
+  assert.equal(begun, 1); assert.equal(streams.length, seen, "another build is not taken for the export"); started = {status: 202, body: {job: "ab12"}};
+
   let release; gate = new Promise(r => { release = r; });          // Stop pressed before the server has answered the start
   done = api.build({file: "a.md"}, () => {}); const stopping = api.stopBuild(); await tick();
   assert.equal(asked.at(-1)[0], "POST"); release(); await stopping;
   assert.deepEqual(plain(asked.at(-1)), ["DELETE", "/api/job/ab12", null]); gate = null; await tick();
-  streams[3].on.end({data: JSON.stringify({ok: false, stopped: true, pdf: null, place: null, error: {message: "stopped"}, result: null})}); await done;
+  streams.at(-1).on.end({data: JSON.stringify({ok: false, stopped: true, pdf: null, place: null, error: {message: "stopped"}, result: null})}); await done;
   const before = asked.length; await api.stopBuild(); assert.equal(asked.length, before, "nothing runs: nothing is asked");
 
   started = {status: 404, body: {error: "no such file", code: "no_file"}};
@@ -377,16 +430,16 @@ const api = context.api, tick = () => new Promise(r => setTimeout(r, 5)), plain 
   // the page was loaded again while a build ran: it follows that one, and can stop it
   started = {status: 409, body: {error: "a build is running", code: "build_running", job: "0ld1"}}; lines = [];
   done = api.build({file: "a.md"}, l => lines.push(l)); await tick();
-  assert.equal(streams[4].url, "/api/job/0ld1/events"); assert.match(lines[0], /already running/);
+  assert.equal(streams.at(-1).url, "/api/job/0ld1/events"); assert.match(lines[0], /already running/);
   await api.stopBuild(); assert.deepEqual(plain(asked.at(-1)), ["DELETE", "/api/job/0ld1", null]);
-  streams[4].on.end({data: JSON.stringify({ok: true, pdf: "a.pdf", place: {file: "a.md", line: 3}, error: null, result: {timings: {total_s: 1}, notice: {summary: "Built with typst"}}})});
+  streams.at(-1).on.end({data: JSON.stringify({ok: true, pdf: "a.pdf", place: {file: "a.md", line: 3}, error: null, result: {timings: {total_s: 1}, notice: {summary: "Built with typst"}}})});
   r = await done; assert.deepEqual(plain([r.ok, r.summary, r.place]), [true, "Built with typst", {file: "a.md", line: 3}]);
 
   started = {status: 202, body: {job: "cd34"}};
   done = api.build({file: "a.md"}, () => {}); await tick();
-  await streams[5].onerror(); assert.ok(!streams[5].closed, "the server is there: the stream comes back by itself");
-  alive = false; await streams[5].onerror();
-  r = await done; assert.deepEqual([r.ok, r.failed, streams[5].closed], [false, true, true]); assert.match(r.message, /server/);
+  await streams.at(-1).onerror(); assert.ok(!streams.at(-1).closed, "the server is there: the stream comes back by itself");
+  alive = false; await streams.at(-1).onerror();
+  r = await done; assert.deepEqual([r.ok, r.failed, streams.at(-1).closed], [false, true, true]); assert.match(r.message, /server/);
 })().catch(e => {console.error(e); process.exitCode = 1;});
 '''
         done = subprocess.run([NODE, "-e", script, str(WEB)], stdin=subprocess.DEVNULL, capture_output=True, text=True,

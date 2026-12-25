@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.35.201 — 2026-12-26 — Colophon 0.5.58
+
+Pre-edit state: commit `a0c56b1c`.
+
+- Export As in the page (a browser, the Mac's studio window, Windows) makes the file.
+  Before, it showed the command to copy. The dialog has the file's name, the command and
+  Export; the server runs it as a job, so the lines come live and Stop ends it. What was
+  made is said at the bottom and in the list of files; the result beside the text stays. A
+  failure offers its line, as a build's does.
+- `POST /api/build` takes `format` and `output` besides `file` (and `replace`), over HTTP
+  and through `--api`; `GET /api/formats` lists the formats, from
+  `lib/pdfmd_serve/formats.json`, the table the page and the Mac app had each for
+  themselves (the Mac's own copy follows). A request names a format, not pdfmd's words, so
+  it can pass no option. An output that is there already is refused (409 `exists`) until
+  `replace` is true, also the folder that the pages of a picture go into; the document
+  itself is always refused. The `end` event of a job names all files that were made
+  (`outputs`).
+- GitHub Markdown of `a.md` is proposed as `a.gfm.md`, because `a.md` is the document.
+- `--api POST /api/build` checks `engine` as the server does: a path is refused there too now.
+- Tests: the refusals (outside the project, `.git`, a folder, the document by another
+  spelling, an unknown format, options), replacing, the page's side in Node, the dialog in
+  the self-test, a real export through `--api`. Tried in Edge with a real server: Word,
+  two pages as PNG, groff, a stopped and a failed export. Not tried by hand in the Mac's
+  and the Windows window. A format whose program is missing is still offered and fails
+  with pdfmd's message.
+
 ## v3.35.200f — 2026-12-26 — Colophon 0.5.57
 
 Pre-edit state: commit `9c7fd090`.
