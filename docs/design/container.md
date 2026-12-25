@@ -134,6 +134,8 @@ Not built. The shape is in kits.md section 5: themes are data (colour and spacin
   "create your own" route with a ready prompt for AI agents that points at the documentation; and, for people who use
   no AI, a way to build a theme by hand (dragging, colouring).
 - The web page already takes its colours from CSS variables (gui/web/css/app.css).
+- Colophon's themes belong here too: the text's colours are theme files in CotEditor's format (gui/web/themes/), which the Mac window
+  and the page both read, and the windows use the system's colours. So a theme kit can carry one without any code.
 - A kit that changes the layout is code, not a theme, and needs the code-kind trust.
 
 ### Contribution guide
