@@ -379,6 +379,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `opener-missing` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py) |
 | `option-at-top-level` | [lib/pdfmd_args/options.py](../../lib/pdfmd_args/options.py) |
 | `output-large` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
+| `output-locked` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `output-preserved` | [lib/pdfmd_routing/output.py](../../lib/pdfmd_routing/output.py) |
 | `output-stale` | [lib/pdfmd_output/stale.py](../../lib/pdfmd_output/stale.py) |
 | `outside-bibliography-raw-tex` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
