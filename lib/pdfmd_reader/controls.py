@@ -10,6 +10,7 @@ from contextvars import ContextVar
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base.markdown import front_margin
 from pdfmd_log import emit
 
 # Match a complete CSI sequence first, so its parameters never leak into the output.
@@ -32,8 +33,9 @@ def repair_controls(text: str, path: Path | None = None) -> str:
     """Drop controls, preserving tabs and line endings; turn VT and FF into LF.
 
     A path requests one warning, with line numbers from the original text.
-    The reader's other scans use the same repair silently.
+    The reader's other scans use the same repair silently. No-break spaces before the front matter go without a word.
     """
+    text = front_margin(text)
     reported = _REPORTED.get()
     if path is None or (reported is not None and path in reported):
         return _CONTROLS.sub(lambda match: "\n" if match[0] in _BREAKS else "", text)

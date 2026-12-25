@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.182 — 2026-12-25 — a no-break space before the front matter no longer hides it
+
+Pre-edit state: commit `da612aa7`.
+
+- Fix: **a document that begins with a no-break space, before the `---` or on a line above
+  it, lost its title and every setting, and the block was printed as a heading.** The
+  space is passed over now (`front_margin()` in `lib/pdfmd_base/markdown.py` takes it out
+  of what Pandoc reads; the file itself is not changed). Parts, chapters and embedded
+  notes are read the same way.
+- This replaces what 3.35.143 said about the no-break space; the other rules of that version hold.
+- What the neighbours do, unchanged: one byte order mark and empty lines before the block
+  are passed over; a zero-width space, a narrow no-break space, a second byte order mark
+  or an ordinary space before the `---` still make it text.
+- To know: such a document comes out differently, since its own settings now apply. One
+  that begins with a no-break space and then text or a horizontal rule does not change.
+- Not covered: a metadata file that begins with a no-break space, `lib/pdfmd_serve/`, `.qmd` files.
+- Tests: `tests/test_reader.py`: thirteen lookups with one space, with CRLF and a byte
+  order mark, and with whole lines of them; five starts that open nothing; the text handed
+  to Pandoc; an HTML build with an embedded note, the same as without the space.
+
 ## v3.35.181 — 2026-12-25 — one section of a part below an embedded note is the right one
 
 Pre-edit state: commit `7c746730`.

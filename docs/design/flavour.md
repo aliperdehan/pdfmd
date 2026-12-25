@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.182 (2026-12-25, a no-break space before front matter).
 True as of pdfmd 3.35.181 (2026-12-25, one section of a part below an embedded note).
 True as of pdfmd 3.35.179 (2026-12-25, `\md{}` in code).
 True as of pdfmd 3.35.175 (2026-12-25, note embeds in parts).
@@ -84,7 +85,7 @@ file if one exists. Select it with `--from` and its absolute path. Automatic
 settings-file anchoring for these metadata sources remains a proposal.
 An explicit Lua reader given to `--flavour` requires an absolute path.
 
-1. YAML front matter (Pandoc's own rule: blank lines first allowed, `---` followed by a non-blank line, a closing `---` or `...`; a lone `---` thematic rule is NOT front matter), a `%` title block, or a metadata file BESIDE the document -> Pandoc's Markdown reader.
+1. YAML front matter (Pandoc's own rule: blank lines first allowed, and besides a no-break space, which `front_margin()` takes out, `---` followed by a non-blank line, a closing `---` or `...`; a lone `---` thematic rule is NOT front matter), a `%` title block, or a metadata file BESIDE the document -> Pandoc's Markdown reader.
    Every lookup of a setting in a document follows the same rule (3.35.108, `FRONT_MATTER_RE` in lib/pdfmd_base/markdown.py): the text between two rules at the top of a file is prose and sets nothing. A metadata file is YAML from its first line, so `METADATA_FENCE_RE` allows a blank line after its `---`. The scans for tables, `.csv` blocks and pictures pass over the same block and no other (3.35.142, `FRONT_LINES_RE` and `front_line_count()` there), so what stands between two rules is repaired, measured and collected like the rest. Lines that are empty or hold only spaces and tabs may stand before the opening `---`, any number of them, as in Pandoc (measured with 3.13); since 3.35.143 the settings, metadata files, `--check`, parts, reports and assembled files read such a document as the reader does. An indented `---`, or a line with any other character before it, opens nothing. A block whose YAML is no mapping (a sentence, a number, a list) is text, as in Pandoc (3.35.148; `FrontPattern` and `yaml_root_is_text()` there); an empty block, one of comments only and one that does not parse stay front matter, the last because it is usually a mistake. Pandoc's error names that in the first file of a build only; a part, a later chapter and an embedded note lose the block before Pandoc reads them, as does the document itself without Pandoc, so there the warning `front-matter-left-out` names the file, the line and the error (3.35.153, lib/pdfmd_metadata/left_out.py), only when the build shows the place the block is missing from (3.35.156) and not for what only PyYAML refuses: tabs, U+0085 (3.35.157), an anchor given twice, a surrogate pair, an empty key (3.35.166). The YAML is parsed for this only when its first line does not look like `key:`. The scans of pdfmd_obsidian and pdfmd_excerpts (`_PROTECTED`) still pass over such a block, so a `%%` or a tag in it stays as typed.
    A GLOBAL metadata file, the folder layers and presets do NOT count as "linked" (since 3.32.4); before that, on a machine with a global file every document was read as Pandoc markdown.
 2. Otherwise the file is read as gfm, plus extensions a detector finds in the PROSE only (fenced code, inline code, math, HTML comments are stripped from the view): subscript, superscript, attributes + bracketed spans, fenced divs, definition lists, fancy lists (two consecutive lettered/roman markers: "I. Introduction" alone stays text), raw attribute (inline, and since 3.35.109 a fenced `{=FORMAT}` block that is not itself inside a fence or indented code: lib/pdfmd_reader/blocks.py).
@@ -356,7 +357,6 @@ any change of name add an alias for the old one. Duplicate IDs typed by the auth
 
 ### Known faults of reading
 Not built: repairs. Seen on 25 December 2026 while other faults were repaired; run unless said.
-- Front matter after a no-break space at the start of the file is read as text.
 - An empty key inside braces (`a: {: x}`) still warns wrongly.
 - Dropped without a word: a key given twice in one YAML block, and `{{title}}` in the block of a later chapter.
 - `%%comments%%`, tags and links inside a prose block (`:::`) of an Obsidian document stay as typed.

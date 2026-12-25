@@ -536,7 +536,9 @@ class OneFrontMatterRule(unittest.TestCase):
         for name, text in (("two rules", self.PROSE), ("spaces after the dashes", self.PROSE.replace("---\n", "---  \n")),
                            ("a line of spaces", self.PROSE.replace("---\n\n", "---\n  \n", 1)),
                            ("blank lines first", "\n \n" + self.PROSE), ("an indented opening line", "\n " + self.FRONT),
-                           ("text first", "Text.\n\n" + self.FRONT), ("a no-break space first", "\u00a0\n" + self.FRONT),
+                           ("text first", "Text.\n\n" + self.FRONT), ("a zero-width space first", "\u200b" + self.FRONT),
+                           ("a no-break space, then prose", "\u00a0" + self.PROSE), ("a narrow no-break space first", "\u202f" + self.FRONT),
+                           ("a no-break space, then a space", "\u00a0 " + self.FRONT),
                            ("an empty block first", "---\n---\n\n" + self.PROSE[5:]),
                            ("closed by dots", self.PROSE.replace("\n\n---\n\nThe", "\n\n...\n\nThe"))):
             for newline in ("", "\r\n"):
@@ -549,11 +551,46 @@ class OneFrontMatterRule(unittest.TestCase):
                                          ("dots", self.FRONT.replace("\n---\n\nThe", "\n...\n\nThe"), "", False),
                                          ("a blank line first", "\n" + self.FRONT, "", False),
                                          ("many lines, spaces and tabs first", "\n \n\t\n      \n" + "\n" * 50 + self.FRONT, "", False),
+                                         ("a no-break space first", "\u00a0" + self.FRONT, "", False),
+                                         ("a no-break space, crlf and bom", "\u00a0" + self.FRONT, "\r\n", True),
+                                         ("lines of no-break spaces", "\u00a0\n\n \u00a0\u00a0\n" + self.FRONT, "", False),
                                          ("blank lines, crlf and bom", "\n \n" + self.FRONT, "\r\n", True)):
             with self.subTest(name):
                 found = self.read(text, newline, bom)
                 self.assertEqual([key for key, value in found.items() if value is None], [])
                 self.assertEqual((found["value"], found["options"], found["pagesize"]), ("T", "obsidian", "a4"))
+
+    def test_a_no_break_space_before_front_matter_is_taken_out_of_the_text(self):
+        from pdfmd_base.markdown import front_block_end, front_line_count
+        from pdfmd_reader.controls import repair_controls
+        for before, left in (("\u00a0", ""), ("\u00a0\u00a0", ""), ("\u00a0\n \u00a0\n", "\n \n"), ("\ufeff\u00a0", "\ufeff"), ("\n", "\n")):
+            with self.subTest(before=before):
+                text = before + self.FRONT + "\u00a0Kept.\n"
+                self.assertEqual(repair_controls(text), left + self.FRONT + "\u00a0Kept.\n")
+                self.assertEqual(text[front_block_end(text):], "\nThe rest.\n\u00a0Kept.\n")
+                self.assertEqual(front_line_count(text.split("\n")), text[:front_block_end(text)].count("\n"))
+        for text in ("\u00a0" + self.PROSE, "\u00a0Text.\n\n" + self.FRONT, "\u00a0", "\u00a0\u00a0Indented.\n", "\u200b" + self.FRONT):
+            with self.subTest(text=text):
+                self.assertEqual(repair_controls(text), text)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_no_break_space_before_front_matter_changes_no_output(self):
+        body = "---\ntitle: TheTitle\npdfmd-options: {markup: off, flavour: obsidian}\n---\n\n# One\n\n![[note]]\n"
+        with tempfile.TemporaryDirectory() as folder:
+            results = []
+            for before in ("", "\u00a0", "\u00a0\n"):
+                root = Path(folder, f"f{len(results)}")
+                root.mkdir()
+                (root / "a.md").write_text(before + body, encoding="utf-8")
+                (root / "note.md").write_text(before + "---\nx: y\n---\n\nNote.\n", encoding="utf-8")
+                done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "a.md", "-s", "--to", "html", "-o", "a.html"],
+                                      cwd=root, capture_output=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                results.append((root / "a.html").read_text(encoding="utf-8"))
+            self.assertIn("TheTitle", results[0])
+            self.assertIn("Note.", results[0])
+            self.assertNotIn("x: y", results[0])
+            self.assertEqual(results[1:], results[:1] * 2)
 
     def test_the_text_stays_whole(self):
         self.assertEqual(pdfmd.split_front_matter(self.PROSE), ({}, self.PROSE))
@@ -582,11 +619,12 @@ class OneFrontMatterRule(unittest.TestCase):
         self.assertEqual(pdfmd.strip_part_front_matter(text), "\nBody.\n")
 
     def test_blank_lines_first_are_allowed_as_pandoc_allows_them(self):
-        """Measured with Pandoc 3.13: any number of lines, empty or of spaces and tabs."""
+        """Measured with Pandoc 3.13: any number of lines, empty or of spaces and tabs. A no-break space is
+        passed over as well, which Pandoc does not do (3.35.182)."""
         for start in ("\n", "\n" * 200, "   \n", "\t\n", "      \n", "\n \n\t \n", "\ufeff\n"):
             with self.subTest(start=start):
                 self.assertTrue(pdfmd.has_yaml_frontmatter(start + self.FRONT))
-        for start in ("\f\n", "\v\n", "\u00a0\n", "\n ", "\n\t", "\n\ufeff", "<!-- c -->\n"):
+        for start in ("\f\n", "\v\n", "\u2007\n", "\n ", "\n\t", "\n\ufeff", "<!-- c -->\n"):
             with self.subTest(start=start):
                 self.assertFalse(pdfmd.has_yaml_frontmatter(start + self.FRONT))
 

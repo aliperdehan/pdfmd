@@ -63,20 +63,21 @@ class FrontPattern:
         return new + text[found.end():]
 
 
-FRONT_BLOCK_RE = FrontPattern(r"(?ms)\A\ufeff?(?:[ \t]*\n)*(?:---[ \t]*\n(?=[ \t]*\S)(?P<yaml>.*?)^(?:---|\.\.\.)"
+FRONT_BLOCK_RE = FrontPattern(r"(?ms)\A\ufeff?(?:[ \t\u00a0]*\n)*\u00a0*(?:---[ \t]*\n(?=[ \t]*\S)(?P<yaml>.*?)^(?:---|\.\.\.)"
                               r"|\+\+\+[ \t]*\n.*?^\+\+\+)[ \t]*(?:\n|$)")
 # Front matter as settings: the one rule for every lookup, Pandoc's own. `---` and then a blank line is a horizontal rule,
 # and the text up to a second rule is prose; `---` straight after `---` is an empty block, which has nothing to read. Any
 # number of lines that are empty or hold spaces and tabs may come first; the `---` itself is not indented. A block that is
-# no mapping (a sentence, a list) is text as well, which FrontPattern checks.
-BLANK_LINES = r"(?:[ \t]*\r?\n)*"
+# no mapping (a sentence, a list) is text as well, which FrontPattern checks. A no-break space before the block, which comes with
+# text copied from a web page and is not seen, is passed over; `front_margin()` takes it out of the text that Pandoc reads.
+BLANK_LINES = r"(?:[ \t\u00a0]*\r?\n)*\u00a0*"
 FRONT_MATTER = (BLANK_LINES + r"---[ \t]*\r?\n(?=[ \t]*\S)(?!(?:---|\.\.\.)[ \t]*\r?(?:\n|$))"
                 r"(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)")
 FRONT_MATTER_RE = FrontPattern(r"\A" + FRONT_MATTER, re.DOTALL)
 # The same block for what passes over it: a byte order mark may come first, and an empty block counts.
 FRONT_LINES_RE = FrontPattern(r"\A\ufeff?(?:" + FRONT_MATTER + "|" + BLANK_LINES + r"---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$))", re.DOTALL)
 # A metadata file is YAML from its first line, so a blank line after its `---` changes nothing there.
-METADATA_FENCE_RE = re.compile(r"\A" + BLANK_LINES + r"---[ \t]*\r?\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)", re.DOTALL)
+METADATA_FENCE_RE = re.compile(r"\A(?:[ \t]*\r?\n)*---[ \t]*\r?\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)", re.DOTALL)
 DISPLAY_MATH = r"(?<![\\$])(?:\\\\)*\$\$.*?(?<![\\$])(?:\\\\)*\$\$"
 THEMATIC_BREAK_RE = re.compile(r"^(?:(?:- *){3,}|(?:\* *){3,}|(?:_ *){3,})$")
 PARAGRAPH_BOUNDARY_RE = re.compile(r"(?:#{1,6}(?: |$)|(?:=+|-+) *$|" + THEMATIC_BREAK_RE.pattern[1:] + ")")
@@ -156,6 +157,14 @@ def container_lines(lines):
         paragraph = bool(trimmed and not PARAGRAPH_BOUNDARY_RE.match(trimmed))
 
 
+def front_margin(text: str) -> str:
+    """``text`` without the no-break spaces before its front matter, which Pandoc would take for text; as it is without front matter."""
+    if "\u00a0" not in text[:len(text) - len(text.lstrip("\ufeff\u00a0 \t\r\n"))] or FRONT_LINES_RE.match(text) is None:
+        return text
+    top, dashes, rest = text.partition("---")
+    return top.replace("\u00a0", "") + dashes + rest
+
+
 def front_block_end(text: str) -> int:
     """End of leading YAML or TOML, including its closing delimiter."""
     front = FRONT_BLOCK_RE.match(text)
@@ -215,8 +224,8 @@ def _yaml_problem(yaml, block: str) -> tuple[int, str] | None:
 
 def front_line_count(lines: list[str]) -> int:
     """How many of a document's lines its YAML front matter takes, with the blank lines before it."""
-    first = next((line for line in lines if line.strip("\ufeff \t\r")), "")
-    if not first.lstrip("\ufeff").startswith("---"):
+    first = next((line for line in lines if line.strip("\ufeff\u00a0 \t\r")), "")
+    if not first.lstrip("\ufeff\u00a0").startswith("---"):
         return 0
     text = "\n".join(lines)
     front = FRONT_LINES_RE.match(text)
