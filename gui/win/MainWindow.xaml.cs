@@ -50,6 +50,7 @@ public partial class MainWindow : Window
 
         var placement = WindowPlacement.Load();
         if (placement is not null) placement.ApplyTo(this);
+        else WindowPlacement.FirstTime(this);
 
         Theme.Apply(Theme.IsDark());
         _theme.Changed += OnThemeChanged;

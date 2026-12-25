@@ -312,6 +312,47 @@ internal static class SelfTest
             Near(600, window.Height, "height");
         });
 
+        Check("placement: a window that sticks out of the screen is brought back whole", () =>
+        {
+            var screen = WindowPlacement.Bounds();
+            var window = new Window();
+            new WindowPlacement { Left = screen.Right - 300, Top = screen.Bottom - 200, Width = 800, Height = 600 }.ApplyTo(window);
+            Near(screen.Right - 800, window.Left, "left");
+            Near(screen.Bottom - 600, window.Top, "top");
+            Near(800, window.Width, "width");
+            Near(600, window.Height, "height");
+        });
+
+        Check("placement: a window larger than the screen is made to fit", () =>
+        {
+            var screen = WindowPlacement.Bounds();
+            var window = new Window();
+            new WindowPlacement { Left = screen.Left + 26, Top = screen.Top + 26, Width = screen.Width + 40, Height = screen.Height + 40 }.ApplyTo(window);
+            Near(screen.Left, window.Left, "left");
+            Near(screen.Top, window.Top, "top");
+            Near(screen.Width, window.Width, "width");
+            Near(screen.Height, window.Height, "height");
+        });
+
+        Check("placement: a window snapped to the edge, its unseen border outside, stays where it is", () =>
+        {
+            var border = WindowPlacement.UnseenBorder();
+            True(border >= 7, $"the unseen border is {border} wide");
+            var window = new Window();
+            new WindowPlacement { Left = SystemParameters.WorkArea.Left - 7, Top = SystemParameters.WorkArea.Top, Width = 600, Height = 500 }.ApplyTo(window);
+            Near(SystemParameters.WorkArea.Left - 7, window.Left, "left");
+            Near(SystemParameters.WorkArea.Top, window.Top, "top");
+        });
+
+        Check("placement: the first window is centred and no larger than the screen", () =>
+        {
+            var window = new Window { Width = SystemParameters.WorkArea.Width + 40, Height = SystemParameters.WorkArea.Height + 40 };
+            WindowPlacement.FirstTime(window);
+            Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation, "startup location");
+            Near(SystemParameters.WorkArea.Width, window.Width, "width");
+            Near(SystemParameters.WorkArea.Height, window.Height, "height");
+        });
+
         Check("settings: the defaults allow a build and a server", () =>
         {
             var settings = new AppSettings();

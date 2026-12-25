@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.192a — 2026-12-25 — Colophon 0.5.38
+
+Pre-edit state: commit `41c9a7e6`.
+
+- Fix (Windows): the window opened partly outside a screen that is 1280 wide, with the
+  close and Build buttons out of reach. It asks for 1320 by 840 and Windows chose its
+  place; a saved place was corrected only when almost nothing of the window was left on a
+  screen.
+- Now a window without a saved place is centred and no larger than the work area. A saved one is
+  made to fit and moved back whole. The border that Windows does not draw may lie outside, so a
+  window snapped to an edge stays where it was.
+- Tests, on the Windows PC: `--selftest` 35 of 35 (four new, failing before), `--smoke` 34
+  of 34; real windows on a 1280 by 1024 screen. Not tried: several screens, a scaling
+  other than 100 %.
+
 ## v3.35.192 — 2026-12-25 — Colophon 0.5.37
 
 Pre-edit state: commit `327d77de`.
