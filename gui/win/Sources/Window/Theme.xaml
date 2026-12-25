@@ -8,6 +8,7 @@
   <SolidColorBrush x:Key="BorderBrush" Color="#D6D6D6" />
   <SolidColorBrush x:Key="ButtonBrush" Color="#FFFFFF" />
   <SolidColorBrush x:Key="ButtonHoverBrush" Color="#EDEDED" />
+  <SolidColorBrush x:Key="CaptionHoverBrush" Color="#E2E2E2" />
   <SolidColorBrush x:Key="TextBackgroundBrush" Color="#FFFFFF" />
   <SolidColorBrush x:Key="AccentBrush" Color="#2F6FBA" />
 
@@ -47,6 +48,42 @@
     <Style.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
         <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- The three buttons at the right of the title bar, in the size and with the signs of Windows' own. They take no keyboard focus, as Windows' do not. -->
+  <Style x:Key="CaptionButton" TargetType="Button">
+    <Setter Property="Width" Value="46" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{DynamicResource CaptionHoverBrush}" />
+      </Trigger>
+      <Trigger Property="Tag" Value="hot">
+        <Setter Property="Background" Value="{DynamicResource CaptionHoverBrush}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="#C42B1C" />
+        <Setter Property="Foreground" Value="White" />
       </Trigger>
     </Style.Triggers>
   </Style>

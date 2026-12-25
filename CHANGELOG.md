@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.199b — 2026-12-26 — Colophon 0.5.50
+
+Pre-edit state: commit `93e8ba94`.
+
+- New (Windows): the window draws its own title bar, which makes room for tabs in it. Minimise,
+  Maximise and Close have the size and the signs of Windows' own. The other three edges, dragging,
+  a double click, snapping, resizing at the top and the window's menu stay the work of Windows,
+  which is told what each part of the bar is; so the maximise button is known to it (the snap
+  layouts of Windows 11).
+- Constants: the bar's height (32) and the width of its buttons (46), which are Windows' own, and
+  the 2 pixels left free at the edge where a hidden taskbar comes back.
+- Tests, on a Windows 10 PC: `--selftest` 37 of 37 (one new), `--smoke` 35 of 35 (one new: what
+  Windows is told at the edges, the bar, its buttons and the page); by hand drag, double click,
+  maximise and restore, snap, resize at the top, Alt+Space, right click, hover and close.
+- Not tried: Windows 11, dark colours on screen, a taskbar that hides itself.
+
 ## v3.35.199a — 2026-12-26 — Colophon 0.5.49
 
 Pre-edit state: commit `b769e665`.

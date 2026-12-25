@@ -60,6 +60,20 @@ public partial class MainWindow : Window
     internal static bool IsLoneAlt(int message, nint command, nint key) =>
         message == 0x0112 && (command & 0xFFF0) == 0xF100 && key == 0;      // WM_SYSCOMMAND, SC_KEYMENU
 
+    /// <summary>For <c>--smoke</c>: how far the inside begins under the window's top edge, what Windows is told at the edge, the bar, the three buttons and the page, and at the left edge.</summary>
+    internal string FrameForSmoke()
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        WindowFrame.GetWindowRect(handle, out var window);
+        nint Ask(Point at) => WindowFrame.SendMessage(handle, 0x0084, 0, (nint)(((int)at.Y & 0xFFFF) << 16 | (int)at.X & 0xFFFF));
+        Point Middle(FrameworkElement e) => e.PointToScreen(new Point(e.ActualWidth / 2, e.ActualHeight / 2));
+        var top = TitleBar.PointToScreen(new Point(0, 0)).Y - window.Top;
+        var bar = Middle(TitleBar);
+        var parts = new[] { bar with { Y = window.Top + 2 }, bar, Middle(MinimiseButton), Middle(MaximiseButton), Middle(CloseButton), Middle(Web) };
+        return "top " + top + "; " + string.Join(" ", parts.Select(p => ((WindowFrame.Part)Ask(p)).ToString())) +
+            "; left " + Ask(new Point(window.Left + 2, bar.Y + 200));
+    }
+
     internal bool IsSmoke { get; set; }
     internal PageStorage PageSettings => _pageStorage;
     internal void FlushPageSettings() { _pageStorageTimer.Stop(); _pageStorage.Save(); }
@@ -141,7 +155,22 @@ public partial class MainWindow : Window
         System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)?.AddHook(
             (nint _, int message, nint command, nint key, ref bool handled) => { handled |= IsLoneAlt(message, command, key); return 0; });
         Theme.ApplyTitleBar(this, Theme.IsDark());
+        new WindowFrame(this, TitleBar, MaximiseButton).Attach();
     }
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        var maximised = WindowState == WindowState.Maximized;
+        TitleBar.BorderThickness = new Thickness(0, maximised ? 0 : 1, 0, 0);      // at the edge of the screen there is nothing to set it off from
+        MaximiseButton.Content = maximised ? "\uE923" : "\uE922";
+        System.Windows.Automation.AutomationProperties.SetName(MaximiseButton, maximised ? "Restore" : "Maximise");
+    }
+
+    private void Minimise_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    private void Maximise_Click(object sender, RoutedEventArgs e) => WindowFrame.Toggle(this);
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {

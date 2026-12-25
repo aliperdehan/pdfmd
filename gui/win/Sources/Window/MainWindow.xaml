@@ -5,18 +5,48 @@
         Title="Colophon" Width="1320" Height="840" MinWidth="720" MinHeight="480"
         WindowStartupLocation="Manual" Background="{DynamicResource WindowBrush}"
         Foreground="{DynamicResource ForegroundBrush}" Closing="Window_Closing"
-        SourceInitialized="Window_SourceInitialized" PreviewKeyDown="Window_PreviewKeyDown">
+        SourceInitialized="Window_SourceInitialized" PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged">
   <Grid>
     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- The studio page owns everything: menus, Build, the PDF and the log. The window adds nothing around it. -->
-    <wv2:WebView2 x:Name="Web" Grid.Row="0" />
+    <!-- The window's own title bar (WindowFrame.cs). What is no button in it moves the window. The line at its top stands for the
+         edge that Windows draws at the other three sides. -->
+    <Border x:Name="TitleBar" Grid.Row="0" Height="32" Background="{DynamicResource WindowBrush}"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="MinimiseButton" Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimise"
+                  AutomationProperties.Name="Minimise" Click="Minimise_Click" />
+          <Button x:Name="MaximiseButton" Style="{StaticResource CaptionButton}" Content="&#xE922;"
+                  AutomationProperties.Name="Maximise" Click="Maximise_Click" />
+          <Button x:Name="CloseButton" Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" ToolTip="Close"
+                  AutomationProperties.Name="Close" Click="Close_Click" />
+        </StackPanel>
+        <TextBlock x:Name="TitleText" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                  <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </DockPanel>
+    </Border>
+
+    <!-- The studio page owns everything below: menus, Build, the PDF and the log. -->
+    <wv2:WebView2 x:Name="Web" Grid.Row="1" />
 
     <!-- Shown only when there is something to say that the page cannot: no folder yet, the server did not start or stopped. -->
-    <Border x:Name="StatusBar" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource PanelBrush}"
+    <Border x:Name="StatusBar" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource PanelBrush}"
             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
       <DockPanel>
         <Button x:Name="OpenButton" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Open Folder…"

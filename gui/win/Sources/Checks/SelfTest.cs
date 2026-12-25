@@ -362,6 +362,20 @@ internal static class SelfTest
             True(!MainWindow.IsLoneAlt(0x0111, 0xF100, 0), "another message");
         });
 
+        Check("title bar: the top edge resizes, its buttons are buttons, the rest moves the window", () =>
+        {
+            WindowFrame.Part At(double y, bool maximised = false, bool inBar = true, bool control = false, bool max = false) =>
+                WindowFrame.At(y, 8, maximised, inBar, control, max);
+            Equal(WindowFrame.Part.Top, At(3), "the top edge");
+            Equal(WindowFrame.Part.Top, At(3, control: true), "the top edge above a button");
+            Equal(WindowFrame.Part.Caption, At(20), "the bar");
+            Equal(WindowFrame.Part.Client, At(20, control: true), "a button");
+            Equal(WindowFrame.Part.Maximise, At(20, control: true, max: true), "the maximise button");
+            Equal(WindowFrame.Part.Caption, At(0, maximised: true), "the top of a maximised window");
+            Equal(WindowFrame.Part.Maximise, At(0, maximised: true, control: true, max: true), "the maximise button in the corner of the screen");
+            Equal(WindowFrame.Part.Client, At(60, inBar: false), "the page");
+        });
+
         Check("settings: the defaults allow a build and a server", () =>
         {
             var settings = new AppSettings();
