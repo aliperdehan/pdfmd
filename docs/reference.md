@@ -823,7 +823,9 @@ writer name: html, latex/tex, typst, plain/txt, docx, ...), or just give
 -o is a directory) -- `-o notes.html` needs no separate --to. An explicit
 --to always wins over the filename. A PDF engine (-e/--engine, or the
 fallback list below) is only relevant, and only required to be installed,
-when the target is actually PDF. A document can request its own default
+when the target is actually PDF. `--pdf-engine`, Pandoc's name for it, is
+the same option as -e, for a Markdown document, a `.tex` file and a build
+with the cache alike; of several the last one counts. A document can request its own default
 engine with a `pdfmd-options: {pdf-engine: lualatex}` (or `engine:`)
 front-matter key -- one engine name/alias, or a family keyword (`tex`,
 `html`, `typst`, `office`) to restrict automatic fallback to that

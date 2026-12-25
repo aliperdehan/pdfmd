@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.197 — 2026-12-25
+
+Pre-edit state: commit `d55542b6`.
+
+- Fixed: `--pdf-engine NAME`, Pandoc's spelling of `-e NAME`, was only passed on to
+  Pandoc. Where pdfmd runs LaTeX itself, for a `.tex` file and with `--cache`, it was
+  dropped without a word and LuaLaTeX made the PDF; in an ordinary build the engine was
+  right, but pdfmd prepared the document for another one, and the closing line and the
+  build record named that other one. It is the same option as `-e` now, with its lists,
+  families, notes and refusals; of several the last one counts (before, `--pdf-engine`
+  always won). `-e` and a document's `pdf-engine:` were never affected.
+- Fixed: an engine named by a path from the folder pdfmd was started in (`-e bin/xelatex`)
+  was not found, because the build runs in another folder.
+- Changed with it: `--pdf-engine` with an output that is no PDF gets the same warning as
+  `-e` (`--engine is ignored for --to html`).
+- Tests: four in tests/test_engine_chain.py, one of them real builds of a `.tex` file and
+  with the cache; tried by hand with xelatex, pdflatex, prince, a path and an unknown
+  name. The fault was found on the Windows PC; the repair was not tried there.
+
 ## v3.35.196b — 2026-12-25 — Colophon 0.5.48
 
 Pre-edit state: commit `1b48bdc6`.

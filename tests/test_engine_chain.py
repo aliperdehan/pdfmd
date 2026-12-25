@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -86,6 +88,53 @@ class Chain(unittest.TestCase):
         self.assertEqual(self.select(None, calibre=None), ["lualatex", "xelatex", "typst", "weasyprint"])
         self.assertEqual(self.select(None), ["lualatex", "xelatex", "typst", "weasyprint", "calibre"])      # v3.29.1: a last resort
         self.assertEqual(self.select("html"), ["weasyprint"])
+
+
+class PandocsSpelling(unittest.TestCase):
+    """v3.35.197: `--pdf-engine` was only passed on to Pandoc, so a `.tex` file and a build with the cache were made by LuaLaTeX without a word."""
+
+    def parsed(self, *words):
+        return pdfmd.build_parser().parse_known_args([*words, "a.md"])
+
+    def test_it_is_the_engine_option_and_nothing_of_it_goes_to_pandoc(self):
+        for words in (["--pdf-engine", "xelatex"], ["--pdf-engine=xelatex"], ["-e", "xelatex"], ["-e", "typst", "--pdf-engine", "xelatex"], ["--pdf-engine=typst", "-e", "xelatex"]):
+            with self.subTest(words):
+                named, extras = self.parsed(*words)
+                self.assertEqual((named.engine, extras), ("xelatex", []))
+
+    def test_its_options_still_go_to_pandoc(self):
+        for words in (["--pdf-engine-opt=-shell-escape"], ["--pdf-engine-opt", "-shell-escape"]):
+            with self.subTest(words):
+                named, extras = self.parsed("--pdf-engine=xelatex", *words)
+                self.assertEqual((named.engine, extras), ("xelatex", words))
+
+    def test_a_program_named_by_a_path_is_found_from_another_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder).resolve() / "bin" / "xelatex"
+            program.parent.mkdir()
+            program.write_text("", encoding="utf-8")
+            before = Path.cwd()
+            os.chdir(folder)
+            try:
+                for option in ("-e", "--pdf-engine"):
+                    self.assertEqual(Path(self.parsed(option, os.path.join("bin", "xelatex"))[0].engine).resolve(), program)
+                self.assertEqual(self.parsed("-e", "bin/none")[0].engine, "bin/none")
+                self.assertEqual(self.parsed("-e", "xelatex")[0].engine, "xelatex")
+            finally:
+                os.chdir(before)
+
+    @unittest.skipUnless(shutil.which("pandoc") and shutil.which("lualatex") and shutil.which("xelatex"), "needs Pandoc, LuaLaTeX and XeLaTeX")
+    def test_a_tex_file_and_a_cached_build_use_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tex, md = Path(folder) / "t.tex", Path(folder) / "m.md"
+            tex.write_text("\\documentclass{article}\\begin{document}Hello\\end{document}\n", encoding="utf-8")
+            md.write_text("Hello.\n", encoding="utf-8")
+            for source, more in ((tex, []), (md, ["--cache"])):
+                with self.subTest(source.name):
+                    done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), str(source), "--pdf-engine", "xelatex", *more], capture_output=True, text=True, encoding="utf-8", errors="replace")
+                    self.assertEqual(done.returncode, 0, done.stderr)
+                    self.assertIn("(xelatex)", done.stdout + done.stderr)
+                    self.assertNotIn(b"LuaTeX", source.with_suffix(".pdf").read_bytes())
 
 
 class OldTypst(unittest.TestCase):

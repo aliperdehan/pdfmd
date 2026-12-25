@@ -39,7 +39,7 @@ PANDOC_VALUES = frozenset("""
     --default-image-extension --defaults --dpi --email-obfuscation --eol --epub-chapter-level --epub-cover-image --epub-embed-font
     --epub-metadata --epub-subdirectory --extract-media --figure-caption-position --filter --highlight-style --id-prefix
     --include-after-body --include-before-body --include-in-header --indented-code-classes --ipynb-output --log --lua-filter
-    --markdown-headings --math-method --metadata --number-offset --pdf-engine --pdf-engine-opt --reference-doc --reference-location
+    --markdown-headings --math-method --metadata --number-offset --pdf-engine-opt --reference-doc --reference-location
     --request-header --resource-path --shift-heading-level-by --split-level --syntax-definition --syntax-highlighting --tab-stop
     --table-caption-position --title-prefix --toc-depth --top-level-division --track-changes --typst-input --variable --variable-json
     --wrap
@@ -74,10 +74,13 @@ def with_pass_through(arguments: list[str], extras: list[str], *, data_dir=False
 
 
 class EngineRequest(argparse.Action):
-    """Keep the last engine as usual and count explicit occurrences for profiles."""
+    """Keep the last engine as usual and count explicit occurrences for profiles. A program named by a path from the folder
+    pdfmd was started in keeps its place: the build runs in another folder."""
 
     def __call__(self, parser, namespace, values, option_string=None):
         namespace.engine_occurrences = getattr(namespace, "engine_occurrences", 0) + 1
+        if values and os.path.dirname(values) and os.path.isfile(os.path.expanduser(values)):
+            values = os.path.abspath(os.path.expanduser(values))
         setattr(namespace, self.dest, values)
 
 
@@ -201,8 +204,7 @@ class Parser(argparse.ArgumentParser):
             named.paper = ",".join(filter(None, (size, orientation)))
         if getattr(named, "_persona_stylesheet", False):
             del named._persona_stylesheet
-            if named.engine is None and named.to != "html" and not any(
-                    token == "--pdf-engine" or token.startswith("--pdf-engine=") for token in extras):
+            if named.engine is None and named.to != "html":
                 named.engine = "html"
         # Keep D229's Pandoc data search in its original position among defaults.
         forward = named.data_dir is not None and named.install is None and not named.fix
@@ -710,7 +712,7 @@ def build_parser() -> argparse.ArgumentParser:
                         dest="destination_cwd",
                         help="save PDFs in the current working directory")
     parser.add_argument("-f", "--font", default=None, help="font to use if glyph fallback is needed")
-    parser.add_argument("-e", "--engine", action=EngineRequest, nargs="?", const="", default=None,
+    parser.add_argument("-e", "--engine", "--pdf-engine", action=EngineRequest, nargs="?", const="", default=None,
                         help="PDF engine, family (tex/html/typst/office), numeric shortcut, or alias; run "
                              "--check-dependencies to see engine choices. 'soffice' (family 'office') is "
                              "a last-resort fallback for Markdown/Pandoc input -- Pandoc -> .docx -> "
