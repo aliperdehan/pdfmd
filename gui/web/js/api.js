@@ -140,18 +140,7 @@
   }
   // Looking at a file and saving it are done in no time; opening one is not limited (a cloud folder may have to fetch it first).
   const quick = () => +store.get("set.serverAnswerMs", bySchema.serverAnswerMs.default) || 0;
-  // The Windows shell (gui/win/) builds for the page: its native side runs pdfmd, hands the lines back and names the PDF it made.
-  // The answer has the shape POST /api/build will have (lines, then {ok, seconds, output}), so that call replaces this one when it lands.
-  const host = () => (window.__colophonHost && window.__colophonHost.build && window.NATIVE ? window.__colophonHost : null);
-  let builtPdf = null;        // the project path of the PDF the host built last: the PDF tab shows it (GET /api/raw)
-  const hostBuild = (opts, onLine) => new Promise(resolve => {
-    const h = host(), answered = { yes: false };
-    const finish = (r, note) => { clearTimeout(quiet); h.onLine = h.onDone = null; if (note) onLine(note); resolve(r); };
-    const quiet = h.answerSeconds > 0 ? setTimeout(() => { if (!answered.yes) finish({ ok: false, failed: true, seconds: 0, output: "" }, "The window did not answer the build."); }, h.answerSeconds * 1000) : 0;
-    h.onLine = line => { answered.yes = true; onLine(line); };
-    h.onDone = r => { answered.yes = true; if (r.ok && r.pdf) builtPdf = r.pdf; finish({ ok: !!r.ok, failed: !r.ok, seconds: r.seconds || 0, output: r.output || "" }); };
-    window.NATIVE.post({ type: "command", command: "build", file: opts.file || "", engine: opts.engine || "" });
-  });
+  let builtPdf = null;        // the project path of the PDF that was built last: the PDF tab shows it (GET /api/raw)
   // The version each file had when it was read: {mtime, hash}. A save sends it back, and the core answers 409 when the content on disk is
   // another one (an older core knows only the time).
   // Beside it how the file is written (BOM, line endings), which only reading it tells: one that is gone and is written again gets the same.
@@ -203,7 +192,6 @@
     checks: async () => ({ note: "Checks are not connected to the core yet.", items: [] }),
     syntaxes: async () => { try { const r = await fetch("syntax/syntaxes.json"); return r.ok ? await r.json() : null; } catch { return null; } },   // the table the editor colours by (a static file of the page)
     build: (opts, onLine) => {
-      if (host() && !opts.format) return hostBuild(opts, onLine);          // an export is the server's everywhere
       const t0 = performance.now();
       return (async () => {
         try {
@@ -274,9 +262,9 @@
     themes: F.themes,                                                   // the colours of themes/*.cottheme, by name
     standIn: (n, t) => standIn(n, t),
     validate: fixture.validate,
-    pdfUrl: () => (builtPdf ? "/api/raw?path=" + encodeURIComponent(builtPdf) + "&v=" + Date.now() : fixture.pdfUrl()),   // the PDF the host built, else the demo's
+    pdfUrl: () => (builtPdf ? "/api/raw?path=" + encodeURIComponent(builtPdf) + "&v=" + Date.now() : fixture.pdfUrl()),   // the PDF that was built, else the demo's
     rawUrl: async p => (await probe) ? "/api/raw?path=" + encodeURIComponent(p) : null,   // GET /api/raw: a picture or a PDF of the project, as it is (null: the demo has none)
-    stoppable: async exporting => (await probe) && (exporting || !host()),                    // the build runs in the core, which can end it
+    stoppable: () => probe,                                             // the build runs in the core, which can end it
     live: () => probe,                                                  // true when the core answers
     fileVersion: p => versions[p] ?? null,
     chooseLineEnding: (p, end) => { wanted[p] = { ...wanted[p], convertLineEnding: end }; },                // the next save gives it to every line

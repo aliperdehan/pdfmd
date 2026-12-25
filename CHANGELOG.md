@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.207c — 2026-12-26 — Colophon 0.5.66
+
+Pre-edit state: commit `3353871c`.
+
+- Build made the folder's main document, without a word, when the open Markdown file was
+  newer than the page's list of files: another program had just written it. The same
+  happened for good to every file past the first 5000 of a large folder. A file that the
+  list lacks is now judged by its name, and the list is asked for again when such a file
+  is opened.
+- Every window builds through the server now, so the page's way of asking the Windows
+  window for a build (`hostBuild` in `gui/web/js/api.js`) is gone.
+- Found by the Windows smoke test. Tests: a new document, a new bibliography and a list that was cut
+  short; tried with a real server and browser.
+
 ## v3.35.207b — 2026-12-26 — Colophon 0.5.65
 
 Pre-edit state: commit `b8e2fc18`.
