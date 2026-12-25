@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.59; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.60; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -332,7 +332,8 @@ the lines, and asks for one of the versions where both changed the same lines.
 #### Build and its problems
 - The result record gives the place of a TeX error in its fields: the warning `tex-error-location` carries `source` and
   `line` (built, 3.35.95). The line is the start of the text LaTeX stopped at, so it can be a line early in a paragraph.
-- `error.summary` is the sentence every client shows (built, 3.35.101): pdfmd picks it from the message, no client does.
+- `error.summary` is the sentence every client shows (built, 3.35.101): pdfmd picks it from the message, no client does. An earlier output that could not be
+  replaced is named with what to do (open in another program or write-protected; 3.35.203).
 - A PDF that another engine made because the first one failed is a success with a strip: "Built with typst, because lualatex
   failed: ...", Go to Line, Show Log (built, 3.35.102: `notice` in the record; the Mac's strip in orange, the page above the
   PDF). Without it a formula that stands in the PDF as raw code passed as "Built".

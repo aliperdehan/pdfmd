@@ -1,5 +1,40 @@
 # Changelog — pdfmd.py
 
+## v3.35.203a — 2026-12-26 — Colophon 0.5.60
+
+Pre-edit state: commit `357d2f1f`.
+
+- A nested menu that finds no room at its right opens at the left of its parent, and with
+  no room at either side below its row. It was pushed back over the row under the pointer,
+  so a click on "Export As" beside Build chose the first format instead. Found by hand in
+  the Windows window.
+- The state the page tells a window carries `building`: true from the press on Build or an
+  export until it has ended, so that a window can ask before it closes over one.
+- The right button on a file in Files offers Open and, for a document, "Pin as the Main
+  Document". The browser's own menu (Back, Reload, Print) no longer appears in the side
+  panel, but for its fields and for selected text.
+- Tests: in the self-test, both levels of the nested menu, the row menus, and what a window is told
+  during a build; a real browser with a real pointer at 1200, 715, 480 and 360 pixels.
+
+## v3.35.203 — 2026-12-26
+
+Pre-edit state: commit `e8be4506`.
+
+- When the output cannot be replaced because another program holds it or it is
+  write-protected, the build record's `error.summary` says so: "report.docx cannot be
+  replaced: it is open in another program or write-protected. Close it there and try
+  again." Before, a window showed Pandoc's "withBinaryFile: permission denied" or Python's
+  "[Errno 13]". Found by hand in the Windows window.
+- It is said only when the message names the whole path of an earlier output of this
+  build: an input that may not be read keeps its own message. Windows is known by its
+  error numbers (5, 32, 33), as its words are in the system's language. `error.message`
+  and the terminal are unchanged.
+- Not covered: a new file in a folder that may not be written, which still shows the
+  program's words.
+- Tests: Pandoc's, Python's and Windows' forms, an input of the same name, and a real
+  write-protected Word file; tried by hand with Word, PDF and HTML on the Mac. The Windows
+  numbers are tested as text only.
+
 ## v3.35.202 — 2026-12-26 — Colophon 0.5.59
 
 Pre-edit state: commit `cadd728e`.

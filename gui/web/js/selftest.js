@@ -415,6 +415,15 @@
       await window.appOpen(other); $("#buildMore").click(); check("the menu beside Build has it ticked", clickMenuHas("✓ Pin as the Main Document")); window.appCloseMenus();
       window.appCommand("file.pinMain"); await sleep(60); check("the command takes the pin away again", S.project.main === was && !S.project.mainPinned); await window.appOpen(cur); }
 
+    // a nested menu never lies over the row it belongs to, and a file's row has its own menu
+    { $("#buildMore").click(); const parent = $$(".popover .mi.sub").find(r => r.textContent.startsWith("Export As")); parent.dispatchEvent(new MouseEvent("mouseenter")); const over = (a, b) => a.left < b.right - 3 && b.left < a.right - 3 && a.top < b.bottom - 1 && b.top < a.bottom - 1, box = r => r.getBoundingClientRect(), subs = () => $$(".popover");
+      check("Export As beside Build opens beside its row", subs().length === 2 && !over(box(subs()[1]), box(parent)) && box(subs()[1]).left >= 4 && box(subs()[1]).right <= innerWidth - 5, JSON.stringify([box(subs()[1]), box(parent)]));
+      const deeper = $$(".mi.sub", subs()[1])[0]; deeper.dispatchEvent(new MouseEvent("mouseenter")); check("... and the one inside it too", subs().length === 3 && !over(box(subs()[2]), box(deeper)), JSON.stringify([box(subs()[2]), box(deeper)])); window.appCloseMenus();
+      $("#rail [data-panel=files]").click(); await sleep(40); const right = r => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 60, clientY: 200 }); r.dispatchEvent(e); return e.defaultPrevented; }, rows = $$("#side .row:not(.dir)"), md = rows.find(r => r.querySelector(".pin")), plain = rows.find(r => !r.querySelector(".pin") && r.querySelector(".i"));
+      check("the right button on a document offers Open and the pin", right(md) && $$(".popover .mi").map(r => r.textContent).join() === "Open,Pin as the Main Document"); window.appCloseMenus();
+      check("... on another file only Open", right(plain) && $$(".popover .mi").map(r => r.textContent).join() === "Open"); window.appCloseMenus();
+      check("... and beside the rows no menu at all", right($("#side")) && !$(".popover")); }
+
     // settings: the schema, platforms, validation
     $("#rail [data-panel=settings]").click(); await sleep(60);
     const tabs = $$("#side .stabs button").map(b => b.textContent);
@@ -497,6 +506,9 @@
       check("the window can put a tab in another place", window.appMoveTab("notes.md", 0) && S.tabs[0] === "notes.md" && paths() === S.tabs.join() && last().cur === "report.md", paths());
       check("... and past the end is the end", window.appMoveTab("notes.md", 99) && S.tabs[S.tabs.length - 1] === "notes.md" && paths() === S.tabs.join() && window.appMoveTab("notes.md", -5) && S.tabs[0] === "notes.md", paths());
       check("... a tab that is not there goes nowhere", !window.appMoveTab("nothing.md", 0) && !await window.appCloseTab("nothing.md") && S.tabs.join() === ["notes.md", ...others(order)].join() + (order.includes("report.md") ? "" : ",report.md"), S.tabs.join());
+      { const real = window.api.build, seen = sent.length; let during; window.api.build = async () => { during = last().building; return { ok: false, stopped: true, message: "" }; };
+        window.appCommand("file.build"); await soon(() => during !== undefined); await soon(() => !last().building); window.api.build = real;
+        check("the window is told that a build runs, and that it has ended", during === true && last().building === false && sent.length > seen, String(during)); }
       check("then the page's own row of tabs is gone", $("#tabs").getClientRects().length === 0);
       const css = getComputedStyle($("#topbar")), dot = document.createElement("i"); document.body.append(dot); const shown = c => { dot.style.color = c; return getComputedStyle(dot).color; };
       check("the window is told the colours of the top row", shown(last().look.back) === css.backgroundColor && shown(last().look.text) === css.color && shown(last().look.line) === css.borderBottomColor && last().look.dark === (document.documentElement.dataset.look === "dark"), JSON.stringify(last().look));
