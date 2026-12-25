@@ -410,6 +410,15 @@ PART_FENCE = ":::::::"
 PART_MARK_RE = re.compile("(?m)^" + re.escape(PART_FENCE) + r' \{\.pdfmd-part pdfmd-keep="(yes|no)"\}$')
 
 
+def reader_of_marked_parts(reader: str | None) -> str | None:
+    """The reader, made to read the divs of ``wrap_part``: GitHub's Markdown and the plain CommonMark and Markdown variants take them
+    for text, and then every part would be printed. Pandoc's own Markdown reads them already."""
+    name = (reader or "markdown").casefold()
+    if name in ("markdown", "commonmark_x") or not name.startswith(("markdown", "gfm", "commonmark")) or name.rfind("+fenced_divs") > name.rfind("-fenced_divs"):
+        return reader
+    return f"{reader}+fenced_divs"
+
+
 def wrap_part(text: str, keep: bool) -> str:
     """``text`` as a fenced div that pdfmd_lua/select.lua keeps or drops once pandoc-crossref has numbered the whole."""
     return '%s {.pdfmd-part pdfmd-keep="%s"}\n\n%s\n\n%s\n' % (PART_FENCE, "yes" if keep else "no",

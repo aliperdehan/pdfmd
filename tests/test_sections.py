@@ -464,6 +464,21 @@ class EndToEnd(unittest.TestCase):
                 for block in re.split(r"\n\n(?=\\)", body):
                     self.assertIn(block, full)
 
+    def test_a_section_of_a_document_read_as_gfm_is_that_section_in_every_writer(self):
+        """The whole document goes in with the rest marked to be dropped; without front matter it is read as gfm, which took the marks for text (3.35.172)."""
+        texts = {"titled": "# T\n\nLead.\n\n## A\n\nIn A.\n\n## B\n\nIn B.\n\n| x |\n|---|\n| 1 |\n\n## C\n\nIn C.\n", "several": "# A\n\nIn A.\n\n# B\n\nIn B.\n\n# C\n\nIn C.\n",
+                 "none": "Lead.\n\n## A\n\nIn A.\n\n## B\n\nIn B.\n"}
+        for name, text in texts.items():
+            (self.root / f"{name}.md").write_text(text, encoding="utf-8")
+            for writer, extra in (("html", []), ("typst", []), ("rst", []), ("latex", []), ("html", ["--from", "commonmark"]), ("html", ["--from", "markdown_strict"])):
+                with self.subTest(document=name, writer=writer, extra=extra):
+                    done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), f"{name}.md#B", "--to", writer, "-o", "part.out", *extra], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    made = (self.root / "part.out").read_text(encoding="utf-8")
+                    self.assertIn("In B.", made)
+                    for other in ("In A.", "In C.", ":::", "pdfmd-part", "pdfmd-keep"):
+                        self.assertNotIn(other, made)
+
     def test_the_default_output_name_never_replaces_the_document_build(self):
         (self.root / "doc.md").write_text(DOCUMENT, encoding="utf-8")
         self.assertEqual(self.pdfmd("doc#onlyapart").returncode, 0)

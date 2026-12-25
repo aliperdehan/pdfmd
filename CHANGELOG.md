@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.172 — 2026-12-25
+
+Pre-edit state: commit `3a78fc69`.
+
+- Fixed: **`pdfmd doc.md#Section` printed the whole document, without a word**, when the document
+  has no front matter and the output is HTML, Typst or another writer except LaTeX. Such builds
+  number the whole document and then drop the other parts, which are marked with fenced divs;
+  a file without front matter is read as GitHub's Markdown, where those marks are plain text, so
+  nothing was dropped. The reader of a section build now always reads fenced divs. The fault is
+  older than the title change of 3.35.171.
+- Also for `--from gfm`, `commonmark`, `markdown_strict` and the like. A reader named with
+  `-fenced_divs` gets them back for a section build, since the marks need them.
+- Tests: in tests/test_sections.py, three documents (one title, several top-level headings, none)
+  to HTML, Typst, reStructuredText and LaTeX, and with two named readers; 15 of these cases
+  failed before.
+- Not tried by a test: Word and OpenDocument, which use the same filter.
+
 ## v3.35.171 — 2026-12-25
 
 Pre-edit state: commit `514a6826`.
