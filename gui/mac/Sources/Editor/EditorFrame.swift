@@ -97,8 +97,9 @@ extension NSSplitView {
 /// button that shows the result. Build says what it will make when the pointer rests on it; while it runs it is Stop. Its menu has the rest of what makes files.
 final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
     weak var owner: EditorWindowController?
-    private static let build = NSToolbarItem.Identifier("build"), result = NSToolbarItem.Identifier("result"), side = NSToolbarItem.Identifier("sidebar")
+    private static let build = NSToolbarItem.Identifier("build"), result = NSToolbarItem.Identifier("result"), side = NSToolbarItem.Identifier("sidebar"), insert = NSToolbarItem.Identifier("insert")
     private(set) var sideItem: NSToolbarItemGroup?
+    private(set) var insertItem: NSMenuToolbarItem?
     private(set) var buildItem: NSMenuToolbarItem?
     private(set) var resultItem: NSToolbarItemGroup?
 
@@ -113,7 +114,7 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(toolbar) }
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [Self.side, .flexibleSpace, Self.build, Self.result] }
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [Self.side, .flexibleSpace, Self.insert, Self.build, Self.result] }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         switch id {
@@ -129,6 +130,18 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
             if #available(macOS 26.0, *) { item.style = .prominent }
             buildItem = item
             refresh()
+            return item
+        case Self.insert:
+            let item = NSMenuToolbarItem(itemIdentifier: id)
+            item.label = "Insert"
+            item.toolTip = "Insert"
+            item.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "Insert")
+            item.isBordered = true
+            item.showsIndicator = false
+            let menu = NSMenu()
+            menu.delegate = self
+            item.menu = menu
+            insertItem = item
             return item
         case Self.side:
             let item = pane(id, "Sidebar", "sidebar.leading", #selector(pressSidebar(_:)))
@@ -176,13 +189,15 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
     @objc func pressSidebar(_ sender: Any?) { owner?.toggleSidePanel(sender) }
     @objc func pressResult(_ sender: Any?) { owner?.togglePreview(sender) }
 
-    /// The menu beside Build, made when it opens: the same commands as in the menu bar, so their names and keys are the table's.
+    /// The menus of Build and Insert, made when they open: the same commands as in the menu bar, so their names and keys are the table's.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        for id in ["file.build", "file.buildWhole", "-", "view.log", "file.export"] {
+        let inserts = CommandTable.shared.menus.first { $0.title == "Insert" }?.items ?? []
+        for id in menu === insertItem?.menu ? inserts : ["file.build", "file.buildWhole", "-", "view.log", "file.export"] {
             if id == "-" { menu.addItem(.separator()); continue }
             guard let command = CommandTable.shared.commands[id] else { continue }
             let item = NSMenuItem(title: command.title, action: nil, keyEquivalent: "")
+            item.identifier = NSUserInterfaceItemIdentifier(id)
             if id == "file.export" { item.submenu = ExportTable.makeMenu() }
             else if let action = CommandTable.shared.action(id) {
                 item.action = Selector(action.selector)

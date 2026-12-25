@@ -37,6 +37,7 @@ jobs:
           "$app" --gen 1 "$work/gen.md"           # a generated document of 1 MB: the settings check jumps to its middle
           "$app" --smoke-syntax
           "$app" --smoke-keys ../../tests/fixtures/shortcut-cases.json
+          "$app" --smoke-insert ../../tests/fixtures/insert-cases.json
           "$app" --smoke-sidebar ../../tests/fixtures/outline-cases.json
           "$app" --smoke "$work/small.md"
           "$app" --smoke-prefs "$work/gen.md"

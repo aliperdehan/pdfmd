@@ -282,50 +282,14 @@
   });
 
   // ---------- toolbar and insert templates --------------------------------------------------------------------------------------
-  // A template is plain text; "¦" marks where the cursor goes (the same list would live in pdfmd, so a plain editor offers it too). Its name and
-  // key are the command's.
-  const T = {
-    "format.bold": "**¦**", "format.italic": "*¦*", "format.code": "`¦`", "format.list": "- ¦",
-    "insert.comment": "<!-- ¦ -->", "insert.codeBlock": "```\n¦\n```", "insert.div": "::: ¦\n\n:::",
-    "insert.calculation": "::: calc\n¦V = 20.60 - 0.00 = {ans:2dp} mL.\n:::",
-    "insert.image": "![¦](figure.png)", "insert.link": "[¦](https://)", "insert.table": "| ¦A | B |\n|---|---|\n| 1 | 2 |",
-    "insert.math": "$¦$", "insert.displayMath": "$$\n¦\n$$", "insert.footnote": "[^¦]", "insert.citation": "[@¦]", "insert.pageBreak": "<!-- pagebreak -->\n¦",
-  };
-  // A template TOGGLES: pressing it again where it was just put (or around what it wrapped) takes it out again.
-  //  - a WRAPPER (bold, italic, code, link, comment, math, footnote, citation, code block, display math) wraps the selection; with the
-  //    selection already inside its marks, or the cursor between them, it unwraps;
-  //  - any other (div, calc, image, table, list, page break) is put in once; the same key pressed with the cursor in what it inserted removes it.
-  const WRAP = new Set(["format.bold", "format.italic", "format.code", "insert.link", "insert.comment", "insert.math", "insert.displayMath", "insert.codeBlock", "insert.footnote", "insert.citation"]);
-  function insert(key) {
-    const tpl = T[key], at = tpl.indexOf("\u00A6"), text = tpl.replace("\u00A6", "");
-    const ed = S.editor, all = ed.getText(), sel = ed.selection();
-    if (WRAP.has(key) && at >= 0) {
-      const pre = tpl.slice(0, at), post = tpl.slice(at + 1), chosen = all.slice(sel.from, sel.to);
-      let around = all.slice(sel.from - pre.length, sel.from) === pre && all.startsWith(post, sel.to);
-      if (key === "format.bold" || key === "format.italic") {                          // stars: **x** is bold, *x* italic, ***x*** both: judge by the run of stars around the selection
-        let l = 0, r = 0; while (all[sel.from - 1 - l] === "*") l++; while (all[sel.to + r] === "*") r++;
-        const run = Math.min(l, r); around = key === "format.bold" ? run >= 2 : run % 2 === 1;
-      }
-      if (around) {                                                      // the marks around the selection: take them off
-        ed.replaceRange(sel.from - pre.length, sel.to + post.length, chosen, sel.from - pre.length, sel.from - pre.length + chosen.length); S.last = null; return;
-      }
-      if (chosen.length >= pre.length + post.length && chosen.startsWith(pre) && chosen.endsWith(post)) {            // the selection includes the marks
-        const inner = chosen.slice(pre.length, chosen.length - post.length); ed.replaceRange(sel.from, sel.to, inner, sel.from, sel.from + inner.length); S.last = null; return;
-      }
-      ed.replaceRange(sel.from, sel.to, pre + chosen + post, sel.from + pre.length, sel.from + pre.length + chosen.length); S.last = null; return;
-    }
-    const last = S.last;                                                                                                // the same template again, in what it inserted
-    if (last && last.key === key && last.file === S.cur && all.slice(last.from, last.from + last.text.length) === last.text && sel.from >= last.from && sel.to <= last.from + last.text.length) {
-      ed.replaceRange(last.from, last.from + last.text.length, "", last.from, last.from); S.last = null; return;
-    }
-    ed.replaceRange(sel.from, sel.to, text, sel.from + (at >= 0 ? at : text.length));
-    S.last = { key, file: S.cur, from: sel.from, text };
+  // What Insert and Format put in stands in the command table, what they do to the text in js/insert.js.
+  function insert(id) {
+    const ed = S.editor, sel = ed.selection(), again = S.last && S.last.id === id && S.last.file === S.cur ? S.last : null;
+    const e = AppInsert.edit(S.commands.commands[id], ed.getText(), sel.from, sel.to, again);
+    ed.replaceRange(e.from, e.to, e.put, e.selFrom, e.selTo);
+    S.last = e.last && { ...e.last, id, file: S.cur };
   }
-  function heading(level) {
-    const sel = S.editor.selection(), text = S.editor.getText(), start = text.lastIndexOf("\n", sel.from - 1) + 1, end = text.indexOf("\n", sel.from) < 0 ? text.length : text.indexOf("\n", sel.from);
-    const line = text.slice(start, end).replace(/^#{1,6}\s+/, "");
-    S.editor.setSelection(start, end); S.editor.replaceSelection(level ? "#".repeat(level) + " " + line : line, false);
-  }
+  const heading = level => insert(level ? "format.heading" + level : "format.text");
   // [character, LaTeX]: the document stays ASCII-only by default (setting symbolInsert = ascii: `$\\alpha$`, or `\\alpha` when the cursor is already in math)
   const SYMBOLS = {
     Greek: [["\u03B1","\\alpha"],["\u03B2","\\beta"],["\u03B3","\\gamma"],["\u03B4","\\delta"],["\u03B5","\\varepsilon"],["\u03B6","\\zeta"],["\u03B7","\\eta"],["\u03B8","\\theta"],["\u03BB","\\lambda"],["\u03BC","\\mu"],["\u03BD","\\nu"],["\u03BE","\\xi"],["\u03C0","\\pi"],["\u03C1","\\rho"],["\u03C3","\\sigma"],["\u03C4","\\tau"],["\u03C6","\\varphi"],["\u03C7","\\chi"],["\u03C8","\\psi"],["\u03C9","\\omega"],["\u0394","\\Delta"],["\u0398","\\Theta"],["\u039B","\\Lambda"],["\u03A0","\\Pi"],["\u03A3","\\Sigma"],["\u03A6","\\Phi"],["\u03A8","\\Psi"],["\u03A9","\\Omega"]],
@@ -616,10 +580,11 @@
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
     "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
     "view.reload": reload, "view.codeMirror": () => switchEditorKind("codemirror"), "view.plainBox": () => switchEditorKind("plain"),
-    "format.heading1": () => heading(1), "format.heading2": () => heading(2), "format.heading3": () => heading(3), "format.text": () => heading(0),
     "window.nextTab": () => cycleTab(1), "window.previousTab": () => cycleTab(-1),
   };
-  for (const id of Object.keys(T)) COMMANDS[id] = () => insert(id);
+  // Insert and Format: every command of the table that puts something into the text.
+  const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.heading) !== undefined; };
+  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => insert(id); }
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
@@ -641,7 +606,7 @@
     if (S.waiting) { e.preventDefault(); e.stopPropagation(); S.waiting(e); return; }          // a new shortcut is being pressed (settings)
     if (e.key === "Escape" && S.layout === "focus") setLayout("split");
     const id = S.keys.get(AppKeys.pressed(e));
-    if (!id || (id in T && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field
+    if (!id || (puts(id) && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field
     e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
     if (!e.repeat) COMMANDS[id]();                                                           // a key that is held down is pressed once (a second Build would be Stop)
   }
@@ -780,7 +745,9 @@
       ch.onmessage = e => { $("#live").innerHTML = e.data.html; }; ch.postMessage({ hello: true }); return;
     }
     S.channel = new BroadcastChannel("app-preview"); S.channel.onmessage = e => { if (e.data.hello && S.lastHtml) S.channel.postMessage({ html: S.lastHtml }); };
-    [S.project, S.schema, S.settings, S.exports, S.syntaxes, S.commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.commands()]);
+    let commands;
+    [S.project, S.schema, S.settings, S.exports, S.syntaxes, commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.commands()]);
+    takeCommands(commands);
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
     window.appColours = colourText; colourText(window.__colophonColours);

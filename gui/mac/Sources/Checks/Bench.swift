@@ -259,7 +259,7 @@ enum Smoke {
         check("nor one that a command of another kind of window has", switchItem.keyEquivalent == "s" && Shortcuts.current().refused["window.switchMode"] == "insert.calculation")
         // the menu bar shows the commands of the window in front, and a key stands on one item only
         func visible(_ m: NSMenu) -> [NSMenuItem] { m.items.filter { !$0.isHidden }.flatMap { [$0] + ($0.submenu.map(visible) ?? []) } }
-        for (kind, menus, there, gone) in [("text", "Colophon File Edit View Window", "Wrap Lines", "Thumbnails"), ("pdf", "Colophon File Edit View Window", "Thumbnails", "Wrap Lines"),
+        for (kind, menus, there, gone) in [("text", "Colophon File Edit View Insert Format Window", "Wrap Lines", "Thumbnails"), ("pdf", "Colophon File Edit View Window", "Thumbnails", "Wrap Lines"),
                                            ("html", "Colophon File Edit View Window", "Show Source", "Build"), ("studio", "Colophon File Edit View Insert Format Window", "Calculation", "Show Preview")] {
             app.showCommands(for: kind)
             let tops = NSApp.mainMenu!.items.filter { !$0.isHidden }, all = visible(NSApp.mainMenu!), titles = all.map(\.title)
@@ -292,7 +292,7 @@ enum Smoke {
         check("Open… offers every file, not only the types the app declares", PDFSmoke.wait(2) { panel.limits != nil } && panel.limits == [], "\(panel.limits.map(\.description) ?? "the panel was not begun")")
         func holder(of key: String) -> String? { var found: String?; func look(_ m: NSMenu) { for i in m.items { if i.keyEquivalent == key, i.keyEquivalentModifierMask == [.option, .command] { found = i.title }; i.submenu.map(look) } }; look(NSApp.mainMenu!); return found }
         let inStudio = holder(of: "t"); app.showCommands(for: "pdf"); let inPDF = holder(of: "t"); app.showCommands(for: "text")
-        check("option-command-T is a table in the studio and the side bar of a PDF", inStudio == "Table" && inPDF == "Hide Sidebar" && holder(of: "t") == nil, "\(inStudio ?? "nil") \(inPDF ?? "nil")")
+        check("option-command-T is a table where text is written and the side bar of a PDF", inStudio == "Table" && inPDF == "Hide Sidebar" && holder(of: "t") == "Table", "\(inStudio ?? "nil") \(inPDF ?? "nil")")
         Settings.set("keySwitchMode", "none"); app.showCommands(for: "text")
         check("none leaves the item without a key", switchItem.keyEquivalent.isEmpty)
         Settings.set("keySwitchMode", nil); app.showCommands(for: "text")

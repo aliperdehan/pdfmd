@@ -580,11 +580,29 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     }
     @objc func togglePreview(_ sender: Any?) { studio.toggle() }
     @objc func toggleSidePanel(_ sender: Any?) { split.toggleSidebar(sender) }
+
+    /// A command of the Insert or Format menu, by its id in the command table. Chosen again at once, it takes out what it put in.
+    @objc func insertTemplate(_ sender: Any?) {
+        let tv = parts.textView
+        guard let id = (sender as? NSMenuItem)?.identifier?.rawValue, let command = CommandTable.shared.commands[id]?.insert, tv.isEditable, let storage = tv.textStorage else { return }
+        let windows = (document as? EditorDocument)?.lineEnding.name == "CRLF"
+        let last = lastInsert.flatMap { $0.id == id ? $0.last : nil }
+        let e = Insert.edit(command, in: storage.mutableString, selection: tv.selectedRange(), last: last, lineEnd: windows ? "\r\n" : "\n")
+        guard tv.shouldChangeText(in: e.range, replacementString: e.put) else { return }
+        storage.replaceCharacters(in: e.range, with: e.put)
+        tv.didChangeText()
+        tv.setSelectedRange(e.selection)
+        tv.scrollRangeToVisible(e.selection)
+        lastInsert = e.last.map { (id, $0) }
+        window?.makeFirstResponder(tv)
+    }
+    private var lastInsert: (id: String, last: Insert.Last)?
     @objc func previewAsHTML(_ sender: Any?) { studio.setMode(pdf: false) }
     @objc func previewAsPDF(_ sender: Any?) { studio.setMode(pdf: true) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(showBuildLog(_:)) { return builder.hasLog }
+        if item.action == #selector(insertTemplate(_:)) { return parts.textView.isEditable && (document as? EditorDocument)?.lineEnding.name != "CR" }        // the rule reads lines by their line feeds
         if item.action == #selector(exportAs(_:)) {
             ExportAvailability.ensureLoaded()
             guard let format = ExportTable.format(item.representedObject as? String ?? "") else { return false }

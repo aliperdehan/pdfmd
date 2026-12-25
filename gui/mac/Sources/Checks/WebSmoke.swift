@@ -170,7 +170,7 @@ enum WebSmoke {
         check("... and loses it", PDFSmoke.wait(5) { menu.update(); return only.state == .off && both.state == .on }, "\(c.state["checked"] ?? "")")
         check("command-9 is called Last Tab here", last.title == "Last Tab", last.title)
         check("the menu bar is the studio's when its window is in front", CommandTable.kind(of: c.window) == "studio" && CommandTable.kind(of: nil) == "text")
-        let table = CommandTable.shared, own = table.commands.filter { $0.value.kinds == ["studio"] }.keys.sorted()
+        let table = CommandTable.shared, own = table.commands.keys.filter { id in table.commands[id]!.kinds?.contains("studio") == true && ["pageCommand:", "insertTemplate:", "toggleSidePanel:"].contains(table.action(id)?.selector) }.sorted()
         let known = js(c, "JSON.stringify(\(JSONEncoder.quoted(own.joined(separator: " "))).split(' ').filter(id => !window.appHas(id)))") as? String
         check("the page has every one of them", own.count > 20 && known == "[]", known ?? "nil")
 

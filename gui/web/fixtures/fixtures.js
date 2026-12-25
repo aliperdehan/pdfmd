@@ -3983,135 +3983,191 @@ window.FIXTURES = {
     "title": "Comment",
     "mac": "⌘/",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "<!-- ¦ -->",
+    "wraps": true
    },
    "insert.codeBlock": {
     "title": "Code Block",
     "mac": "⌥⌘C",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "```\n¦\n```",
+    "wraps": true,
+    "block": true
    },
    "insert.div": {
     "title": "Div (:::)",
     "mac": "⌥⌘B",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "::: ¦\n§\n:::",
+    "block": true
    },
    "insert.calculation": {
     "title": "Calculation",
     "mac": "⌥⌘K",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "::: calc\n¦V = 20.60 - 0.00 = {ans:2dp} mL.\n:::",
+    "block": true
    },
    "insert.image": {
     "title": "Image",
     "mac": "⌥⌘I",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "![¦](figure.png)"
    },
    "insert.link": {
     "title": "Link",
     "mac": "⌘K",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "[¦](https://)",
+    "wraps": true
    },
    "insert.table": {
     "title": "Table",
     "mac": "⌥⌘T",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "| ¦A | B |\n|---|---|\n| 1 | 2 |",
+    "block": true
    },
    "insert.math": {
     "title": "Inline Math",
     "mac": "⇧⌘M",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "$¦$",
+    "wraps": true
    },
    "insert.displayMath": {
     "title": "Display Math",
     "mac": "⌥⌘M",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "$$\n¦\n$$",
+    "wraps": true,
+    "block": true
    },
    "insert.footnote": {
     "title": "Footnote",
     "mac": "⌥⌘F",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "[^¦]",
+    "wraps": true
    },
    "insert.citation": {
     "title": "Citation",
     "mac": "⇧⌘K",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "[@¦]",
+    "wraps": true
    },
    "insert.pageBreak": {
     "title": "Page Break",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "<!-- pagebreak -->\n¦",
+    "block": true
    },
    "format.bold": {
     "title": "Bold",
     "mac": "⌘B",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "**¦**",
+    "wraps": true
    },
    "format.italic": {
     "title": "Italic",
     "mac": "⌘I",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "*¦*",
+    "wraps": true
    },
    "format.code": {
     "title": "Code",
     "mac": "⇧⌘E",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "text": "`¦`",
+    "wraps": true
    },
    "format.heading1": {
     "title": "Heading 1",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "heading": 1
    },
    "format.heading2": {
     "title": "Heading 2",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "heading": 2
    },
    "format.heading3": {
     "title": "Heading 3",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "heading": 3
    },
    "format.text": {
     "title": "Normal Text",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "heading": 0
    },
    "format.list": {
     "title": "Bullet List",
     "in": [
+     "text",
      "studio"
-    ]
+    ],
+    "lines": "- "
    },
    "window.minimise": {
     "title": "Minimize",

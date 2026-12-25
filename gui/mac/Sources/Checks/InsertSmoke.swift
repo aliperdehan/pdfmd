@@ -1,0 +1,89 @@
+import Cocoa
+
+/// `pdfmdedit --smoke-insert CASES`: Insert and Format against the cases all clients share (tests/fixtures/insert-cases.json), then in an editor window (never shown):
+/// the menu's commands do what the cases say, one undo takes a command back, a Windows file keeps its line ends, a read-only file is left alone.
+enum InsertSmoke {
+    static func run(_ cases: String) {
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        var failures = 0
+        func check(_ name: String, _ ok: Bool, _ detail: String = "") {
+            print("\(ok ? "ok  " : "FAIL") \(name) \(detail)")
+            if !ok { failures += 1 }
+        }
+        /// "a «word» b" as a text and its selection, and back.
+        func read(_ s: String) -> (NSString, NSRange) {
+            let from = (s as NSString).range(of: "«").location, to = (s as NSString).range(of: "»").location - 1
+            return (s.replacingOccurrences(of: "«", with: "").replacingOccurrences(of: "»", with: "") as NSString, NSRange(location: from, length: to - from))
+        }
+        func shown(_ text: NSString, _ s: NSRange) -> String {
+            let marked = NSMutableString(string: text)
+            marked.insert("»", at: NSMaxRange(s)); marked.insert("«", at: s.location)
+            return marked as String
+        }
+        let list = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: cases)))) as? [[String: Any]] ?? []
+        var wrong: [String] = []
+        for c in list {
+            guard let command = CommandTable.shared.commands[c["command"] as! String]?.insert else { wrong.append("\(c["command"]!) puts nothing in"); continue }
+            var (text, selection) = read(c["text"] as! String), last: Insert.Last?
+            for want in c["after"] as! [String] {
+                let e = Insert.edit(command, in: text, selection: selection, last: last)
+                (text, selection, last) = (text.replacingCharacters(in: e.range, with: e.put) as NSString, e.selection, e.last)
+                if shown(text, selection) != want { wrong.append("\(c["why"]!): \(shown(text, selection).debugDescription), wanted \(want.debugDescription)"); break }
+            }
+        }
+        check("the \(list.count) shared cases", !list.isEmpty && wrong.isEmpty, wrong.first ?? "")
+
+        let fm = FileManager.default, dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("colophon-smoke-insert-\(getpid())")
+        try! fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        func open(_ name: String, _ bytes: Data) -> EditorWindowController {
+            let url = dir.appendingPathComponent(name)
+            try! bytes.write(to: url)
+            guard let c = Smoke.open(url)?.controller else { print("FAIL open \(name)"); exit(1) }
+            return c
+        }
+        func press(_ id: String, _ c: EditorWindowController) {
+            let item = NSMenuItem(title: id, action: #selector(EditorWindowController.insertTemplate(_:)), keyEquivalent: "")
+            item.identifier = NSUserInterfaceItemIdentifier(id)
+            guard c.validateMenuItem(item) else { return }
+            c.insertTemplate(item)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))        // the undo group closes
+        }
+        let c = open("a.md", Data("one word\n".utf8)), tv = c.parts.textView
+        tv.setSelectedRange(NSRange(location: 4, length: 4))
+        press("format.bold", c)
+        check("Bold in the window", tv.string == "one **word**\n" && tv.selectedRange() == NSRange(location: 6, length: 4), "\(tv.string.debugDescription) \(tv.selectedRange())")
+        check("it is an edit of the document", c.document?.isDocumentEdited == true)
+        tv.undoManager?.undo()
+        check("one undo takes it back", tv.string == "one word\n", tv.string.debugDescription)
+        tv.setSelectedRange(NSRange(location: 8, length: 0))
+        press("insert.table", c); press("insert.table", c)
+        check("the same command again takes a table out", tv.string == "one word\n", tv.string.debugDescription)
+        press("insert.table", c)
+        tv.insertText("x", replacementRange: tv.selectedRange())
+        press("insert.table", c)
+        check("after typing in it, it is another table", tv.string.components(separatedBy: "|---|---|").count == 3)
+
+        let w = open("windows.md", Data("one\r\ntwo\r\n".utf8)), wv = w.parts.textView
+        wv.setSelectedRange(NSRange(location: 0, length: 3))
+        press("insert.codeBlock", w)
+        check("a Windows file gets Windows line ends", wv.string == "```\r\none\r\n```\r\n\r\ntwo\r\n", wv.string.debugDescription)
+        press("insert.codeBlock", w)
+        check("... and gives them back", wv.string == "one\r\ntwo\r\n", wv.string.debugDescription)
+        wv.setSelectedRange(NSRange(location: 6, length: 0))
+        press("format.heading2", w); press("format.list", w)
+        check("a heading and a list in it", wv.string == "one\r\n- ## two\r\n", wv.string.debugDescription)
+
+        let r = open("latin.md", Data([0x61, 0xe9, 0x62])), before = r.parts.textView.string
+        press("format.bold", r)
+        check("a read-only file is left alone", r.parts.textView.string == before)
+
+        if let menu = c.bar.insertItem?.menu {
+            c.bar.menuNeedsUpdate(menu)
+            check("the bar's Insert has the Insert menu's commands", menu.items.first { !$0.isSeparatorItem }?.title == "Comment" && menu.items.contains { $0.title == "Table" } && menu.items.contains { $0.title == "Citation" },
+                  "\(menu.items.map(\.title))")
+        } else { check("the bar has Insert", false) }
+        print(failures == 0 ? "INSERT SMOKE OK" : "INSERT SMOKE FAILED (\(failures))")
+        exit(failures == 0 ? 0 : 1)
+    }
+}

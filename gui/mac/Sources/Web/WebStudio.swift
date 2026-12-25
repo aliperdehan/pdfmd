@@ -552,12 +552,13 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     @objc func selectLastTab(_ sender: Any?) { command("tabLast") }
     @objc func fitPage(_ sender: Any?) { command("tabLast") }   // the View menu's command-9 item: "Zoom to Fit" in a PDF window, "Last Tab" elsewhere
     /// Every command that only the studio has (the Insert and Format menus, the layouts ...): the page does it, by its id in the command table.
+    @objc func insertTemplate(_ sender: Any?) { pageCommand(sender) }        // as the editor's window, with the page's own text
     @objc func toggleSidePanel(_ sender: Any?) { pageCommand(sender) }        // the editor's window has it too, with a sidebar of its own
     @objc func pageCommand(_ sender: Any?) { if let id = (sender as? NSMenuItem)?.identifier?.rawValue { command(id) } }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(pageCommand(_:)), #selector(toggleSidePanel(_:)): item.state = (state["checked"] as? [String] ?? []).contains(item.identifier?.rawValue ?? "") ? .on : .off
+        case #selector(pageCommand(_:)), #selector(insertTemplate(_:)), #selector(toggleSidePanel(_:)): item.state = (state["checked"] as? [String] ?? []).contains(item.identifier?.rawValue ?? "") ? .on : .off
         case #selector(saveDocument(_:)): item.title = "Save"
         case #selector(newTab(_:)): item.title = "New Tab"
         case #selector(fitPage(_:)): item.title = "Last Tab"

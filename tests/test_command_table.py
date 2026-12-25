@@ -16,6 +16,7 @@ TABLE = json.loads((ROOT / "gui" / "web" / "commands.json").read_text(encoding="
 WEB = ROOT / "gui" / "web"
 PAGE = (WEB / "js" / "app.js").read_text(encoding="utf-8")
 KINDS = ("text", "pdf", "html", "studio", "browser")
+PUTS = {"text", "lines", "heading"}             # what an Insert or Format command puts into the text, see gui/web/js/insert.js
 MAC = (ROOT / "gui" / "mac" / "Sources" / "App" / "Commands.swift").read_text(encoding="utf-8")
 
 
@@ -26,7 +27,7 @@ class CommandTable(unittest.TestCase):
         self.assertEqual([item for item, times in placed.items() if times > 1], [])
         for ident, command in TABLE["commands"].items():
             self.assertTrue(command["title"].strip(), ident)
-            self.assertLessEqual(set(command), {"title", "mac", "win", "setting", "in"}, ident)
+            self.assertLessEqual(set(command), {"title", "mac", "win", "setting", "in", "text", "wraps", "block", "lines", "heading"}, ident)
             self.assertTrue(set(command.get("in", KINDS)) <= set(KINDS) and command.get("in", KINDS), ident)
         self.assertLessEqual(set(TABLE["noAppMenu"]), set(next(menu["items"] for menu in TABLE["menus"] if menu["id"] == "app")))
         self.assertLessEqual(set(TABLE["noAppMenu"].values()), {menu["id"] for menu in TABLE["menus"]} - {"app"})
@@ -34,7 +35,29 @@ class CommandTable(unittest.TestCase):
     def test_the_mac_does_every_command(self):
         actions = re.findall(r'^        "([\w.]+)": \("\w+:?", \d+\),$', MAC, re.M)
         lists = re.findall(r'"([\w.]+)"', re.search(r"static let lists: Set = \[(.*)\]", MAC)[1])
-        self.assertEqual(sorted(actions + lists), sorted(ident for ident, command in TABLE["commands"].items() if command.get("in") not in (["studio"], ["browser"])))      # the studio's go to its page
+        puts = [ident for ident, command in TABLE["commands"].items() if PUTS & set(command)]                  # one action, `insertTemplate:`
+        self.assertEqual(sorted(actions + lists + puts), sorted(ident for ident, command in TABLE["commands"].items() if command.get("in") not in (["studio"], ["browser"])))      # the studio's go to its page
+
+    def test_what_a_command_puts_in_is_said_once_and_whole(self):
+        for ident, command in TABLE["commands"].items():
+            with self.subTest(ident):
+                self.assertEqual(bool(PUTS & set(command)), ident.startswith(("insert.", "format.")))
+                self.assertLessEqual(len(PUTS & set(command)), 1)
+                self.assertEqual(command.get("text", "¦").count("¦"), 1)
+                self.assertFalse({"wraps", "block"} & set(command) and "text" not in command)
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_insert_and_format_in_the_page(self):
+        """The Mac editor runs the same cases (`--smoke-insert`)."""
+        script = """
+        require(process.argv[1] + '/js/insert.js'); const assert = require('assert'), table = require(process.argv[1] + '/commands.json').commands;
+        for (const c of require(process.argv[2])) { let shown = c.text, last = null;
+          for (const want of c.after) {
+            const text = shown.replace('«', '').replace('»', ''), e = AppInsert.edit(table[c.command], text, shown.indexOf('«'), shown.indexOf('»') - 1, last), out = text.slice(0, e.from) + e.put + text.slice(e.to);
+            shown = out.slice(0, e.selFrom) + '«' + out.slice(e.selFrom, e.selTo) + '»' + out.slice(e.selTo); last = e.last; assert.equal(shown, want, c.why); } }
+        """
+        done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "insert-cases.json")], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_the_mac_asks_every_window_about_its_menu_items(self):
         """AppKit calls `validateMenuItem` only of a class that says it has one: without the protocol's name it is dead code (no ticks, no titles)."""
@@ -47,8 +70,9 @@ class CommandTable(unittest.TestCase):
         self.assertGreater(found, 3)
 
     def test_the_page_has_the_commands_of_the_studio(self):
-        block = PAGE.split("  const COMMANDS = {", 1)[1].split("  };", 1)[0] + PAGE.split("  const T = {", 1)[1].split("  };", 1)[0]
+        block = PAGE.split("  const COMMANDS = {", 1)[1].split("  };", 1)[0]
         page = re.findall(r'"([a-z]+\.\w+)": ', block) + ["file.export"]            # Export As opens a list
+        page += [ident for ident, command in TABLE["commands"].items() if PUTS & set(command)]
         self.assertEqual([ident for ident, times in Counter(page).items() if times > 1], [])
         self.assertLessEqual({ident for ident, command in TABLE["commands"].items() if {"studio", "browser"} & set(command.get("in", ()))}, set(page))
         for ident in page:
@@ -90,7 +114,7 @@ class CommandTable(unittest.TestCase):
 const t = require(process.argv[1] + '/commands.json').commands, out = {};
 for (const id in t) if (!t[id].in || t[id].in.includes('studio')) out[id] = [keyOf(t[id], true), label(keyOf(t[id], true), true), keyOf(t[id], false), label(keyOf(t[id], false), false)];
 console.log(JSON.stringify(out));"""))
-        page = {ident: keys for ident, keys in found.items() if f'"{ident}": ' in PAGE}
+        page = {ident: keys for ident, keys in found.items() if f'"{ident}": ' in PAGE or PUTS & set(TABLE["commands"][ident])}
         for ident, (mac, mac_shown, win, win_shown) in page.items():
             self.assertEqual(bool(mac), bool(win), ident)
             self.assertEqual(mac_shown, TABLE["commands"][ident].get("mac", "").replace("Return", "↩").replace("Tab", "⇥"), ident)

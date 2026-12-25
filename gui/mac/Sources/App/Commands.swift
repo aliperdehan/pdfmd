@@ -8,6 +8,7 @@ struct CommandTable {
         let title: String
         let key: String?        // "⇧⌘S": the modifiers in the order ⌃⌥⇧⌘, then a character or Tab, Up, Down, Return, Space
         let setting: String?    // the setting that holds the key instead, where it is not `shortcut.<id>` (Shortcuts.swift)
+        let insert: Insert.Command?     // what an Insert or Format command puts into the text
         let kinds: [String]?    // the windows that have it: text, pdf, html, studio (and browser, the page outside this app); nil = every one
     }
 
@@ -90,12 +91,12 @@ struct CommandTable {
             throw NSError(domain: "CommandTable", code: 1, userInfo: [NSLocalizedDescriptionKey: "not a command table"])
         }
         menus = menuList.map { Menu(title: $0["title"] as? String ?? "", items: $0["items"] as? [String] ?? []) }
-        commands = table.compactMapValues { c in (c["title"] as? String).map { Command(title: $0, key: c["mac"] as? String, setting: c["setting"] as? String, kinds: c["in"] as? [String]) } }
+        commands = table.compactMapValues { c in (c["title"] as? String).map { Command(title: $0, key: c["mac"] as? String, setting: c["setting"] as? String, insert: Insert.Command(c), kinds: c["in"] as? [String]) } }
     }
 
     /// What a menu item of this command sends; nil when this app has no such command. What only the studio does, its page does (`pageCommand:`, by the id).
     func action(_ id: String) -> (selector: String, tag: Int)? {
-        CommandTable.actions[id] ?? (commands[id]?.kinds == ["studio"] ? ("pageCommand:", 0) : nil)
+        CommandTable.actions[id] ?? (commands[id]?.insert != nil ? ("insertTemplate:", 0) : commands[id]?.kinds == ["studio"] ? ("pageCommand:", 0) : nil)
     }
 
     /// The kind of window that is in front, for the menu bar. Without one the menus are the editor's.

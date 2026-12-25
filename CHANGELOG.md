@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.117a — 2026-12-25 — Colophon 0.5.3
+
+Pre-edit state: commit `14b6b615`.
+
+- **Insert and Format work in the Mac's editor window**, which had neither: bold, italic,
+  code, headings, lists, links, pictures, tables, code blocks, divs, calculations, maths,
+  footnotes, citations, comments and page breaks, by the menus, by the studio's keys and
+  by the new plus in the bar. One Undo takes a command back; a Windows file keeps its line
+  ends; a read-only file is left alone.
+- **The studio's own commands are better for it.** A div, a table, a calculation or a page
+  break chosen with text selected threw that text away; now a div takes it in and the
+  others go after it. A block put into the middle of a line broke the line; now it gets
+  blank lines around it, only where they are missing. Bullet List marks every selected
+  line, and takes the marks away when all have one. The same command again at once gives
+  the text back as it was.
+- What a command puts in stands in `gui/web/commands.json` (`text`, `wraps`, `block`,
+  `lines`, `heading`), what it does to the text in `gui/web/js/insert.js` and
+  `gui/mac/Sources/Editor/Insert.swift`.
+- Tests: tests/fixtures/insert-cases.json, run for the page by tests/test_command_table.py
+  and for the Mac by the new `--smoke-insert`, which also tries them in a window; the
+  page's self-test; the app's other checks. Not verified by hand: the plus and its menu on
+  the real screen.
+
 ## v3.35.117 — 2026-12-25
 
 Pre-edit state: commit `ba940ac6`.
