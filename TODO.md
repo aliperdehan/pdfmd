@@ -225,5 +225,5 @@ is low priority.
 ## In other repositories
 
 - [ ] inkmd: a quote right after a list is read as a paragraph; fix upstream, re-vendor [routes.md: A quote after a list in the built-in parser]
-- [ ] kits: the kits move under `templates/`, before the first theme [kits.md: Room for themes in the kits repository]
+- [ ] kits: the kits move under `templates/`, now, not with the themes [kits.md: Room for themes in the kits repository]
 - [ ] kits: follow-ups for apa7, mla, moderncv and the class kits [kits.md: Follow-ups in the kits repository]

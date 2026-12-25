@@ -370,6 +370,14 @@ Each step lands by itself, with its tests, and leaves every window usable.
 10. Windows keeps CodeMirror as its editor: a native text control was measured (below) and is not built (the author's
     decision, 25 December 2026).
 
+#### Checks for steps 7 and 9
+The author's five checks for the page redrawn and for the Settings window (26 December 2026). Neither step is done before all five hold.
+1. Screenshots before and after, at the same window size and with the same document.
+2. Every state is looked at: loading, empty, error and disabled.
+3. Selecting something or moving the pointer over it never moves the layout.
+4. A last pass that only removes things.
+5. An empty state is never shown while something is still loading.
+
 #### To measure before building on it
 - Step 4: the time from opening the sidebar to a filled one, with the server starting cold. Measured on 25 December 2026: 0.2 s
   to the server's address, 0.02 s to the list of files, 0.05 s for the login shell the app starts it in. So the server starts

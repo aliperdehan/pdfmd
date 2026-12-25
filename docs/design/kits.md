@@ -286,7 +286,8 @@ variable fonts without bold, abstract placement).
 Not built. The graphical editor (colophon.md) offers a new project made from a kit.
 
 ### Room for themes in the kits repository
-Not built. The kits lie in the root of `pdfmd-kits` today. Wanted: the kits under `templates/`, so that `themes/` has room
+Not built; to be done now, ahead of the themes, which wait for Colophon 0.6 (26 December 2026). The kits lie in the root of
+`pdfmd-kits` today. Wanted: the kits under `templates/`, so that `themes/` has room
 beside them ([container.md](container.md), "Picture themes"); this comes before the first theme.
 - Installing goes on working: pdfmd looks for a kit in the folders of a repository down to `kit-search-depth` (3) levels.
   Tried on a copy with the kits moved: pdfmd 3.34.643 found all ten, and `apa7` by its name.
