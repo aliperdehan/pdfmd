@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.170e — 2026-12-25 — Colophon 0.5.28
+
+Pre-edit state: commit `d791bec2`.
+
+- Fix: **Return and Paste gave a file with Windows line ends a second kind of them** in the Mac
+  editor: Return put in a bare line feed, and pasted text kept its own. Both take what ends the
+  file's lines now (CRLF, CR or LF), Paste as one step for Undo; a drop and the Services menu
+  too. The page never had the fault: it reads and writes such a file as a whole.
+- Fix: Control-Return and Option-Return put in U+2028 or a bare line feed; they are Return now.
+- Tests: ten checks in `pdfmdedit --smoke-typing`, in both text engines; seven of them failed in
+  each engine before.
+- Not verified by hand: a drop and the Services menu.
+- Tests: the count of coloured pixels asks AppKit once for each colour instead of once for each
+  pixel; `pdfmdedit --smoke` takes 8 s instead of 148, with the same counts.
+
 ## v3.35.170d — 2026-12-25 — Colophon 0.5.27
 
 Pre-edit state: commit `d1cea757`.

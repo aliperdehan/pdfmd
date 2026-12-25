@@ -22,6 +22,7 @@ enum TypingSmoke {
             engine = e
             print("TextKit \(e)")
             lines(dir, pictures)
+            lineEnds(dir)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -52,6 +53,29 @@ enum TypingSmoke {
         doc.controller!.window!.layoutIfNeeded()
         turn()
         return Window(doc: doc, c: doc.controller!)
+    }
+
+    /// What is put into a file with Windows (or old Mac) line ends has them too.
+    private static func lineEnds(_ dir: URL) {
+        set([:])
+        let board = NSPasteboard(name: NSPasteboard.Name("colophon-smoke-typing-\(getpid())"))        // never the user's own
+        defer { board.releaseGlobally() }
+        for (name, end) in [("CRLF", "\r\n"), ("CR", "\r"), ("LF", "\n")] {
+            let w = open(dir, "ends-\(name)-\(engine).md", "one\(end)two\(end)"), tv = w.tv
+            tv.setSelectedRange(NSRange(location: 3, length: 0))
+            tv.insertNewline(nil); turn()
+            check("\(name): Return", w.text == "one\(end)\(end)two\(end)" && tv.selectedRange().location == 3 + end.utf16.count, "\(w.text.debugDescription) \(tv.selectedRange())")
+            board.clearContents(); board.setString("a\nb\r\nc", forType: .string)
+            _ = tv.readSelection(from: board, type: .string); turn()
+            check("\(name): pasted lines", w.text == "one\(end)a\(end)b\(end)c\(end)two\(end)", w.text.debugDescription)
+            tv.undoManager?.undo(); turn()
+            check("\(name): one undo takes the paste back", w.text == "one\(end)\(end)two\(end)" || w.text == "one\(end)two\(end)", w.text.debugDescription)
+            w.close()
+        }
+        let n = open(dir, "none-\(engine).md", "one")
+        n.tv.setSelectedRange(NSRange(location: 3, length: 0)); n.tv.insertNewline(nil); turn()
+        check("a file of one line gets the Mac's", n.text == "one\n", n.text.debugDescription)
+        n.close()
     }
 
     /// The highest and lowest row with ink between two heights of the text view, in its own points.

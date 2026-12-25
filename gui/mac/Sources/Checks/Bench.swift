@@ -501,14 +501,20 @@ enum Smoke {
         let bg = rgb(Palette.background), fg = rgb(Palette.text)
         let axis = zip(fg, bg).map { $0 - $1 }
         let axisLen2 = axis.reduce(0) { $0 + $1 * $1 }
-        var n = 0
-        for y in 0..<rep.pixelsHigh { for x in 0..<rep.pixelsWide {
-            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+        func coloured(_ x: Int, _ y: Int) -> Bool {
+            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { return false }
             let p = [c.redComponent * 255, c.greenComponent * 255, c.blueComponent * 255]
             let rel = zip(p, bg).map { $0 - $1 }
             let t = axisLen2 > 0 ? max(0, min(1, zip(rel, axis).reduce(0) { $0 + $1.0 * $1.1 } / axisLen2)) : 0
             let dist = (0..<3).reduce(0.0) { $0 + pow(rel[$1] - t * axis[$1], 2) }.squareRoot()
-            if dist > notTextDistance { n += 1 }
+            return dist > notTextDistance
+        }
+        guard let data = rep.bitmapData, !rep.isPlanar, rep.bitsPerPixel == 32 else { return -1 }
+        var n = 0, known: [UInt32: Bool] = [:]          // most pixels are one of a few colours, and asking AppKit for one is slow
+        for y in 0..<rep.pixelsHigh { for x in 0..<rep.pixelsWide {
+            let raw = UnsafeRawPointer(data).loadUnaligned(fromByteOffset: y * rep.bytesPerRow + x * 4, as: UInt32.self)
+            if known[raw] == nil { known[raw] = coloured(x, y) }
+            if known[raw] == true { n += 1 }
         } }
         return n
     }

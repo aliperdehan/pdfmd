@@ -120,6 +120,7 @@ final class EditorDocument: NSDocument {
     static var quietErrors = false
     private(set) var lastReloadError: Error?
     var lineEnding: (name: String, unit: unichar) = ("LF", 10)
+    var lineBreak: String { ["CRLF": "\r\n", "CR": "\r"][lineEnding.name] ?? "\n" }
     var controller: EditorWindowController?
 
     override class var autosavesInPlace: Bool { true }
@@ -592,6 +593,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         shouldCascadeWindows = false            // `stepAside` does it
         content = EditorContent(frame: window.contentLayoutRect)
         parts = makeEditor(frame: content.bounds, highlight: true)
+        parts.textView.lineBreak = { [weak document] in document?.lineBreak ?? "\n" }
         outside = OutsideChanges(parts.textView) { [weak self] in self?.parts.highlighter?.visibleCharacters() }
         statusBar = StatusBar(frame: .zero)
         stats = TextStats(parts.textView)
@@ -867,9 +869,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     @objc func insertTemplate(_ sender: Any?) {
         let tv = parts.textView
         guard let id = (sender as? NSMenuItem)?.identifier?.rawValue, let command = CommandTable.shared.commands[id]?.insert, tv.isEditable, let storage = tv.textStorage else { return }
-        let windows = (document as? EditorDocument)?.lineEnding.name == "CRLF"
         let last = lastInsert.flatMap { $0.id == id ? $0.last : nil }
-        let e = Insert.edit(command, in: storage.mutableString, selection: tv.selectedRange(), last: last, lineEnd: windows ? "\r\n" : "\n")
+        let e = Insert.edit(command, in: storage.mutableString, selection: tv.selectedRange(), last: last, lineEnd: (document as? EditorDocument)?.lineBreak ?? "\n")
         guard tv.shouldChangeText(in: e.range, replacementString: e.put) else { return }
         storage.replaceCharacters(in: e.range, with: e.put)
         tv.didChangeText()

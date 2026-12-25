@@ -6,6 +6,25 @@ final class EditorTextView: NSTextView {
     weak var follower: TextFollower?
     /// How its lines stand; the layout only knows it weakly.
     var look: LineLook?
+    /// What ends a line of its file: Return and pasted lines put in the same, or the file would have two kinds.
+    var lineBreak: () -> String = { "\n" }
+
+    override func insertNewline(_ sender: Any?) { insertText(lineBreak(), replacementRange: selectedRange()) }
+    // AppKit would put in U+2028 or U+2029 for these keys, which Markdown does not know as the end of a line
+    override func insertLineBreak(_ sender: Any?) { insertNewline(sender) }
+    override func insertParagraphSeparator(_ sender: Any?) { insertNewline(sender) }
+    override func insertNewlineIgnoringFieldEditor(_ sender: Any?) { insertNewline(sender) }
+
+    /// Paste, a drop and the Services menu.
+    override func readSelection(from board: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+        guard isEditable, type == .string, let text = board.string(forType: .string) else { return super.readSelection(from: board, type: type) }
+        let own = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").replacingOccurrences(of: "\n", with: lineBreak())
+        guard own != text else { return super.readSelection(from: board, type: type) }
+        breakUndoCoalescing()
+        insertText(own, replacementRange: selectedRange())
+        breakUndoCoalescing()
+        return true
+    }
 
     override func didChangeText() {
         super.didChangeText()
