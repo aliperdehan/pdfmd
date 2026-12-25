@@ -6,10 +6,14 @@
 
 The mark is three tilted sheets on a tile; the front sheet carries a `#`
 heading, a bar and text lines.  Below 48 px the front sheet shows the `#`
-alone (`SMALL_BELOW`).  At 16 px tilted edges blur, so that size has a drawing
-of its own, set on whole pixels (`mark-16.svg`).  The wordmark pairs an italic `pdf` (STIX Two, the
-default math font) with a bold monospace `md` (JetBrains Mono, the default
-code font): the same pairing as `$\\mathit{pdf}$`md``.
+alone, in drawings made for their size: `mark-small.svg` for 32 px (it serves
+the other small sizes too) and `mark-24.svg` keep the tilted sheets, and their
+`#` has level bars on whole pixels between slanted uprights, since a bar that
+slopes by less than a pixel smears over two rows.  `mark-16.svg` has no room
+for that: straight sheets, all on whole pixels.  The animated mark of the
+README is made by scripts/brand_gif.py.  The wordmark pairs an italic `pdf`
+(STIX Two, the default math font) with a bold monospace `md` (JetBrains Mono,
+the default code font): the same pairing as `$\\mathit{pdf}$`md``.
 
 All lettering is outlined from the fonts (both under the SIL Open Font
 License), so the SVGs do not depend on any installed font.  Font files are
@@ -38,22 +42,28 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "brand"
 RES = ROOT / "gui" / "mac" / "Resources"
 
-# colours: the pdfmd Edit palette (light values)
-NAVY, TEAL, ROSE, CREAM = "#22304A", "#3F7F86", "#A05A72", "#F4F1EA"
-BLUE, GREY = "#3B5F99", "#C4BFB3"
-BLUE_ON_DARK = "#8AA9D6"
+# colours: the letters and the one-colour marks
+NAVY, CREAM = "#22304A", "#F4F1EA"
+BLUE, BLUE_ON_DARK = "#3B5F99", "#8AA9D6"
+# colours: the mark; pairs run from top to bottom
+TILE, TEAL, ROSE = ("#3A507C", "#1A253E"), ("#67C2C0", "#369194"), ("#E7879C", "#BB5472")
+SHEET, HASH = ("#FFFFFF", "#F2EDE0"), ("#3F6FC4", "#28498F")
+BAR, GREY, SMALL_BLUE = "#3563B0", "#BDB6A6", "#2F5CAB"
 
 # sheet geometry on the 256 x 256 tile (the "V2" proportions)
 SX, SY, SW, SH, SR = 68, 38, 120, 168, 11
 TILT = (-16, -6, 6)           # back, middle, front, about the tile's centre
-TILE_R = 58
+TILE_R = 58                   # corner of the 16 px tile
 MONO_TILT = (-22, -9, 6)      # the one-colour mark is fanned wider
 MONO_GAP = 7
 
-SMALL_BELOW = 48              # px: below this the front sheet shows the # only
-TINY = 16                     # px: this size alone is drawn on whole pixels, with no tilt
+SMALL_BELOW = 48              # px: below this the front sheet shows the # only, drawn for the size
 # macOS draws the tile at 824 of 1024 px with a margin round it
 ICON_CANVAS, ICON_TILE = 1024, 824
+ICON_EDGE = (ICON_CANVAS - ICON_TILE) // 2
+# the tile's outline on that canvas, with macOS's soft corners
+OUTLINE = ("M330 100H694C845.8 100 924 178.2 924 330V694C924 845.8 845.8 924 694 924"
+           "H330C178.2 924 100 845.8 100 694V330C100 178.2 178.2 100 330 100Z")
 
 FONT_DIRS = [Path.home() / "Library" / "Fonts", Path("/System/Library/Fonts/Supplemental"),
              Path("/Library/Fonts"), Path.home() / ".fonts", Path("/usr/share/fonts/truetype"),
@@ -113,45 +123,93 @@ def hash_path(size: float, cx: float, cy: float):
     return d
 
 
+def fade(name: str, pair: tuple[str, str], opacity: tuple[str, str] | None = None) -> str:
+    """A gradient from top to bottom, used as url(#name)."""
+    stops = (f'<stop offset="{i}" stop-color="{c}"' + (f' stop-opacity="{opacity[i]}"' if opacity else "") + "/>"
+             for i, c in enumerate(pair))
+    return f'<linearGradient id="{name}" x1="0" y1="0" x2="0" y2="1">{"".join(stops)}</linearGradient>'
+
+
 def sheet(fill: str, rot: float, inner: str = "") -> str:
-    return (f'<g transform="rotate({rot} 128 128)"><rect x="{SX}" y="{SY}" width="{SW}" height="{SH}" '
-            f'rx="{SR}" fill="{fill}"/>{inner}</g>')
+    """One tilted sheet: its shadow, a light edge and what stands on it."""
+    return (f'<g transform="rotate({rot} 128 128)" filter="url(#s)">'
+            f'<rect x="{SX}" y="{SY}" width="{SW}" height="{SH}" rx="{SR}" fill="url(#{fill})"/>'
+            f'<rect x="{SX + .6}" y="{SY + .6}" width="{SW - 1.2:g}" height="{SH - 1.2:g}" rx="{SR - .6:g}" '
+            f'fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="1.2"/>{inner}</g>')
 
 
-def front_full() -> str:
-    """# + heading bar + three text lines (scaled from the 104 x 146 original)."""
+def front(heading: bool = True) -> str:
+    """# (unless `heading` is off) + heading bar + three text lines (scaled from the 104 x 146 original)."""
     s = SW / 104
     X = lambda v: SX + (v - 76) * s
     Y = lambda v: SY + (v - 50) * s
     h, _, _ = glyph_path(MONO_BOLD, "#", 52 * s, X(90), Y(116))
-    bits = [f'<path d="{h}" fill="{BLUE}"/>',
-            f'<rect x="{X(128):.2f}" y="{Y(94):.2f}" width="{38*s:.2f}" height="{8*s:.2f}" rx="{4*s:.2f}" fill="{BLUE}"/>']
+    bits = [f'<path d="{h}" fill="url(#k)"/>' if heading else "",
+            f'<rect x="{X(128):.2f}" y="{Y(94):.2f}" width="{38*s:.2f}" height="{8*s:.2f}" rx="{4*s:.2f}" fill="{BAR}"/>']
     for yy, ww in ((134, 76), (150, 76), (166, 46)):
         bits.append(f'<rect x="{X(90):.2f}" y="{Y(yy):.2f}" width="{ww*s:.2f}" height="{6*s:.2f}" '
                     f'rx="{3*s:.2f}" fill="{GREY}"/>')
     return "".join(bits)
 
 
-def front_small() -> str:
-    return f'<path d="{hash_path(112, SX + SW / 2, SY + SH / 2)}" fill="{BLUE}"/>'
+def mark_body(rim: bool = True, sheets: str = "") -> str:
+    """The mark on the 1024 px canvas of macOS, margin included; `rim` is the light line round the tile, `sheets` replaces the pile."""
+    defs = (fade("t", TILE) + fade("a", TEAL) + fade("b", ROSE) + fade("w", SHEET) + fade("k", HASH)
+            + fade("r", ("#fff", "#fff"), ("0.55", "0.15")) + f'<clipPath id="c"><path d="{OUTLINE}"/></clipPath>'
+            '<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/>'
+            '<feOffset dy="3.5"/><feComponentTransfer><feFuncA type="linear" slope=".4"/></feComponentTransfer>'
+            '<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
+    sheets = sheets or sheet("a", TILT[0]) + sheet("b", TILT[1]) + sheet("w", TILT[2], front())
+    edge = f'<path d="{OUTLINE}" fill="none" stroke="url(#r)" stroke-width="14"/>' if rim else ""
+    return (f'<defs>{defs}</defs><g clip-path="url(#c)"><path d="{OUTLINE}" fill="url(#t)"/>'
+            f'<g transform="translate({ICON_EDGE} {ICON_EDGE}) scale({ICON_TILE / 256})">{sheets}</g>{edge}</g>')
 
 
-def tile_body(small: bool) -> str:
-    return (f'<rect width="256" height="256" rx="{TILE_R}" fill="{NAVY}"/>' + sheet(TEAL, TILT[0]) + sheet(ROSE, TILT[1])
-            + sheet(CREAM, TILT[2], front_small() if small else front_full()))
+def mark_at(x: float, y: float, side: float) -> str:
+    """The mark inside another drawing: its tile, without the margin, `side` wide at (x, y)."""
+    k = side / ICON_TILE
+    return f'<g transform="translate({x - ICON_EDGE * k:.3f} {y - ICON_EDGE * k:.3f}) scale({k:.5f})">{mark_body()}</g>'
 
 
-def tiny_body(inset: int = 0) -> str:
-    """The mark on a grid of 16 pixels: the tile (`inset` pixels in from the edge), two sheets behind, the front one with its `#`."""
-    u, side = 256 / TINY, TINY - 2 * inset
+def px(x: float, y: float, w: float, h: float, fill: str, r: float = 0) -> str:
+    round_ = f' rx="{r:g}"' if r else ""
+    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}"{round_} fill="{fill}"/>'
 
-    def px(x: float, y: float, w: float, h: float, fill: str, r: float = 0) -> str:
-        round_ = f' rx="{r:g}"' if r else ""
-        return f'<rect x="{x * u:g}" y="{y * u:g}" width="{w * u:g}" height="{h * u:g}"{round_} fill="{fill}"/>'
-    return (px(inset, inset, side, side, NAVY, TILE_R * side / TINY)
-            + px(3, 4, 2, 7, TEAL) + px(11, 6, 2, 6, TEAL) + px(4, 3, 2, 9, ROSE) + px(5, 2, 5, 2, ROSE)
-            + px(5, 3, 7, 10, CREAM, 8)
-            + px(7, 5, 1, 6, BLUE) + px(9, 5, 1, 6, BLUE) + px(6, 6, 5, 1, BLUE) + px(6, 9, 5, 1, BLUE))
+
+def small_sheets(size: int, w: float, h: float, tilt: tuple[float, float, float]) -> str:
+    c = size / 2
+    return "".join(f'<rect x="{c - w / 2:g}" y="{c - h / 2:g}" width="{w:g}" height="{h:g}" rx="1.2" '
+                   f'transform="rotate({t:g} {c:g} {c:g})" fill="url(#{f})"/>' for t, f in zip(tilt, "abw"))
+
+
+def small_hash(x: int, y: int, w: int, h: int, bar: int, bars: tuple[int, int], upright: float,
+               uprights: tuple[float, float], lean: float) -> str:
+    """A slanted # whose bars lie level on whole pixels, the upper one a pixel to the right; `lean` is how far the uprights' tops stand to the right."""
+    legs = "".join(f'<path d="M{x + a:g} {y + h}L{x + a + lean:g} {y}h{upright:g}L{x + a + upright:g} {y + h}Z" '
+                   f'fill="{SMALL_BLUE}"/>' for a in uprights)
+    return legs + px(x + 1, y + bars[0], w, bar, SMALL_BLUE) + px(x, y + bars[1], w, bar, SMALL_BLUE)
+
+
+def pixel_body(size: int, inset: int = 0) -> str:
+    """The mark drawn for `size` pixels, one unit a pixel.
+
+    24 and 32 stand in macOS's margin; 16 fills its square, or stands `inset` pixels in from the edge."""
+    defs = f'<defs>{fade("t", TILE)}{fade("a", TEAL)}{fade("b", ROSE)}{fade("w", SHEET)}</defs>'
+    if size == 32:
+        return (defs + px(3, 3, 26, 26, "url(#t)", 6.5) + small_sheets(32, 14, 19.5, (-19, -8, 5))
+                + small_hash(11, 10, 9, 11, 2, (2, 6), 2, (1, 5), 1.6))
+    if size == 24:
+        return (defs + px(2, 2, 20, 20, "url(#t)", 5) + small_sheets(24, 11.4, 15.4, (-20, -9, 5))
+                + small_hash(8, 8, 7, 9, 1, (2, 5), 1.6, (1, 4), 1.5))
+    side, teal, rose = size - 2 * inset, TEAL[0], ROSE[0]
+    return (f'<defs>{fade("t", TILE)}</defs>' + px(inset, inset, side, side, "url(#t)", TILE_R * side / 256)
+            + px(3, 4, 2, 7, teal) + px(11, 6, 2, 6, teal) + px(4, 3, 2, 9, rose) + px(5, 2, 5, 2, rose)
+            + px(5, 3, 7, 10, SHEET[0], .5)
+            + px(7, 5, 1, 6, BAR) + px(9, 5, 1, 6, BAR) + px(6, 6, 5, 1, BAR) + px(6, 9, 5, 1, BAR))
+
+
+def pixel_svg(size: int, inset: int = 0) -> str:
+    return svg(pixel_body(size, inset), size, size, title="pdfmd")
 
 
 def svg(body: str, w: float, h: float, vb: str | None = None, title: str = "") -> str:
@@ -174,13 +232,13 @@ def mono_body(ink: str, tile: str = "") -> str:
     return f'{tile}<defs>{mask}</defs><rect width="256" height="256" fill="{ink}" mask="url(#m)"/>'
 
 
-def wordmark(ink: str, md: str) -> str:
-    """The mark (128 px) and `pdf` + `md` beside it; returns a complete SVG."""
+def wordmark(ink: str, md: str, mark: bool = True) -> str:
+    """`pdf` + `md`, with the mark (128 px) before them unless `mark` is off; returns a complete SVG."""
     d1, x = text_path(ITALIC, "pdf", 84, 150, 88)
     d2, x2 = text_path(MONO_BOLD, "md", 76, x + 4, 88, track=-3)
-    icon = f'<g transform="scale(.5)">{tile_body(False)}</g>'
-    return svg(icon + f'<path d="{d1}" fill="{ink}"/><path d="{d2}" fill="{md}"/>', x2 + 10, 128,
-               title="pdfmd")
+    left = 0 if mark else 146
+    return svg((mark_at(0, 0, 128) if mark else "") + f'<path d="{d1}" fill="{ink}"/><path d="{d2}" fill="{md}"/>',
+               x2 + 10 - left, 128, vb=f"{left} 0 {x2 + 10 - left:g} 128", title="pdfmd")
 
 
 def social() -> str:
@@ -189,18 +247,10 @@ def social() -> str:
     d2, x2 = text_path(MONO_BOLD, "md", 172, x + 8, 360, track=-6)
     tag = " ".join(text_path(MONO_REG, line, 38, 484, y)[0]      # two lines, big enough for a 500 px unfurl
                    for line, y in (("One command from Markdown", 448), ("to a good-looking PDF.", 496)))
-    body = (f'<rect width="1280" height="640" fill="{NAVY}"/><g transform="translate(110 150) scale(1.4)">'
-            f'{tile_body(False)}</g>'
+    body = (f'<rect width="1280" height="640" fill="{NAVY}"/>{mark_at(110, 150, 358)}'
             f'<path d="{d1}" fill="{CREAM}"/><path d="{d2}" fill="{BLUE_ON_DARK}"/>'
             f'<path d="{tag}" fill="#AEB6C6"/>')
     return svg(body, 1280, 640, title="pdfmd")
-
-
-def icon_canvas(small: bool) -> str:
-    """The 1024 px macOS icon: the tile at 824 px, centred, transparent margin."""
-    k = ICON_TILE / 256
-    m = (ICON_CANVAS - ICON_TILE) / 2
-    return svg(f'<g transform="translate({m} {m}) scale({k})">{tile_body(small)}</g>', 1024, 1024)
 
 
 def write(path: Path, text: str) -> None:
@@ -210,14 +260,17 @@ def write(path: Path, text: str) -> None:
 
 
 def build_svgs() -> None:
-    write(OUT / "mark.svg", svg(tile_body(False), 256, 256, title="pdfmd"))
-    write(OUT / "mark-small.svg", svg(tile_body(True), 256, 256, title="pdfmd"))
-    write(OUT / "mark-16.svg", svg(tiny_body(), 256, 256, title="pdfmd"))
+    write(OUT / "mark.svg", svg(mark_body(), ICON_CANVAS, ICON_CANVAS, title="pdfmd"))
+    write(OUT / "mark-small.svg", pixel_svg(32))
+    write(OUT / "mark-24.svg", pixel_svg(24))
+    write(OUT / "mark-16.svg", pixel_svg(16))
     write(OUT / "mark-mono.svg", svg(mono_body(NAVY), 256, 256, title="pdfmd"))
     write(OUT / "mark-mono-light.svg", svg(mono_body(CREAM), 256, 256, title="pdfmd"))
     write(OUT / "mark-menubar.svg", svg(mono_body(NAVY), 184, 204, vb="36 26 184 204", title="pdfmd"))
     write(OUT / "wordmark.svg", wordmark(NAVY, BLUE))
     write(OUT / "wordmark-dark.svg", wordmark(CREAM, BLUE_ON_DARK))
+    write(OUT / "letters.svg", wordmark(NAVY, BLUE, mark=False))
+    write(OUT / "letters-dark.svg", wordmark(CREAM, BLUE_ON_DARK, mark=False))
     write(OUT / "social-preview.svg", social())
 
 
@@ -230,17 +283,18 @@ def render() -> None:
         sys.exit("--render needs rsvg-convert (brew install librsvg)")
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
-        full, small = td / "full.svg", td / "small.svg"
-        full.write_text(icon_canvas(False), encoding="utf-8"), small.write_text(icon_canvas(True), encoding="utf-8")
-        tiny = td / "tiny.svg"
-        tiny.write_text(svg(tiny_body(inset=1), 256, 256), encoding="utf-8")
+        full, small, tiny = td / "full.svg", td / "small.svg", td / "tiny.svg"
+        # no rim: macOS 26 draws one of its own round every icon
+        full.write_text(svg(mark_body(rim=False), ICON_CANVAS, ICON_CANVAS), encoding="utf-8")
+        small.write_text(pixel_svg(32), encoding="utf-8")
+        tiny.write_text(pixel_svg(16, inset=1), encoding="utf-8")
         iconset = td / "pdfmd.iconset"
         iconset.mkdir()
         for pt in (16, 32, 128, 256, 512):
             for scale in (1, 2):
-                px = pt * scale
-                src = tiny if px == TINY else small if px < SMALL_BELOW else full
-                rsvg(src, iconset / f"icon_{pt}x{pt}{'@2x' if scale == 2 else ''}.png", px)
+                side = pt * scale
+                src = tiny if side == 16 else small if side < SMALL_BELOW else full
+                rsvg(src, iconset / f"icon_{pt}x{pt}{'@2x' if scale == 2 else ''}.png", side)
         RES.mkdir(parents=True, exist_ok=True)
         if shutil.which("iconutil"):
             subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(RES / "pdfmd.icns")], check=True)

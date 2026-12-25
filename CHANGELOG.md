@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.194d — 2026-12-25 — Colophon 0.5.42
+
+Pre-edit state: commit `488a260d`.
+
+- Changed: pdfmd and Colophon have a new logo: the same three sheets in brighter colours,
+  with light from above, a soft shadow and macOS's rounded tile. It is in the app's icon,
+  the marks, the wordmark and the preview picture for links (`docs/brand/`, all drawn by
+  `scripts/build_brand.py`). The one-colour marks and the menu bar's picture stay as they
+  were.
+- Changed: at 32 and 24 pixels the logo has drawings of its own (`mark-small.svg`,
+  `mark-24.svg`). The sheets stay tilted; the bars of the `#` lie level on whole pixels,
+  since a bar that slopes by less than a pixel smears over two rows. The 16-pixel drawing
+  keeps its straight sheets, in the new colours.
+- New: the README opens with the logo as an animation beside the name
+  (`docs/brand/logo.gif`, 2.2 MB, drawn by `scripts/brand_gif.py`; neither the wheel nor
+  the zipapp carries it). GitHub and PyPI show it after the next release, as the pictures
+  come from `main`.
+- The app's icon leaves out the light line round the tile, because macOS 26 is said to
+  draw its own; not checked.
+- Tests: `tests/test_brand.py` (the README's pictures exist, the drawings need no font and
+  no other file). The large sizes and 16 pixels are equal to the approved drawings pixel
+  for pixel. Not verified by hand: the icon in the Finder and the Dock, the README on
+  GitHub.
+
 ## v3.35.194c — 2026-12-25
 
 Pre-edit state: commit `8cb84df3`.

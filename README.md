@@ -1,7 +1,8 @@
 <h1>
+  <img alt="" src="https://raw.githubusercontent.com/aliperdehan/pdfmd/main/docs/brand/logo.gif" width="96" height="96" align="middle">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/aliperdehan/pdfmd/main/docs/brand/wordmark-dark.svg">
-    <img alt="pdfmd" src="https://raw.githubusercontent.com/aliperdehan/pdfmd/main/docs/brand/wordmark.svg" height="64">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/aliperdehan/pdfmd/main/docs/brand/letters-dark.svg">
+    <img alt="pdfmd" src="https://raw.githubusercontent.com/aliperdehan/pdfmd/main/docs/brand/letters.svg" height="64" align="middle">
   </picture>
 </h1>
 
