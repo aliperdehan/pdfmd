@@ -1,5 +1,43 @@
 # Changelog — pdfmd.py
 
+## v3.35.199e — 2026-12-26 — Colophon 0.5.53
+
+Pre-edit state: commit `576b32d7`.
+
+- Fixed: the live view could show a file that is no longer in front. A slow answer for the file
+  before was drawn over the one of the file now open, and stayed. An answer for another file, or
+  one that comes after the answer to a newer text, is left out now.
+- New (Windows): Ctrl+1 to Ctrl+8 open that tab and Ctrl+9 the last one, as on the Mac. In a
+  browser these keys stay the browser's. An own shortcut on one of them goes first.
+  They stand in the shared table of commands (`winNumbers`).
+- Both were found on Windows. Tests: the page's self-test (5 new checks, 4 failing before). Not
+  tried in the Windows window.
+
+## v3.35.199d — 2026-12-26 — Colophon 0.5.52
+
+Pre-edit state: commit `4244fcdf`.
+
+- New (Windows): the title bar has the colours of the page's top row, so a dark theme of the text
+  no longer sits under a light bar. Without them, or with some it cannot read, the system's stay.
+- Fixed (Windows): the dot of an unsaved file pushed the cross of its tab aside, so a click on it
+  just after typing missed. The dot now stands in the place of the cross until the mouse is over
+  the tab.
+- Tests, on a Windows 10 PC with the page of 3.35.199a: `--selftest` 42 of 42, `--smoke` 41 of 41
+  (new, between the window and the page: the list, moving, choosing, closing, both looks), and by
+  hand in dark colours.
+
+## v3.35.199c — 2026-12-26 — Colophon 0.5.51
+
+Pre-edit state: commit `58e54983`.
+
+- New (Windows): the open files are tabs in the title bar. A click opens one, the cross or the
+  middle button closes it, a drag moves it, the wheel scrolls when they do not fit, the plus makes
+  a new file. A dot marks unsaved text, "!" a file that another program changed. Two files of the
+  same name show their paths. The page stays the owner of the list and asks its own questions.
+- A window that opens maximised shows Restore on its button, not Maximise.
+- Tests, on a Windows 10 PC: `--selftest` 41 of 41 (4 new), `--smoke` 35 of 35, and by hand on
+  screen. Not tried: Windows 11.
+
 ## v3.35.199b — 2026-12-26 — Colophon 0.5.50
 
 Pre-edit state: commit `93e8ba94`.

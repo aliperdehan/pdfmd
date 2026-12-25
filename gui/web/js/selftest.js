@@ -410,6 +410,25 @@
     check("the text reaches the bottom of its pane", Math.abs(pane.bottom - area.bottom) < 2, Math.round(area.bottom) + " of " + Math.round(pane.bottom));
     check("what is hidden takes no room", $$("[hidden]").every(e => e.getClientRects().length === 0), $$("[hidden]").filter(e => e.getClientRects().length).map(e => "#" + e.id).join(" "));
 
+    // an answer of the live view that comes late: for a file that is no longer in front, or after the answer to a newer text
+    { const real = api.renderLive, start = S.cur, order = [...S.tabs], wait = { "notes.md": 300, "report.md": 20 }, shown = () => $("#live").textContent;
+      api.renderLive = async (path, text) => { await sleep(wait[path]); api.lastRender = { live: true, kept: 0, rendered: 0 }; return "<p>" + path + " " + text.length + "</p>"; };
+      await window.appOpen("report.md"); await sleep(60); await window.appOpen("notes.md"); await window.appOpen("report.md"); await sleep(500);
+      check("a late live view of the file before does not cover the one in front", shown().startsWith("report.md") && S.renderedFor === "report.md", shown());
+      const size = S.editor.getText().length; wait["report.md"] = 300; window.appCommand("view.reload"); await sleep(20); wait["report.md"] = 20; S.editor.setSelection(0, 0); S.editor.replaceSelection("x", false); window.appCommand("view.reload"); await sleep(150);
+      const quick = shown(); await sleep(300); check("... nor does an older text of the same file cover the newer one", quick === "report.md " + (size + 1) && shown() === quick, quick + " / " + shown());
+      S.editor.setSelection(0, 1); S.editor.replaceSelection("", false); await sleep(60);
+      api.renderLive = real; for (const p of S.tabs.filter(p => !order.includes(p))) await window.appCloseTab(p); await window.appOpen(start); await sleep(150); }
+
+    // Windows' number keys: the window has no menu bar that would have them, a browser keeps them for its own tabs
+    { const host = window.__colophonHost, start = S.cur, key = (n, more) => { const e = new KeyboardEvent("keydown", { key: "" + n, code: "Digit" + n, ctrlKey: true, bubbles: true, cancelable: true, ...more }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };
+      await window.appOpen("notes.md"); await window.appOpen("report.md"); await sleep(30); const tabs = [...S.tabs], last = tabs[tabs.length - 1];
+      check("in a browser Ctrl and a number stay the browser's", !key(1) && S.cur === "report.md");
+      window.__colophonHost = { ...host, tabs: false }; const first = key(1); await sleep(40); const at1 = S.cur, nine = key(9); await sleep(40); const at9 = S.cur, two = key(2); await sleep(40);
+      check("in the Windows window Ctrl+1 to 8 open that tab, Ctrl+9 the last", first && at1 === tabs[0] && nine && at9 === last && two && S.cur === tabs[1], [at1, at9, S.cur].join());
+      key(8); await sleep(40); check("... a number past the last tab does nothing", S.cur === tabs[1] && !key(1, { altKey: true }) && !key(1, { shiftKey: true }) && S.cur === tabs[1], S.cur);
+      window.__colophonHost = host; await window.appOpen(start); await sleep(40); }
+
     // a window that draws the tabs itself (Windows, in its title bar): the list is told to it, and it can close and move a tab
     { const was = { host: window.__colophonHost, native: window.NATIVE, confirm: window.confirm, delay: S.settings.autosaveDelayMs }, sent = [], start = S.cur, order = [...S.tabs];
       await window.appOpen("notes.md"); await window.appOpen("report.md"); await sleep(40);

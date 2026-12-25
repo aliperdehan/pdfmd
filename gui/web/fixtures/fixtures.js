@@ -3446,7 +3446,7 @@ window.FIXTURES = {
   }
  },
  "commands": {
-  "about": "The commands of every Colophon window, once: what they are called, where they stand in the menus and which keys they have. The Mac app makes its menu bar from this file, the page its menus, its tooltips and its keys. `mac` is the key on the Mac, in the order ⌃⌥⇧⌘. On Windows and Linux it is the same key with Ctrl for ⌘, Alt for ⌥ and Shift for ⇧, unless `win` says another (\"\" = none). `setting` names the setting that holds the key instead. `in` names the windows that have the command (text = the Mac's editor window, pdf, html, studio = the page, browser = the page in a browser only); without it every window has it. `noAppMenu`: a client without the Colophon menu shows these at the end of the menu named here.",
+  "about": "The commands of every Colophon window, once: what they are called, where they stand in the menus and which keys they have. The Mac app makes its menu bar from this file, the page its menus, its tooltips and its keys. `mac` is the key on the Mac, in the order ⌃⌥⇧⌘. On Windows and Linux it is the same key with Ctrl for ⌘, Alt for ⌥ and Shift for ⇧, unless `win` says another (\"\" = none). `setting` names the setting that holds the key instead. `in` names the windows that have the command (text = the Mac's editor window, pdf, html, studio = the page, browser = the page in a browser only); without it every window has it. `winNumbers`: in the window of Colophon for Windows this key with 1 to 8 is that tab and with 9 the last one (the Mac's menu bar makes these items itself; a browser has these keys for its own tabs). `noAppMenu`: a client without the Colophon menu shows these at the end of the menu named here.",
   "noAppMenu": {
    "app.settings": "file",
    "app.about": "help"
@@ -4242,7 +4242,8 @@ window.FIXTURES = {
     "win": "Ctrl+Shift+Tab"
    },
    "window.tabs": {
-    "title": "Select Tab"
+    "title": "Select Tab",
+    "winNumbers": "Ctrl"
    },
    "window.switchMode": {
     "title": "Switch to Studio",

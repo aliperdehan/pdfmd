@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.50; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.53; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -244,7 +244,7 @@ editor's preview pane already does. Nothing native is laid over the page.
 - **Windows**: tabs in the title bar and one row under it with the menus on the left and the buttons on the right, as in
   the system's own Notepad. The page stays the owner of the list of tabs: with `tabs: true` from the window it hides its own
   row and tells the window the tabs in their order, their marks and the colours of its top row; the window asks it to
-  open, close and move one (the page's side is built, Colophon 0.5.49). 4 px corners; a small bar beside the selected row. On Windows 10 the same without
+  open, close and move one (built, Colophon 0.5.49 to 0.5.52; the row under the title bar comes with step 7). 4 px corners; a small bar beside the selected row. On Windows 10 the same without
   translucency.
 - **A folder** opens in the native window where there is one; Window, Switch to Studio still opens the page.
 
@@ -852,7 +852,7 @@ Partly built: the pickers in the status bar ("Typing like CotEditor").
 
 ### Windows shell: what is left
 Not verified by hand. Try it on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin
-layout). The title bar goes by the system only, not by the text's theme as the page below it does (the page tells the colours since Colophon 0.5.49). Run `gui-win.yml` once on GitHub (it has never run; it can be started by hand only once it is on `main`).
+layout). The title bar has the colours of the page since Colophon 0.5.52. Run `gui-win.yml` once on GitHub (it has never run; it can be started by hand only once it is on `main`).
 
 ### Untested edge cases in the Swift code
 Not verified. Touching selection ranges in LF-only text, a failed preview-cache removal that is never retried, editing
@@ -860,6 +860,10 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 
 ### Known faults
 Read from the code; not run unless said.
+- The main file changes under the person's hands: pdfmd's rule for a folder with several documents of the same rank is "the newest
+  one", so a new empty file becomes the main file, and so does any other one when it is saved. For a bare `pdfmd` in a folder this
+  is right. The author's call: may Colophon keep the main file it opened the folder with until another one is chosen
+  (recommended), and should pdfmd itself pass over an empty file?
 - `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
   the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
 - A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.

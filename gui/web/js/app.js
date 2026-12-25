@@ -398,13 +398,17 @@
     } else { live.textContent = ""; live.append(el("p", { className: "dim" }, "No preview for this kind of file.")); }
     S.renderedFor = S.cur; S.lastHtml = live.innerHTML;
   }
+  let asked = 0, drawn = 0;                       // live views asked for, and the newest that is on the screen
   async function renderLive(fromSave, force = false) {
     const f = file(); if (!f || f.view) return;
     const text = S.editor.getText();
     if (kindOf(S.cur) !== "markdown") { renderOther(text); return; }
-    const unchanged = text === f.original;
+    const unchanged = text === f.original, path = S.cur, turn = ++asked;
+    const late = () => S.cur !== path || turn < drawn;      // another file is in front meanwhile, or a newer text of this one was quicker
     let html;
-    try { html = await api.renderLive(S.cur, text, unchanged, force); } catch (e) { banner("The live view could not render: " + e.message + " (it shows the last render)"); return; }
+    try { html = await api.renderLive(path, text, unchanged, force); } catch (e) { if (!late()) banner("The live view could not render: " + e.message + " (it shows the last render)"); return; }
+    if (late()) return;
+    drawn = turn;
     const live = $("#live"), top = $("#liveView").scrollTop;
     live.innerHTML = html; $("#liveView").scrollTop = top;
     const st = api.lastRender; banner(unchanged || st.live ? "" : `${st.kept} blocks are pandoc's own, ${st.rendered} edited block${st.rendered === 1 ? "" : "s"} from the stand-in renderer (the core renders those through pandoc too; math and citations show as typed here)`);
@@ -840,11 +844,16 @@
   // Settings and About.
   const ownKey = id => !(/^(edit\.(undo|redo)|file\.openFolder)$/.test(id) || (/^app\./.test(id) && window.NATIVE && !window.__colophonHost) || (ABSENT[id] && ABSENT[id]()));
   const pageKeys = () => new Map(Object.keys(COMMANDS).filter(id => keyOf(id) && ownKey(id)).map(id => [keyOf(id), id]));
+  // The number keys of the Windows window (`winNumbers` in the table): 1 to 8 is that tab, 9 the last one.
+  const tabOf = key => {
+    const n = window.__colophonHost && /[1-9]$/.test(key) && key.slice(-1);
+    return n && AppKeys.parse(S.commands.commands["window.tabs"].winNumbers + "+" + n) === key ? (n === "9" ? "tabLast" : "tab" + n) : undefined;
+  };
   function onKey(e) {
     if (document.body.inert) return;
     if (S.waiting) { e.preventDefault(); e.stopPropagation(); S.waiting(e); return; }          // a new shortcut is being pressed (settings)
     if (e.key === "Escape" && S.layout === "focus") setLayout("split");
-    const key = AppKeys.pressed(e), id = S.keys.get(key) || (/[=+]$/.test(key) && S.keys.get(key.replace("shift+", "").replace(/\+$/, "=")));      // the + of Zoom In is the = key with Shift, or a key of its own
+    const key = AppKeys.pressed(e), id = S.keys.get(key) || tabOf(key) || (/[=+]$/.test(key) && S.keys.get(key.replace("shift+", "").replace(/\+$/, "=")));      // the + of Zoom In is the = key with Shift, or a key of its own
     if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
     e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
     if (!e.repeat || zooms(id)) COMMANDS[id]();                                                         // a key that is held down is pressed once (a second Build would be Stop)
