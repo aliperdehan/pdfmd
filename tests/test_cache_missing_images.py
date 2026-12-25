@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "lib"))
 import pdfmd  # noqa: E402
-from pdfmd_tex import missing_images  # noqa: E402
+from pdfmd_tex import failure, missing_images  # noqa: E402
 
 
 
@@ -45,6 +45,13 @@ class Names(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory(prefix="pdfmd-missing-")
         self.addCleanup(scratch.cleanup)
         self.folder = Path(scratch.name).resolve()
+
+    def test_a_tilde_in_the_name_that_an_engine_is_given(self):
+        """On Windows with `/` between the folders: TeX would read `\\x` of `\\x\\string~y` as a command (tried with TeX Live 2026)."""
+        for system, path, given in (("nt", r"C:\x~1\a~b.tex", r"C:/x\string~1/a\string~b.tex"), ("nt", r"C:\x\ab.tex", r"C:\x\ab.tex"),
+                                    ("posix", "/x~1/a~b.tex", r"/x\string~1/a\string~b.tex"), ("posix", r"/x\y/a~b.tex", r"/x\y/a\string~b.tex")):
+            with self.subTest(system=system, path=path), mock.patch.object(failure, "tex_argument", return_value=path), mock.patch.object(failure.os, "name", system):
+                self.assertEqual(failure.tex_file_argument("any"), given)
 
     def test_the_names_are_read_as_tex_reads_them(self):
         tex = (r"\pandocbounded{\includegraphics[keepaspectratio,alt={A [b] \} {c}}]{gone.png}} \includegraphics{a b.png}"
@@ -379,11 +386,10 @@ class Builds(unittest.TestCase):
         self.work = self.root / "com~apple~CloudDocs"
         self.picture("com~apple~CloudDocs/r~1/a.png", 21)
         self.picture("com~apple~CloudDocs/b.png", 23)
-        name = "doc.md" if os.name == "nt" else "a~b.md"                          # not tried there: a name of one's own
         for engine in ("pdflatex", "lualatex", "xelatex"):
             with self.subTest(engine=engine):
                 self.build(f"![C](a.png)\n\n![D]({self.data('image/png', png(22))})\n\n![E](b.png)\n", engine, "--strict", "-o", "doc.pdf",
-                           "--resource-path=" + os.pathsep.join((".", "r~1")), name=name)
+                           "--resource-path=" + os.pathsep.join((".", "r~1")), name="a~b.md")
                 self.assertEqual(self.sides(), [21, 22, 23])
                 self.build("\\documentclass{article}\\usepackage{graphicx}\\begin{document}\\includegraphics{b.png}\\end{document}\n",
                            engine, "-o", "doc.pdf", name="paper.tex")

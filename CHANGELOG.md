@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.193 — 2026-12-25
+
+Pre-edit state: commit `35f6c369`.
+
+- Fixed (Windows): with `--cache`, a document whose own name has a `~` (`a~b.md`) stopped LuaLaTeX,
+  XeLaTeX and pdfLaTeX ("I can't find file ..."). The engine reads its command line as TeX; since
+  3.35.173 a `~` is written as `\string~` elsewhere, but not on Windows. There it works only with
+  `/` between the folders, which is how a path with a `~` is given now. One without is unchanged.
+- Found, and the form that works tried with all three engines, on a Windows PC with TeX Live 2026.
+- Tests: the name an engine is given, for both systems; the test with `~` in every name now also has
+  it in the document's own name on Windows.
+- Not verified: the repaired build on Windows itself, and MiKTeX.
+
 ## v3.35.192b — 2026-12-25 — Colophon 0.5.39
 
 Pre-edit state: commit `cb7fbb19`.

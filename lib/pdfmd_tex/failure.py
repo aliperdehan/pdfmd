@@ -170,6 +170,9 @@ def tex_argument(path) -> str:
 
 def tex_file_argument(path) -> str:
     """The document as it goes on the command line of LuaLaTeX, XeLaTeX or pdfLaTeX, which read it as TeX (``tex_argument``):
-    ``\\string~`` is the character `~` itself. latexmk and Tectonic take the plain path; so does Windows, where only the short
-    names of folders were tried."""
-    return tex_argument(path) if os.name == "nt" else str(path).replace("~", r"\string~")
+    ``\\string~`` is the character `~` itself. latexmk and Tectonic take the plain path. On Windows the folders have their long
+    names, and a `~` that is left is found only when `/` stands between them: in ``\\x\\string~y`` TeX would take ``\\x`` for a command."""
+    name = tex_argument(path)
+    if "~" not in name:
+        return name
+    return (name.replace("\\", "/") if os.name == "nt" else name).replace("~", r"\string~")
