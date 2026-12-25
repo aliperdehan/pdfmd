@@ -141,7 +141,7 @@
       if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
       S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: utf16 ? "utf-16" : "iso-8859-1" } : {}) };
       if (!S.tabs.includes(path)) S.tabs.push(path);
-      S.cur = path; await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
+      S.cur = path; showCounts(); await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
       return;
     }
     await showViewer(null);          // after the read: a file that is refused leaves the window as it was
@@ -365,7 +365,9 @@
     showAt(e.currentTarget, Object.entries(ENDS).map(([end, label]) => ({ label, check: ends.length === 1 && ends[0] === end, run: () => { if (ends.length === 1 && ends[0] === end) return; api.chooseLineEnding(S.cur, end); save(); } })));
   }
   function showCounts() {
-    const all = S.counted && { ...S.counted, lines: S.editor.lineCount() }, part = S.chosen, said = n => n.toLocaleString("en");
+    const shown = !file() || !!file().view;        // no file, a picture, a PDF or a file that is only shown: the editor still holds the tab before it
+    $("#stPos").hidden = shown;
+    const all = !shown && S.counted && { ...S.counted, lines: S.editor.lineCount() }, part = S.chosen, said = n => n.toLocaleString("en");
     for (const [id, key, one] of [["stLines", "lines", "line"], ["stWords", "words", "word"], ["stChars", "characters", "character"]])
       $("#" + id).textContent = all ? (part ? said(part[key]) + " of " : "") + said(all[key]) + " " + (all[key] === 1 ? one : key) : "";
   }
@@ -789,7 +791,7 @@
     splitter.addEventListener("pointerdown", e => { splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag"); const move = ev => onMove(ev); const up = () => { splitter.classList.remove("drag"); splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); }; splitter.addEventListener("pointermove", move); splitter.addEventListener("pointerup", up); });
   }
 
-  function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { countText(); renderLive(); } }
+  function refreshAll() { const f = file(); buildHint(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { if (f.view) { clearTimeout(S.countTimer); clearTimeout(S.selectTimer); showCounts(); } else countText(); renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   // Everything the page does, by its name in commands.json.

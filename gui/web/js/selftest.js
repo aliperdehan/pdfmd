@@ -478,12 +478,15 @@
       let utf8 = false, sent = null; const mine = S.editor.getText(); const texts = { "iso-8859-1": "Îò÷¸ò", "windows-1251": "Отчёт" }, no = Object.assign(new Error("not UTF-8 text"), { status: 415, answer: { utf16: false } });
       Object.assign(api, { writeFile: kept.writeFile, readFile: async p => { if (p !== "old.md") return kept.readFile(p); if (!utf8) throw no; return { text: "Отчёт" }; },
         readAs: async (p, e) => { if (!texts[e]) throw new Error("cannot be read as " + e); return { text: texts[e], encoding: e, hash: "h", lineEnding: "crlf" }; }, convertFile: async (p, read) => { sent = read; utf8 = true; } });
-      await window.appOpen("old.md"); await sleep(50); const pre = () => $(".foreign pre")?.textContent, pick = $("#foreignEncoding"), button = $(".foreign button");
+      S.editor.setSelection(0, 5); await sleep(30); const bar = () => [$("#stPos").hidden ? "" : $("#stPos").textContent, ...["stLines", "stWords", "stChars"].map(i => $("#" + i).textContent)].join("|"), before = bar();
+      await window.appOpen("old.md"); await sleep(50); check("the numbers of the tab before it are gone from the status bar", / of /.test(before) && bar() === "|||", before + " -> " + bar());
+      const pre = () => $(".foreign pre")?.textContent, pick = $("#foreignEncoding"), button = $(".foreign button");
       check("a file that is not UTF-8 is shown, not refused", S.cur === "old.md" && pre() === "Îò÷¸ò" && $("#editor").hidden && $("#stEncoding").hidden && $("#stEnds").hidden && !window.appDirty(), pre());
       const read = async e => { pick.value = e; pick.dispatchEvent(new Event("change")); await sleep(20); };
       await read("koi8-r"); check("an encoding that does not fit is said, and converts nothing", /cannot be read/.test(pre()) && button.disabled, pre());
       await read("windows-1251"); check("the right one shows the text", pre() === "Отчёт" && !button.disabled, pre());
-      await window.appOpen(back); await window.appOpen("old.md"); await sleep(50); check("the choice stays while its tab is open", pre() === "Отчёт" && $("#foreignEncoding").value === "windows-1251", pre());
+      await window.appOpen(back); await sleep(50); check("... and back with their tab", /^\d+:\d+\|\d/.test(bar()), bar());
+      await window.appOpen("old.md"); await sleep(50); check("the choice stays while its tab is open", pre() === "Отчёт" && $("#foreignEncoding").value === "windows-1251", pre());
       $(".foreign button").click(); await sleep(80); check("converted, it opens in the editor", sent?.text === "Отчёт" && sent.hash === "h" && !$("#editor").hidden && S.editor.getText() === "Отчёт" && S.tabs.filter(t => t === "old.md").length === 1, S.editor.getText());
       check("... and the tab before it keeps its own text", S.files[back].text === mine && S.files["old.md"].saved === "Отчёт", S.files[back].text.slice(0, 40));
       await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.md"), 1); delete S.files["old.md"]; Object.assign(api, kept); window.appCommand("checkDisk"); await sleep(50); }

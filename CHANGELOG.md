@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.194g — 2026-12-25 — Colophon 0.5.45
+
+Pre-edit state: commit `cc8b1537`.
+
+- Fixed (page): with a picture, a PDF or a file that is not UTF-8 in front, the status bar
+  kept the place, the counts and the selection of the tab before it. They are gone while
+  such a file is shown, and back with a text. Found on Windows.
+- Tests: two checks in the page's self-test. Not verified by hand.
+
 ## v3.35.194f — 2026-12-25 — Colophon 0.5.44
 
 Pre-edit state: commit `d3b570c9`.
