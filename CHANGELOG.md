@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.194e — 2026-12-25 — Colophon 0.5.43
+
+Pre-edit state: commit `1593100b`.
+
+- Changed: the `#` of the 32 and 24 pixel logo has thinner strokes: bars of one pixel,
+  uprights of about one and a half. The first version of these two drawings was too heavy.
+- Tests: `tests/test_brand.py`; looked at side by side with the earlier drawings. Not
+  verified by hand: the icon in the Finder and the Dock.
+
 ## v3.35.194d — 2026-12-25 — Colophon 0.5.42
 
 Pre-edit state: commit `488a260d`.

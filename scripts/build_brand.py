@@ -197,10 +197,10 @@ def pixel_body(size: int, inset: int = 0) -> str:
     defs = f'<defs>{fade("t", TILE)}{fade("a", TEAL)}{fade("b", ROSE)}{fade("w", SHEET)}</defs>'
     if size == 32:
         return (defs + px(3, 3, 26, 26, "url(#t)", 6.5) + small_sheets(32, 14, 19.5, (-19, -8, 5))
-                + small_hash(11, 10, 9, 11, 2, (2, 6), 2, (1, 5), 1.6))
+                + small_hash(11, 11, 9, 10, 1, (3, 6), 1.5, (1.2, 5), 1.6))
     if size == 24:
         return (defs + px(2, 2, 20, 20, "url(#t)", 5) + small_sheets(24, 11.4, 15.4, (-20, -9, 5))
-                + small_hash(8, 8, 7, 9, 1, (2, 5), 1.6, (1, 4), 1.5))
+                + small_hash(8, 8, 7, 8, 1, (2, 5), 1.2, (1, 4), 1.3))
     side, teal, rose = size - 2 * inset, TEAL[0], ROSE[0]
     return (f'<defs>{fade("t", TILE)}</defs>' + px(inset, inset, side, side, "url(#t)", TILE_R * side / 256)
             + px(3, 4, 2, 7, teal) + px(11, 6, 2, 6, teal) + px(4, 3, 2, 9, rose) + px(5, 2, 5, 2, rose)
