@@ -430,6 +430,29 @@ class Handlers(Folder):
                 self.assertEqual(status, 200, result)
                 self.assertEqual(path.read_bytes(), expected)
 
+    def test_a_save_can_give_every_line_the_same_end(self):
+        path = self.root / "mixed.md"
+        original = b"\xef\xbb\xbffirst\r\nsecond\nthird \xf0\x9f\x98\x80\r\nlast"
+        for convert, expected in (("lf", original.replace(b"\r\n", b"\n")), ("crlf", original.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))):
+            with self.subTest(convert):
+                path.write_bytes(original)
+                _, read = self.get("/api/file?path=mixed.md")
+                self.assertEqual((read["lineEnding"], read["mixedLineEndings"]), ("crlf", True))
+                status, saved = self.core.handle("PUT", "/api/file", {"path": "mixed.md", "text": read["text"], "hash": read["hash"], "convertLineEnding": convert})
+                self.assertEqual((status, path.read_bytes()), (200, expected))
+                self.assertEqual((saved["lineEnding"], saved["mixedLineEndings"]), (convert, False))
+                _, again = self.get("/api/file?path=mixed.md")
+                self.assertEqual((again["text"], again["hash"]), (read["text"], saved["hash"]), "the text is the same, the version is the new one")
+        for wrong in ("cr", "", 1, ["lf"], {"lf": 1}):
+            with self.subTest(wrong=wrong):
+                before = path.read_bytes()
+                status, refused = self.core.handle("PUT", "/api/file", {"path": "mixed.md", "text": "x", "hash": saved["hash"], "convertLineEnding": wrong})
+                self.assertEqual((status, path.read_bytes()), (400, before), refused)
+        for data, ends in ((b"", ("lf", False)), (b"one", ("lf", False)), (b"a\nb\n", ("lf", False)), (b"a\r\nb\r\n", ("crlf", False))):
+            path.write_bytes(data)
+            _, read = self.get("/api/file?path=mixed.md")
+            self.assertEqual((read["lineEnding"], read["mixedLineEndings"]), ends, data)
+
     def test_a_new_file_never_overwrites(self):
         status, made = self.core.handle("POST", "/api/file", {"path": "deep/new.md", "text": "a\nb"})
         self.assertEqual(status, 201)

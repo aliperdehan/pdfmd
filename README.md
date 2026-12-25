@@ -2123,8 +2123,8 @@ The JSON is a public contract for other programs too, and `pdfmd --api METHOD PA
 ```
 pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'   # CLI build receipt
 pdfmd --api GET /api/project                       # the folder: main document and why, discovered files, tree
-pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mtime, hash}
-pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "hash": "..."}'
+pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mixedLineEndings, mtime, hash}
+pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "hash": "..."}'     # each line keeps its end; "convertLineEnding": "lf" or "crlf" gives all of them that one
 pdfmd --api POST /api/file '{"path": "notes.md", "text": ""}'      # a new file; never overwrites
 pdfmd --api GET '/api/document?path=parts/20-methods.md'   # {document}: the one this part belongs to, null for any other file
 pdfmd --api GET '/api/outline?path=report.md'     # the headings

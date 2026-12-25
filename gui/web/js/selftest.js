@@ -453,6 +453,17 @@
       S.editor.setSelection(0, 0); await sleep(20);
       check("... and nothing of it without a selection", said() === "1:1, 3 lines, 3 words, 16 characters", said());
       S.editor.undo(); await sleep(20); check("the text is back", S.editor.getText() === kept); }
+    // the line ending in the status bar: what the file has, and one for all of its lines
+    { const kept = { lineEnds: api.lineEnds, chooseLineEnding: api.chooseLineEnding, writeFile: api.writeFile }; let ends = ["crlf", "lf"], chosen = "", wrote = 0;
+      Object.assign(api, { lineEnds: () => ends, chooseLineEnding: (p, end) => { chosen = end; }, writeFile: async () => { wrote++; ends = [chosen]; } });
+      const menu = async () => { $("#stEnds").click(); await sleep(20); return $$(".popover .mi"); }, said = () => $("#stEnds").textContent;
+      api.writeFile = async () => { wrote++; }; window.appCommand("file.save"); await sleep(50); check("a file with two kinds shows both", said() === "CRLF + LF", said());
+      api.writeFile = async () => { wrote++; ends = [chosen]; }; chosen = "crlf"; window.appCommand("file.save"); await sleep(50); wrote = 0;
+      check("the status bar says how the lines end", said() === "CRLF" && !$("#stEnds").hidden, said());
+      let rows = await menu(); check("its menu ticks it", rows.map(r => r.textContent).join("|") === "LF (macOS, Linux)|✓ CRLF (Windows)", rows.map(r => r.textContent).join("|"));
+      rows[1].click(); await sleep(50); check("the same once more writes nothing", wrote === 0, wrote);
+      rows = await menu(); rows[0].click(); await sleep(80); check("another one is saved at once", wrote === 1 && chosen === "lf" && said() === "LF", [wrote, chosen, said()].join());
+      Object.assign(api, kept); }
     // Go to Line: the key, an answer that is no place, a column with an emoji before it; the text comes back as it was
     { const keep = S.editor.getText(), last = S.editor.lineCount();
       S.editor.setText("one\ntwo \u{1F600} x\n" + "more\n".repeat(90) + "end", S.cur);

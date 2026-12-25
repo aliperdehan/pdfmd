@@ -130,11 +130,10 @@ is low priority.
 ## Colophon, agreed on 2026-11-16, in this order
 
 - [ ] Fix: a file opened in the studio gets a wrong path when the project folder's path occurs twice in it [colophon.md: Known faults]
-- [ ] Fix: the Mac editor types a bare LF into a CRLF file, and Control-K does nothing at the end of a CRLF line [colophon.md: Known faults]
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
 - [ ] The Mac's studio window forgets the page's own settings when it closes [colophon.md: Known faults]
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]
-- [ ] Status bar as in CotEditor: encoding and line ending as pickers, a click on the line for Go to Line on the Mac [colophon.md: Typing like CotEditor]
+- [ ] Status bar as in CotEditor: the encoding as a picker [colophon.md: Typing like CotEditor]
 - [ ] Find and Replace with regular expressions (Find All, Replace All) [colophon.md: Find and Replace]
 - [ ] Add searchable Help and fill the remaining Mac command gaps [colophon.md: Menus and Help]
 - [ ] PDF viewer: add Back and Forward after links, menu commands for page layouts and Print [colophon.md: PDF viewer: links, layouts and Print]

@@ -38,7 +38,7 @@ this is **not tested yet** in this alpha.
 - Colours Markdown (headings, lists, quotes, emphasis, links, code spans and fences, `$math$`, comments) and a
   YAML front matter. The colours cover the visible lines plus a margin and are kept out of the text storage,
   so colouring never delays a key press.
-- A status bar like CotEditor's (Lines, Characters, Words, Location, Line, Column, in brackets how many are selected; file size, encoding, line ending), every element a setting. A character is what one sees as one, a word a run without a space that has a letter or a digit (`Counts.swift`). The
+- A status bar like CotEditor's (Lines, Characters, Words, Location, Line, Column, in brackets how many are selected; file size, encoding, line ending), every element a setting. A character is what one sees as one, a word a run without a space that has a letter or a digit (`Counts.swift`). A click on the line opens Go to Line, one on the line ending a menu that gives all lines another one. The
   counts of a big text are made in slices between key presses (a 50 MB file: nothing waits), the caret's line from an anchor that
   typing does not invalidate. "Characters" counts UTF-16 units (an emoji is two); the encoding and line ending are shown, not yet
   changeable.

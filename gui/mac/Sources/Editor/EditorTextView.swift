@@ -23,6 +23,13 @@ final class EditorTextView: NSTextView {
     override func insertParagraphSeparator(_ sender: Any?) { insertNewline(sender) }
     override func insertNewlineIgnoringFieldEditor(_ sender: Any?) { insertNewline(sender) }
 
+    /// Control-K at the end of a line takes the line's end. AppKit does nothing there when that is CRLF.
+    override func deleteToEndOfParagraph(_ sender: Any?) {
+        let r = selectedRange()
+        if r.length == 0, let text = textStorage?.mutableString, r.location + 1 < text.length, text.character(at: r.location) == 13, text.character(at: r.location + 1) == 10 { deleteForward(sender) }
+        else { super.deleteToEndOfParagraph(sender) }
+    }
+
     /// One edit, as one step for Undo.
     func make(_ e: Insert.Edit) {
         guard let storage = textStorage, storage.mutableString.substring(with: e.range) != e.put, shouldChangeText(in: e.range, replacementString: e.put) else { return }

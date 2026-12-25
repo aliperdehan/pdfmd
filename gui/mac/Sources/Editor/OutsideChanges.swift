@@ -149,6 +149,19 @@ final class OutsideChanges: NSObject, TextFollower {
         return at + delta
     }
 
+    /// The same lines with other ends, as one undo step: the places stay on their lines, the caret and what is seen with them.
+    func rewrite(_ new: String) {
+        let old = text, whole = NSRange(location: 0, length: old.length), on = marks, before = places, selection = tv.selectedRange(), top = topParagraph()
+        guard !old.isEqual(to: new) else { return }
+        func line(_ at: Int, _ starts: [Int]) -> (Int, Int) { let i = (starts.firstIndex { $0 > at } ?? starts.count) - 1; return (i, at - starts[i]) }
+        let was = Merge.starts(old), places = [selection.location, NSMaxRange(selection), top?.location ?? 0].map { line($0, was) }
+        change([(whole, new)]) { self.places(of: on, before: before) }
+        let now = Merge.starts(text), there = places.map { i, far in i + 1 < now.count ? min(now[i] + far, now[i + 1] - 1) : min(now[i] + far, text.length) }
+        tv.setSelectedRange(NSRange(location: there[0], length: max(0, there[1] - there[0])))
+        arrange()
+        if let top { hold(there[2], top.offset) }
+    }
+
     /// Edits of this window's own making (rising, in characters of the text as it is), one undo step; `after` gives the places the new text has.
     private func change(_ edits: [(NSRange, String)], _ after: () -> [Place]) {
         guard let storage = tv.textStorage else { return }

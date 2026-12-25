@@ -195,6 +195,7 @@
     }
     renderNotice();
     reportState();
+    showEnds();
   }
   async function save() {
     const path = S.cur, f = file(); if (!f || f.view) return;
@@ -323,6 +324,13 @@
     const size = S.editor.selectedSize();
     if (!size) { clearTimeout(S.selectTimer); if (S.chosen) { S.chosen = null; showCounts(); } return; }
     counting("selectTimer", size, () => S.editor.selectedTexts(), n => { S.chosen = n; showCounts(); });
+  }
+  // How the lines of the file end. A choice in its menu is saved at once: the text in the editor has no line ends of its own.
+  const ENDS = { lf: "LF (macOS, Linux)", crlf: "CRLF (Windows)" }, endsHere = () => (S.cur && api.lineEnds ? api.lineEnds(S.cur) : []);
+  function showEnds() { const ends = endsHere(); $("#stEnds").textContent = ends.map(e => e.toUpperCase()).join(" + "); $("#stEnds").hidden = !ends.length; }
+  function endsMenu(e) {
+    const ends = endsHere();
+    showAt(e.currentTarget, Object.entries(ENDS).map(([end, label]) => ({ label, check: ends.length === 1 && ends[0] === end, run: () => { if (ends.length === 1 && ends[0] === end) return; api.chooseLineEnding(S.cur, end); save(); } })));
   }
   function showCounts() {
     const all = S.counted && { ...S.counted, lines: S.editor.lineCount() }, part = S.chosen, said = n => n.toLocaleString("en");
@@ -875,7 +883,7 @@
   function unseen(path, seen) { const left = [...seen]; return waitingIn(path).some(w => { const i = left.indexOf(w); if (i >= 0) left.splice(i, 1); return i < 0; }); }
   // The tab knows this version of the file now: what it writes next is written over it.
   function knownDisk(path, f, disk) {
-    api.restoreFileVersion(path, { mtime: disk.mtime, hash: disk.hash, encoding: disk.encoding, lineEnding: disk.lineEnding });
+    api.restoreFileVersion(path, { mtime: disk.mtime, hash: disk.hash, encoding: disk.encoding, lineEnding: disk.lineEnding, mixedLineEndings: disk.mixedLineEndings });
     f.saved = f.original = disk.text;
     delete f.conflict;
   }
@@ -948,6 +956,7 @@
   }
   function withOutside(run) { const n = outsideOf(S.cur); if (n.taken + n.both) run(S.editor.outside); else toast("No changes from outside in this file"); }
   $("#stPos").addEventListener("click", goToLine);
+  $("#stEnds").addEventListener("click", endsMenu);
   $("#stOutside").addEventListener("click", e => showAt(e.currentTarget, ["edit.nextChange", "edit.keepChanges", "edit.putBackChanges"].map(id => ({ label: titleOf(id), keys: keyLabel(id), run: COMMANDS[id] }))));
   async function checkDisk() {
     if (S.checkingDisk || document.body.inert) return;

@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.35; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.36; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -434,7 +434,11 @@ has not left CotEditor.
   its accent, a line end); a word is a run without white space that has a letter or a digit, so `#` and `---` are none, and a
   Chinese sentence is one. The rules are `counts.js` and `Counts.swift`, with `tests/fixtures/count-cases.json` for both. A
   big text is counted after a pause and in steps; the caret's place near the last one follows every key.
-- Then in the status bar: encoding and line ending as pickers, and on the Mac a click on the line for Go to Line.
+- Built, on the Mac and in the page: the line ending in the status bar. A file with two kinds says so (`CRLF + LF`), and a
+  choice from its menu gives every line the same end. On the Mac that is one undo step, and CR is offered too; the page saves
+  it at once (`convertLineEnding` in `PUT /api/file`), as its text has no line ends of its own. On the Mac a click on the line
+  or the column opens Go to Line, as one on the place does in the page.
+- Then in the status bar: the encoding as a picker.
 - Smaller gaps: text inset, matching-brace highlight, highlight of the other instances of the selection, click or drag on
   a line number to select lines, a separator line and a theme role for the number column's colour.
 - Traps. CotEditor's editor is TextKit 1 with its own `NSLayoutManager` to this day (invisibles, rounded selection,
@@ -809,7 +813,7 @@ today every file shows the one app icon.
 Not built.
 - A file that is not UTF-8 opens read-only, read as Latin-1. Wanted: detection from a candidate list with BOM and UTF-16,
   the encoding remembered per file, a warning on a lossy save, fixture tests.
-- A file with mixed endings is shown as plain "LF" or "CRLF" (the first break decides) with no warning; CotEditor warns.
+- A file with mixed endings says so in the status bar only; CotEditor warns when it opens one.
 
 ### Robustness ideas, not decided
 - Move the logic into a Swift package with an XCTest target (today one executable target, tests inside the binary).
@@ -831,9 +835,6 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 Read from the code; not run unless said.
 - `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
   the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
-- The native editor inserts a bare LF on Return in a CRLF file (the studio's saves give inserted lines the nearest ending,
-  D207 #30; the native editor has no such step).
-- Control-K at the end of a CRLF line does nothing (`deleteToEndOfParagraph`).
 - A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.
 - One huge line: an 8 MB single line costs about 1 s per layout and per typed character in both text engines (measured;
   a framework limit), and `highlightMaxMB` is 0, so colouring has no size limit.

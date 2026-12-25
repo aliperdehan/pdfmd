@@ -143,7 +143,8 @@
   // The version each file had when it was read: {mtime, hash}. A save sends it back, and the core answers 409 when the content on disk is
   // another one (an older core knows only the time).
   // Beside it how the file is written (BOM, line endings), which only reading it tells: one that is gone and is written again gets the same.
-  const versions = {}, versionOf = (r, was = {}) => ({ mtime: r.mtime, hash: r.hash, encoding: r.encoding || was.encoding, lineEnding: r.lineEnding || was.lineEnding });
+  const versions = {}, versionOf = (r, was = {}) => ({ mtime: r.mtime, hash: r.hash, encoding: r.encoding || was.encoding, lineEnding: r.lineEnding || was.lineEnding, mixedLineEndings: r.mixedLineEndings ?? was.mixedLineEndings });
+  const wanted = {};          // the line ending a person has chosen for a file, until a save has given it to every line
   let job = null;             // a promise of the id of the build that runs: Stop may be pressed before the core has answered
   // A build of the core: its lines come as server-sent events, its answer is the last one. The browser reconnects a broken stream by itself
   // (with the number of the last event); when the server is gone, the build is over for the page.
@@ -164,7 +165,10 @@
       const { encoding, lineEnding } = (again && versions[name]) || {}, r = await call("POST", "/api/file", { path: name, text, encoding, lineEnding }, quick());
       versions[name] = versionOf(r, { encoding, lineEnding }); return r;
     },
-    writeFile: async (p, text) => { const r = await call("PUT", "/api/file", { path: p, text, ...versions[p] }, quick()); versions[p] = versionOf(r, versions[p]); return r; },
+    writeFile: async (p, text) => {
+      const convertLineEnding = wanted[p], r = await call("PUT", "/api/file", { path: p, text, ...versions[p], convertLineEnding }, quick());
+      versions[p] = versionOf(r, versions[p]); if (wanted[p] === convertLineEnding) delete wanted[p]; return r;
+    },
     commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
     outline: async p => (await call("GET", "/api/outline?path=" + encodeURIComponent(p))).items,
@@ -247,6 +251,8 @@
     stoppable: async () => (await probe) && !host(),                    // the build runs in the core, which can end it
     live: () => probe,                                                  // true when the core answers
     fileVersion: p => versions[p] ?? null,
+    chooseLineEnding: (p, end) => { wanted[p] = end; },                                                     // the next save gives it to every line
+    lineEnds: p => (versions[p] && versions[p].lineEnding ? versions[p].mixedLineEndings ? ["crlf", "lf"] : [versions[p].lineEnding] : []),        // the kinds in the file; none = not known
     restoreFileVersion: (p, version) => { if (version !== null) versions[p] = version; },
   };
   for (const name of Object.keys(fixture)) if (!(name in window.api)) window.api[name] = choose(name);

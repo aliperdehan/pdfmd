@@ -27,6 +27,7 @@ enum TypingSmoke {
             wraps(dir, pictures)
             zoom(dir)
             counts(dir)
+            changedEnds(dir)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -135,6 +136,47 @@ enum TypingSmoke {
         w.tv.setSelectedRange(NSRange(location: 7, length: 4)); turn()
         check("what the bar says", w.c.statusBar.texts.left == "Lines: 3 (1)   Characters: 16 (4)   Words: 3 (1)   Location: 6   Line: 1   Column: 7", w.c.statusBar.texts.left)
         w.close()
+    }
+
+    /// The line ending in the status bar: a click gives every line the one that is chosen, in one undo step, and the caret stays on its character.
+    private static func changedEnds(_ dir: URL) {
+        set([:])
+        let plain = "one\ntwo\n\nthree 😀\nfour"
+        for (from, start) in [("LF", "\n"), ("CRLF", "\r\n"), ("CR", "\r")] {
+            for (to, end) in [("LF", "\n"), ("CRLF", "\r\n"), ("CR", "\r")] {
+                let was = plain.replacingOccurrences(of: "\n", with: start), w = open(dir, "ends-\(engine)-\(from)-\(to).md", was), tv = w.tv, name = "line ends \(from) to \(to)"
+                tv.setSelectedRange((was as NSString).range(of: "wo\(start)\(start)thr"))
+                func choose(_ name: String) { if let i = w.c.statusBar.lineEndMenu().items.first(where: { $0.representedObject as? String == name }) { w.c.changeLineEnds(i) } }
+                func said() -> String { w.c.statusBar.texts.right.components(separatedBy: "   ").last ?? "" }
+                check("\(name): the bar says how the file is", said() == from && w.c.statusBar.lineEndMenu().items.filter { $0.state == .on }.map { $0.representedObject as? String } == [from], said())
+                choose(to); turn()
+                let wanted = plain.replacingOccurrences(of: "\n", with: end), picked = (tv.string as NSString).substring(with: tv.selectedRange())
+                check("\(name): the text, the bar, the selection and the lines", tv.string == wanted && said() == to && picked == "wo\(end)\(end)thr" && w.c.stats.lines == 5 && w.c.stats.caretLine == 2, "\(said()) \(picked.debugDescription) \(w.c.stats.lines ?? 0) \(w.c.stats.caretLine ?? 0)")
+                tv.setSelectedRange(NSRange(location: (wanted as NSString).length, length: 0)); tv.insertNewline(nil)
+                check("\(name): Return puts in the same", tv.string == wanted + end)
+                turn(); tv.undoManager?.undo(); turn()
+                if from != to { tv.undoManager?.undo(); turn() }
+                check("\(name): one undo step takes it back", tv.string == was && said() == from && w.c.stats.lines == 5, "\(said()) \(tv.string.debugDescription)")
+                if from != to { tv.undoManager?.redo(); turn(); check("\(name): Redo", tv.string == wanted && said() == to, said()) }
+                w.close()
+            }
+        }
+        let w = open(dir, "mixed-\(engine).md", "one\r\ntwo\nthree\r\n")
+        check("a file with two kinds of line ends says so", w.c.statusBar.texts.right.hasSuffix("CRLF + LF"), w.c.statusBar.texts.right)
+        if let i = w.c.statusBar.lineEndMenu().items.first(where: { $0.representedObject as? String == "CRLF" }) { w.c.changeLineEnds(i) }
+        turn()
+        check("... and one choice makes them one", w.tv.string == "one\r\ntwo\r\nthree\r\n" && w.c.statusBar.texts.right.hasSuffix(" CRLF"), w.c.statusBar.texts.right)
+        w.tv.setSelectedRange(NSRange(location: 3, length: 0)); w.tv.deleteToEndOfParagraph(nil)
+        check("Control-K at the end of a CRLF line takes the line end", w.tv.string == "onetwo\r\nthree\r\n", w.tv.string.debugDescription)
+        w.tv.deleteToEndOfParagraph(nil)
+        check("... and inside a line the rest of it", w.tv.string == "one\r\nthree\r\n", w.tv.string.debugDescription)
+        check("a click on the line asks where to go", w.c.statusBar.press("statusLine") && w.c.window?.attachedSheet != nil)
+        if let sheet = w.c.window?.attachedSheet { w.c.window?.endSheet(sheet, returnCode: .cancel) }
+        w.close()
+        let big = open(dir, "ends-big-\(engine).md", String(repeating: "a line of text that is not very long\n", count: 300_000)), began = Date()
+        if let i = big.c.statusBar.lineEndMenu().items.first(where: { $0.representedObject as? String == "CRLF" }) { big.c.changeLineEnds(i) }
+        print(String(format: "     300,000 lines: other line ends %.2f s", Date().timeIntervalSince(began)))
+        big.close()
     }
 
     /// What is put into a file with Windows (or old Mac) line ends has them too.

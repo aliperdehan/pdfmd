@@ -8,6 +8,7 @@ final class TextStats {
     private(set) var lines: Int?          // nil while they are counted
     /// The whole text; the last numbers stay until the new ones are there.
     private(set) var whole: (lines: Int, words: Int, characters: Int)?
+    private(set) var ends: [String] = []        // the kinds of line ends in it, `LineEnd` names
     private(set) var selected: (lines: Int, words: Int, characters: Int)?       // nil without a selection
     private(set) var caretLine: Int?
     private(set) var column: Int?         // in characters, from 1
@@ -40,7 +41,7 @@ final class TextStats {
     /// Everything is new (a file was loaded or reverted).
     func reset() {
         (anchor, lineStart) = ((0, 1, 0), (0, 1, 0))
-        (lines, whole, selected, caretLine, column, before) = (nil, nil, nil, nil, nil, nil)
+        (lines, whole, selected, caretLine, column, before, ends) = (nil, nil, nil, nil, nil, nil, [])
         update()
     }
 
@@ -106,6 +107,7 @@ final class TextStats {
         count(NSRange(location: 0, length: ns.length), of: ns) { [weak self] c in
             self?.lines = c.breaks + 1
             self?.whole = (c.breaks + 1, c.words, c.characters)
+            self?.ends = [("LF", c.lf), ("CRLF", c.crlf), ("CR", c.cr)].filter { $0.1 > 0 }.map(\.0)
             self?.changed()
         }
     }
@@ -123,12 +125,21 @@ final class TextStats {
     }
 }
 
+/// One word of the bar. Some do something when they are clicked: they are buttons for VoiceOver, too.
+private final class StatusItem: NSTextField {
+    var press: ((NSView) -> Void)?
+    override func mouseDown(with event: NSEvent) { if let press { press(self) } else { super.mouseDown(with: event) } }
+    override func accessibilityRole() -> NSAccessibility.Role? { press == nil ? super.accessibilityRole() : .button }
+    override func accessibilityPerformPress() -> Bool { press?(self); return press != nil }
+}
+
 /// CotEditor's status bar: counts on the left, size, encoding and line ending on the right. Every element is a setting.
 final class StatusBar: NSView {
     static let items = ["statusLines", "statusCharacters", "statusWords", "statusLocation", "statusLine", "statusColumn", "statusSize", "statusEncoding", "statusLineEnding"]
 
-    private let left = NSTextField(labelWithString: "")
-    private let right = NSTextField(labelWithString: "")
+    private var views: [String: StatusItem] = [:]
+    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+    private static let gap = (("   " as NSString).size(withAttributes: [.font: font]).width).rounded()
     private let changes = NSButton(title: "", target: nil, action: nil)
     private let rule = NSBox()
     private let numbers = NumberFormatter()
@@ -141,12 +152,19 @@ final class StatusBar: NSView {
         super.init(frame: frame)
         numbers.numberStyle = .decimal
         rule.boxType = .separator
-        for f in [left, right] {
-            f.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-            f.lineBreakMode = .byTruncatingTail
-            addSubview(f)
+        for key in Self.items {
+            let v = StatusItem(labelWithString: "")
+            v.font = Self.font
+            v.lineBreakMode = .byTruncatingTail
+            v.isHidden = true
+            views[key] = v
+            addSubview(v)
         }
-        right.alignment = .right
+        for key in ["statusLine", "statusColumn"] {
+            views[key]?.press = { [weak self] _ in self?.tryToPerform(#selector(EditorWindowController.goToLine(_:)), with: nil) }
+            views[key]?.toolTip = "Go to Line"
+        }
+        views["statusLineEnding"]?.press = { [weak self] v in self?.lineEndMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: v.bounds.maxY + 4), in: v) }
         changes.isBordered = false
         changes.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
         changes.refusesFirstResponder = true
@@ -169,33 +187,37 @@ final class StatusBar: NSView {
     }
 
     /// What the bar says when there is room for all of it, in its order.
-    private var parts: [(key: String, text: String, right: Bool)] = []
+    private typealias Part = (key: String, text: String, right: Bool)
+    private var parts: [Part] = [], seen: [Part] = []
     /// What goes first in a narrow window: whole items, never half a word.
     private static let givesWay = ["statusLocation", "statusEncoding", "statusLineEnding", "statusCharacters", "statusSize", "statusLines", "statusColumn", "statusWords", "statusLine"]
 
-    private static func joined(_ parts: [(key: String, text: String, right: Bool)], right: Bool) -> String { parts.filter { $0.right == right }.map(\.text).joined(separator: "   ") }
+    private static func joined(_ parts: [Part], right: Bool) -> String { parts.filter { $0.right == right }.map(\.text).joined(separator: "   ") }
 
     override func layout() {
         super.layout()
-        func width(_ s: String) -> CGFloat { s.isEmpty ? 0 : ceil((s as NSString).size(withAttributes: [.font: left.font!]).width) + 4 }
-        var shown = parts
+        func width(_ s: String) -> CGFloat { s.isEmpty ? 0 : ceil((s as NSString).size(withAttributes: [.font: Self.font]).width) + 4 }
+        var kept = parts
         let counted = changes.isHidden ? 0 : changes.frame.width + 24       // the changes from outside stand between the two; the others give way to them
         for key in Self.givesWay {
-            if width(Self.joined(shown, right: false)) + width(Self.joined(shown, right: true)) + counted + 36 <= bounds.width { break }
-            shown.removeAll { $0.key == key }
+            if width(Self.joined(kept, right: false)) + width(Self.joined(kept, right: true)) + counted + 36 <= bounds.width { break }
+            kept.removeAll { $0.key == key }
         }
-        for (label, side) in [(left, false), (right, true)] {
-            let said = Self.joined(shown, right: side)
-            if label.stringValue != said { label.stringValue = said }
-        }
-        let h = bounds.height
+        seen = kept
+        let h = bounds.height, text: CGFloat = 15, y = (h - 1 - text) / 2
         rule.frame = NSRect(x: 0, y: h - 1, width: bounds.width, height: 1)
-        let text: CGFloat = 15
-        let y = (h - 1 - text) / 2
-        let rightWidth = width(right.stringValue)
-        right.frame = NSRect(x: bounds.width - rightWidth - 12, y: y, width: rightWidth, height: text)
-        left.frame = NSRect(x: 12, y: y, width: max(0, bounds.width - rightWidth - counted - 36), height: text)
-        if counted > 0 { changes.frame.origin = NSPoint(x: min(left.frame.minX + width(left.stringValue) + 14, right.frame.minX - changes.frame.width - 12), y: ((h - 1 - changes.frame.height) / 2).rounded()) }
+        for (key, v) in views where !kept.contains(where: { $0.key == key }) { v.isHidden = true }
+        var x: CGFloat = 12, end = bounds.width - 12
+        func put(_ part: Part, _ place: (CGFloat) -> CGFloat) {
+            guard let v = views[part.key] else { return }
+            let w = width(part.text)
+            if v.stringValue != part.text { v.stringValue = part.text }
+            v.isHidden = false
+            v.frame = NSRect(x: place(w), y: y, width: w, height: text)
+        }
+        for part in kept.reversed() where part.right { put(part) { w in end -= w; defer { end -= Self.gap - 4 }; return end } }
+        for part in kept where !part.right { put(part) { w in defer { x += w + Self.gap - 4 }; return x } }
+        if counted > 0 { changes.frame.origin = NSPoint(x: min(x + 6, end - changes.frame.width - 4), y: ((h - 1 - changes.frame.height) / 2).rounded()) }
     }
 
     static var height: CGFloat { 22 }
@@ -218,15 +240,32 @@ final class StatusBar: NSView {
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY + 4), in: sender)
     }
 
-    /// What there is to say, and what the two labels show of it (the checks read both).
+    /// The kinds of line ends in the file, the one that new lines get first.
+    private var ends: [String] { [lineEndingName] + (stats.map { $0.ends.count > 1 ? $0.ends : [] } ?? []).filter { $0 != lineEndingName } }
+    /// What a click on the line ending offers: the whole file gets the one that is chosen.
+    func lineEndMenu() -> NSMenu {
+        let menu = NSMenu(), here = ends
+        for end in LineEnd.all {
+            let item = menu.addItem(withTitle: end.title, action: #selector(EditorWindowController.changeLineEnds(_:)), keyEquivalent: "")
+            item.representedObject = end.name
+            item.state = !here.contains(end.name) ? .off : here.count > 1 ? .mixed : .on
+        }
+        return menu
+    }
+    /// A click on an item, for the checks.
+    func press(_ key: String) -> Bool { views[key].map { !$0.isHidden && $0.accessibilityPerformPress() } ?? false }
+
+    /// What there is to say, and what the bar shows of it (the checks read both).
     var texts: (left: String, right: String) { (Self.joined(parts, right: false), Self.joined(parts, right: true)) }
-    var shown: (left: String, right: String) { (left.stringValue, right.stringValue) }
+    var shown: (left: String, right: String) {
+        let on = seen.map { (key: $0.key, text: views[$0.key].map { $0.isHidden ? "" : $0.stringValue } ?? "", right: $0.right) }
+        return (Self.joined(on, right: false), Self.joined(on, right: true))
+    }
 
     func applyColours() {
         let ink = Palette.text.withAlphaComponent(0.6)
-        left.textColor = ink
+        views.values.forEach { $0.textColor = ink }
         changes.contentTintColor = Palette.outside
-        right.textColor = ink
         needsDisplay = true
     }
 
@@ -255,7 +294,9 @@ final class StatusBar: NSView {
             say("statusSize", ByteCountFormatter.string(fromByteCount: size, countStyle: .file), right: true)
         }
         say("statusEncoding", encodingName, right: true)
-        say("statusLineEnding", lineEndingName, right: true)
+        let ends = ends
+        say("statusLineEnding", ends.joined(separator: " + "), right: true)
+        views["statusLineEnding"]?.toolTip = ends.count > 1 ? "The lines of this file do not all end alike; choose one for all" : "Line endings of the file"
         needsLayout = true
     }
 }
@@ -265,6 +306,18 @@ func encodingDisplayName(_ e: String.Encoding) -> String {
     case .utf8: return "Unicode (UTF-8)"
     case .isoLatin1: return "Western (ISO Latin 1)"
     default: return String.localizedName(of: e)
+    }
+}
+
+/// How the lines of a file end.
+enum LineEnd {
+    static let all: [(name: String, text: String, title: String)] = [("LF", "\n", "LF (macOS, Linux)"), ("CRLF", "\r\n", "CRLF (Windows)"), ("CR", "\r", "CR (Mac OS 9)")]
+    static func text(_ name: String) -> String { all.first { $0.name == name }?.text ?? "\n" }
+
+    /// Every line end of a text made this one.
+    static func set(_ name: String, in text: String) -> String {
+        let plain = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        return name == "LF" ? plain : plain.replacingOccurrences(of: "\n", with: Self.text(name))
     }
 }
 

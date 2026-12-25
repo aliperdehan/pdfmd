@@ -129,6 +129,12 @@ def is_utf8(data: bytes) -> bool:
     return True
 
 
+def line_ends(data: bytes) -> dict:
+    """How the lines of a file end, as the answers name it: `crlf` when any line does, and whether some end otherwise."""
+    windows = data.count(b"\r\n")
+    return {"lineEnding": "crlf" if windows else "lf", "mixedLineEndings": 0 < windows < data.count(b"\n")}
+
+
 def file_bytes(text: str, body: dict) -> bytes:
     """The bytes of a file that has no older version to go by: `encoding` and `lineEnding` as `GET /api/file` names them (none sent: UTF-8 without a BOM, LF)."""
     encoding, ending = body.get("encoding") or "utf-8", body.get("lineEnding") or "lf"
@@ -425,9 +431,8 @@ class Core:
             text = data.decode("utf-8-sig" if bom else "utf-8")
         except UnicodeDecodeError:
             raise ApiError(415, "not_text", f"{name} is not UTF-8 text") from None
-        crlf = "\r\n" in text
-        return 200, {"path": name, "text": text.replace("\r\n", "\n"), "encoding": "utf-8-sig" if bom else "utf-8",
-                     "lineEnding": "crlf" if crlf else "lf", "mtime": str(version), "hash": content_hash(data)}
+        return 200, {"path": name, "text": text.replace("\r\n", "\n"), "encoding": "utf-8-sig" if bom else "utf-8", **line_ends(data),
+                     "mtime": str(version), "hash": content_hash(data)}
 
     def raw(self, query: dict) -> tuple[FilePart, str]:
         """`GET /api/raw?path=NAME`: a picture or a PDF of the project, byte for byte, and its type. The answer is the open file, not JSON: the
@@ -455,6 +460,9 @@ class Core:
         text = body.get("text")
         if not isinstance(text, str):
             raise ApiError(400, "text", "`text` (the whole file) is needed")
+        convert = body.get("convertLineEnding")
+        if convert not in (None, "lf", "crlf"):
+            raise ApiError(400, "text", "`convertLineEnding` (every line of the file gets this end) is lf or crlf")
         with self.lock:
             if path.exists():
                 if not path.is_file():
@@ -472,11 +480,12 @@ class Core:
                 raise ApiError(404, "no_file", f"{name} does not exist: create it with POST /api/file")
             if is_utf8(old):
                 bom = b"\xef\xbb\xbf" if old.startswith(b"\xef\xbb\xbf") else b""
-                data = bom + restore_line_endings(old[len(bom):], text.replace("\r\n", "\n").encode("utf-8"))
+                new = text.replace("\r\n", "\n").encode("utf-8")
+                data = bom + (restore_line_endings(old[len(bom):], new) if convert is None else new.replace(b"\n", b"\r\n") if convert == "crlf" else new)
             else:
                 data = file_bytes(text, body)            # its bytes say nothing about the text that takes their place
             self.write_bytes(path, data)
-            return 200, {"path": name, "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(data)}
+            return 200, {"path": name, **line_ends(data), "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(data)}
 
     def create_file(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(body.get("path"))

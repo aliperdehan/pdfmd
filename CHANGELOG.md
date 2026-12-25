@@ -1,5 +1,32 @@
 # Changelog — pdfmd.py
 
+## v3.35.174 — 2026-12-25 — Colophon 0.5.36
+
+Pre-edit state: commit `3e4eaf17`.
+
+- New: **the line ending in the status bar can be changed**, on the Mac and in the page: a
+  click opens a menu with LF and CRLF (on the Mac also CR), and every line of the file
+  gets the one that is chosen. A file with two kinds of line ends says so, `CRLF + LF`; it
+  was shown as one of them.
+- On the Mac it is one step for Undo; the selection, the place on the screen and the marks of
+  outside changes stay on their lines. In the page, whose text has no line ends of its own, the
+  choice is saved at once.
+- For it, the server answers with `mixedLineEndings` beside `lineEnding`, now also after a save, and
+  `PUT /api/file` takes `"convertLineEnding": "lf"` or `"crlf"`. Without it a save keeps the end of
+  every line, as before.
+- New on the Mac: a click on Line or Column in the status bar opens Go to Line. The items of the bar
+  are separate fields now, buttons for VoiceOver where a click does something.
+- Fix: Control-K at the end of a line did nothing in a file with Windows line ends (Mac).
+- Two known faults are off the list in docs/design/colophon.md: this one, and Return in a CRLF
+  file, which was repaired in Colophon 0.5.28.
+- Tests: `--smoke-typing` changes each of three line ends into each other one, in both
+  text engines (text, selection, counts, Undo, Redo), a mixed file and Control-K;
+  tests/test_serve.py; the page's self-test, 157 checks in Edge and in WebKit; by script
+  in Edge with a real server (a choice, typing before one, another program's change after
+  one); all other headless checks of the Mac app.
+- 300,000 lines take about 2.5 s in a debug build of the Mac app.
+- Not verified by hand: the menu on the Mac's screen, VoiceOver.
+
 ## v3.35.173c — 2026-12-25 — Colophon 0.5.35
 
 Pre-edit state: commit `c45deb27`.

@@ -5,6 +5,7 @@ import Foundation
 /// its accent, a line end). It is a count that goes on, piece by piece, so that a big text never makes a key wait.
 struct Counts {
     private(set) var breaks = 0, words = 0, characters = 0
+    private(set) var lf = 0, crlf = 0, cr = 0       // the line ends of each kind
     private var inWord = false
 
     private static let space: UInt8 = 1, word: UInt8 = 2, joins: UInt8 = 4, sign: UInt8 = 8     // joins: may be one character with its neighbours; sign: such a one that always belongs to the letter before it
@@ -48,7 +49,11 @@ struct Counts {
                     let unit = units[i], kind = kinds[Int(unit)]
                     if kind & Self.space != 0 { inWord = false } else if kind & Self.word != 0, !inWord { inWord = true; words += 1 }
                     if unit == lineBreak { breaks += 1 }
-                    if unit == 10, i > 0, units[i - 1] == 13 { i += 1; continue }
+                    if unit == 13 { cr += 1 }
+                    if unit == 10 {
+                        if i > 0, units[i - 1] == 13 { crlf += 1; cr -= 1; i += 1; continue }
+                        lf += 1
+                    }
                     if kind & Self.joins == 0 { characters += 1; i += 1; continue }
                     var stop = i, signs = Self.sign
                     while stop < end, kinds[Int(units[stop])] & Self.joins != 0 {

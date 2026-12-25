@@ -124,7 +124,7 @@ final class EditorDocument: NSDocument {
     static var quietErrors = false
     private(set) var lastReloadError: Error?
     var lineEnding: (name: String, unit: unichar) = ("LF", 10)
-    var lineBreak: String { ["CRLF": "\r\n", "CR": "\r"][lineEnding.name] ?? "\n" }
+    var lineBreak: String { LineEnd.text(lineEnding.name) }
     var controller: EditorWindowController?
 
     override class var autosavesInPlace: Bool { true }
@@ -611,6 +611,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         content.bar = statusBar
         content.strip = strip
         outside.changed = { [weak self] in self?.outsideChanged() }
+        for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] { NotificationCenter.default.addObserver(self, selector: #selector(undone), name: name, object: document.undoManager) }
         outside.kept = { [weak self] in (self?.document as? EditorDocument)?.compareWithFile() }
         strip.changed = { [weak self] in self?.content.place() }
         content.addSubview(parts.scroll)
@@ -879,6 +880,31 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
             self.goTo(line: place.line, column: place.column)
             return true
         }
+    }
+
+    /// Every line of the file gets the end that was chosen in the status bar, in one step for Undo.
+    @objc func changeLineEnds(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String, document is EditorDocument, parts.textView.isEditable, !parts.textView.hasMarkedText() else { return }
+        outside.rewrite(LineEnd.set(name, in: currentString()))
+        useLineEnd(name)
+    }
+    private func useLineEnd(_ name: String) {
+        guard let document = document as? EditorDocument else { return }
+        document.lineEnding = (name, name == "CR" ? 13 : 10)
+        statusBar.lineEndingName = name
+        if stats.lineBreak != document.lineEnding.unit {        // what a line is, is another thing for the counts and the line numbers now
+            stats.lineBreak = document.lineEnding.unit
+            stats.reset()
+            ruler.reset()
+        }
+        statusBar.refresh()
+    }
+    /// Undo and Redo can bring other line ends back: the first one of the text decides, as when a file is opened.
+    @objc private func undone() {
+        let ns = parts.textView.textStorage?.mutableString ?? "", first = ns.rangeOfCharacter(from: CharacterSet(charactersIn: "\r\n")).location
+        guard first != NSNotFound else { return }
+        let name = ns.character(at: first) == 10 ? "LF" : first + 1 < ns.length && ns.character(at: first + 1) == 10 ? "CRLF" : "CR"
+        if name != (document as? EditorDocument)?.lineEnding.name { useLineEnd(name) }
     }
 
     /// The caret goes to the start of some characters, or as far into them as `caret` says, in the middle of the view, and they flash once.
