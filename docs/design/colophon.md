@@ -266,6 +266,18 @@ Built in Colophon 0.5.56, its Export As in 0.5.58.
   bottom; the result beside the text stays. A failure or a stop is said above the log.
 - One icon set, drawn for the page (`gui/web/css/icons.css`). The text and the result have one ground, the bars another.
 
+#### The main document stays
+Not built. Decided on 26 December 2026; how the first-time hint looks is open.
+- Colophon keeps the main document it opened the folder with, until the person chooses another one. A new file or a save changes nothing.
+  A bare `pdfmd` in a folder goes on taking the newest of equals, which is right there.
+- A setting `mainDocument`: `keep` (default), or `newest` (pdfmd's rule is asked again each time, as before).
+- Pinning is easy: any Markdown file of the folder can be made the main document, not only one of a tie, from the menu beside Build and from
+  its row in Files. The choice is remembered for the folder after Colophon is closed, outside the folder, and can be taken back ("Let pdfmd
+  choose"). When the pinned file is gone, pdfmd's rule holds again and Colophon says so.
+- What is not obvious is explained once to each person, the first time it matters; this holds for every such feature, not for this one alone.
+  Proposed, not agreed: one line above the text with what happened and a button to change it, no window over the work; a feature's hint is
+  remembered as seen, and Settings can show them all again. For the main document: when another file would have taken its place.
+
 #### Changes made by another program
 Built in the Mac's text window (Colophon 0.5.18) and in the page (0.5.19). The page's plain text box has no marks: it takes
 the lines, and asks for one of the versions where both changed the same lines.
@@ -887,9 +899,7 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 ### Known faults
 Read from the code; not run unless said.
 - The main file changes under the person's hands: pdfmd's rule for a folder with several documents of the same rank is "the newest
-  one", so a new empty file becomes the main file, and so does any other one when it is saved. For a bare `pdfmd` in a folder this
-  is right. The author's call: may Colophon keep the main file it opened the folder with until another one is chosen
-  (recommended), and should pdfmd itself pass over an empty file?
+  one", so a new empty file becomes the main file, and so does any other one when it is saved. Decided, see "The main document stays".
 - `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
   the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
 - A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.
