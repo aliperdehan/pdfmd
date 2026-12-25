@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.170d — 2026-12-25 — Colophon 0.5.27
+
+Pre-edit state: commit `d1cea757`.
+
+- Takes over `18e2ca23` from the `ci` branch, written and checked on Windows.
+- Fix: **the Windows window crashed when it was closed in about its first half second**: with no
+  page to ask yet, it called `Close()` inside its own Closing event.
+- Fix: **a page that hangs kept the window open for good.** The questions to the page have a
+  limit now (`PageAnswerSeconds`, new, default 5; a save has what is left of
+  `SaveTimeoutSeconds`). Without an answer the window asks the person; the default is No.
+- Fix: a page whose process crashed was not reported. The bar says so, and such a window closes
+  without a question, for its text is gone.
+- Tests on Windows 10: `--selftest` 31 of 31, `--smoke` 33 of 33, four of them new; by script in
+  the real window: closed after 0, 150, 500 and 1200 ms, with an endless loop, and after a crash.
+- Not verified: a crash of WebView2's browser process, opening the folder again after a crash,
+  and the look of the messages.
+
 ## v3.35.170c — 2026-12-25
 
 Pre-edit state: commit `6546ca8e`.

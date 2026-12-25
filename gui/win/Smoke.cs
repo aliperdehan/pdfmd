@@ -247,6 +247,39 @@ internal static class Smoke
             }
             await window.EvalAsync("window.appCommand('layoutSplit')");
 
+            // A window must always be able to close: before its page is there, and when its page hangs.
+            var early = Another(folder);
+            var earlyClosed = false;
+            early.Closed += (_, _) => earlyClosed = true;
+            early.Show();
+            var starting = early.StartAsync();
+            early.Close();
+            checks.Check("a window closed before its page is ready closes", await WaitUntil(() => earlyClosed, 10), "still open");
+            await Task.WhenAny(starting, Task.Delay(5000));      // WebView2 may never answer for a window that is gone
+            checks.Check("its start throws nothing and leaves no server", !starting.IsFaulted && early.ServePid is null,
+                starting.Status + " " + starting.Exception?.InnerException?.Message + " pid=" + early.ServePid);
+
+            File.WriteAllText(AppPaths.SettingsFile, "{\"PageAnswerSeconds\":1}");
+            var silent = Another(folder);
+            File.Delete(AppPaths.SettingsFile);
+            var silentClosed = false;
+            var asked = new List<string>();
+            var answer = MessageBoxResult.No;
+            silent.Closed += (_, _) => silentClosed = true;
+            silent.AnswerForSmoke = text => { asked.Add(text); return answer; };
+            silent.Show();
+            await silent.StartAsync();
+            await WaitUntil(() => silent.CurrentFile == "sample.md", 30);
+            _ = silent.EvalAsync("while(true){}");
+            silent.Close();
+            checks.Check("a page that hangs: closing asks the person, and No keeps the window",
+                await WaitUntil(() => asked.Count == 1, 10) && asked[0].Contains("does not answer", StringComparison.Ordinal) && !silentClosed,
+                "asked " + asked.Count + ", closed " + silentClosed);
+            await Task.Delay(300);
+            answer = MessageBoxResult.Yes;
+            silent.Close();
+            checks.Check("a page that hangs: Yes closes the window", await WaitUntil(() => silentClosed, 10), "asked " + asked.Count);
+
             // Last, because the second check leaves the studio page for a page of ours: the window must not follow an outside
             // address, and a page that is not the server's must not be able to send state to the shell.
             var served = await EvalString(window, "location.href");
@@ -281,6 +314,16 @@ internal static class Smoke
         checks.Note("the close prompt for unsaved changes and the visual result on screen were not verified by hand");
         return checks.Finish();
     }
+
+    private static MainWindow Another(string folder) => new(new CommandLineTarget(folder, "sample.md", null))
+    {
+        IsSmoke = true,
+        ShowInTaskbar = false,
+        ShowActivated = false,
+        WindowStartupLocation = WindowStartupLocation.Manual,
+        Left = -32000,
+        Top = -32000
+    };
 
     private static bool Alive(int pid)
     {

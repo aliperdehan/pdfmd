@@ -42,7 +42,8 @@ server's port, a different one at every start; the window copies every change of
 and puts the keys the new address lacks back before the page starts.
 
 Settings are read from `%LOCALAPPDATA%\Colophon\settings.json` (defaults in brackets): `BuildTimeoutSeconds` [600],
-`ServerStartTimeoutSeconds` [20], `SaveTimeoutSeconds` [15], `HostAnswerSeconds` [15; how long the page waits for the window to
+`ServerStartTimeoutSeconds` [20], `SaveTimeoutSeconds` [15], `PageAnswerSeconds` [5; how long a window that closes, or opens
+another folder, waits for the page to say whether something is unsaved; after that it asks whether to go on without an answer], `HostAnswerSeconds` [15; how long the page waits for the window to
 say anything about a build before it calls it unanswered], `ServerErrorCharacters` [20000; how much of the server's stderr
 is kept], `KeepPageSettings` [true; false leaves the page with its defaults at every start], `PageSettingsMaxCharacters`
 [200000; the most that is kept, a change past it is not kept], `PageSettingsSaveDelayMilliseconds` [500; the wait after the
