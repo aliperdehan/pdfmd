@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.16; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.17; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -260,9 +260,11 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   comparison, and no line is marked.
 - Saving compares the content on disk, not its time (built for the server and the page, 3.35.96). A difference is merged first and then saved, so autosave cannot
   overwrite an agent. The page saves by itself after `autosaveDelayMs`.
-- The merge is editor behaviour, not pdfmd logic: the page and the Mac window each implement it and run one shared file
-  of cases (as `syntax/cases.json` does): insertions at both ends, deletions, a missing last line break, CRLF, moved
-  blocks, an emptied file.
+- The merge is editor behaviour, not pdfmd logic: the page (`gui/web/js/merge.js`) and the Mac window (`Merge.swift`) each
+  implement it and run one shared file of cases, `tests/fixtures/merge-cases.json` (built, Colophon 0.5.17; no window uses
+  it yet). A mark is the difference between the window's text without the program's changes and the text now, so a change
+  that the program takes back leaves none. A place that waits for the user's answer counts as changed in the window, also
+  after a save: what the program writes there next is not taken without a word.
 
 #### Build and its problems
 - The result record gives the place of a TeX error in its fields: the warning `tex-error-location` carries `source` and

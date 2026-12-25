@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.125d — 2026-12-25 — Colophon 0.5.17
+
+Pre-edit state: commit `591c2b23`.
+
+- **A file that another program changed: the rule, for the page and the Mac alike.** Three
+  texts are compared line by line: the text as it was last loaded or saved, the one in the
+  window and the one in the file. Lines only the program changed are taken and marked, lines
+  only the window changed stay, and where both changed the same lines the window's stay and
+  the program's are kept with the mark. No window uses it yet; that is the next step.
+- `gui/web/js/merge.js` and `Merge.swift` do the same, and run the same 39 cases
+  (`tests/fixtures/merge-cases.json`): new lines at both ends, lines taken out, no line
+  break at the end, Windows and old Mac line ends, moved blocks, an emptied and a replaced
+  file, several saves in a row, a change that is taken back, a place both changed that is
+  still open after a save.
+- Tests: `tests/test_merge.py` (the cases through node, and 4,000 random texts with two saves
+  each: the edits make the text, all taken lines put back give the window's text again, a
+  change that is taken back leaves no mark) and `--smoke-merge`. By hand 18,000 random cases
+  gave the same text, marks and edits in both languages. 10,000 lines take 4 ms, 500,000
+  about half a second.
+- One number is a constant, not a setting: a stretch without any line that occurs only once
+  is compared line against line up to 4,000,000 pairs, above that it counts as changed as a
+  whole. It is there for speed.
+
 ## v3.35.125c — 2026-12-25 — tests only
 
 Pre-edit state: commit `72df2129`.
