@@ -107,7 +107,18 @@ def _run_command(argv, excerpts) -> None:
     from pdfmd_output import stale
 
     with stale.track(), ExitStack() as tools, ExitStack() as document_tools:
-        _run_main(tools, document_tools, argv, excerpts)
+        try:
+            _run_main(tools, document_tools, argv, excerpts)
+        except (UnicodeDecodeError, UsageError) as error:
+            cause = error if isinstance(error, UnicodeDecodeError) else error.__cause__
+            text = None
+            if isinstance(cause, UnicodeDecodeError):
+                from .undecodable import message
+                text = message(cause)
+            if text is None:
+                raise
+            emit("error", "input-not-text", text, shown=False)            # the exit prints it
+            raise UsageError(text) from None
 
 
 def export_command_line(tools, argv) -> None:

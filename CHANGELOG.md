@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.123 — 2026-12-25 — a file that is not UTF-8 text is named in a plain message
+
+Pre-edit state: commit `88f3a2f6`.
+
+- Fix: **a file that is not UTF-8 text ended in a traceback.** A Word file called `x.md`,
+  or Markdown in an older encoding, gave a `UnicodeDecodeError` from the first place that
+  reads the document's settings, also with `--from docx`, `--check`, `--doctor` and `-b`;
+  other text formats gave Python's words ("'utf-8' codec can't decode byte ...") without
+  the file. The run now ends with one line (`input-not-text`, exit status 1): the file,
+  what it is (Word, PowerPoint, Excel, OpenDocument, an older Office file, PDF, EPUB,
+  UTF-16, or text with the line and byte that are not UTF-8) and what to do about it.
+- A Word file is not built under a wrong name, with `--from docx` either: Office files
+  have no route through Pandoc, and `x.docx --from docx` is refused as well. The message
+  says to rename it.
+- The message is made only where a run had already failed (lib/pdfmd_run/undecodable.py
+  looks up the file in the error's traceback), so no document that builds is touched. An
+  error with no file behind it keeps its traceback.
+- With `--json` the record has the id and the message, with exit status 2 as for other
+  refused inputs.
+- Not covered: in a batch one such file still stops the whole batch, now with the file's name.
+- The generated option page picks up a link to tests/test_check.py that 3.35.122 made due.
+- Tests: tests/test_undecodable_input.py.
+
 ## v3.35.122 — 2026-12-25 — `--check --json`
 
 Pre-edit state: commit `e48f7882`.

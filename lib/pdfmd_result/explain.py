@@ -121,6 +121,9 @@ def catalogue():
     add("build-failed report-failed run-error edit-build edit-rebuild office-build-error",
         "The requested build did not finish successfully.",
         "Inspect the first error in --last-build FILE --failed or rerun with --verbose.")
+    add("input-not-text",
+        "A file that pdfmd reads as text is another kind of file, or text in an encoding other than UTF-8.",
+        "Give an Office file, a PDF or an EPUB its own extension, and save a text file as UTF-8.")
     add("check-strict",
         "--check found warnings only, and --strict counts a warning as a failure.",
         "Fix the warnings listed in findings, leave one out with --check-ignore CODE, or run without --strict.")
