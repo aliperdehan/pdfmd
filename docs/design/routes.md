@@ -141,6 +141,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   reports `crop-already-pdf` as an error.
 - A failed build keeps the old output file and says that it is from an earlier build and is out of date
   (`output-stale`, lib/pdfmd_output/stale.py). Nothing is deleted or renamed. [D171]
+- An output that cannot be written over (held by another program, write-protected) stops the build before the work and is no fault of
+  the engine: no other one is tried, also when the file is taken while the build runs (`locked_output()`, 3.35.204).
 - Several paths in one run: a readable file is skipped as an earlier output only while its path, file identity and
   contents match a retained build record (3.34.94). With records off or expired it is an input again. Among inputs
   that would write the same output, one is built and the rest are named: Markdown, then other text markup, then

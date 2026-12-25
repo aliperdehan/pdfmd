@@ -527,6 +527,9 @@ def catalogue():
     add("output-large",
         "The generated file exceeds the output size budget.",
         "Reduce embedded resources or adjust --max-output-mb.")
+    add("output-locked",
+        "The file to be written is there already and another program holds it, or it is write-protected.",
+        "Close the file in the other program, or remove its write protection, and build again.")
     add("output-preserved output-stale stale-output",
         "An earlier output remains on disk and may predate this build.",
         "Check the exit code and rebuild successfully before using that file.")

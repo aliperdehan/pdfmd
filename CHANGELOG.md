@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.35.204 — 2026-12-26
+
+Pre-edit state: commit `7dd6c8c2`.
+
+- A PDF that another program holds, or that is write-protected, stops the build at once:
+  "report.pdf cannot be replaced: it is open in another program or write-protected. Close
+  it there and try again." Before, with the automatic engine, the first engine's
+  "permission denied" counted as an engine that cannot be used here, the next one was
+  tried, and copying a browser's PDF into place ended in a Python traceback. Found on
+  Windows with a real lock; the same on a Mac with a write-protected file.
+- The question is asked before the work, for single documents, batches (the others are
+  still built), `.tex` files, HTML, Word and both report modes, with and without Pandoc.
+  It opens the old file for writing and closes it: nothing in it changes. Windows is asked
+  again for `PDFMD_REPLACE_WAIT` seconds.
+- A file that is taken while the build runs stops the engine chain too, in every
+  `engine-fallback` mode.
+- `--json`: the older report mode has the id `output-locked`. `outputs` and
+  `stale_outputs` still list the old file and the status is `degraded` with exit code 1,
+  as after every failed build that leaves one.
+- An engine kit that renamed its PDF over a write-protected file is now refused as the
+  others are. Pictures (`-t png`) and assembled Markdown are renamed into place and still
+  replace such a file on a Mac; Markdown is never asked about.
+- Tests: tests/test_locked_output.py (a free, a new and a refused file, a lock that goes
+  away, the engine chain, a browser's copy, a batch, reports, no Pandoc). Windows' own
+  lock is not tested here.
+
 ## v3.35.203a — 2026-12-26 — Colophon 0.5.60
 
 Pre-edit state: commit `357d2f1f`.

@@ -192,7 +192,8 @@ A file that pdfmd replaces is written whole beside it first, so a failure leaves
 one as it was. Windows refuses the replacement while another program has the file open, a
 virus scanner or a sync program for instance; pdfmd tries again for 2 seconds there before
 it says so. `PDFMD_REPLACE_WAIT=SECONDS` changes that, 0 switches it off. A read-only file
-is refused at once.
+is refused at once. Before a build starts, pdfmd asks whether the old output can be written
+over: a PDF that another program holds stops the build with its name, and no other engine is tried.
 
 A `.typ` (Typst) and an `.html` file are the fourth and fifth (v3.25.6; the package pdfmd_direct): they go
 straight to their engine, with no Pandoc between them -- `typst compile` for the first, and for the second

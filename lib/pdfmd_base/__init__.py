@@ -178,6 +178,29 @@ def replace_file(source: Path, target: Path) -> None:
         pause = min(pause * 2, 0.1)
 
 
+LOCKED_OUTPUT = "{} cannot be replaced: it is open in another program or write-protected. Close it there and try again."
+
+
+def locked_output(path) -> str | None:
+    """Why the file that is there cannot be written over, or None (also when there is none). Opened for writing and closed again: nothing
+    in it changes. Windows is asked again for ``replace_wait()`` seconds, as in ``replace_file``."""
+    import time
+
+    path, began = Path(path), time.monotonic()
+    while path.is_file():
+        try:
+            os.close(os.open(path, os.O_WRONLY))
+            return None
+        except PermissionError:
+            left = began + replace_wait() - time.monotonic()
+            if not _keeps_open_files() or left <= 0 or not os.access(path, os.W_OK):
+                return LOCKED_OUTPUT.format(path.name)
+        except OSError:
+            return None                                   # something else: the build itself says what
+        time.sleep(min(0.1, left))
+    return None
+
+
 @contextmanager
 def atomic_file(path: Path, *, replace: bool = True, follow_symlinks: bool = True) -> Iterator[Path]:
     """The path of a temporary file beside ``path`` to write into; on leaving the block it is renamed over ``path``, or removed

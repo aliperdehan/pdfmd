@@ -29,7 +29,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import core, locked_output
 from pdfmd_log import emit
 
 MODES = ("auto", "on", "missing", "off")
@@ -345,6 +345,9 @@ def engine_failed(label: str, engine: str, result, remaining: list[str], debug: 
     if stop_on_pandoc_error(result, remaining, sources, metadata):
         return True
     plan = core.BUILD.get("chain")
+    if plan is not None and (locked := locked_output(plan.output)):      # opened while the build ran: no other engine can write it either
+        plan.stopped = locked
+        return True
     if getattr(result, "action", None) == "stop":
         reason = f"{engine}'s engine card stopped the build"
         core.report_engine_failure(label, engine, result, [], debug, stopped=reason, sources=sources)
