@@ -40,7 +40,7 @@ extension Settings {
             lower = 1 // these counts are consumed as Ints; truncation must still leave a positive count
         case "tabWidth":
             (lower, upper) = (1, 1000) // Tab puts in as many characters
-        case "fontSize", "buildStopGrace", "studioServerTimeout", "toolDiscoveryTimeout", "studioRestartWindowSeconds",
+        case "fontSize", "fontSizeStep", "buildStopGrace", "studioServerTimeout", "toolDiscoveryTimeout", "studioRestartWindowSeconds",
              "popTimeoutS", "popPdfmdTimeoutS",
              "popFormatTimeoutS", "popMaxWidthCm", "popPngScale", "popInkScale", "popWidth", "popHeight",
              "popPaneHeight", "popEditorHeight", "popPreviewMinHeight", "studioPaneWidth",

@@ -25,6 +25,7 @@ enum TypingSmoke {
             lineEnds(dir)
             tabs(dir)
             wraps(dir, pictures)
+            zoom(dir)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -55,6 +56,43 @@ enum TypingSmoke {
         doc.controller!.window!.layoutIfNeeded()
         turn()
         return Window(doc: doc, c: doc.controller!)
+    }
+
+    /// Zoom In and Out in one window: the size of its text, and that the place one looks at stays.
+    private static func zoom(_ dir: URL) {
+        set([:])
+        let lines = (1...400).map { "line \($0) " + String(repeating: "and more ", count: $0 % 30) }.joined(separator: "\n")
+        let w = open(dir, "zoom-\(engine).md", lines), other = open(dir, "zoom-other-\(engine).md", "one"), tv = w.tv, clip = w.c.parts.scroll.contentView
+        w.c.goTo(line: 200); turn()
+        let caret = tv.selectedRange().location, high = w.caret(caret).height, from = w.caret(caret).minY - tv.visibleRect.minY
+        w.c.zoomIn(nil); w.c.zoomIn(nil); w.c.zoomIn(nil); turn()
+        check("Zoom In: the text of this window is 3 points larger", tv.font?.pointSize == 16 && w.caret(caret).height > high && other.tv.font?.pointSize == 13, "\(tv.font?.pointSize ?? 0)")
+        check("the caret's row stays where it is", abs(w.caret(caret).minY - tv.visibleRect.minY - from) < 2, "\(w.caret(caret).minY - tv.visibleRect.minY), was \(from)")
+        w.c.settingsChanged(); turn()
+        check("another setting leaves the size, and the row where it is", tv.font?.pointSize == 16 && abs(w.caret(caret).minY - tv.visibleRect.minY - from) < 2, "\(w.caret(caret).minY - tv.visibleRect.minY)")
+        w.c.actualSize(nil); turn()
+        check("Actual Size: the setting's again", tv.font?.pointSize == 13 && abs(w.caret(caret).minY - tv.visibleRect.minY - from) < 2, "\(tv.font?.pointSize ?? 0), \(w.caret(caret).minY - tv.visibleRect.minY)")
+        tv.scrollRangeToVisible(NSRange(location: w.at("line 90 "), length: 0)); turn()
+        for _ in 0..<2 { clip.scroll(to: NSPoint(x: clip.bounds.minX, y: w.caret(w.at("line 90 ")).minY)); _ = w.picture(); turn() }      // drawn, as on the screen: the rows have their real heights then
+        w.c.zoomOut(nil); _ = w.picture(); w.c.zoomOut(nil); _ = w.picture(); turn()
+        let top = w.caret(w.at("line 90 ")).minY - tv.visibleRect.minY
+        check("with the caret out of sight the first row stays", tv.font?.pointSize == 11 && abs(top) < 3, "\(top)")
+        for _ in 0..<20 { w.c.zoomOut(nil) }
+        let app = AppDelegate()
+        app.buildMenus(); app.showCommands(for: "text")
+        let view = NSApp.mainMenu?.items.compactMap(\.submenu).first { $0.items.contains { $0.action == #selector(EditorWindowController.zoomIn(_:)) } }
+        view?.items.filter { $0.action == #selector(EditorWindowController.zoomIn(_:)) }.forEach { $0.target = other.c }
+        for (sign, more) in [("=", []), ("+", .shift), ("+", [])] as [(String, NSEvent.ModifierFlags)] {
+            if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: more.union(.command), timestamp: 0, windowNumber: 0, context: nil, characters: sign, charactersIgnoringModifiers: sign, isARepeat: false, keyCode: 24) { _ = NSApp.mainMenu?.performKeyEquivalent(with: e) }
+        }
+        check("the = key with Command, with Shift and as a + of its own", other.tv.font?.pointSize == 16, "\(other.tv.font?.pointSize ?? 0)")
+        check("never smaller than one point", tv.font?.pointSize == 1, "\(tv.font?.pointSize ?? 0)")
+        w.close(); other.close()
+        let big = open(dir, "zoom-big-\(engine).md", String(repeating: "a line of text that is not very long\n", count: 300_000)), began = Date()
+        big.c.zoomIn(nil); turn()
+        let took = Date().timeIntervalSince(began)
+        print(String(format: "     300,000 lines: Zoom In %.2f s", took))
+        big.close()
     }
 
     /// What is put into a file with Windows (or old Mac) line ends has them too.

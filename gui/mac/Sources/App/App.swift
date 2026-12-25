@@ -314,6 +314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     weak var switchItem: NSMenuItem?
     /// The items made from the command table, for `showCommands`.
     private var commandItems: [(item: NSMenuItem, command: CommandTable.Command)] = []
+    private var plusItem = NSMenuItem()         // Zoom In once more, for ⌘+
     /// The kind of window whose commands the menu bar shows.
     private(set) var shownKind = "text"
 
@@ -365,6 +366,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 if id == "window.switchMode" { switchItem = item }              // its title follows the key window (validateMenuItem)
                 if id == "window.equation" { item.target = PopController.shared }   // opens it, and closes it when it is the open one
             }
+            if one.items.contains("view.zoomIn"), let action = table.action("view.zoomIn") {
+                plusItem = NSMenuItem(title: "Zoom In", action: Selector((action.selector)), keyEquivalent: "")
+                plusItem.identifier = NSUserInterfaceItemIdentifier("view.zoomIn")
+                plusItem.isHidden = true
+                plusItem.allowsKeyEquivalentWhenHidden = true
+                menu.addItem(plusItem)
+            }
             if one.items.contains("window.tabs") { NSApp.windowsMenu = menu }
         }
         showCommands(for: CommandTable.kind(of: NSApp.mainWindow))
@@ -380,6 +388,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             item.isHidden = !here
             (item.keyEquivalent, item.keyEquivalentModifierMask) = (here ? item.identifier.flatMap { keys[$0.rawValue] }.flatMap(CommandTable.menuKey) : nil) ?? ("", [])
         }
+        let zoom = commandItems.first { $0.item.identifier == plusItem.identifier }?.item
+        plusItem.keyEquivalent = zoom?.keyEquivalent == "=" ? "+" : ""              // on most keyboards Shift is needed for the sign that is on the key
+        plusItem.keyEquivalentModifierMask = zoom?.keyEquivalentModifierMask ?? []
         for top in NSApp.mainMenu?.items ?? [] {               // no line at an end or beside another one, no empty menu
             var line: NSMenuItem?, any = false
             for item in top.submenu?.items ?? [] {

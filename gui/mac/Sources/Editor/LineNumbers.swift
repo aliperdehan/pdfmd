@@ -55,7 +55,7 @@ final class LineNumberRuler: NSRulerView {
 
     /// The font, colours and width again (a setting changed, or the text was replaced).
     func applySettings() {
-        let base = editorFont()
+        let base = tv?.font ?? editorFont()
         let size = max(6, base.pointSize - CGFloat(Settings.number("lineNumberSizeDelta")))
         label = NSFont(descriptor: base.fontDescriptor, size: size) ?? NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
         fit()

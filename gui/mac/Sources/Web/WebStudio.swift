@@ -558,6 +558,9 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     @objc func insertTemplate(_ sender: Any?) { pageCommand(sender) }        // as the editor's window, with the page's own text
     @objc func toggleSidePanel(_ sender: Any?) { pageCommand(sender) }        // the editor's window has it too, with a sidebar of its own
     @objc func goToLine(_ sender: Any?) { pageCommand(sender) }
+    @objc func zoomIn(_ sender: Any?) { pageCommand(sender) }
+    @objc func zoomOut(_ sender: Any?) { pageCommand(sender) }
+    @objc func actualSize(_ sender: Any?) { pageCommand(sender) }
     @objc func pageCommand(_ sender: Any?) { if let id = (sender as? NSMenuItem)?.identifier?.rawValue { command(id) } }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {

@@ -438,6 +438,12 @@
       pick.value = dark ? "Anura (Dark)" : "Anura"; pick.onchange(); await sleep(40);
       check("and the first theme brings the first look back", ground() === asHex(dark ? "#1e1f22" : "#ffffff"), ground());
     }
+    // Zoom In and Out: the size of the text while the cursor is in it, the browser's own zoom elsewhere
+    { const size = () => parseFloat(getComputedStyle($("#editor .cm-scroller")).fontSize), press = (key, from, more) => { const e = new KeyboardEvent("keydown", { key, ...MOD, ...more, bubbles: true, cancelable: true }); from.dispatchEvent(e); return e.defaultPrevented; };
+      const text = $("#editor .cm-content"), first = size();
+      check("Zoom In makes the text larger, with + too, and Zoom Out smaller", press("=", text) && press("+", text, { shiftKey: true, code: "Equal" }) && press("+", text, { code: "NumpadAdd" }) && size() === first + 3 && press("-", text) && size() === first + 2, size());
+      check("Actual Size is the setting's again", press("0", text) && size() === first, size());
+      check("outside of the text the keys are the browser's", !press("=", document.body) && size() === first, size()); }
     // Go to Line: the key, an answer that is no place, a column with an emoji before it; the text comes back as it was
     { const keep = S.editor.getText(), last = S.editor.lineCount();
       S.editor.setText("one\ntwo \u{1F600} x\n" + "more\n".repeat(90) + "end", S.cur);

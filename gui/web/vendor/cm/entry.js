@@ -190,6 +190,7 @@ window.AppEditorCM = function (parent, initial) {
     getText: () => view.state.doc.toString(),
     size: () => view.state.doc.length,
     setIndent(width, spaces, wrapped = wrap) { indent = {width, spaces}; wrap = wrapped; view.dispatch({effects: [tabs.reconfigure(tabLook()), setHang.of(wrap)]}) },
+    sizeChanged() { view.requestMeasure() },
     onChange(fn) { changeFn = fn },
     onSelection(fn) { selectionFn = fn },
     selection,

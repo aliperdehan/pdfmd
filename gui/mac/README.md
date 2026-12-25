@@ -200,6 +200,7 @@ Every number that changes behaviour is a setting (UserDefaults), none is a const
 
 They are app settings, not `pdfmd --setup` rows yet. `textKit` chooses the text engine (2 = system default,
 1 = older); `wrapLines`, `fontSize`, `spellCheck`, the colouring delays and margin are the others.
+⌘=, ⌘- and ⌘0 change the size of the text in one window by `fontSizeStep` points and leave `fontSize` as it is.
 
 ## Colours and themes
 

@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.33"
+let appVersion = "0.5.34"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -53,6 +53,7 @@ enum Settings {
         Item(key: "statusDelayMs", value: 250, label: "Pause before counting (ms)", help: "pause after an edit before the lines of a big text are counted again", tab: "Performance"),
         Item(key: "statusSliceChars", value: 1000000, label: "Counting slice (characters)", help: "characters counted per step; a text up to this size is counted at once, a bigger one in steps between key presses", tab: "Performance"),
         Item(key: "fontSize", value: 13, label: "Font size", help: "editor font size in points", tab: "Editor"),
+        Item(key: "fontSizeStep", value: 1, label: "Zoom step (points)", help: "each Zoom In or Zoom Out changes the size of the text in the window in front by this many points", tab: "Editor"),
         Item(key: "lineHeight", value: 1.3, label: "Line height", help: "the height of every line, as a multiple of the font's own; the letters stand in its middle. 0 = each line is as high as its letters need", tab: "Editor"),
         Item(key: "tabWidth", value: 4, label: "Tab width (characters)", help: "how wide a tab is, in characters: for Tab, Shift Right and Shift Left, and for the tab characters in the text", tab: "Editor"),
         Item(key: "tabSpaces", value: 1, label: "Tab puts in spaces", help: "1 = Tab and Shift Right put in spaces up to the next tab stop, 0 = a tab character (which YAML front matter does not allow). Option-Tab always puts in a tab character", tab: "Editor", kind: .flag),

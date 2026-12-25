@@ -76,6 +76,8 @@
   // settings, not constants
   const EXTRA = [
     { key: "editorKind", kind: "choice", choices: ["codemirror", "plain"], default: "codemirror", tab: "Editor", help: "which editor the page uses: the vendored CodeMirror 6, or a plain text box (the Mac app can use its native editor)" },
+    { key: "fontSize", kind: "number", default: "13.5", tab: "Editor", help: "the size of the text in the editor, in pixels" },
+    { key: "fontSizeStep", kind: "number", default: "1", tab: "Editor", help: "each Zoom In or Zoom Out changes the size of the text in the editor by this many pixels, until the page is closed" },
     { key: "tabWidth", kind: "number", default: "4", tab: "Editor", help: "how wide a tab is, in characters (1 to 1000): for Tab, Shift Right and Shift Left, and for the tab characters in the text" },
     { key: "tabSpaces", kind: "flag", default: "1", tab: "Editor", help: "1 = Tab and Shift Right put in spaces up to the next tab stop, 0 = a tab character (which YAML front matter does not allow). Esc and then Tab goes on to the next control" },
     { key: "wrapIndent", kind: "number", default: "50", tab: "Editor", help: "a long line that is wrapped goes on as far in as it starts, by at most this share of the width, in per cent; 0 = at the left edge" },

@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.173b — 2026-12-25 — Colophon 0.5.34
+
+Pre-edit state: commit `f8601a8b`.
+
+- New: **Zoom In, Zoom Out and Actual Size for the text** (Cmd-=, Cmd-- and Cmd-0 on the Mac, Ctrl
+  elsewhere), in the Mac's editor, in its studio window and in the page. Until now these keys worked
+  in PDF and HTML windows only. The + sign counts as =, with Shift or as a key of its own.
+- They change the window in front (in the page: the text, until it is closed), by the new setting
+  `fontSizeStep` (1 point; 1 pixel in the page). The setting `fontSize` stays as it is and is what
+  Actual Size goes back to; the page has it now too (13.5 pixels, as before). The text never gets
+  smaller than one point. Line numbers and the cards of outside changes follow.
+- With the keys in the pane beside the text they are for the result there. In the page they are the
+  browser's own zoom whenever the cursor is not in the text.
+- Fixed on the way: a changed setting could move the text in the window, as TextKit guesses the
+  heights of rows it has not drawn. The caret's row stays where it is now, or the first row when
+  the caret is out of sight.
+- Tests: `--smoke-typing` in both text engines (sizes, place, keys, 300,000 lines: about 0.2 s for
+  one step); the page's self-test, 148 checks in Edge and in WebKit; tests/test_command_table.py;
+  all other headless checks of the Mac app.
+- Not verified by hand: the keys on the Mac's screen, a German or a Russian keyboard.
+
 ## v3.35.173a — 2026-12-25 — Colophon 0.5.33
 
 Pre-edit state: commit `9b50b838`.

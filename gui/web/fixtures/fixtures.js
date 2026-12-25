@@ -3950,27 +3950,15 @@ window.FIXTURES = {
    },
    "view.zoomIn": {
     "title": "Zoom In",
-    "mac": "⌘=",
-    "in": [
-     "pdf",
-     "html"
-    ]
+    "mac": "⌘="
    },
    "view.zoomOut": {
     "title": "Zoom Out",
-    "mac": "⌘-",
-    "in": [
-     "pdf",
-     "html"
-    ]
+    "mac": "⌘-"
    },
    "view.actualSize": {
     "title": "Actual Size",
-    "mac": "⌘0",
-    "in": [
-     "pdf",
-     "html"
-    ]
+    "mac": "⌘0"
    },
    "view.fitPage": {
     "title": "Zoom to Fit",

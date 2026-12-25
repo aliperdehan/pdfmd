@@ -63,7 +63,7 @@
     S.editor = createEditor(kind, $("#editor"), initial || "");
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
-    setIndent();
+    setIndent(); sizeText();
     S.editor.outside?.onChange(() => { renderNotice(); saveSoon(); });
     applySyntax(S.cur);
     $("#stEditor").textContent = S.editor.kind === "codemirror" ? "editor: CodeMirror 6" : "editor: plain text box";
@@ -419,6 +419,8 @@
   // ---------- toolbar and insert templates --------------------------------------------------------------------------------------
   // What Insert and Format put in stands in the command table, what they do to the text in js/insert.js.
   const setIndent = () => S.editor.setIndent(indent().width, indent().spaces, Math.min(100, Math.max(0, num("wrapIndent"))));
+  // Zoom In, Zoom Out and Actual Size: how many pixels larger than the setting the text is, until the page is closed.
+  const sizeText = (larger = S.larger) => { S.larger = Math.max(larger || 0, 1 - num("fontSize")); $("#editor").style.setProperty("--ed-size", num("fontSize") + S.larger + "px"); S.editor.sizeChanged(); };
   const indent = () => ({ width: Math.min(1000, Math.max(1, Math.floor(num("tabWidth")) || 1)), spaces: flag("tabSpaces") });
   function insert(id) {
     const ed = S.editor, sel = ed.selection(), again = S.last && S.last.id === id && S.last.file === S.cur ? S.last : null;
@@ -670,6 +672,7 @@
     if (key === "editorKind") switchEditorKind(setting("editorKind"));
     if (key === "diskCheckMs") scheduleDiskCheck();
     if (key === "tabWidth" || key === "tabSpaces" || key === "wrapIndent") setIndent();
+    if (key === "fontSize") sizeText();
     if (key === "autosaveDelayMs") saveSoon();
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
     if (key === "focusLeaveButton") document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
@@ -737,12 +740,14 @@
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
+    "view.zoomIn": () => sizeText(S.larger + num("fontSizeStep")), "view.zoomOut": () => sizeText(S.larger - num("fontSizeStep")), "view.actualSize": () => sizeText(0),
     "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
     "view.reload": reload, "view.codeMirror": () => switchEditorKind("codemirror"), "view.plainBox": () => switchEditorKind("plain"),
     "window.nextTab": () => cycleTab(1), "window.previousTab": () => cycleTab(-1),
   };
   // Insert and Format: every command of the table that puts something into the text.
   const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.shift || c.heading) !== undefined; };
+  const zooms = id => /^view\.(zoomIn|zoomOut|actualSize)$/.test(id);
   function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => insert(id); }
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
@@ -764,10 +769,10 @@
     if (document.body.inert) return;
     if (S.waiting) { e.preventDefault(); e.stopPropagation(); S.waiting(e); return; }          // a new shortcut is being pressed (settings)
     if (e.key === "Escape" && S.layout === "focus") setLayout("split");
-    const id = S.keys.get(AppKeys.pressed(e));
-    if (!id || (puts(id) && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field
+    const key = AppKeys.pressed(e), id = S.keys.get(key) || (/[=+]$/.test(key) && S.keys.get(key.replace("shift+", "").replace(/\+$/, "=")));      // the + of Zoom In is the = key with Shift, or a key of its own
+    if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
     e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
-    if (!e.repeat) COMMANDS[id]();                                                           // a key that is held down is pressed once (a second Build would be Stop)
+    if (!e.repeat || zooms(id)) COMMANDS[id]();                                                         // a key that is held down is pressed once (a second Build would be Stop)
   }
   // Reload: what is on disk is read again (a file with changes that are not saved asks which to keep) and the result beside the text is made anew.
   async function reload() {

@@ -483,6 +483,8 @@ final class OutsideChanges: NSObject, TextFollower {
                 ("Keep", "The lines stay as they are now and lose their mark", run { $0.keep(p.id) })])
         }
         card.gone = p.gone
+        card.font = tv.font ?? editorFont()
+        card.applyColours()
         tv.addSubview(card)
         return card
     }
@@ -490,7 +492,7 @@ final class OutsideChanges: NSObject, TextFollower {
     /// Another theme, font or setting.
     func lookChanged() {
         guard !places.isEmpty else { return }
-        cards.values.forEach { $0.applyColours() }
+        cards.values.forEach { $0.font = tv.font ?? editorFont(); $0.applyColours() }
         signs.values.forEach { $0.needsDisplay = true }
         arrange()
     }

@@ -8,9 +8,9 @@ struct EditorParts {
     let highlighter: Highlighter?
 }
 
-/// The editor font: the `fontName` family at `fontSize`; the system monospaced font when that family is not installed.
-func editorFont() -> NSFont {
-    let size = CGFloat(Settings.number("fontSize"))
+/// The editor font: the `fontName` family at `fontSize`, or some points larger; the system monospaced font when that family is not installed.
+func editorFont(larger: CGFloat = 0) -> NSFont {
+    let size = max(1, CGFloat(Settings.number("fontSize")) + larger)
     let name = Settings.string("fontName")
     if let f = NSFontManager.shared.font(withFamily: name, traits: [], weight: 5, size: size), f.familyName == name { return f }
     if let f = NSFont(name: name, size: size) { return f }
@@ -676,9 +676,10 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     @objc private func tabShown(_ notification: Notification) { TabPanes.shown(self) }
 
     /// A setting was changed in the Preferences window: apply what can be applied to this open window (the text engine cannot).
-    @objc func settingsChanged() {
+    @objc func settingsChanged() { keepingPlace(applySettings) }
+    private func applySettings() {
         let tv = parts.textView
-        let font = editorFont()
+        let font = editorFont(larger: larger)
         if tv.font != font { tv.font = font }
         tv.look?.apply()
         applyCanvas(tv, parts.scroll)
@@ -694,6 +695,45 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         showLineNumbers()
         parts.highlighter?.highlightNow()
         tv.needsDisplay = true
+    }
+
+    /// Zoom In, Zoom Out and Actual Size: how many points larger than the setting `fontSize` this window shows its text. It ends with the window.
+    private(set) var larger: CGFloat = 0
+    @objc func zoomIn(_ sender: Any?) { show(larger: larger + CGFloat(Settings.number("fontSizeStep"))) }
+    @objc func zoomOut(_ sender: Any?) { show(larger: larger - CGFloat(Settings.number("fontSizeStep"))) }
+    @objc func actualSize(_ sender: Any?) { show(larger: 0) }
+    private func show(larger points: CGFloat) {
+        larger = max(points, 1 - CGFloat(Settings.number("fontSize")))
+        settingsChanged()
+    }
+
+    /// The caret's row stays where it is in the window when it is seen, else the first row does: another font moves every row, and TextKit only guesses
+    /// the heights of the rows that it has not drawn.
+    private func keepingPlace(_ change: () -> Void) {
+        let tv = parts.textView, clip = parts.scroll.contentView, seen = tv.visibleRect, caret = tv.selectedRange().location
+        guard let window = tv.window, (tv.textStorage?.length ?? 0) > 0 else { change(); return }
+        func row(_ at: Int) -> NSRect { tv.convert(window.convertFromScreen(tv.firstRect(forCharacterRange: NSRange(location: at, length: 0), actualRange: nil)), from: nil) }
+        func isSeen(_ row: NSRect) -> Bool { row.height > 0 && (seen.minY..<seen.maxY).contains(row.minY) }        // one out of sight may be made up, without a height
+        let side = clip.bounds.minX + clip.contentInsets.left, inset = tv.textContainerOrigin
+        var at = caret, was = row(caret)
+        for _ in 0..<2 where !isSeen(was) {     // only when it is needed, and twice: the older engine lays out rows for the answer, and those below them move
+            let top = NSPoint(x: max(0, side) + inset.x, y: max(seen.minY, inset.y) + 1)
+            if tv.textLayoutManager == nil, let layout = tv.layoutManager, let container = tv.textContainer {       // it names a row further up when it is asked for the insertion
+                at = layout.characterIndexForGlyph(at: layout.glyphRange(forBoundingRect: NSRect(x: top.x - inset.x, y: top.y - inset.y, width: seen.width, height: 1), in: container).location)
+            } else { at = tv.characterIndexForInsertion(at: top) }
+            was = row(at)
+        }
+        let height = isSeen(was) ? was.minY - seen.minY : 0
+        change()
+        func put() {
+            clip.scroll(to: clip.constrainBoundsRect(NSRect(origin: NSPoint(x: side - clip.contentInsets.left, y: row(at).minY - height), size: clip.bounds.size)).origin)
+            if let layout = tv.textLayoutManager { layout.textViewportLayoutController.layoutViewport() }
+            else if let layout = tv.layoutManager, let container = tv.textContainer { layout.ensureLayout(forBoundingRect: tv.visibleRect, in: container) }
+        }
+        tv.scrollRangeToVisible(NSRange(location: at, length: 0))
+        put()
+        put()                                   // the rows that came into sight have their real heights now
+        parts.scroll.reflectScrolledClipView(clip)
     }
 
     private func showLineNumbers() {

@@ -62,8 +62,9 @@ final class ChangeCard: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    var font = editorFont()                     // the text's own, which Zoom In makes larger
     func applyColours() {
-        text.font = editorFont()
+        text.font = font
         text.textColor = Palette.text
         text.selectedTextAttributes = [.backgroundColor: Palette.selection ?? .selectedTextBackgroundColor]
         label.textColor = Palette.text.withAlphaComponent(0.75)
@@ -84,7 +85,7 @@ final class ChangeCard: NSView {
 
     /// The height it wants in a width: its lines as they wrap there, at most `outsideCardLines` rows of them.
     func height(for width: CGFloat) -> CGFloat {
-        let rows = CGFloat(max(1, Settings.number("outsideCardLines"))), row = text.layoutManager?.defaultLineHeight(for: text.font ?? editorFont()) ?? 16
+        let rows = CGFloat(max(1, Settings.number("outsideCardLines"))), row = text.layoutManager?.defaultLineHeight(for: font) ?? 16
         let lines = min(textHeight(width), ceil(rows * row))
         return Self.header + (lines > 0 ? lines + Self.padding : 0)
     }

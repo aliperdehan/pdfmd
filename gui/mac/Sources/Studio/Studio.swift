@@ -140,7 +140,7 @@ final class PreviewPane: NSView {
     let status = NSTextField(labelWithString: "")
     let html = HTMLPageView(javaScript: false)
     /// The studio's page, while pdfmd serves the document's folder; it lies over `html`.
-    var live: LiveView? { didSet { oldValue?.removeFromSuperview(); if let live { addSubview(live, positioned: .above, relativeTo: html); needsLayout = true } } }
+    var live: LiveView? { didSet { oldValue?.removeFromSuperview(); if let live { live.web.pageZoom = CGFloat(html.zoom); addSubview(live, positioned: .above, relativeTo: html); needsLayout = true } } }
     let pdf = PDFView()
     let noPDF = NSTextField(labelWithString: "No PDF yet. ⌘↩ builds it.")
     private let bar = NSView()
@@ -177,6 +177,15 @@ final class PreviewPane: NSView {
         live?.frame = body
         pdf.frame = body
         noPDF.frame = NSRect(x: 0, y: body.midY - 10, width: body.width, height: 20)
+    }
+
+    /// Zoom In, Zoom Out and Actual Size while the pane has the keys: the page's; the PDF view has the first two itself.
+    @objc func zoomIn(_ sender: Any?) { showPage(html.zoom + Settings.number("htmlZoomStepPercent") / 100) }
+    @objc func zoomOut(_ sender: Any?) { showPage(html.zoom - Settings.number("htmlZoomStepPercent") / 100) }
+    @objc func actualSize(_ sender: Any?) { if pdf.isHidden { showPage(1) } else { pdf.autoScales = true } }
+    private func showPage(_ zoom: Double) {
+        html.zoom = zoom
+        live?.web.pageZoom = CGFloat(html.zoom)
     }
 
     func showMode(_ pdfMode: Bool, hasPDF: Bool) {
