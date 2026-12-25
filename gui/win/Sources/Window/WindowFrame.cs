@@ -16,12 +16,15 @@ internal sealed class WindowFrame
     internal enum Part { Client = 1, Caption = 2, Maximise = 9, Top = 12 }      // HTCLIENT, HTCAPTION, HTMAXBUTTON, HTTOP
 
     private const int NcCalcSize = 0x0083, NcHitTest = 0x0084, NcMouseMove = 0x00A0, NcLeftDown = 0x00A1, NcLeftUp = 0x00A2,
-        NcLeftDouble = 0x00A3, NcRightUp = 0x00A5, NcMouseLeave = 0x02A2;
+        NcLeftDouble = 0x00A3, NcRightDown = 0x00A4, NcRightUp = 0x00A5, NcMiddleDown = 0x00A7, NcMouseLeave = 0x02A2;
 
     private readonly Window _window;
     private readonly FrameworkElement _bar;
     private readonly Button _maximise;
     private bool _pressed;
+
+    /// <summary>A mouse button went down on a part that Windows keeps to itself, of which WPF hears nothing.</summary>
+    public event Action? Pressed;
 
     public WindowFrame(Window window, FrameworkElement bar, Button maximise)
     {
@@ -47,6 +50,7 @@ internal sealed class WindowFrame
 
     private nint Hook(nint handle, int message, nint word, nint value, ref bool handled)
     {
+        if (message is NcLeftDown or NcLeftDouble or NcRightDown or NcMiddleDown) Pressed?.Invoke();
         switch (message)
         {
             case NcCalcSize:

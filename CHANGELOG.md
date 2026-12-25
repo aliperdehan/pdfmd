@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.200f — 2026-12-26 — Colophon 0.5.57
+
+Pre-edit state: commit `9c7fd090`.
+
+- Colophon for Windows: a press in the title bar (its free part, a tab, a button of the
+  window) closes the menus of the page. The page hears only of presses in the page, so a
+  menu stayed open. The window calls the page's `appCloseMenus()` for the presses WPF
+  hears of and for those that Windows keeps to itself.
+- Its smoke check of the page's other look asks the page for its colour instead of
+  comparing with fixed ones, which were wrong after the redrawing.
+- Checked on Windows 10: `--selftest` 42 of 42, `--smoke` 43 of 43, with two new checks (a
+  press on the tabs, a press on the frame) that failed without the call; by hand the
+  menus, a build from the new row and the bar's colours in both looks. Written on the
+  Windows PC, taken over from the branch `gui-win`.
+
 ## v3.35.200e — 2026-12-26
 
 Pre-edit state: commit `8c8de82e`.

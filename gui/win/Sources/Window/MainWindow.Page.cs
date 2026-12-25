@@ -90,6 +90,9 @@ public partial class MainWindow
         Theme.ApplyTitleBar(this, look?.Dark ?? Theme.IsDark());
     }
 
+    /// <summary>A press in the title bar closes the page's menus: the page itself hears only of presses in the page.</summary>
+    private void ClosePageMenus() => _ = EvalAsync("window.appCloseMenus&&window.appCloseMenus();0");
+
     /// <summary>Asks the page for something about its tabs. Its new state says what came of it; where nothing came of it no state follows, so the
     /// page also says when it is done, and the tabs show its last list again.</summary>
     private async void AskPage(string call)

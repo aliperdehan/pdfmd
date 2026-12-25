@@ -122,13 +122,28 @@ internal static class Smoke
                 await EvalString(window, "window.__app.tabs.join(' ')") == "third.md sample.md second.md", Bar());
             window.TabsForSmoke.AskForSmoke("choose", "second.md");
             checks.Check("a tab that is chosen in the bar opens in the page", await WaitUntil(() => window.CurrentFile == "second.md", 5), Bar());
+            foreach (var onTab in new[] { true, false })
+            {
+                await window.EvalAsync("document.querySelector('#menus .menu').click()");
+                var opened = await EvalBool(window, "document.querySelectorAll('.popover').length === 1");
+                window.PressBarForSmoke(onTab);
+                var closed = false;
+                for (var i = 0; i < 20 && !closed; i++)
+                {
+                    await Task.Delay(50);
+                    closed = await EvalBool(window, "document.querySelectorAll('.popover').length === 0") == true;
+                }
+                checks.Check("a press " + (onTab ? "on the tabs" : "on the frame") + " closes the page's menu", opened == true && closed,
+                    "opened " + opened + ", closed " + closed);
+            }
             window.TabsForSmoke.AskForSmoke("close", "third.md");
             window.TabsForSmoke.AskForSmoke("close", "second.md");
             checks.Check("tabs that are closed in the bar are closed in the page",
                 await WaitUntil(() => Bar() == "sample.md > sample.md" && window.CurrentFile == "sample.md", 5), Bar());
             var other = await EvalString(window, "(function(){var r=document.documentElement,now=r.dataset.look;r.dataset.look=now==='dark'?'light':'dark';return now})()");
-            var wanted = other == "dark" ? "#FFE7E7E8 #FFF6F6F7" : "#FF1C1D20 #FF26272B";
-            checks.Check("the title bar takes the colours of the page's other look", await WaitUntil(() => window.BarForSmoke == wanted, 5),
+            var wanted = "#FF" + (await EvalString(window, "getComputedStyle(document.documentElement).getPropertyValue('--bg2').trim()"))?.TrimStart('#').ToUpperInvariant();
+            checks.Check("the title bar takes the colours of the page's other look",
+                wanted.Length == 9 && await WaitUntil(() => window.BarForSmoke.EndsWith(" " + wanted, StringComparison.Ordinal), 5),
                 window.BarForSmoke + ", expected " + wanted);
             await window.EvalAsync("document.documentElement.dataset.look='" + other + "'");
 
