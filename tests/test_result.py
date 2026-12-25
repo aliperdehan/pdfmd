@@ -598,7 +598,6 @@ with patch('pdfmd_batch.prepare_inputs', side_effect=AssertionError('reached bat
             ("--bopen=notes", "--input", "chapter.md"),
             ("chapter.md", "--input", "second.md"),
             ("--input", "chapter.md", "--input", "second.md"),
-            ("--defaults", "chapter.md", "one.pdf"),
         ]
         for arguments in cases:
             with self.subTest(arguments=arguments):
@@ -624,7 +623,7 @@ with patch('pdfmd_batch.prepare_inputs', side_effect=AssertionError('reached bat
      patch.object(pdfmd, 'route_pdf_input', side_effect=AssertionError('reached PDF dispatch')):
     pdfmd.main()
 """
-        for option in ("--template", "--csl"):
+        for option in ("--template", "--csl", "--defaults", "--lua-filter"):
             with self.subTest(option=option):
                 done = self.run_pdfmd(option, "chapter.md", "one.pdf", script=script)
                 self.assertNotIn("--json describes one build", done.stdout + done.stderr)

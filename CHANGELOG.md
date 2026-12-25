@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.184a — 2026-12-25 — a test follows the values of Pandoc's options
+
+Pre-edit state: commit `606a217d`.
+
+- `tests/test_result.py` took `--defaults chapter.md one.pdf` for two documents, as pdfmd
+  did before 3.35.178. `chapter.md` is the value of `--defaults`, so the case stands with
+  `--template` and `--csl` now, and `--lua-filter` with it.
+
 ## v3.35.184 — 2026-12-25 — a batch does not write over an unreadable file named with -i
 
 Pre-edit state: commit `e50aa9a8`.
