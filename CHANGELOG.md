@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.124a — 2026-12-25 — tests
+
+Pre-edit state: commit `880ca6cc`.
+
+- Tests: `test_doctor_without_a_package_manager_keeps_the_old_advice` failed on Windows.
+  It had the doctor's lines made as on a Mac and compared them with the hint for Windows
+  (`scoop install qpdf`). Both are asked for the same system now.
+
 ## v3.35.124 — 2026-12-25 — a file of the current folder is named without a detour on Windows
 
 Pre-edit state: commit `b7d61f2e`.

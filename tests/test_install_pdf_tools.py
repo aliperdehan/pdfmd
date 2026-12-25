@@ -86,9 +86,11 @@ class PdfTools(unittest.TestCase):
         self.assertNotIn("sips: not found  (", said)
 
     def test_doctor_without_a_package_manager_keeps_the_old_advice(self):
-        said = self.doctor(sys.platform if sys.platform != "win32" else "darwin")
+        platform = sys.platform if sys.platform != "win32" else "darwin"
+        said = self.doctor(platform)
         self.assertRegex(said, r"PDF finishing ghostscript: not found\n")
-        self.assertIn(pdfmd.load_package("pdfmd_shrink").install_hint(), said)
+        with mock.patch.object(sys, "platform", platform):          # the hint names the system's own package manager
+            self.assertIn(pdfmd.load_package("pdfmd_shrink").install_hint(), said)
         for kind in ("qpdf", "mutool", "poppler", "ghostscript"):
             self.assertNotIn(f"pdfmd --install {kind}", said)
 
