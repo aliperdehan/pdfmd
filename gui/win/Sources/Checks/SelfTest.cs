@@ -151,84 +151,6 @@ internal static class SelfTest
             Equal(2, info.ArgumentList.Count, "arguments");
         });
 
-        Check("build: the PDF after the time and the engine is found", () =>
-        {
-            var dir = Scratch();
-            try
-            {
-                var pdf = Path.Combine(dir, "report.pdf");
-                File.WriteAllText(pdf, "pdf");
-                var found = BuildRunner.FindMadePdf(
-                    "DEFAULTS  margin\nOK    report.md > report.pdf  in 3:07  (lualatex)\n", "report.md", dir);
-                Equal(Path.GetFullPath(pdf), found, "pdf");
-            }
-            finally { Directory.Delete(dir, true); }
-        });
-
-        Check("build: a PDF with no time is found", () =>
-        {
-            var dir = Scratch();
-            try
-            {
-                var pdf = Path.Combine(dir, "out.pdf");
-                File.WriteAllText(pdf, "pdf");
-                var found = BuildRunner.FindMadePdf("OK    report.md > out.pdf  (typst)", "report.md", dir);
-                Equal(Path.GetFullPath(pdf), found, "pdf");
-            }
-            finally { Directory.Delete(dir, true); }
-        });
-
-        Check("build: a relative PDF in the project root is found", () =>
-        {
-            var dir = Scratch();
-            try
-            {
-                var parts = Path.Combine(dir, "parts");
-                Directory.CreateDirectory(parts);
-                var pdf = Path.Combine(dir, "report.pdf");
-                File.WriteAllText(pdf, "pdf");
-                var found = BuildRunner.FindMadePdf("OK    ../report.md > report.pdf  in 1.2 s", "intro.md", parts, dir);
-                Equal(Path.GetFullPath(pdf), found, "pdf");
-            }
-            finally { Directory.Delete(dir, true); }
-        });
-
-        Check("build: no OK line falls back to the source's own name", () =>
-        {
-            var dir = Scratch();
-            try
-            {
-                var pdf = Path.Combine(dir, "intro.pdf");
-                File.WriteAllText(pdf, "pdf");
-                var found = BuildRunner.FindMadePdf("no build line", "intro.md", dir);
-                Equal(Path.GetFullPath(pdf), found, "pdf");
-            }
-            finally { Directory.Delete(dir, true); }
-        });
-
-        Check("build: a PDF that is not there is not invented", () =>
-        {
-            var dir = Scratch();
-            try { Equal(null, BuildRunner.FindMadePdf("no build line", "intro.md", dir), "pdf"); }
-            finally { Directory.Delete(dir, true); }
-        });
-
-        Check("build: the studio does not build its PDF and picture tabs", () =>
-        {
-            True(!MainWindow.IsText("report.pdf"), "pdf");
-            True(!MainWindow.IsText("drawing.PNG"), "png");
-            True(MainWindow.IsText("report.md"), "markdown");
-            True(MainWindow.IsText("data.txt"), "text");
-        });
-
-        Check("build: a file name that starts with a dash is not read as an option", () =>
-        {
-            Equal("./--x.md", BuildRunner.FileArgument("--x.md"), "double dash");
-            Equal("./-v.md", BuildRunner.FileArgument("-v.md"), "single dash");
-            Equal("report.md", BuildRunner.FileArgument("report.md"), "plain name");
-            Equal("my -v file.md", BuildRunner.FileArgument("my -v file.md"), "dash inside the name");
-        });
-
         Check("page settings: what the page set is written, read back by the next run, and a change of a key is kept", () =>
         {
             var dir = Scratch();
@@ -443,10 +365,9 @@ internal static class SelfTest
             Equal(" > ", Shown(), "none");
         });
 
-        Check("settings: the defaults allow a build and a server", () =>
+        Check("settings: the defaults allow a server to start and a page to answer", () =>
         {
             var settings = new AppSettings();
-            True(settings.BuildTimeoutSeconds >= 30, "build timeout");
             True(settings.ServerStartTimeoutSeconds >= 3, "server timeout");
             True(settings.SaveTimeoutSeconds >= 3, "save timeout");
             Equal(5, settings.PageAnswerSeconds, "page answer seconds");
@@ -511,9 +432,9 @@ internal static class SelfTest
         {
             Equal("Ctrl+O", new AppSettings { OpenFolderKey = "nonsense" }.OpenFolderChord.Label, "fallback");
             Equal("Alt+F2", new AppSettings { OpenFolderKey = "alt+f2" }.OpenFolderChord.Label, "custom");
-            var read = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"OpenFolderKey\":\"Ctrl+Shift+K\",\"HostAnswerSeconds\":30}");
+            var read = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"OpenFolderKey\":\"Ctrl+Shift+K\",\"PageAnswerSeconds\":30}");
             Equal("Ctrl+Shift+K", read!.OpenFolderChord.Label, "from the settings file");
-            Equal(30, read.HostAnswerSeconds, "answer seconds from the settings file");
+            Equal(30, read.PageAnswerSeconds, "answer seconds from the settings file");
         });
 
         const string UrlLine = "echo {\"url\":\"http://127.0.0.1:1/\",\"port\":1,\"token\":\"t\"}";

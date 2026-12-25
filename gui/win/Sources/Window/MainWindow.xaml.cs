@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
@@ -18,10 +17,8 @@ public partial class MainWindow : Window
 
     private CoreWebView2Environment? _environment;
     private ServeSession? _serve;
-    private CancellationTokenSource? _build;
     private bool _webReady;
-    private readonly StringBuilder _buildText = new();
-    private bool _building;
+    private bool _building;         // a build or an export runs in the server, as the page last said
     private bool _closingApproved;
     private bool _leaving;          // the page is being asked, or the question is open: a second close or another folder waits for that answer
     private int _saveCalls;
@@ -31,8 +28,6 @@ public partial class MainWindow : Window
     private string? _folder;
     private string? _currentFile;
     private string? _project;
-    private string? _main;
-    private string? _lastPdf;
     private PageLook? _look;
 
     public MainWindow(CommandLineTarget target)
@@ -104,9 +99,8 @@ public partial class MainWindow : Window
     internal bool PageHasFocus => ReferenceEquals(FocusManager.GetFocusedElement(this), Web);
     internal string? CurrentFile => _currentFile;
     internal string? ProjectName => _project;
-    internal string? PdfShown => _lastPdf;
+    internal bool Building => _building;
     internal bool Dirtied => _dirty;
-    internal string BuildLog => _buildText.ToString();
     internal int? ServePid => _serve?.Process.Id;
     internal string? Folder => _folder;
     internal Microsoft.Web.WebView2.Core.CoreWebView2? Browser => _webReady ? Web.CoreWebView2 : null;
@@ -238,13 +232,11 @@ public partial class MainWindow : Window
 
         StopServe();
         _folder = full;
-        _lastPdf = null;
         _currentFile = null;
         _project = new DirectoryInfo(full).Name;
-        _main = null;
         ShowTabs([], null);
         ShowLook(null);
-        _dirty = false;
+        _dirty = _building = false;
         Status("Starting pdfmd --serve …");
 
         try
@@ -301,7 +293,7 @@ public partial class MainWindow : Window
 
     private void StopServe()
     {
-        _build?.Cancel();
+        _building = false;      // it ends with its server
         if (_serve is null) return;
         _serve.Stopped -= OnServeStopped;
         _serve.Dispose();

@@ -5,15 +5,11 @@ namespace ColophonWin;
 
 public sealed class AppSettings
 {
-    public int BuildTimeoutSeconds { get; set; } = 600;
     public int ServerStartTimeoutSeconds { get; set; } = 20;
     public int SaveTimeoutSeconds { get; set; } = 15;
 
     /// <summary>How long a window that closes, or opens another folder, waits for the page to say whether something is unsaved, before it asks the person.</summary>
     public int PageAnswerSeconds { get; set; } = 5;
-
-    /// <summary>How long the page waits for the window to say anything about a build it asked for, before it calls it unanswered.</summary>
-    public int HostAnswerSeconds { get; set; } = 15;
 
     /// <summary>How many characters of the server's stderr are kept for the status bar and the start-up message.</summary>
     public int ServerErrorCharacters { get; set; } = 20000;

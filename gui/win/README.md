@@ -13,9 +13,9 @@ packaging step for no gain in a window that is mostly a WebView2.
 Mac app's:
 
 - `App/`: the command line, the settings, the folders for data, the key that opens a folder, and where pdfmd is found.
-- `Window/`: the window, its place on the screen and its light and dark colours. `MainWindow` is one class in four files: the window
-  itself, `.Page` (what it exchanges with the page), `.Build`, and `.Closing` (saving and asking before a folder or the window goes).
-- `Server/`: `pdfmd --serve`, builds, and the job object that ends them with the window.
+- `Window/`: the window, its place on the screen and its light and dark colours. `MainWindow` is one class in three files: the window
+  itself, `.Page` (what it exchanges with the page), and `.Closing` (saving and asking before a folder or the window goes).
+- `Server/`: `pdfmd --serve`, and the job object that ends it and its builds with the window.
 - `Page/`: the page's kept settings and the addresses it may open.
 - `Checks/`: `--selftest` and `--smoke`.
 
@@ -43,13 +43,10 @@ Opening a folder: File, Open Folder… in the page, or the key in `OpenFolderKey
 file argument opens that folder on that file. The child runs in a job object that kills it when the shell closes, including
 when the shell is killed or crashes; the bar says when a server has stopped.
 
-Building: the page's own Build button (and its Ctrl+Enter, and the engine menu beside the button). The page saves, then asks
-the window to run `pdfmd [-e ENGINE] FILE.md` in the file's folder, where FILE is the page's main file; the window streams
-pdfmd's lines into the page's Log tab and, when pdfmd names a PDF inside the project, the page shows it in its own PDF tab
-(read through the server's `/api/raw`, so the editor and the PDF sit side by side). A failed build, a timeout or a PDF
-outside the project is a failed result with the reason in the log. The PDF is the one named in pdfmd's
-`OK source > output in ... (engine)` line; a part of a project therefore shows its parent's PDF. The shell takes no key
-but the one that opens a folder: Ctrl+B is Bold and Ctrl+R is Reload in the page, and they reach it.
+Building is the page's and the server's, as in a browser: Build, Stop, the log, the PDF and Export As go through `POST /api/build`.
+The window only hears that a build runs (`building` in the page's state) and asks before it closes, or opens another folder, over
+one; the build then ends with its server. The shell takes no key but the one that opens a folder: Ctrl+B is Bold and Ctrl+R is
+Reload in the page, and they reach it.
 
 Light and dark follow Windows and update live; the window's size and position are remembered between runs. Closing with
 unsaved changes asks first, using the page's own answer when it can answer, otherwise the last state it reported.
@@ -59,10 +56,9 @@ The page's own settings (layout, side panel, the rows of its settings tab) are k
 server's port, a different one at every start; the window copies every change of a key that starts with `app.` into that file
 and puts the keys the new address lacks back before the page starts.
 
-Settings are read from `%LOCALAPPDATA%\Colophon\settings.json` (defaults in brackets): `BuildTimeoutSeconds` [600],
-`ServerStartTimeoutSeconds` [20], `SaveTimeoutSeconds` [15], `PageAnswerSeconds` [5; how long a window that closes, or opens
-another folder, waits for the page to say whether something is unsaved; after that it asks whether to go on without an answer], `HostAnswerSeconds` [15; how long the page waits for the window to
-say anything about a build before it calls it unanswered], `ServerErrorCharacters` [20000; how much of the server's stderr
+Settings are read from `%LOCALAPPDATA%\Colophon\settings.json` (defaults in brackets): `ServerStartTimeoutSeconds` [20],
+`SaveTimeoutSeconds` [15], `PageAnswerSeconds` [5; how long a window that closes, or opens another folder, waits
+for the page to say whether something is unsaved; after that it asks whether to go on without an answer], `ServerErrorCharacters` [20000; how much of the server's stderr
 is kept], `KeepPageSettings` [true; false leaves the page with its defaults at every start], `PageSettingsMaxCharacters`
 [200000; the most that is kept, a change past it is not kept], `PageSettingsSaveDelayMilliseconds` [500; the wait after the
 last change before the file is written, and it is always written when the window closes], and `OpenFolderKey` ["Ctrl+O"; Ctrl or Alt, optional Shift, then a letter, a digit or F1 to F24; one that cannot be
@@ -105,10 +101,10 @@ It is not signed, so Windows SmartScreen warns when it is started.
 
     colophon-win.exe --selftest
 
-runs the checks that need no window: the command line, pdfmd's location and child environment, the build-line parser,
+runs the checks that need no window: the command line, pdfmd's location and child environment,
 window placement, settings, key bindings and the child job.
 
-`--smoke` runs a real page through `pdfmd --serve`, saves an edit, builds through the page's own Build and checks the page's PDF and Log tabs, the engine passed to pdfmd and the refusal of a file outside the folder;
+`--smoke` runs a real page through `pdfmd --serve`, saves an edit, builds through the page's own Build and checks the page's PDF and Log tabs, the engine passed to pdfmd, a failed build, Stop, and closing over a build;
 it uses a scratch project and never a real document. `--smoke-crash` simulates a crash for the job-object check
 (`COLOPHON_CRASH_PIDFILE` names the file that receives the server's process id). The close prompt and the visual
 result on screen are not verified by hand.

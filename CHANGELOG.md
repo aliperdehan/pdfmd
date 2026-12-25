@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.207b — 2026-12-26 — Colophon 0.5.65
+
+Pre-edit state: commit `b8e2fc18`.
+
+- The Windows window ran pdfmd itself for the page's Build. Such a build could not be
+  stopped, gave its failure as raw lines, and was cut off without a word when the window
+  closed. It now goes through `POST /api/build`, as in a browser and as Export As always
+  did. `MainWindow.Build.cs` and `BuildRunner.cs` are gone, with the settings
+  `BuildTimeoutSeconds` and `HostAnswerSeconds`.
+- The window asks before it closes, or opens another folder, over a build or an export. No
+  lets it go on; Yes ends it with its server.
+- Checked on Windows 10: `--smoke` 47 of 47, twice, with a Typst file that would count for
+  minutes: Stop ends Typst and everything else the build started and leaves nothing in the
+  folder, closing asks, No keeps the build, Yes ends it. `--selftest` 36 of 36; the seven
+  checks of the removed code went with it. The question before another folder has no check
+  of its own.
+
 ## v3.35.207a — 2026-12-26 — Colophon 0.5.64
 
 Pre-edit state: commit `38408c39`.
