@@ -32,6 +32,16 @@ from pdfmd_base import spelling
 
 
 PASS_THROUGH = ("--bibliography", "--read", "--template", "--csl")      # Pandoc's options that are a unique start of a pdfmd one (tests/test_bibliography_indent.py)
+# Pandoc's options that always take a value, which may stand after a space. pdfmd's own are skipped when they are looked at.
+PANDOC_VALUES = frozenset("""
+    -A -B -F -H -L -T -d --abbreviations --base-header-level --chunk-template --citation-abbreviations --columns
+    --default-image-extension --defaults --dpi --email-obfuscation --eol --epub-chapter-level --epub-cover-image --epub-embed-font
+    --epub-metadata --epub-subdirectory --extract-media --figure-caption-position --filter --highlight-style --id-prefix
+    --include-after-body --include-before-body --include-in-header --indented-code-classes --ipynb-output --log --lua-filter
+    --markdown-headings --math-method --number-offset --pdf-engine --pdf-engine-opt --reference-doc --reference-location
+    --request-header --resource-path --shift-heading-level-by --split-level --syntax-definition --syntax-highlighting --tab-stop
+    --table-caption-position --title-prefix --toc-depth --top-level-division --track-changes --typst-input --variable-json --wrap
+""".split())
 PERSONA_ALIASES = "long aliases from mdpdf, md2pdf and inkmd"
 
 
@@ -114,8 +124,32 @@ class Parser(argparse.ArgumentParser):
             arg_string = str(arg_string)
         return super()._get_value(action, arg_string)
 
+    def _values_joined(self, arguments):
+        """(`arguments` with the value after each of Pandoc's options written into the option's word, so that argparse does not take
+        it for a file; those words with the pair they stand for)."""
+        out, pairs, index = [], {}, 0
+        while index < len(arguments):
+            token = arguments[index]
+            if token in ("--", "--excerpts"):
+                break
+            value = arguments[index + 1] if index + 1 < len(arguments) else "--"
+            if token in PANDOC_VALUES and value != "--" and token not in self._option_string_actions and not self._get_option_tuples(token):
+                word = token + ("=" if token.startswith("--") else "") + value
+                pairs[word] = [token, value]
+                out.append(word)
+                index += 2
+                continue
+            out.append(token)
+            index += 1
+        return out + arguments[index:], pairs
+
     def parse_known_args(self, args=None, namespace=None):
-        arguments = sys.argv[1:] if args is None else list(args)
+        given = sys.argv[1:] if args is None else list(args)
+        arguments, pairs = self._values_joined(given)
+        named, extras = self._parse_words(arguments, namespace)
+        return named, [word for token in extras for word in pairs.get(token, [token])]
+
+    def _parse_words(self, arguments, namespace):
         parsed = arguments.copy()
         input_action = self._option_string_actions["--input"]
         has_named_input = False

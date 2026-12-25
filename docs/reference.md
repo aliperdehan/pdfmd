@@ -40,6 +40,8 @@ extension, for example `pdfmd notes.tex --from md`.
 The alias accepts Pandoc extension modifiers such as `md+smart`. A custom
 Lua reader may have a filename such as `md-reader.lua`.
 
+The value of a Pandoc option may stand after `=` or after a space, before or after the document
+(`--resource-path .:figures x.md`).
 Relative CLI paths passed to Pandoc, such as `--lua-filter "filters/fix [draft].lua"`,
 are based at the starting folder when the literal path exists there.
 `--epub-embed-font` also accepts a matching pattern. An absent input path

@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.178 — 2026-12-25 — a Pandoc option's value after a space is no file
+
+Pre-edit state: commit `92b054b3`.
+
+- Fix: **`pdfmd --resource-path .:r x.md` stopped with ".:r: no such file or directory"**,
+  and so did `--toc-depth 2 x.md`, `-L a.lua x.md` and every other Pandoc option whose
+  value stands after a space and before the document. After the document, or with `=`,
+  they worked.
+- pdfmd now knows the Pandoc options that always take a value (`PANDOC_VALUES` in
+  `lib/pdfmd_args/`). Pandoc gets the words as they were typed.
+- Not covered: an option that a later Pandoc brings, until it is in that list; `=` works for it.
+- Tests: `tests/test_bibliography_indent.py`: the option before and after the document,
+  `-b`, `--input`, `--`, a value that starts with a minus, an option without its value,
+  and no option in the list whose value Pandoc calls optional.
+
 ## v3.35.177 — 2026-12-25 — the build cache takes file names that TeX cannot read
 
 Pre-edit state: commit `4de29ce2`.

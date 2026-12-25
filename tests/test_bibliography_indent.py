@@ -130,8 +130,8 @@ class OfficeStyles(unittest.TestCase):
             self.assertIn('fo:margin-left="0.5000in" fo:text-indent="-0.5000in"', styles)
 
 
-@unittest.skipUnless(PANDOC, "needs Pandoc")
 class NoAbbreviation(unittest.TestCase):
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_a_pandoc_option_that_starts_a_pdfmd_one_is_a_pass_through(self):
         """argparse would read `--bibliography` as an abbreviation of a longer pdfmd option (`--bibliography-indent`) and the build
         would stop, where the option is Pandoc's. Every Pandoc long option that is a unique start of a pdfmd one is registered as a
@@ -149,6 +149,29 @@ class NoAbbreviation(unittest.TestCase):
         self.assertEqual(swallowed, set(PASS_THROUGH))
         for option in PASS_THROUGH:
             self.assertIsInstance(actions[option], PassThrough)
+
+    def test_a_value_after_a_space_is_no_file(self):
+        """`--resource-path .:r x.md`: argparse took `.:r` for a file, because it does not know the option."""
+        parse = pdfmd.build_parser().parse_known_args
+        for before in (["--resource-path", ".:r"], ["--toc-depth", "2", "--number-sections"], ["-L", "a.lua"],
+                       ["--shift-heading-level-by", "-1"], ["--filter", "a", "--filter", "b"], ["--resource-path=.:r"]):
+            for after in (["x.md"], ["-b", "x.md"], ["--input", "x.md"], ["--", "x.md"]):
+                with self.subTest(before=before, after=after):
+                    named, pandoc = parse([*before, *after])
+                    self.assertEqual([str(path) for path in named.path], ["x.md"])
+                    self.assertEqual(pandoc, before)
+                    if "--" not in after:
+                        named, pandoc = parse([*after, *before])
+                        self.assertEqual(([str(path) for path in named.path], pandoc), (["x.md"], before))
+        named, pandoc = parse(["--toc", "x.md", "--toc-depth"])
+        self.assertEqual(([str(path) for path in named.path], pandoc), (["x.md"], ["--toc", "--toc-depth"]))
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_the_options_with_a_value_are_pandocs(self):
+        from pdfmd_args import PANDOC_VALUES
+        help_text = subprocess.run([PANDOC, "--help"], capture_output=True, text=True, encoding="utf-8").stdout
+        optional = set(re.findall(r"(?<![\w-])(--[a-z][a-z0-9-]*)(?=\[|\s|,|$)", help_text))
+        self.assertEqual(optional & PANDOC_VALUES, set())
 
     def test_the_tokens_reach_pandoc_where_they_stood(self):
         arguments = ["d.md", "--bibliography", "a.bib", "--bibliography-indent", "2cm", "-M", "bibliography=c.bib",
