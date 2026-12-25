@@ -185,6 +185,12 @@ A folder given to `-r` that cannot be opened counts as well. One without a Markd
 The folder of `-o` and the page folder of a picture format (`book/`) are the run's own and say nothing.
 With `--json`, a path that does not exist is a usage error: nothing is built and the exit status is 2.
 
+A file that pdfmd replaces is written whole beside it first, so a failure leaves the old
+one as it was. Windows refuses the replacement while another program has the file open, a
+virus scanner or a sync program for instance; pdfmd tries again for 2 seconds there before
+it says so. `PDFMD_REPLACE_WAIT=SECONDS` changes that, 0 switches it off. A read-only file
+is refused at once.
+
 A `.typ` (Typst) and an `.html` file are the fourth and fifth (v3.25.6; the package pdfmd_direct): they go
 straight to their engine, with no Pandoc between them -- `typst compile` for the first, and for the second
 WeasyPrint, or a browser (Chrome, Chromium, Edge, Brave: headless, printing the page) when the page runs scripts

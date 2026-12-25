@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.168 — 2026-12-25
+
+Pre-edit state: commit `f5082c26`.
+
+- Fix: **on Windows a save in Colophon was refused now and then ("permission denied"), and
+  any other file pdfmd rewrites could be too.** Windows does not let a file be replaced
+  while another program has it open, even one that only reads it: a virus scanner, a sync
+  program, another window. Seen on a real PC: 5 to 6 of about 130 saves in a row were
+  refused while something else read the file, none without. The old file was whole each
+  time.
+- pdfmd now tries the replacement again for 2 seconds before it gives up: after 10 ms
+  first, then at longer intervals up to 100 ms. `PDFMD_REPLACE_WAIT=SECONDS` changes the 2
+  seconds, 0 switches it off. A read-only file, or a folder of that name, is refused at
+  once as before, and other systems never wait.
+- It covers everything written through `atomic_file()`: Colophon's saves, the
+  configuration, the build notes, restored and finished files. A few places that replace a
+  file by themselves (the build record, a kit set, an edited PDF) do not wait yet.
+- Tests: tests/test_atomic.py, one of them with a real open file, which only Windows runs.
+  The repair itself was not tried on Windows yet.
+
 ## v3.35.167b — 2026-12-25 — Colophon 0.5.24
 
 Pre-edit state: commit `78aac8d9`.

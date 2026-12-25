@@ -146,6 +146,38 @@ def write_text_lf(path: Path, text: str) -> None:
 # file as it was (and the temporary file is removed). A symlink is written through, as write_text() does (the link stays); the
 # mode of the file it replaces is kept; text is written as write_text() would (newline=None: the platform's, "\n" for
 # write_text_lf). Not used for scratch files in a temporary folder, nor for a cache that is only ever replaced whole.
+def replace_wait() -> float:
+    """How many seconds ``replace_file`` tries again on Windows (``PDFMD_REPLACE_WAIT``, 2 unless it is set; 0: not at all)."""
+    try:
+        return max(0.0, float(os.environ.get("PDFMD_REPLACE_WAIT") or 2))
+    except ValueError:
+        return 2.0
+
+
+def _keeps_open_files() -> bool:
+    return os.name == "nt"
+
+
+def replace_file(source: Path, target: Path) -> None:
+    """``os.replace()``. Windows refuses it while another program has either file open (a virus scanner, a sync program, an
+    editor that reads it), mostly for a moment only, so it is tried again there for ``replace_wait()`` seconds. Not for a target
+    that is a folder or read-only: that does not pass."""
+    import time
+
+    began, pause = time.monotonic(), 0.01
+    while True:
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            left = began + replace_wait() - time.monotonic()
+            hopeless = os.path.isdir(target) or (os.path.exists(target) and not os.access(target, os.W_OK))
+            if not _keeps_open_files() or left <= 0 or hopeless:
+                raise
+        time.sleep(min(pause, left))
+        pause = min(pause * 2, 0.1)
+
+
 @contextmanager
 def atomic_file(path: Path, *, replace: bool = True, follow_symlinks: bool = True) -> Iterator[Path]:
     """The path of a temporary file beside ``path`` to write into; on leaving the block it is renamed over ``path``, or removed
@@ -161,7 +193,7 @@ def atomic_file(path: Path, *, replace: bool = True, follow_symlinks: bool = Tru
         except OSError:
             pass                                          # a new file: the umask's mode, as the open() gave it
         if replace:
-            os.replace(temporary, target)
+            replace_file(temporary, target)
         elif os.name == "nt":
             temporary.rename(target)  # Windows rename fails if the target exists
         else:

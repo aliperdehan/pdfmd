@@ -51,6 +51,73 @@ class Helper(unittest.TestCase):
         pdfmd.atomic_write_text(fresh, "made\n")
         self.assertEqual(fresh.read_text(encoding="utf-8"), "made\n")
 
+    def refused(self, times, *, windows=True, wait="2"):
+        """The error, if any, of a write whose rename is refused that many times, and how often the rename was tried."""
+        import pdfmd_base
+
+        real, tried = os.replace, []
+
+        def replace(source, target):
+            tried.append(target)
+            if len(tried) <= times:
+                raise PermissionError(13, "Access is denied")
+            real(source, target)
+
+        with mock.patch.object(pdfmd_base.os, "replace", replace), mock.patch.object(pdfmd_base, "_keeps_open_files", lambda: windows), \
+                mock.patch.dict(os.environ, {"PDFMD_REPLACE_WAIT": wait}):
+            try:
+                pdfmd.atomic_write_text(self.file, "new\n")
+            except PermissionError as error:
+                return error, len(tried)
+        return None, len(tried)
+
+    def test_a_file_that_is_open_elsewhere_on_windows_is_replaced_a_moment_later(self):
+        self.assertEqual(self.refused(3), (None, 4))
+        self.assertEqual(self.file.read_text(encoding="utf-8"), "new\n")
+        self.only_the_file()
+
+    def test_the_wait_ends_and_the_old_file_stays(self):
+        error, tried = self.refused(10_000, wait="0.05")
+        self.assertIsInstance(error, PermissionError)
+        self.assertGreater(tried, 1)
+        self.assertEqual(self.file.read_text(encoding="utf-8"), "old\n")
+        self.only_the_file()
+
+    def test_no_wait_where_it_cannot_help(self):
+        for name, settings in (("not Windows", {"windows": False}), ("switched off", {"wait": "0"})):
+            with self.subTest(name):
+                error, tried = self.refused(1, **settings)
+                self.assertIsInstance(error, PermissionError)
+                self.assertEqual(tried, 1)
+        self.file.chmod(stat.S_IREAD)
+        self.addCleanup(self.file.chmod, stat.S_IREAD | stat.S_IWRITE)
+        if not os.access(self.file, os.W_OK):       # root may write everything
+            self.assertEqual(self.refused(1)[1], 1)
+
+    def test_a_wait_that_is_no_number_is_the_usual_one(self):
+        import pdfmd_base
+
+        for word, seconds in (("", 2), ("soon", 2), ("0.5", 0.5), ("-1", 0)):
+            with self.subTest(word), mock.patch.dict(os.environ, {"PDFMD_REPLACE_WAIT": word}):
+                self.assertEqual(pdfmd_base.replace_wait(), seconds)
+
+    @unittest.skipUnless(os.name == "nt", "only Windows refuses to replace an open file")
+    def test_a_real_reader_on_windows(self):
+        import threading
+
+        handle = open(self.file, "rb")
+        try:
+            with mock.patch.dict(os.environ, {"PDFMD_REPLACE_WAIT": "0"}), self.assertRaises(PermissionError):
+                pdfmd.atomic_write_text(self.file, "refused\n")
+            timer = threading.Timer(0.3, handle.close)
+            timer.start()
+            pdfmd.atomic_write_text(self.file, "new\n")
+            timer.join()
+        finally:
+            handle.close()
+        self.assertEqual(self.file.read_text(encoding="utf-8"), "new\n")
+        self.only_the_file()
+
     def test_write_text_lf_keeps_the_line_ends_it_is_given(self):
         pdfmd.write_text_lf(self.file, "a\nb\n")
         self.assertEqual(self.file.read_bytes(), b"a\nb\n")
