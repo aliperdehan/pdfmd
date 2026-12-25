@@ -250,6 +250,7 @@ def referenced_images(text: str, base: Path, latex: bool = False, *, allow_refer
 
 def _referenced_images(visible: str, base: Path, latex: bool, *, allow_reference=None) -> list[Path]:
     from pdfmd_base.markdown import image_reference_targets
+    from pdfmd_images.extension import pictures_named
 
     found: list[Path] = []
     targets = []
@@ -265,8 +266,12 @@ def _referenced_images(visible: str, base: Path, latex: bool, *, allow_reference
         if definition and allow_reference is not None and not allow_reference(base / target):
             continue
         path = reference_path(base, target)
-        if path is not None and path not in found:
-            found.append(path)
+        if path is not None:
+            paths = [path]
+        else:                            # `![b](pic)` for pic.png
+            paths = [reference_path(base, os.path.relpath(picture, base)) for picture in pictures_named(base / target)
+                     if not definition or allow_reference is None or allow_reference(picture)]
+        found.extend(dict.fromkeys(item for item in paths if item is not None and item not in found))
     for match in core.GRAPHIC_RE.finditer(visible):
         target = urllib.parse.unquote(match.group(1).strip())
         if not target or "://" in target or "\\" in target:

@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 from test_cache_missing_images import PNG  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,6 +31,19 @@ class Gate(unittest.TestCase):
                                  ("\\includegraphics{pic}\n", 2), ("![[pic]]\n", 2)):
                 path.write_text(text, encoding="utf-8")
                 self.assertEqual(len(filter_args(path)), wanted, text)
+
+    def test_only_markdown_is_searched_for_an_image(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def count(name, *arguments, text="Text.\n"):
+                path = Path(folder) / name
+                path.write_text(text, encoding="utf-8")
+                return len(filter_args([path], path, *arguments))
+            self.assertEqual([count(name) for name in ("a.md", "a.txt", "a.textile", "a.typ", "a.org", "a.html")], [0, 0, 2, 2, 2, 2])
+            for reader, wanted in (("gfm+footnotes", 0), ("markdown_strict", 0), ("commonmark_x", 0), ("textile", 2), ("my.lua", 2)):
+                self.assertEqual(count("a.txt", [], reader), wanted, reader)
+            self.assertEqual(count("a.md", [], None, ["--defaults=d.yaml"]), 2, "a defaults file can name a reader")
+            self.assertEqual(count("a.md", [], None, ["--toc"]), 0)
+            self.assertEqual(count("b.md", text="---\npdfmd-options:\n  reader: textile\n---\n\n!pic!\n"), 2)
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
@@ -111,6 +125,32 @@ class Extension(unittest.TestCase):
         page = self.html("".join(f"![x]({name})\n\n" for name in names))
         for name in names:
             self.assertIn(f'src="{name}"', page)
+
+    def test_other_formats(self):
+        for reader, text in (("textile", "!pic!"), ("dokuwiki", "{{pic}}"), ("mediawiki", "[[File:pic]]"), ("jira", "!pic!"),
+                             ("creole", "{{pic}}"), ("vimwiki", "{{pic}}"), ("rst", ".. image:: pic")):
+            with self.subTest(reader=reader):
+                (self.work / "doc.txt").write_text(text + "\n", encoding="utf-8")
+                self.run_pdfmd("doc.txt", "--from", reader, "--to", "html", "-o", "out.html", "--no-stamp", "--no-backup")
+                self.assertIn('src="pic.png"', (self.work / "out.html").read_text(encoding="utf-8"))
+
+    def test_a_folder_with_the_plain_name_is_no_picture(self):
+        (self.work / "pic").mkdir()
+        self.assertIn('src="pic.png"', self.html("![a](pic)\n"))
+        (self.work / "figs" / "deep").mkdir(parents=True)
+        self.picture("figs/deep.png")
+        self.assertIn('src="figs/deep.png"', self.html("![a](figs/deep)\n"))
+
+    @unittest.skipUnless(can_symlink(), "needs symlinks")
+    def test_the_live_view_leaves_a_link_out_of_the_project_alone(self):
+        self.picture("../outside.png")
+        (self.work / "ln.png").symlink_to(self.root / "outside.png")
+        (self.work / "near.png").symlink_to(self.work / "pic.png")
+        text = "![Out](ln)\n\n![In](near)\n"
+        (self.work / "doc.md").write_text(text, encoding="utf-8")
+        said = self.run_pdfmd("--api", "POST", "/api/render", json.dumps({"path": "doc.md", "text": text}))
+        self.assertIn("path=pic.png", said, "the live view names the file that the link inside the project leads to")
+        self.assertIn('src=\\"ln\\"', said)
 
     def test_the_live_view_shows_it_and_looks_only_inside_the_project(self):
         self.picture("../outside.png")

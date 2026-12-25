@@ -443,7 +443,10 @@ Built (3.35.129, lib/pdfmd_images/extension.py and lib/pdfmd_lua/image_extension
 broken link. A filter in `document_filter_args()`, hence in every build and the live view, adds the extension when no file
 has the plain name and exactly one picture that the output shows does: `pdf png jpg jpeg` when Pandoc makes a PDF through
 LaTeX, `png jpg jpeg gif svg webp` for the rest. With two that fit, nothing changes: which one is meant is the document's to
-say. A `.tex` (`--to latex`, `--cache`) and the Markdown-like writers other than `gfm` keep the name as written. Pandoc's
+say. Only a Markdown document that names no image goes without the filter; any other format always has it (3.35.132), as no
+list of the ways to name an image stays complete. The live view leaves the name when a link takes the picture out of the
+project. `--attach-source` and the asset budget take every picture of that name (`pictures_named()`), since the writer
+decides which is shown. A `.tex` (`--to latex`, `--cache`) and the Markdown-like writers other than `gfm` keep the name as written. Pandoc's
 `default-image-extension` acts before it, in the reader. Not covered: raw HTML and raw LaTeX, and the built-in renderer.
 
 ### Engine speed

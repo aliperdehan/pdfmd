@@ -1154,6 +1154,32 @@ class PicturesFromThePdf(unittest.TestCase):
         self.assertFalse((out / "fig" / "v.svg").exists())
         self.assertIn("![c](fig/v.pdf)", (out / "r.md").read_text(encoding="utf-8"))      # the Markdown follows
 
+    def test_a_picture_named_without_its_extension_is_found(self):
+        from pdfmd_attach import referenced_images
+        for name in ("pic.PNG", "ref.jpg", "plain", "plain.png", "two.pdf", "two.png", "notes.txt", "in.png"):
+            (self.root / name).write_bytes(b"x")
+        (self.root / "in").mkdir()
+        text = ("![a](pic) ![b][r] ![c](plain) ![d](two) ![e](notes) ![f](in) ![g](gone) ![h](gone.png) ![i](./pic)\n\n"
+                "[r]: ref\n")
+        found = [path.name for path in referenced_images(text, self.root)]
+        self.assertEqual(found, ["pic.PNG", "ref.jpg", "plain", "two.pdf", "two.png", "in.png"])
+        refused = referenced_images("![b][r]\n\n[r]: ref\n", self.root, allow_reference=lambda path: path.suffix == "")
+        self.assertEqual(refused, [], "each picture found is asked for, not only the name")
+
+    def test_a_picture_named_without_its_extension_comes_back(self):
+        import zlib
+        pixels = bytes((7 * index) % 256 for index in range(4 * 3 * 3))        # 4x3 RGB
+        (self.root / "p.png").write_bytes(pdfmd.encode_png(4, 3, 8, 2, pixels))
+        document = self.root / "r.md"
+        document.write_text("---\ntitle: T\n---\n\n![a](p)\n", encoding="utf-8")
+        pdf = self.pdf_with("r.pdf", [{"kind": "image", "width": 4, "height": 3, "data": zlib.compress(pixels), "filter": "/FlateDecode"}])
+        out = self.root / "out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            pdfmd.attach_source_after_success(document, pdf, [], [], [], None, False)
+            self.assertEqual(pdfmd.restore_from_pdf(pdf, out), 0)
+        self.assertEqual(png_rows((out / "p.png").read_bytes()), ((4, 3, 8, 2), pixels))
+        self.assertIn("![a](p)", (out / "r.md").read_text(encoding="utf-8"))
+
     def test_reference_style_picture_is_recorded_and_its_definition_is_restored(self):
         logo = self.root / "logo.svg"
         logo.write_text('<svg width="100" height="60"></svg>', encoding="utf-8")

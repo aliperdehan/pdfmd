@@ -29,6 +29,12 @@ local function files_of(folder)
   return listings[folder]
 end
 
+-- a folder called `pic` beside `pic.png` is no picture; one that the live view may not list counts as a file
+local function is_folder(path)
+  if pdfmd_live_project_path and not pdfmd_live_project_path(path) then return false end
+  return (pcall(pandoc.system.list_directory, path))
+end
+
 local function extension_for(src)
   if src == "" or src:match("^%a[%w+.-]+:") or src:match("^//") or src:match("[?#]") or src:match("[/\\]$") then return nil end
   local path = src:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
@@ -36,18 +42,22 @@ local function extension_for(src)
   if written and known[written:lower()] then return nil end
   local directory, name = pandoc.path.directory(path), pandoc.path.filename(path)
   local roots = pandoc.path.is_absolute(path) and {""} or PANDOC_STATE.resource_path or {"."}
-  local found, count = nil, 0
+  local found, count, place = nil, 0, nil
   for _, root in ipairs(roots) do
     local fits, here = nil, 0
-    for _, file in ipairs(files_of(root == "" and directory or pandoc.path.join({root, directory}))) do
-      if file == name then return nil end
+    local folder = root == "" and directory or pandoc.path.join({root, directory})
+    for _, file in ipairs(files_of(folder)) do
+      if file == name and not is_folder(pandoc.path.join({folder, name})) then return nil end
       if file:sub(1, #name + 1) == name .. "." and suffixes[file:sub(#name + 2):lower()] then
         fits, here = file:sub(#name + 1), here + 1
       end
     end
-    if count == 0 then found, count = fits, here end      -- the first folder that has one, as for a whole name
+    if count == 0 then found, count, place = fits, here, folder end      -- the first folder that has one, as for a whole name
   end
-  return count == 1 and found or nil
+  if count ~= 1 then return nil end
+  -- the live view does not show a picture that a link takes from outside the project: its name stays, as for `../pic`
+  if pdfmd_live_project_path and not pdfmd_live_project_path(pandoc.path.join({place, name .. found})) then return nil end
+  return found
 end
 
 return {{

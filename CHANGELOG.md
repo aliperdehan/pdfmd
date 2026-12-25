@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.132 — 2026-12-25 — an image named without its extension: other formats, folders, the attached source
+
+Pre-edit state: commit `ee4a6848`.
+
+- Fix: **the rule of 3.35.129 did not reach Textile, DokuWiki, Typst, Jira, Creole and
+  Vimwiki documents** (`!pic!`, `{{pic}}`, `#image("pic")`): a quick search of the source
+  for an image did not know their notation. The search is now only for documents that are
+  certainly read as Markdown; every other format, a reader named by `--from`, a flavour's
+  or a defaults file always gets the filter. It costs nothing measurable on a short
+  document and 0.2 to 1.2 s of Pandoc's 3 to 4 s on one of 1 MB. An Org link
+  `[[file:pic]]` is a link for Pandoc, not an image, and stays one.
+- Fix: a folder called `pic` beside `pic.png` stopped the rule; only a file does now.
+- Fix: `--attach-source` and the asset budget did not know the picture of `![b](pic)`, so
+  `--restore` said nothing about it. They now treat it as `![b](pic.png)`; when several
+  pictures have the name, all of them, because the output decides which one is shown.
+- Fix: the live view added the extension also when `pic.png` is a link to a file outside
+  the project, which it does not serve. The name stays as written, as for `../pic`.
+- Tests: tests/test_image_extension.py, tests/test_attach.py.
+
 ## v3.35.131 — 2026-12-25 — the cache shows pictures given as `data:` addresses
 
 Pre-edit state: commit `ad5205e1`.

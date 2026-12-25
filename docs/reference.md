@@ -3000,8 +3000,10 @@ An image named without its extension: `![Cap](pic)` shows `pic.png` in every
 output that shows pictures, and in the live view, when no file is called `pic`
 and exactly one picture of that name is there that the output can show (PDF,
 PNG and JPEG in a PDF made with LaTeX; PNG, JPEG, GIF, SVG and WebP elsewhere).
-With `pic.png` and `pic.jpg` side by side the name stays as written. `--to latex`
-and the cache leave the choice to LaTeX, which tries the extensions itself.
+A folder called `pic` does not count. With `pic.png` and `pic.jpg` side by side
+the name stays as written. `--to latex` and the cache leave the choice to LaTeX,
+which tries the extensions itself. `--attach-source` and the asset budget know
+the picture too (when there are several of that name, all of them).
 
 Cross-references of a part built alone (v3.26.0; `pdfmd-options: {seed-labels: ...}`, --seed-labels):
 a part (`report#methods`) or a section (`doc#results`) is typeset without the rest, and its references to the

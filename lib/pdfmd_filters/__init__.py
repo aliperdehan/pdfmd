@@ -795,7 +795,8 @@ def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], 
     args += core.markup_filter_args(md_path, metadata_files, rst_sources=sources)
     args += core.table_caption_args(inputs, metadata_files)
     args += linebreak_args(inputs, metadata_files)
-    args += core.load_package("pdfmd_images.extension").filter_args(inputs)      # before the filters that write cells for one writer
+    args += core.load_package("pdfmd_images.extension").filter_args(             # before the filters that write cells for one writer
+        inputs, header_sources[0], metadata_files, named_reader, pandoc_options)
     if cellalign_early:
         args += core.cellalign_args(cellalign_sources or sources, metadata_files, reader=cellalign_reader,
                                    document=md_path, prepared=cellalign_sources is not None)
