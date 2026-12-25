@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.164 — 2026-12-25 — a foreign PDFMD_WRITER_TARGETS does no harm
+
+Pre-edit state: commit `9f7ee16c`.
+
+- Fix: the internal variable `PDFMD_WRITER_TARGETS` (3.35.155), which tells the process of
+  one format which others a list like `--to html,docx` has, was read as it came. A value
+  from outside such as `a/b` ended a report in a traceback, and the variable stayed set
+  for every program the build starts.
+- It is taken out of the environment when it is read, and a word that is neither a format
+  pdfmd knows nor a writer of the installed Pandoc is ignored.
+- Tests: `tests/test_undecodable_input.py`: the words that are kept and dropped, three
+  foreign values in a build, and a list with a writer whose extension pdfmd guesses.
+
 ## v3.35.163 — 2026-12-25 — the log and the numbered copies of a report are its own files
 
 Pre-edit state: commit `08a77db7`.

@@ -12,6 +12,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -333,6 +334,24 @@ class Undecodable(unittest.TestCase):
         self.write("n/book.v7+20261225.html", b"x")
         self.run_pdfmd("-r", "a.md", "book.v7+20261225.html", "--to", "html", "--strict", code=0, folder="n")
         self.assertIn("book (1).html: a chapter", self.run_pdfmd("-r", "a.md", "book (1).html", "--to", "html", folder="n"))
+
+    def test_the_targets_handed_to_a_writer(self):
+        from pdfmd_crop.targets import WRITER_TARGETS, writer_targets
+
+        with mock.patch.dict(os.environ, {WRITER_TARGETS: "docx,,zzz, /etc,a/b,../x,html5,gfm+raw,azw3,\N{SNOWMAN}"}):
+            self.assertEqual(writer_targets(), ["docx", "html5", "gfm+raw", "azw3"])
+            self.assertNotIn(WRITER_TARGETS, os.environ)                                                   # not for the programs it starts
+            self.assertEqual(writer_targets(), [])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_foreign_value_for_the_writer_s_targets(self):
+        self.write("a.md", b"Alpha.\n")
+        for value in ("a/b", "zzz, /etc", ",,"):
+            with self.subTest(value=value):
+                self.run_pdfmd("-r", "a.md", "--to", "html", code=0, environment={"PDFMD_WRITER_TARGETS": value})
+        for name in ("book.html", "book.jira"):                                                            # jira: an extension pdfmd guesses
+            self.write(name, b"old")
+        self.run_pdfmd("-r", "a.md", "book.html", "book.jira", "--to", "html,jira", "--strict", code=0)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_the_record_of_a_report_with_a_missing_chapter(self):

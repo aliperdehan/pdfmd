@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -11,7 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
-from pdfmd_base import RESULT_LISTENER, UsageError, result_event
+from pdfmd_base import RESULT_LISTENER, UsageError, pandoc_run, result_event
 from pdfmd_crop import CropError, crop_pdf
 from pdfmd_crop.build import CROPPED_OFFICE, Export, crop_settings, draw_targets, invalid_option, pdf_formats
 from pdfmd_log import document_chatter, emit, summary
@@ -21,7 +22,15 @@ WRITER_TARGETS = "PDFMD_WRITER_TARGETS"                    # for each writer's p
 
 
 def writer_targets() -> list[str]:
-    return [name for name in os.environ.get(WRITER_TARGETS, "").split(",") if name]
+    """All targets of the list this writer subprocess builds one of; a word that is no target is ignored."""
+    from pdfmd_output import CALIBRE_ONLY_FORMATS
+
+    names = [name for name in os.environ.pop(WRITER_TARGETS, "").split(",") if re.fullmatch(r"[a-z][a-z0-9_]*(?:[+-][a-z0-9_]+)*", name)]
+    known = {*core.FORMAT_EXTENSION, *CALIBRE_ONLY_FORMATS}
+    if any(re.split("[+-]", name)[0] not in known for name in names) and core.which("pandoc"):
+        # a writer whose extension pdfmd guesses, such as jira
+        known.update(pandoc_run(["pandoc", "--list-output-formats"], capture_output=True, text=True, encoding="utf-8").stdout.split())
+    return [name for name in names if re.split("[+-]", name)[0] in known]
 
 
 def picture_target(args) -> str | None:
