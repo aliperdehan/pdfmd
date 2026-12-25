@@ -425,6 +425,15 @@ a `\graphicspath` inside a package or a file that the preamble reads is not seen
 replaced too when another one is missing; a document whose bibliography goes through natbib or biblatex without the
 cache has its own `.tex` route (`convert_via_native_bibliography()`), where a missing image still stops the engine.
 
+### An image named without its extension
+Built (3.35.129, lib/pdfmd_images/extension.py and lib/pdfmd_lua/image_extension.lua). LaTeX finds `![Cap](pic)` as
+`pic.png`; Pandoc, Typst, browsers and office programs do not, so the picture was replaced by its description or stayed a
+broken link. A filter in `document_filter_args()`, hence in every build and the live view, adds the extension when no file
+has the plain name and exactly one picture that the output shows does: `pdf png jpg jpeg` when Pandoc makes a PDF through
+LaTeX, `png jpg jpeg gif svg webp` for the rest. With two that fit, nothing changes: which one is meant is the document's to
+say. A `.tex` (`--to latex`, `--cache`) and the Markdown-like writers other than `gfm` keep the name as written. Pandoc's
+`default-image-extension` acts before it, in the reader. Not covered: raw HTML and raw LaTeX, and the built-in renderer.
+
 ### Engine speed
 Not built; measure first. An outside review saw XeLaTeX 4.7 times faster than LuaLaTeX on one document, but a first
 LuaLaTeX run builds the font cache, so measure warm. Then decide whether pdfmd prefers a faster engine that built a

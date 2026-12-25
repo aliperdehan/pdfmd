@@ -2991,6 +2991,13 @@ warning (`asset-skipped`), as without the cache: the engine stops at it, pdfmd
 has the .tex written once more without every such image, and runs the engine
 again. An image that raw LaTeX names is not replaced.
 
+An image named without its extension: `![Cap](pic)` shows `pic.png` in every
+output that shows pictures, and in the live view, when no file is called `pic`
+and exactly one picture of that name is there that the output can show (PDF,
+PNG and JPEG in a PDF made with LaTeX; PNG, JPEG, GIF, SVG and WebP elsewhere).
+With `pic.png` and `pic.jpg` side by side the name stays as written. `--to latex`
+and the cache leave the choice to LaTeX, which tries the extensions itself.
+
 Cross-references of a part built alone (v3.26.0; `pdfmd-options: {seed-labels: ...}`, --seed-labels):
 a part (`report#methods`) or a section (`doc#results`) is typeset without the rest, and its references to the
 rest used to print `??` unless the cache held a full build's .aux. Now, for LaTeX engines, pdfmd has Pandoc write

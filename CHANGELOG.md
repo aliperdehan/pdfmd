@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.129 — 2026-12-25 — an image named without its extension is found by every writer
+
+Pre-edit state: commit `59bdbad5`.
+
+- Fix: **`![Cap](pic)` with `pic.png` beside the document was a picture only with
+  `--cache`**, where LaTeX tries the extensions itself. When Pandoc made the PDF (LaTeX,
+  Typst, WeasyPrint) or a Word, ODT or EPUB file, it warned and left the description;
+  HTML, Typst and GitHub Markdown output kept a link to a file that is not there. Now the
+  extension is added when no file has the plain name and exactly one picture that the
+  output can show does.
+- What can be shown: PDF, PNG and JPEG in a PDF that Pandoc makes with LaTeX (another type
+  would stop the engine, where there was only a warning); PNG, JPEG, GIF, SVG and WebP
+  elsewhere.
+- Unchanged: two pictures that fit, a file with the plain name, a name with a picture's
+  extension, addresses, `--to latex` and the `.tex` of the cache, Markdown-like writers
+  other than `gfm`, and a document that names no image, whose Pandoc command is the same
+  as before.
+- It is one filter in the list that every build, report mode and the live view share. The
+  live view lists only folders inside the project.
+- Not covered: raw HTML and raw LaTeX, and the built-in renderer (inkmd).
+- Tried: LuaLaTeX, XeLaTeX, pdfLaTeX with and without the cache, Typst, WeasyPrint, HTML,
+  docx, ODT, EPUB, gfm. Not Tectonic, which could not make this document's PDF here before
+  the change either.
+- Tests: tests/test_image_extension.py.
+
 ## v3.35.128 — 2026-12-25 — with `--cache` a missing image no longer stops LaTeX
 
 Pre-edit state: commit `422a9809`.
