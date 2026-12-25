@@ -3589,7 +3589,10 @@ window.FIXTURES = {
      "format.heading3",
      "format.text",
      "-",
-     "format.list"
+     "format.list",
+     "-",
+     "format.shiftRight",
+     "format.shiftLeft"
     ]
    },
    {
@@ -4193,6 +4196,24 @@ window.FIXTURES = {
      "studio"
     ],
     "lines": "- "
+   },
+   "format.shiftRight": {
+    "title": "Shift Right",
+    "mac": "⌘]",
+    "in": [
+     "text",
+     "studio"
+    ],
+    "shift": 1
+   },
+   "format.shiftLeft": {
+    "title": "Shift Left",
+    "mac": "⌘[",
+    "in": [
+     "text",
+     "studio"
+    ],
+    "shift": -1
    },
    "window.minimise": {
     "title": "Minimize",

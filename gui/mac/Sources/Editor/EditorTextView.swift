@@ -9,11 +9,37 @@ final class EditorTextView: NSTextView {
     /// What ends a line of its file: Return and pasted lines put in the same, or the file would have two kinds.
     var lineBreak: () -> String = { "\n" }
 
-    override func insertNewline(_ sender: Any?) { insertText(lineBreak(), replacementRange: selectedRange()) }
+    /// Return starts the new line as far in as the one it ends. Of a line that holds nothing but that space none is left behind.
+    override func insertNewline(_ sender: Any?) {
+        guard isEditable, let text = textStorage?.mutableString else { return }
+        let r = selectedRange(), start = text.paragraphRange(for: NSRange(location: r.location, length: 0)).location
+        var end = start
+        while end < r.location, [32, 9].contains(text.character(at: end)) { end += 1 }
+        let space = text.substring(with: NSRange(location: start, length: end - start)), from = end == r.location ? start : r.location
+        insertText(lineBreak() + space, replacementRange: NSRange(location: from, length: NSMaxRange(r) - from))
+    }
     // AppKit would put in U+2028 or U+2029 for these keys, which Markdown does not know as the end of a line
     override func insertLineBreak(_ sender: Any?) { insertNewline(sender) }
     override func insertParagraphSeparator(_ sender: Any?) { insertNewline(sender) }
     override func insertNewlineIgnoringFieldEditor(_ sender: Any?) { insertNewline(sender) }
+
+    /// One edit, as one step for Undo.
+    func make(_ e: Insert.Edit) {
+        guard let storage = textStorage, storage.mutableString.substring(with: e.range) != e.put, shouldChangeText(in: e.range, replacementString: e.put) else { return }
+        storage.replaceCharacters(in: e.range, with: e.put)
+        didChangeText()
+        setSelectedRange(e.selection)
+        scrollRangeToVisible(e.selection)
+    }
+    /// Tab, Shift+Tab and Backspace, where they know of tabs (`Insert.key`). Its rules read lines by their line feeds, which a file of the old Mac has none of.
+    private func press(_ key: String) -> Bool {
+        guard isEditable, !hasMarkedText(), lineBreak() != "\r", let text = textStorage?.mutableString,
+              let e = Insert.key(key, in: text, selection: selectedRange(), lineEnd: lineBreak(), indent: .chosen) else { return false }
+        make(e)
+        return true
+    }
+    override func insertTab(_ sender: Any?) { if !press("Tab") { super.insertTab(sender) } }
+    override func insertBacktab(_ sender: Any?) { _ = press("Shift+Tab") }
 
     /// Paste, a drop and the Services menu.
     override func readSelection(from board: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
@@ -74,6 +100,7 @@ final class EditorTextView: NSTextView {
     }
 
     override func deleteBackward(_ sender: Any?) {
+        if press("Backspace") { return }
         let range = selectedRange()
         if range.length == 0 && splitsCRLF(at: range.location - 1) {
             setSelectedRange(NSRange(location: range.location - 2, length: 2))

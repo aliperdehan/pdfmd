@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.28; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.29; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -381,7 +381,7 @@ This replaces "Studio window of panels" and "Web studio polish" where they diffe
 "Decisions pending": the page is the base, the native windows are optional.
 
 ### Typing like CotEditor
-Partly built: the line height (Colophon 0.5.23). It is the parity seen every second, and one of the main reasons the author
+Partly built: the line height (Colophon 0.5.23), and the keys that indent (0.5.29). It is the parity seen every second, and one of the main reasons the author
 has not left CotEditor.
 - Built: every line has 1.3 times the font's own height (`lineHeight`; 0 = as high as its letters), the letters in its
   middle, in both text engines, the empty last line and lines with an emoji included. `LineLook.swift` answers what the
@@ -390,11 +390,16 @@ has not left CotEditor.
   same way. TextKit 2 puts all the room of a high line above its letters, and `baselineOffset` makes the line lower
   instead of moving them, so the paragraph draws itself higher. A text container is 10 million points high unless told
   otherwise, and a longer text stands still.
-- Then, in this order: wrapped lines indented to the line's own indent; Tab inserts
-  spaces and a tab is drawn as tab width x space width, on the character grid (settings for width and for spaces; today a
-  TAB character with AppKit's stops, and a TAB in YAML front matter is a parse error); Return keeps the indent; Shift
-  Right and Shift Left (Cmd-] and Cmd-[); Go to Line (Cmd-L); font bigger and smaller in the editor (today Cmd-+ and Cmd--
-  zoom only PDF and HTML windows).
+- Built, on the Mac and in the page: Tab puts in spaces up to the next stop, or a tab character (`tabSpaces` 0; a tab
+  character in YAML front matter is a parse error), and moves the lines when more than one is selected; Shift-Tab moves
+  them back; Backspace among the spaces that start a line goes to the stop before; Shift Right and Shift Left (Cmd-] and
+  Cmd-[, Ctrl+] and Ctrl+[). A tab is `tabWidth` (4) characters wide, on the character grid. On the Mac Option-Tab puts in a
+  tab character whatever the setting says; in the page Esc and then Tab leaves the text. Return starts the new line as far
+  in as the old one, and leaves no space in a line that has nothing else; in the page it is CodeMirror's Return, which also
+  goes on with a list. In the page's plain text box Tab stays the browser's. The rules are `insert.js` and `Insert.swift`,
+  with `tests/fixtures/insert-cases.json` for both. No file is looked at for the kind of indent it has already.
+- Then, in this order: wrapped lines indented to the line's own indent; Go to Line (Cmd-L); font bigger and smaller in the
+  editor (today Cmd-+ and Cmd-- zoom only PDF and HTML windows).
 - Then the status bar: the selection's counts, the column, a word count, and characters counted as grapheme clusters
   (today UTF-16 units, so an emoji is two); encoding and line ending as pickers.
 - Smaller gaps: text inset, matching-brace highlight, highlight of the other instances of the selection, click or drag on

@@ -3,6 +3,7 @@
 //   setText(text, documentKey?)  forgetDocument(documentKey)  getText()  onChange(fn(text))  onSelection(fn({from,to,line,col}))  selection()  setSelection(from,to)
 //   setSyntax(table, name)  (colours: the table is syntax/syntaxes.json, name one of its syntaxes; a plain textarea cannot colour)
 //   outside {take(key, edits, marks, text), marks(key), count(key), onChange(fn), next(kind?), keepAll(), keepMine(key), putAllBack()}  (what another program changed, by merge.js; null = cannot show it)
+//   setIndent(width, spaces)  (how wide a tab is, and whether Tab puts in spaces; in a plain textarea Tab goes on to the next control)
 //   scrollTo(line)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
 (function () {
   "use strict";
@@ -24,6 +25,7 @@
       setSelection(a, b) { ta.focus(); ta.setSelectionRange(a, b == null ? a : b); selFn(sel()); },
       scrollTo(line) { const at = ta.value.split("\n").slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0); ta.setSelectionRange(at, at); ta.blur(); ta.focus(); ta.scrollTop = (line - 3) * 21; },
       setSyntax() { /* a textarea cannot colour */ },
+      setIndent(width) { ta.style.tabSize = width; },
       outside: null,
       decorate() { /* a textarea cannot mark a range: the preview side still highlights */ },
       replaceSelection(text, selectInserted) { ta.focus(); ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, selectInserted ? "select" : "end"); ta.dispatchEvent(new Event("input")); },

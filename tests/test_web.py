@@ -27,11 +27,11 @@ class EditorHistory(unittest.TestCase):
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const path = require("path"), {createRequire} = require("module");
 const web = process.argv[1], load = createRequire(path.join(web, "vendor/cm/package.json"));
-const {EditorState} = load("@codemirror/state");
-const {history, undo, redo} = load("@codemirror/commands");
+const {EditorState, Compartment, Prec} = load("@codemirror/state");
+const {history, undo, redo} = load("@codemirror/commands"), {indentUnit} = load("@codemirror/language");
 // Real CodeMirror state/history; the DOM view is replaced with its state/dispatch contract.
 class EditorView {
-  constructor({state}) { this.state = state; this.dispatch = spec => {
+  constructor({state}) { EditorView.last = this; this.state = state; this.dispatch = spec => {
     this.state = spec.state || this.state.update(spec).state;
   }; }
   setState(state) { this.state = state; }
@@ -40,7 +40,7 @@ class EditorView {
 EditorView.lineWrapping = [];
 EditorView.updateListener = {of: () => []};
 const empty = () => [], context = {
-  window: {}, EditorState, EditorView, history, undo, redo,
+  window: {}, EditorState, EditorView, history, undo, redo, Compartment, Prec, indentUnit,
   lineNumbers: empty, foldGutter: empty, drawSelection: empty, highlightActiveLine: empty,
   markdown: empty, syntaxState: [], regions: [], colours: [], look: [], marks: [], outside: [],
   keymap: {of: empty}, defaultKeymap: [], historyKeymap: [], searchKeymap: [], foldKeymap: [],
@@ -68,6 +68,11 @@ ed.setText("A edit", "a.md");
 ed.setText("new disk B", "b.md");
 assert.equal(ed.getText(), "new disk B", "a refreshed inactive document replaces its cached text");
 ed.undo(); assert.equal(ed.getText(), "new disk B", "refresh discards stale history too");
+ed.setIndent(8, false);
+ed.setText("A edit", "a.md");
+assert.equal(EditorView.last.state.tabSize, 8, "a tab that was not shown when the setting changed follows it");
+assert.equal(EditorView.last.state.facet(indentUnit), "\t");
+ed.undo(); assert.equal(ed.getText(), "A", "and keeps its history");
 
 '''
         done = subprocess.run([NODE, "-e", script, str(WEB)], env={**os.environ},

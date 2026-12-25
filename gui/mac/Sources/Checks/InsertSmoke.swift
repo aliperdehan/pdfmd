@@ -23,10 +23,16 @@ enum InsertSmoke {
         let list = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: cases)))) as? [[String: Any]] ?? []
         var wrong: [String] = []
         for c in list {
-            guard let command = CommandTable.shared.commands[c["command"] as! String]?.insert else { wrong.append("\(c["command"]!) puts nothing in"); continue }
+            let key = c["key"] as? String, command = CommandTable.shared.commands[c["command"] as? String ?? ""]?.insert, tabs = c["indent"] as? [String: Any]
+            guard key != nil || command != nil else { wrong.append("\(c["command"] ?? "a case") puts nothing in"); continue }
+            let indent = Insert.Indent(width: tabs?["width"] as? Int ?? 4, spaces: tabs?["spaces"] as? Bool ?? true)
             var (text, selection) = read(c["text"] as! String), last: Insert.Last?
-            for want in c["after"] as! [String] {
-                let e = Insert.edit(command, in: text, selection: selection, last: last)
+            for want in (c["after"] as! [Any]).map({ $0 as? String }) {
+                let edit = key.map { Insert.key($0, in: text, selection: selection, indent: indent) } ?? Insert.edit(command!, in: text, selection: selection, last: last, indent: indent)
+                guard let e = edit, let want else {
+                    if edit != nil || want != nil { wrong.append("\(c["why"]!): \(edit == nil ? "nothing" : "an edit"), wanted \(want ?? "nothing")") }
+                    break
+                }
                 (text, selection, last) = (text.replacingCharacters(in: e.range, with: e.put) as NSString, e.selection, e.last)
                 if shown(text, selection) != want { wrong.append("\(c["why"]!): \(shown(text, selection).debugDescription), wanted \(want.debugDescription)"); break }
             }

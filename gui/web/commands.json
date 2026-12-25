@@ -26,7 +26,7 @@
       "-", "insert.math", "insert.displayMath", "insert.footnote", "insert.citation", "-", "insert.pageBreak"]},
     {"id": "format", "title": "Format", "items": [
       "format.bold", "format.italic", "format.code", "-", "format.heading1", "format.heading2", "format.heading3", "format.text",
-      "-", "format.list"]},
+      "-", "format.list", "-", "format.shiftRight", "format.shiftLeft"]},
     {"id": "window", "title": "Window", "items": [
       "window.minimise", "window.zoom", "-", "window.tabBar", "window.allTabs", "window.mergeWindows",
       "window.tabToWindow", "window.nextTab", "window.previousTab", "window.tabs", "-", "window.switchMode",
@@ -119,6 +119,8 @@
     "format.heading3": {"title": "Heading 3", "in": ["text", "studio"], "heading": 3},
     "format.text": {"title": "Normal Text", "in": ["text", "studio"], "heading": 0},
     "format.list": {"title": "Bullet List", "in": ["text", "studio"], "lines": "- "},
+    "format.shiftRight": {"title": "Shift Right", "mac": "⌘]", "in": ["text", "studio"], "shift": 1},
+    "format.shiftLeft": {"title": "Shift Left", "mac": "⌘[", "in": ["text", "studio"], "shift": -1},
     "window.minimise": {"title": "Minimize", "mac": "⌘M"},
     "window.zoom": {"title": "Zoom"},
     "window.tabBar": {"title": "Show Tab Bar"},

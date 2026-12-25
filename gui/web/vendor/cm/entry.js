@@ -1,10 +1,10 @@
 // The CodeMirror 6 implementation of the editor contract (see ../../js/editor.js). Built by ./build.sh into codemirror.js.
 import {EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, Decoration, ViewPlugin} from "@codemirror/view"
-import {EditorState, StateField, StateEffect} from "@codemirror/state"
+import {EditorState, StateField, StateEffect, Compartment, Prec} from "@codemirror/state"
 import {defaultKeymap, history, historyKeymap, undo, redo} from "@codemirror/commands"
 import {markdown} from "@codemirror/lang-markdown"
 import {searchKeymap} from "@codemirror/search"
-import {foldGutter, foldKeymap} from "@codemirror/language"
+import {foldGutter, foldKeymap, indentUnit} from "@codemirror/language"
 import Engine from "../../syntax/engine.js"
 import {outside, places, marks as outsideMarks, taking, next, keep, keeping, putAllBack} from "./outside.js"
 
@@ -99,12 +99,22 @@ window.AppEditorCM = function (parent, initial) {
   let changeFn = () => {}, selectionFn = () => {}, outsideFn = () => {}, silent = false
   const states = new Map()
   let documentKey = null
+  // Tab, Shift+Tab and Backspace as ../../js/insert.js has them (window.AppInsert), for the Mac's editor too; Esc and then Tab leaves the editor. Return is CodeMirror's.
+  let indent = {width: 4, spaces: true}
+  const tabs = new Compartment(), tabLook = () => [EditorState.tabSize.of(indent.width), indentUnit.of(indent.spaces ? " ".repeat(indent.width) : "\t")]
+  const press = name => v => {
+    const s = v.state.selection.main, e = window.AppInsert && !v.state.readOnly ? window.AppInsert.key(name, v.state.doc.toString(), s.from, s.to, indent) : null
+    if (!e) return false
+    if (v.state.sliceDoc(e.from, e.to) !== e.put) v.dispatch({changes: {from: e.from, to: e.to, insert: e.put}, selection: {anchor: e.selFrom, head: e.selTo}, scrollIntoView: true, userEvent: name === "Backspace" ? "delete.backward" : "input"})
+    return true
+  }
+  const tabKeys = Prec.high(keymap.of([{key: "Tab", run: press("Tab"), shift: press("Shift+Tab")}, {key: "Backspace", run: press("Backspace")}]))
   function newState(text) {
     return EditorState.create({
       doc: text || "",
       extensions: [
         lineNumbers(), foldGutter(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
-        markdown(), syntaxState, regions, colours, look, marks, outside,
+        tabs.of(tabLook()), tabKeys, markdown(), syntaxState, regions, colours, look, marks, outside,
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap]),
         EditorView.updateListener.of(u => {
           if (u.docChanged && !silent) changeFn(u.state.doc.toString())
@@ -133,6 +143,7 @@ window.AppEditorCM = function (parent, initial) {
         documentKey = key
         const cached = states.get(key)
         view.setState(cached && cached.doc.toString() === text ? cached : newState(text))
+        view.dispatch({effects: tabs.reconfigure(tabLook())})           // the setting may have changed while another tab was shown
       } else {
         view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: text}})
       }
@@ -143,6 +154,7 @@ window.AppEditorCM = function (parent, initial) {
       if (documentKey === key) documentKey = null
     },
     getText: () => view.state.doc.toString(),
+    setIndent(width, spaces) { indent = {width, spaces}; view.dispatch({effects: tabs.reconfigure(tabLook())}) },
     onChange(fn) { changeFn = fn },
     onSelection(fn) { selectionFn = fn },
     selection,

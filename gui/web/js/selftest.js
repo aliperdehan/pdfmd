@@ -82,6 +82,25 @@
     const w = t0.indexOf("Samples"); S.editor.setSelection(w, w + 7); $("#toolbar [data-do='format.italic']").click(); $("#toolbar [data-do='format.italic']").click(); await sleep(20);
     check("a wrapped selection unwraps with the second press", S.editor.getText() === t0 && S.editor.selection().from === w && S.editor.selection().to === w + 7);
 
+    // the keys that know of tabs, pressed in the text itself (what each does: tests/fixtures/insert-cases.json)
+    const typeKey = (key, more = {}) => { const e = new KeyboardEvent("keydown", { key, code: { "]": "BracketRight", "[": "BracketLeft" }[key] || key, keyCode: { Tab: 9, Backspace: 8, Enter: 13, "]": 221, "[": 219, Escape: 27 }[key], bubbles: true, cancelable: true, ...more }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };
+    S.editor.setSelection(0, t0.length); S.editor.replaceSelection("- one\n- two\n"); S.editor.setSelection(8);
+    const kept = []; for (const [key, more] of [["Tab"], ["Tab", { shiftKey: true }], ["]", MOD], ["[", MOD]]) { typeKey(key, more); kept.push(S.editor.getText().split("\n")[1]); }
+    check("Tab puts in spaces, Shift+Tab takes them away, Shift Right and Shift Left move the line once", kept.join("|") === "-   two|- two|    - two|- two" || kept.join("|") === "-   two|-   two|    -   two|-   two", kept.join("|"));
+    S.editor.setSelection(0, 9); typeKey("Tab");
+    check("Tab over two lines moves both, and they stay selected", S.editor.getText().startsWith("    - one\n    ") && S.editor.selection().from === 0 && S.editor.selection().to > 16, S.editor.getText().slice(0, 30));
+    S.editor.setSelection(4); typeKey("Backspace");
+    check("Backspace among the spaces takes them at once", S.editor.getText().startsWith("- one\n    "), S.editor.getText().slice(0, 30));
+    const panel = S.panel; $("#rail [data-panel=settings]").click(); await sleep(30);
+    const rowOf = async key => { $$("#side .stabs button").find(b => b.textContent === "Editor").click(); await sleep(30); return $$("#side .field").find(f => f.querySelector("label").textContent.trim() === key).querySelector("input"); };
+    const choose = async (key, value) => { const input = await rowOf(key); if (input.type === "checkbox") input.checked = value; else input.value = value; input.onchange(); await sleep(30); };
+    await choose("tabSpaces", false); await choose("tabWidth", "8"); S.editor.setSelection(0);
+    typeKey("Tab");
+    check("with the settings changed Tab puts in a tab character, as wide as they say", S.editor.getText().startsWith("\t- one") && getComputedStyle($("#editor .cm-content")).tabSize === "8", JSON.stringify(S.editor.getText().slice(0, 12)) + getComputedStyle($("#editor .cm-content")).tabSize);
+    await choose("tabSpaces", true); await choose("tabWidth", "4"); $("#rail [data-panel=" + panel + "]").click(); await sleep(30);
+    typeKey("Escape"); check("after Esc, Tab is left to the browser: it leaves the text", !typeKey("Tab"));
+    S.editor.setSelection(0, S.editor.getText().length); S.editor.replaceSelection(t0); await sleep(20);
+
     // the keys and the words of the menus come from commands.json
     const tip = id => $(`#toolbar [data-do='${id}']`).title;
     check("a button's tooltip has its name and its key", tip("format.bold") === (MAC ? "Bold (⌘B)" : "Bold (Ctrl+B)") && tip("insert.table") === (MAC ? "Table (⌥⌘T)" : "Table (Ctrl+Alt+T)") && tip("format.list") === "Bullet List", tip("insert.table"));

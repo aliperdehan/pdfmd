@@ -16,7 +16,7 @@ TABLE = json.loads((ROOT / "gui" / "web" / "commands.json").read_text(encoding="
 WEB = ROOT / "gui" / "web"
 PAGE = (WEB / "js" / "app.js").read_text(encoding="utf-8")
 KINDS = ("text", "pdf", "html", "studio", "browser")
-PUTS = {"text", "lines", "heading"}             # what an Insert or Format command puts into the text, see gui/web/js/insert.js
+PUTS = {"text", "lines", "heading", "shift"}             # what an Insert or Format command puts into the text, see gui/web/js/insert.js
 MAC = (ROOT / "gui" / "mac" / "Sources" / "App" / "Commands.swift").read_text(encoding="utf-8")
 
 
@@ -27,7 +27,7 @@ class CommandTable(unittest.TestCase):
         self.assertEqual([item for item, times in placed.items() if times > 1], [])
         for ident, command in TABLE["commands"].items():
             self.assertTrue(command["title"].strip(), ident)
-            self.assertLessEqual(set(command), {"title", "mac", "win", "setting", "in", "text", "wraps", "block", "lines", "heading"}, ident)
+            self.assertLessEqual(set(command), {"title", "mac", "win", "setting", "in", "text", "wraps", "block", "lines", "heading", "shift"}, ident)
             self.assertTrue(set(command.get("in", KINDS)) <= set(KINDS) and command.get("in", KINDS), ident)
         self.assertLessEqual(set(TABLE["noAppMenu"]), set(next(menu["items"] for menu in TABLE["menus"] if menu["id"] == "app")))
         self.assertLessEqual(set(TABLE["noAppMenu"].values()), {menu["id"] for menu in TABLE["menus"]} - {"app"})
@@ -53,7 +53,10 @@ class CommandTable(unittest.TestCase):
         require(process.argv[1] + '/js/insert.js'); const assert = require('assert'), table = require(process.argv[1] + '/commands.json').commands;
         for (const c of require(process.argv[2])) { let shown = c.text, last = null;
           for (const want of c.after) {
-            const text = shown.replace('«', '').replace('»', ''), e = AppInsert.edit(table[c.command], text, shown.indexOf('«'), shown.indexOf('»') - 1, last), out = text.slice(0, e.from) + e.put + text.slice(e.to);
+            const text = shown.replace('«', '').replace('»', ''), at = [text, shown.indexOf('«'), shown.indexOf('»') - 1], indent = c.indent || { width: 4, spaces: true };
+            const e = c.key ? AppInsert.key(c.key, ...at, indent) : AppInsert.edit(table[c.command], ...at, last, indent);
+            if (want === null) { assert.equal(e, null, c.why); break; }
+            const out = text.slice(0, e.from) + e.put + text.slice(e.to);
             shown = out.slice(0, e.selFrom) + '«' + out.slice(e.selFrom, e.selTo) + '»' + out.slice(e.selTo); last = e.last; assert.equal(shown, want, c.why); } }
         """
         done = subprocess.run(["node", "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "insert-cases.json")], capture_output=True, text=True, encoding="utf-8")

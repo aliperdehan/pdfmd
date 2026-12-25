@@ -61,6 +61,7 @@
     S.editor = createEditor(kind, $("#editor"), initial || "");
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
+    S.editor.setIndent(indent().width, indent().spaces);
     S.editor.outside?.onChange(() => { renderNotice(); saveSoon(); });
     applySyntax(S.cur);
     $("#stEditor").textContent = S.editor.kind === "codemirror" ? "editor: CodeMirror 6" : "editor: plain text box";
@@ -401,9 +402,11 @@
 
   // ---------- toolbar and insert templates --------------------------------------------------------------------------------------
   // What Insert and Format put in stands in the command table, what they do to the text in js/insert.js.
+  const indent = () => ({ width: Math.min(1000, Math.max(1, Math.floor(num("tabWidth")) || 1)), spaces: flag("tabSpaces") });
   function insert(id) {
     const ed = S.editor, sel = ed.selection(), again = S.last && S.last.id === id && S.last.file === S.cur ? S.last : null;
-    const e = AppInsert.edit(S.commands.commands[id], ed.getText(), sel.from, sel.to, again);
+    const e = AppInsert.edit(S.commands.commands[id], ed.getText(), sel.from, sel.to, again, indent());
+    if (e.put === ed.getText().slice(e.from, e.to)) return;                    // Shift Left at the edge
     ed.replaceRange(e.from, e.to, e.put, e.selFrom, e.selTo);
     S.last = e.last && { ...e.last, id, file: S.cur };
   }
@@ -649,6 +652,7 @@
     if (/^(theme|color\.|category\.)/.test(key)) colourText();
     if (key === "editorKind") switchEditorKind(setting("editorKind"));
     if (key === "diskCheckMs") scheduleDiskCheck();
+    if (key === "tabWidth" || key === "tabSpaces") S.editor.setIndent(indent().width, indent().spaces);
     if (key === "autosaveDelayMs") saveSoon();
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
     if (key === "focusLeaveButton") document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
@@ -708,7 +712,7 @@
     "window.nextTab": () => cycleTab(1), "window.previousTab": () => cycleTab(-1),
   };
   // Insert and Format: every command of the table that puts something into the text.
-  const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.heading) !== undefined; };
+  const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.shift || c.heading) !== undefined; };
   function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => insert(id); }
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;

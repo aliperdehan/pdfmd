@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.170f — 2026-12-25 — Colophon 0.5.29
+
+Pre-edit state: commit `f7785a3c`.
+
+- New: **the keys that indent**, on the Mac and in the page (Windows and Linux too). Tab puts in
+  spaces up to the next stop, or moves the lines when more than one is selected; Shift+Tab moves
+  them back; Backspace among the spaces that start a line goes to the stop before. Format has
+  **Shift Right and Shift Left** (⌘] and ⌘[; Ctrl+] and Ctrl+[). Until now Tab put a tab
+  character into the Mac's text, which YAML front matter does not allow, and left the page's.
+- New settings: `tabWidth` (4 characters; 1 to 1000) and `tabSpaces` (1; 0 = a tab character). A
+  tab character in the text ends on the character grid, in the Mac's editor `tabWidth` spaces
+  apart instead of AppKit's own stops. The upper end of 1000 is a constant: Tab puts in so many
+  characters.
+- New: Return in the Mac's editor starts the new line as far in as the old one, and leaves no
+  space in a line that has nothing else. (CodeMirror did so in the page already.)
+- In the page, Esc and then Tab goes on to the next control; Option-Tab on the Mac puts in a tab
+  character. The page's plain text box keeps the browser's Tab.
+- Tests: 23 cases for both editors in tests/fixtures/insert-cases.json, 15 checks in
+  `pdfmdedit --smoke-typing` in both text engines, six in the page's self-test, pressed in the
+  text; tests/test_web.py: a tab that was not shown follows the setting and keeps its undo.
+- Not verified by hand: the keys on a real keyboard, on Windows, and on a layout where ] needs
+  another key.
+
 ## v3.35.170e — 2026-12-25 — Colophon 0.5.28
 
 Pre-edit state: commit `d791bec2`.

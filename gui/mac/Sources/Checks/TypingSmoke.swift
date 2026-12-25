@@ -23,6 +23,7 @@ enum TypingSmoke {
             print("TextKit \(e)")
             lines(dir, pictures)
             lineEnds(dir)
+            tabs(dir)
         }
         Settings.store.setVolatileDomain(before, forName: UserDefaults.argumentDomain)
         try? FileManager.default.removeItem(at: dir)
@@ -76,6 +77,48 @@ enum TypingSmoke {
         n.tv.setSelectedRange(NSRange(location: 3, length: 0)); n.tv.insertNewline(nil); turn()
         check("a file of one line gets the Mac's", n.text == "one\n", n.text.debugDescription)
         n.close()
+    }
+
+    /// Tab, Shift+Tab, Backspace and Return in the window (what each does to the text: tests/fixtures/insert-cases.json), and where a tab character ends.
+    private static func tabs(_ dir: URL) {
+        set([:])
+        let w = open(dir, "tabs-\(engine).md", "- one\n  - two\n\tx\nab\tx\nabcd\tx\n"), tv = w.tv, space = (" " as NSString).size(withAttributes: [.font: tv.font!]).width
+        func stops() -> [CGFloat] { ["\tx", "ab\tx", "abcd\tx"].map { let line = w.at("\n" + $0) + 1; return ((w.caret(line + ($0 as NSString).length - 1).minX - w.caret(line).minX) / space * 100).rounded() / 100 } }
+        check("a tab character ends at a multiple of four characters", stops() == [4, 4, 8], "\(stops())")
+        set(["tabWidth": 3]); w.c.settingsChanged(); turn()
+        check("... of three, when the setting says so in an open window", stops() == [3, 3, 6], "\(stops())")
+        set(["fontSize": 20]); w.c.settingsChanged(); turn()
+        let wide = (" " as NSString).size(withAttributes: [.font: tv.font!]).width
+        check("... and with a bigger font", abs(w.caret(w.at("\tx") + 1).minX - w.caret(w.at("\tx")).minX - 4 * wide) < 0.05)
+        set([:]); w.c.settingsChanged(); turn()
+
+        func at(_ i: Int, _ length: Int = 0) { tv.setSelectedRange(NSRange(location: i, length: length)) }
+        at(w.at("two") + 3)
+        tv.insertNewline(nil); turn()
+        check("Return starts as far in", w.text.hasPrefix("- one\n  - two\n  \n\tx") && tv.selectedRange().location == w.at("\n\tx"), w.text.debugDescription)
+        tv.insertNewline(nil); turn()
+        check("... and leaves no space in the empty line", w.text.hasPrefix("- one\n  - two\n\n  \n\tx"), w.text.debugDescription)
+        tv.deleteBackward(nil); turn()
+        check("Backspace takes the space at once", w.text.hasPrefix("- one\n  - two\n\n\n\tx"), w.text.debugDescription)
+        tv.insertTab(nil); turn()
+        check("Tab puts in four spaces", w.text.hasPrefix("- one\n  - two\n\n    \n\tx") && tv.selectedRange().length == 0, w.text.debugDescription)
+        tv.insertBacktab(nil); turn()
+        check("Shift+Tab takes them away", w.text.hasPrefix("- one\n  - two\n\n\n\tx"), w.text.debugDescription)
+        at(0, w.at("two") + 3)
+        tv.insertTab(nil); turn()
+        check("Tab over two lines moves them, and they stay selected", w.text.hasPrefix("    - one\n      - two\n\n") && tv.selectedRange() == NSRange(location: 0, length: w.at("two") + 3), "\(w.text.debugDescription) \(tv.selectedRange())")
+        tv.undoManager?.undo(); turn()
+        check("one undo moves them back", w.text.hasPrefix("- one\n  - two\n\n"), w.text.debugDescription)
+        at(1); tv.insertNewline(nil); turn()
+        check("Return within a line", w.text.hasPrefix("-\n one\n"), w.text.debugDescription)
+        set(["tabSpaces": 0]); at(0); tv.insertTab(nil); turn()
+        check("a tab character, when the setting says so", w.text.hasPrefix("\t-\n"), w.text.debugDescription)
+        w.close()
+        set([:])
+        let old = open(dir, "old-\(engine).md", "one\r  two\r")
+        old.tv.setSelectedRange(NSRange(location: 9, length: 0)); old.tv.insertNewline(nil); old.tv.insertTab(nil); turn()
+        check("a file of the old Mac: Return starts as far in, Tab is a tab character", old.text == "one\r  two\r  \t\r", old.text.debugDescription)
+        old.close()
     }
 
     /// The highest and lowest row with ink between two heights of the text view, in its own points.

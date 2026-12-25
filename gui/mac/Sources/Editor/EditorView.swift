@@ -868,14 +868,10 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     /// A command of the Insert or Format menu, by its id in the command table. Chosen again at once, it takes out what it put in.
     @objc func insertTemplate(_ sender: Any?) {
         let tv = parts.textView
-        guard let id = (sender as? NSMenuItem)?.identifier?.rawValue, let command = CommandTable.shared.commands[id]?.insert, tv.isEditable, let storage = tv.textStorage else { return }
+        guard let id = (sender as? NSMenuItem)?.identifier?.rawValue, let command = CommandTable.shared.commands[id]?.insert, tv.isEditable, let text = tv.textStorage?.mutableString else { return }
         let last = lastInsert.flatMap { $0.id == id ? $0.last : nil }
-        let e = Insert.edit(command, in: storage.mutableString, selection: tv.selectedRange(), last: last, lineEnd: (document as? EditorDocument)?.lineBreak ?? "\n")
-        guard tv.shouldChangeText(in: e.range, replacementString: e.put) else { return }
-        storage.replaceCharacters(in: e.range, with: e.put)
-        tv.didChangeText()
-        tv.setSelectedRange(e.selection)
-        tv.scrollRangeToVisible(e.selection)
+        let e = Insert.edit(command, in: text, selection: tv.selectedRange(), last: last, lineEnd: tv.lineBreak(), indent: .chosen)
+        tv.make(e)
         lastInsert = e.last.map { (id, $0) }
         window?.makeFirstResponder(tv)
     }

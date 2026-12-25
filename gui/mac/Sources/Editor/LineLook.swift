@@ -1,6 +1,6 @@
 import Cocoa
 
-/// How the lines of an editor stand: every line has the same height (`lineHeight`), with the letters in its middle, and there is room between lines where a card stands (`OutsideChanges`).
+/// How the lines of an editor stand: every line has the same height (`lineHeight`), with the letters in its middle, a tab goes to a stop `tabWidth` characters apart, and there is room between lines where a card stands (`OutsideChanges`).
 /// Nothing of it is stored in the text: TextKit 2 asks for the look of a paragraph when it comes near the screen, so a big file costs nothing. TextKit 1 asks for each line.
 final class LineLook: NSObject, NSTextContentStorageDelegate, NSTextLayoutManagerDelegate, NSLayoutManagerDelegate {
     private unowned let tv: NSTextView
@@ -8,6 +8,7 @@ final class LineLook: NSObject, NSTextContentStorageDelegate, NSTextLayoutManage
     private var style = NSParagraphStyle.default
     /// The height of a line; 0: each line is as high as its letters are.
     private(set) var height: CGFloat = 0
+    private var tab: CGFloat = 0
     /// How much higher than where TextKit 2 puts them the letters are drawn: it leaves all the room of a high line above them.
     private(set) var raise: CGFloat = 0
     /// From the top of a line to where its letters stand.
@@ -29,12 +30,15 @@ final class LineLook: NSObject, NSTextContentStorageDelegate, NSTextLayoutManage
     func apply() {
         let font = tv.font ?? editorFont(), factor = CGFloat(Settings.number("lineHeight")), measure = NSLayoutManager()
         let own = measure.defaultLineHeight(for: font), wanted = factor > 0 ? max(1, (own * factor).rounded()) : 0
-        guard font != self.font || wanted != height else { return }
-        self.font = font
+        let stops = CGFloat(Settings.int("tabWidth")) * (" " as NSString).size(withAttributes: [.font: font]).width
+        guard font != self.font || wanted != height || stops != tab else { return }
+        (self.font, tab) = (font, stops)
         height = wanted
         raise = height > 0 ? ((height - own) / 2).rounded(.down) : 0
         baseline = height > 0 ? measure.defaultBaselineOffset(for: font) + height - own - raise : font.ascender
         let p = NSMutableParagraphStyle()
+        p.tabStops = []
+        p.defaultTabInterval = stops
         if tv.textLayoutManager != nil {        // TextKit 1 asks for the height of each line, below
             p.minimumLineHeight = height
             p.maximumLineHeight = height
