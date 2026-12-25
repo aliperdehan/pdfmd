@@ -16,7 +16,10 @@ from pdfmd_log import emit
 
 
 def warn(text: str, source: Path) -> None:
-    """Name ``source``, whose own text is ``text``, once in a build when its front matter has a mistake."""
+    """Name ``source``, whose own text is ``text``, once in a build when its front matter has a mistake. The label scan reads
+    the whole document for a build of one part and prints none of it."""
+    if core.BUILD.get("scanning"):
+        return
     told = core.BUILD.setdefault("front-matter-left-out", set())
     if source in told or not (mistake := front_matter_mistake(text)):
         return

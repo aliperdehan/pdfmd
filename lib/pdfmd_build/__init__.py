@@ -285,7 +285,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         # The native tier (see the section after dependency_report()): no
         # Pandoc, no engine, none of the discovery below applies to it.
         result_event("route", "native")
-        if md_path.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:         # no Pandoc here to name a mistake in it
+        if source_override is None and md_path.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:     # no Pandoc to name a mistake; no top in a section
             core.deferred("pdfmd_metadata.left_out", "warn")(md_path.read_text(encoding="utf-8-sig"), md_path)
         native_source, temporaries = md_path, []
         if parts_inputs or source_override is not None:

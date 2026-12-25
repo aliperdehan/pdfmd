@@ -407,6 +407,9 @@ def plan_scaffold(source: Path, sections: list[str], cli_no_auto: list[str] | No
 PART_FENCE = ":::::::"
 
 
+PART_MARK_RE = re.compile("(?m)^" + re.escape(PART_FENCE) + r' \{\.pdfmd-part pdfmd-keep="(yes|no)"\}$')
+
+
 def wrap_part(text: str, keep: bool) -> str:
     """``text`` as a fenced div that pdfmd_lua/select.lua keeps or drops once pandoc-crossref has numbered the whole."""
     return '%s {.pdfmd-part pdfmd-keep="%s"}\n\n%s\n\n%s\n' % (PART_FENCE, "yes" if keep else "no",
@@ -457,7 +460,8 @@ def scaffold_inputs(files: list[Path], active: bool,
     try:
         for part in files[1:]:
             text = part.read_text(encoding="utf-8-sig")
-            if not (quiet or part in core.PART_CUTS) and (select is None or part in select):       # its top is printed
+            shown = not quiet and (select is None or part in select)
+            if shown and part not in core.PART_CUTS:       # its top is printed
                 core.deferred("pdfmd_metadata.left_out", "warn")(text, part)
             repaired = core.block_comment_source(text, part, metadata_files)
             if pandoc_source:
@@ -474,9 +478,12 @@ def scaffold_inputs(files: list[Path], active: bool,
                     cuts = [(start + bisect_left(insertions, first_body + start),
                              end + bisect_left(insertions, first_body + end)) for start, end in cuts]
             if pandoc_source:
+                top = repaired.count("\n") - core.strip_part_front_matter(repaired).count("\n") if cuts else 0
+                printed = [(top + start, top + end) for start, end in cuts] if shown and cuts else None if shown else []
                 keep_links = "[[" in repaired and obsidian_input(part, metadata_files, first_obsidian)
                 repaired = core.obsidian_source(repaired, part, metadata_files, keep_wikilinks=keep_links,
-                                               embed_directory=files[0].parent, rst_reader=reader, rst_report=True)
+                                               embed_directory=files[0].parent, rst_reader=reader, rst_report=True,
+                                               printed=printed)
             else:
                 repaired = comment_source(repaired, part, metadata_files)
             cleaned = core.strip_part_front_matter(repaired)

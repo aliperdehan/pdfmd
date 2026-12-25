@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.156 — 2026-12-25 — no warning about a block outside the section that is built
+
+Pre-edit state: commit `57673b2c`.
+
+- Fix: **`front-matter-left-out` spoke of blocks that the build does not show**, and with
+  `--strict` it failed the build. `'c.md#Two' --engine inkmd --to pdf` warned about the top
+  of `c.md`, and `'n.md#One' --to html` about a note embedded in another section.
+- A section built with inkmd says nothing about the top of its document. When a section or
+  a part is numbered in the whole document (HTML, Word, Typst) only the notes embedded in
+  what is shown are named. The same fault stood in a build of one part or one section of
+  a part, where a note in any other part was named; and in the PDF of a part, whose label
+  scan reads the whole document.
+- Tests: `tests/test_reader.py`: a section and a part with and without the note, for HTML,
+  docx, inkmd and, where it is installed, LuaLaTeX, all with `--strict`. By hand: Typst and
+  two sections at once.
+
 ## v3.35.155 — 2026-12-25 — a report replaces its own earlier output again
 
 Pre-edit state: commit `3e9b2a7e`.

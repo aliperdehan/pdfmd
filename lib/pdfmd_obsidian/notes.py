@@ -232,7 +232,8 @@ def _placement(text, match, body):
 
 class NoteEmbeds:
     def __init__(self, document, metadata, directory, percent_comments, show, *,
-                 wikilink_depth=None, maximum=None, root=None, target_limited=False, total_cap=None, budget_owner=None, quiet=False):
+                 wikilink_depth=None, maximum=None, root=None, target_limited=False, total_cap=None, budget_owner=None, quiet=False,
+                 printed=None):
         self.document = document.resolve()
         self.metadata = list(metadata)
         self.here = directory.resolve() if directory is not None else self.document.parent
@@ -242,6 +243,8 @@ class NoteEmbeds:
         self.depth_option = "embed-depth" if wikilink_depth is None else WIKILINK_DEPTH
         self.depth = _limit(document, self.metadata, self.depth_option, DEFAULT_DEPTH, 0) if wikilink_depth is None else wikilink_depth
         self.quiet = quiet or wikilink_depth is not None       # a pass whose text is not printed
+        self.printed = printed                                 # the document's lines that are shown, None for all
+        self.shown = True                                      # whether the embed being expanded stands in them
         self.whole = {}                                        # each note read, with its front matter
         self.target_limited = target_limited
         self.stopped_at_target_depth = False
@@ -351,7 +354,7 @@ class NoteEmbeds:
         if len(body) > self.remaining or (size := len(body.encode("utf-8"))) > self.remaining:
             raise TotalLimit(target)
         self.remaining -= size
-        if not (selector or self.quiet):
+        if self.shown and not (selector or self.quiet):
             core.deferred("pdfmd_metadata.left_out", "warn")(self.whole[target], target)
         text = self.expand(text, target, (*chain, target))
         if "![[" in text:
@@ -388,11 +391,22 @@ class NoteEmbeds:
         label = " > ".join(part for part in (name, selector) if part)
         return f"[[{relative}{fragment}\\|{label}]]"
 
+    def _in_output(self, text, place):
+        """Whether the output shows what stands at ``place`` of the document: a section or part numbered in the whole document
+        (`wrap_part`, `wrap_runs`) has the rest around it, marked to be dropped."""
+        if self.printed is not None:
+            line = text.count("\n", 0, place)
+            return any(start <= line < end for start, end in self.printed)
+        marks = core.load_package("pdfmd_parts").PART_MARK_RE.findall(text, 0, place)
+        return not marks or marks[-1] == "yes"
+
     def expand(self, text, origin, chain):
         pieces = []
         cursor = 0
         for match, name in _note_markers(text):
             selector = (match["heading"] or "").strip()
+            if len(chain) == 1:
+                self.shown = self._in_output(text, match.start())
             try:
                 body = self._expand_one(name, selector, origin, chain)
             except TotalLimit as error:
@@ -457,10 +471,10 @@ def embedded_notes(text, document, metadata, directory):
     return trace.expand(text, trace.document, (trace.document,)), trace.read
 
 
-def embed_notes(text, document, metadata, directory, percent_comments, show, *, quiet=False):
+def embed_notes(text, document, metadata, directory, percent_comments, show, *, quiet=False, printed=None):
     if not _TRANSCLUDE.get():
         return text
     if next(_note_markers(text), None) is None:
         return text
-    embeds = NoteEmbeds(document, metadata, directory, percent_comments, show, quiet=quiet)
+    embeds = NoteEmbeds(document, metadata, directory, percent_comments, show, quiet=quiet, printed=printed)
     return embeds.expand(text, embeds.document, (embeds.document,))

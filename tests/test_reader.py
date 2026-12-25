@@ -703,6 +703,30 @@ class OneFrontMatterRule(unittest.TestCase):
             warning, = json.loads(done.stdout)["warnings"]
             self.assertEqual((warning["id"], warning["line"], Path(warning["source"]).name), ("front-matter-left-out", 3, "01.md"))
 
+    @needs_pandoc(3, 1, 3)
+    def test_a_block_that_does_not_parse_is_not_said_where_it_is_not_built(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "parts").mkdir()
+            front = "---\npdfmd-options: {flavour: obsidian%s}\n---\n\n"
+            for name, text in (("bad.md", "---\nx: [a, b\n---\n\nBad.\n"), ("c.md", "---\nx: [a, b\n---\n\n# One\n\nA\n\n# Two\n\nB\n"),
+                               ("n.md", front % "" + "# One\n\nFirst.\n\n# Two\n\n![[bad]]\n"), ("s.md", front % ", parts: true" + "Start.\n"),
+                               ("parts/01.md", front % "" + "# P1\n\nT\n"), ("parts/02.md", front % "" + "# P2\n\nU\n\n# P3\n\n![[bad]]\n")):
+                (root / name).write_text(text, encoding="utf-8")
+            shutil.copy(root / "bad.md", root / "parts" / "bad.md")
+            cases = [("c.md#Two", ("--engine", "inkmd", "--to", "pdf"), 0)]
+            for target in (("--to", "html"), ("--to", "docx"), ("--engine", "inkmd", "--to", "pdf"),
+                           *([("--engine", "lualatex", "--to", "pdf")] if shutil.which("lualatex") else [])):
+                cases += [("n.md#One", target, 0), ("n.md#Two", target, 1), ("s.md#01", target, 0), ("s.md#P2", target, 0)]
+            cases += [("s.md#P3", ("--to", "html"), 1), ("s.md#02", ("--to", "html"), 1), ("n.md", ("--to", "html"), 1)]
+            for source, target, count in cases:
+                with self.subTest(source=source, target=target):
+                    done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), source, *target, "--strict", "-o", "out." + target[-1]],
+                                          cwd=root, capture_output=True, encoding="utf-8")
+                    output = done.stdout + done.stderr
+                    self.assertEqual("bad.md:2: the block" in output or "c.md:2: the block" in output, bool(count), output)
+                    self.assertEqual(done.returncode, count, output)
+
     def test_chapter_in_prose_leaves_the_file_in_a_report(self):
         with tempfile.TemporaryDirectory() as folder:
             for name, text in (("a.md", self.PROSE), ("b.md", "Words.\nchapter: one of them\n"),
