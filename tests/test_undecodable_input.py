@@ -296,6 +296,22 @@ class Undecodable(unittest.TestCase):
                 self.assertEqual(self.built(), [] if strict else ["all.html"])
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_path_written_in_two_ways_is_named_once(self):
+        self.write("z.md", b"Zed.\n")
+        self.write("c.rst", b"C\n")
+        self.write("sub/one.txt", b"1\n")
+        self.link("dead.md", "gone.md")
+        for name, reason in (("dead.md", "a link to a file"), ("nothere.md", "no such file"), ("c.rst", "a chapter of a report is")):
+            with self.subTest(name=name):
+                said = self.run_pdfmd("-r", "z.md", f"sub/../{name}", name, f"./{name}", "--to", "html", "-o", "all.html")
+                self.assertEqual((said.count(reason), self.stdout.count("(not in the report)")), (1, 1), said + self.stdout)
+        said = self.run_pdfmd("-r", "z.md", "sub/../sub", "sub", "--to", "html", "-o", "all.html", code=0)
+        self.assertEqual(said.count("no Markdown (.md) file in this folder"), 1, said)
+        self.link("other.md", "gone.md")                                                                 # two links to one place are two
+        self.run_pdfmd("-r", "z.md", "dead.md", "other.md", "--to", "html", "-o", "all.html")
+        self.assertEqual(self.stdout.count("(not in the report)"), 2)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_the_lock_of_emacs_is_no_chapter(self):
         self.write("in/z.md", b"Zed.\n")
         self.write("in/sub/y.md", b"Why.\n")

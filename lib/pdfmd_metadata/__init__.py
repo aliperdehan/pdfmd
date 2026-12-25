@@ -647,6 +647,11 @@ def unusable_reason(path: Path) -> str | None:
         return getattr(error, "strerror", None) or str(error)
 
 
+def _place(path: Path) -> str:
+    """One name for a path however it is written (`sub/../x.md`); a link in the last place stays the link."""
+    return os.path.join(os.path.realpath(path.parent), path.name) if path.name not in ("", "..") else os.path.realpath(path)
+
+
 def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered: bool = False,
                    recursive: bool = False, include_never: bool = False,
                    unread: list | None = None, empty: list | None = None) -> tuple[list[Path], list[Path]]:
@@ -670,15 +675,15 @@ def report_sources(paths: list[Path], exclusions: list[str], exclude_unnumbered:
             continue
         reason = unusable_reason(path)
         if reason != NO_CHAPTER_INSIDE or path.suffix.lower() == ".md":        # it cannot be opened, or has a chapter's name
-            unusable[path.absolute()] = reason
-        elif empty is not None and path not in empty and not excluded_by_cli(path, exclusions):
+            unusable.setdefault(_place(path), (path.absolute(), reason))
+        elif empty is not None and _place(path) not in map(_place, empty) and not excluded_by_cli(path, exclusions):
             empty.append(path)
     if unread is not None:                                 # the others raise where they are read
         for file in (*named, *found):
             if reason := unusable_reason(file):
-                unusable[file.absolute()] = reason
-        named, found = ([file for file in files if file.absolute() not in unusable] for files in (named, found))
-        for file, reason in sorted(unusable.items()):
+                unusable.setdefault(_place(file), (file.absolute(), reason))
+        named, found = ([file for file in files if _place(file) not in unusable] for files in (named, found))
+        for file, reason in sorted(unusable.values()):
             chapter = os.path.isfile(file) and file.suffix.lower() == ".md"        # one that only cannot be opened
             if chapter:
                 unreadable.append(file)

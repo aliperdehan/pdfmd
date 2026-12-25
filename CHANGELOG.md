@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.160 — 2026-12-25 — a path given twice is named once
+
+Pre-edit state: commit `9866462f`.
+
+- Fix: a path given to `-r` twice in different spellings (`sub/../dead.md dead.md`) was
+  named twice when it cannot be a chapter. It is named once, as it was written first. Two
+  links to the same missing file are still two paths.
+- Correction to the entry of 3.35.152: `pdfmd -r *` does not name an earlier PDF and go on.
+  With a PDF among the names it stops with "PDF files and Markdown files cannot be given
+  together; run them separately", before that version as after it. What the entry says
+  holds for pictures and other files. `-r .` and `-r *.md` avoid both.
+- Tests: `tests/test_undecodable_input.py`: a dead link, a missing file, a `.rst` file and
+  an empty folder, each in two or three spellings.
+
 ## v3.35.159 — 2026-12-25 — the lock link of Emacs is no chapter
 
 Pre-edit state: commit `61a48410`.
