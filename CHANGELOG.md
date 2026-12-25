@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.195 — 2026-12-25 — Colophon 0.5.46
+
+Pre-edit state: commit `c802c2f7`.
+
+- Changed (page on Windows): a file that is neither UTF-8 nor UTF-16 is first read in the
+  PC's own code page (windows-1251 on a Russian PC), not in Latin-1, when every byte means
+  something in it: so an old Russian file is readable at once, and Convert to UTF-8 does
+  not save the wrong letters. The other encodings stay one choice away. `GET /api/file`
+  says it as `likely` beside the refusal.
+- Tests: `test_serve` (seven code pages and files, stood in for; one test asks Windows
+  itself and runs there only), one check in the page's self-test. Not verified on a real
+  Windows PC.
+
 ## v3.35.194g — 2026-12-25 — Colophon 0.5.45
 
 Pre-edit state: commit `cc8b1537`.

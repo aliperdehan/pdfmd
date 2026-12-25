@@ -489,6 +489,21 @@ class Handlers(Folder):
         path.write_bytes(text.encode("mac_cyrillic"))
         self.assertEqual(self.get("/api/file?path=old.md&encoding=x-mac-cyrillic")[1]["text"], text)
 
+    def test_the_encoding_to_try_first_is_the_pc_s_own(self):
+        path = self.root / "old.md"
+        for page, data, likely in ((0, "Отчёт".encode("cp1251"), ""), (1251, "Отчёт".encode("cp1251"), "windows-1251"), (1252, "Käse".encode("cp1252"), "windows-1252"),
+                                   (1252, b"a\x81b\xff", ""), (932, "日本".encode("shift_jis"), "shift_jis"), (65001, b"\xff\xe9", ""), (99999, b"\xff\xe9", ""),
+                                   (1251, "Отчёт".encode("utf-16"), "utf-16")):
+            with self.subTest(page=page, data=data), mock.patch("pdfmd_serve.core.windows_code_page", return_value=page):
+                path.write_bytes(data)
+                status, refused = self.get("/api/file?path=old.md")
+                self.assertEqual((status, refused["likely"]), (415, likely))
+
+    @unittest.skipUnless(os.name == "nt", "Windows has code pages")
+    def test_windows_says_its_code_page(self):
+        from pdfmd_serve.core import windows_code_page
+        self.assertGreater(windows_code_page(), 0)
+
     def test_a_new_file_never_overwrites(self):
         status, made = self.core.handle("POST", "/api/file", {"path": "deep/new.md", "text": "a\nb"})
         self.assertEqual(status, 201)

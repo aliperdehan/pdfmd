@@ -129,10 +129,32 @@ def is_utf8(data: bytes) -> bool:
     return True
 
 
+def windows_code_page() -> int:
+    """The number of the encoding this Windows PC's older programs write text in (1251 for Russian); 0 on another system."""
+    if os.name != "nt":
+        return 0
+    import ctypes
+    return ctypes.windll.kernel32.GetACP()
+
+
+def likely_encoding(data: bytes) -> str:
+    """The encoding to try first for a file that is not UTF-8 (an IANA name): the PC's own one, when every byte means something in it; else none."""
+    page = windows_code_page()
+    name = {932: "shift_jis", 936: "gb18030", 949: "euc-kr", 950: "big5"}.get(page, f"windows-{page}")
+    if page in (0, 65001):          # 65001 is UTF-8, which it is not
+        return ""
+    try:
+        data.decode(name)
+    except (LookupError, ValueError):
+        return ""
+    return name
+
+
 def read_as(data: bytes, encoding: object, name: str) -> str:
     """The text of a file that is not UTF-8, in the encoding a person has chosen (an IANA name)."""
     if not isinstance(encoding, str) or not encoding:
-        raise ApiError(415, "not_text", f"{name} is not UTF-8 text", utf16=data.startswith((b"\xff\xfe", b"\xfe\xff")))
+        utf16 = data.startswith((b"\xff\xfe", b"\xfe\xff"))
+        raise ApiError(415, "not_text", f"{name} is not UTF-8 text", utf16=utf16, likely="utf-16" if utf16 else likely_encoding(data))
     try:
         return data.decode(encoding[2:] if encoding.lower().startswith("x-") else encoding)       # Python knows x-mac-cyrillic without the x
     except LookupError:

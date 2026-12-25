@@ -132,14 +132,14 @@
     await look();
   }
   async function openFile(path, line) {
-    let kind = S.files[path]?.view || kindOf(path), utf16 = false;
+    let kind = S.files[path]?.view || kindOf(path), likely = "";
     if (!S.files[path] && kind !== "image" && kind !== "pdf") {
       try { const text = asText((await api.readFile(path)).text); S.files[path] = opened({ text, saved: text, sel: Math.min(S.left[path] || 0, text.length), original: text }); }
-      catch (e) { if (e.status !== 415 || !api.readAs) throw e; kind = "foreign"; utf16 = !!e.answer?.utf16; }
+      catch (e) { if (e.status !== 415 || !api.readAs) throw e; kind = "foreign"; likely = e.answer?.likely; }
     }
     if (kind === "image" || kind === "pdf" || kind === "foreign") {
       if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
-      S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: utf16 ? "utf-16" : "iso-8859-1" } : {}) };
+      S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: likely || "iso-8859-1" } : {}) };
       if (!S.tabs.includes(path)) S.tabs.push(path);
       S.cur = path; showCounts(); await showViewer(path, kind); renderTabs(); renderSide(); refreshAll();
       return;
