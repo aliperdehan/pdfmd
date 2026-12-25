@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.163 — 2026-12-25 — the log and the numbered copies of a report are its own files
+
+Pre-edit state: commit `08a77db7`.
+
+- Fix: **the log of the run, and the numbered copies that `rewrite: false` leaves, made
+  the next `pdfmd -r *` fail.** With `--log book.log` the second run ended with "is the
+  build input or output", and `book (1).html` was named as a chapter that is missing.
+- The log this run writes (`--log`, or `log` in the settings) is its own file when it is
+  not there yet or begins as pdfmd's logs do. A file of yours given to both `-r` and
+  `--log` is still refused.
+- With `rewrite: false` or `--no-rewrite` a listed file is an earlier copy when its folder
+  is the output's and its name is exactly one that pdfmd would number (`rewrite-name`
+  counts). With rewriting on, and for the page files of pictures, nothing changes.
+- Not covered: the log of another run (`--log a.log`, then `--log b.log`) is named, and a
+  folder that holds only logs is a folder without a chapter.
+- Tests: `tests/test_undecodable_input.py`: three runs with a log, a log that is not this
+  run's, a text file as the log; three runs with `rewrite: false`, five names that only
+  look numbered, `--rewrite`, and a `rewrite-name` with a date.
+
 ## v3.35.162 — 2026-12-25 — the folder of the output is no missing chapter
 
 Pre-edit state: commit `25f4bddc`.

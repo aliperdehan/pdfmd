@@ -181,25 +181,32 @@ def _run(core, *, records, unread,
 
         records.enter_context(office_defaults_preflights(files[0]))
     place, output = route.output_paths(core, args, target_format, export)
+    report_build = route.resolve_build(core, files[0], metadata_files)
+    numbered = report_build == "route" and target_format != ASSEMBLED_FORMAT and (export is None or export.keep_pdf)
     planned = route.destinations(core, place, export, target_format, writer_targets())
     own_folders = route.output_folders(planned, args.out, files[0], metadata_files)
     empty = [folder for folder in empty if not any(route.same_place(folder.absolute(), own) for own in own_folders)]
     if args.out is None or place.parent == args.out:                            # pdfmd chose the file name (book.EXT)
-        own = route.with_pages(core, planned, files[0], metadata_files)
-        listed = [file for file, _ in unread
-                  if not route.is_chapter_name(file) and any(route.same_place(file, path) for _, path in own)]
-        unread[:] = [(file, error) for file, error in unread if file not in listed]
-        unread_files = [file for file in unread_files if file not in listed]
+        own = [path for _, path in route.with_pages(core, planned, files[0], metadata_files)]
+        if numbered:
+            own += route.numbered_names(core, planned, [file for file, _ in unread], files[0], metadata_files)
+    else:
+        own = []
+    log = transcript.destination(args.log, files[0], metadata_files)
+    if log is not None and transcript.is_log(log):
+        own.append(log)
+    listed = [file for file, _ in unread if not route.is_chapter_name(file) and any(route.same_place(file, path) for path in own)]
+    unread[:] = [(file, error) for file, error in unread if file not in listed]
+    unread_files = [file for file in unread_files if file not in listed]
     records.enter_context(input_scope(unread_files))
     route.name_missing(core, missing(unread))
     lacking = [*(file for file, _ in missing(unread)), *route.name_empty(core, empty)]
-    report_build = route.resolve_build(core, files[0], metadata_files)
     result_event("route", f"report-{report_build}")
     if report_build == "patch" and target_format != "pdf":
         converters = core.load_package("pdfmd_bridge.converters")
         if converters.configured(files[0], metadata_files, converters.output_name(target_format)):
             raise UsageError("Converter lists use report-build: route. Select it to use the named converter.")
-    if report_build == "route" and target_format != ASSEMBLED_FORMAT and (export is None or export.keep_pdf):
+    if numbered:                                           # `rewrite: false`: the next free name
         output = core.load_package("pdfmd_routing.output").protected(
             files[0], output, target_format, metadata_files, export=export)
     from pdfmd_output import stale
@@ -218,7 +225,7 @@ def _run(core, *, records, unread,
         raise SystemExit(1)
     if not core.which("pandoc"):
         raise SystemExit(core.PANDOC_MISSING)
-    log_path = None if preview else transcript.destination(args.log, files[0], metadata_files)
+    log_path = None if preview else log
     if target_format == "pdf":
         engines = core.select_engines(args.engine, args.presentation)
     engines = resolve_engines(files[0], args.engine, engines, args.presentation, target_format, metadata_files, args.verbose)

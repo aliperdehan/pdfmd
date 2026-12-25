@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -30,6 +31,9 @@ def append_file(path: Path):
         finally:
             handle.seek(0)
             msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+LOG_START_RE = re.compile(rb"pdfmd [0-9][^ ]*  [0-9]{4}-[0-9]{2}-[0-9]{2}T")
 
 
 class Transcript:
@@ -80,6 +84,17 @@ class Transcript:
             self.append(path, [f"pdfmd {core.PDFMD_VERSION}  {stamp}  {label}", *(self.pending or [])])
         self.path = path
         self.pending = None
+
+
+def is_log(path: Path) -> bool:
+    """Whether ``path`` starts as a log does that `start` wrote, or is not there yet."""
+    try:
+        with path.open("rb") as handle:
+            return LOG_START_RE.match(handle.read(200)) is not None
+    except FileNotFoundError:
+        return not path.is_symlink()
+    except OSError:
+        return False
 
 
 def same_file(left: Path, right: Path) -> bool:

@@ -87,6 +87,16 @@ def with_pages(core, planned, document: Path, metadata) -> list[tuple[str, Path]
     return [*planned, *((kind, page) for kind, target in planned for page in written_pages(target, kind, folder))]
 
 
+def numbered_names(core, planned, listed: list[Path], document: Path, metadata) -> list[Path]:
+    """With `rewrite: false`, those of the ``listed`` files that earlier runs wrote as numbered copies of the output (`book (1).html`)."""
+    from pdfmd_output import is_numbered, rewrite_template, rewrite_wanted
+
+    if not listed or rewrite_wanted(document, metadata):
+        return []
+    template = rewrite_template(document, metadata)
+    return [target.with_name(file.name) for file in listed for _, target in planned if is_numbered(file.name, target, template)]
+
+
 def output_folders(planned, out: Path | None, document: Path, metadata) -> list[Path]:
     """The folders this run writes in: the one ``-o`` names, and those that take the pages of a picture format."""
     from pdfmd_crop.build import page_folder

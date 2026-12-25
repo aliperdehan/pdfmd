@@ -309,6 +309,32 @@ class Undecodable(unittest.TestCase):
                     self.assertEqual(kept.read_bytes(), b"KEEP")
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_the_log_and_the_numbered_copies_are_the_run_s_own(self):
+        self.write("a.md", b"Alpha.\n")
+        logged = ("--to", "html", "--log", "build.log")
+        for listed in (("build.log",), ("book.html", "./build.log"), ("build.log",)):                     # the first time it is not there yet
+            self.run_pdfmd("-r", "a.md", *listed, *logged, "--strict", code=0)
+        self.assertEqual((self.folder / "build.log").read_text(encoding="utf-8").count("\npdfmd "), 2)
+        self.assertIn("build.log: a chapter", self.run_pdfmd("-r", "a.md", "build.log", "--to", "html"))   # not of this run
+        self.write("notes.txt", b"pdfmd is a tool\n")                                                     # the author's own file
+        self.assertIn("is the build input or output", self.run_pdfmd("-r", "a.md", "notes.txt", "--to", "html", "--log", "notes.txt"))
+        self.assertEqual((self.folder / "notes.txt").read_bytes(), b"pdfmd is a tool\n")
+        self.write("n/a.md", b"---\npdfmd-options: {rewrite: false}\n---\n\nAlpha.\n")
+        for _ in range(3):
+            names = sorted(path.name for path in (self.folder / "n").iterdir())
+            self.run_pdfmd("-r", *names, "--to", "html", "--strict", code=0, folder="n")
+        self.assertEqual(len(list((self.folder / "n").glob("book*.html"))), 3)
+        for name in ("book (x).html", "book (01).html", "other (1).html", "book (1).htm", "book.html (1)"):
+            with self.subTest(name=name):
+                self.write(f"n/{name}", b"x")
+                self.assertIn(f"{name}: a chapter", self.run_pdfmd("-r", "a.md", name, "--to", "html", folder="n"))
+        self.assertIn("book (1).html: a chapter", self.run_pdfmd("-r", "a.md", "book (1).html", "--to", "html", "--rewrite", folder="n"))
+        self.write("n/a.md", b"---\npdfmd-options: {rewrite: false, rewrite-name: \"{stem}.v{n}+{date}{ext}\"}\n---\n\nAlpha.\n")
+        self.write("n/book.v7+20261225.html", b"x")
+        self.run_pdfmd("-r", "a.md", "book.v7+20261225.html", "--to", "html", "--strict", code=0, folder="n")
+        self.assertIn("book (1).html: a chapter", self.run_pdfmd("-r", "a.md", "book (1).html", "--to", "html", folder="n"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_the_record_of_a_report_with_a_missing_chapter(self):
         self.write("z.md", b"Zed.\n")
         self.write("c.rst", b"C\n")

@@ -196,6 +196,12 @@ def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set
     raise SystemExit(f"{core.display_path(output)} and the 999 numbered copies of it exist; remove some or name the output with -o")
 
 
+def is_numbered(name: str, output: Path, template: str = REWRITE_NAME) -> bool:
+    """Whether ``name`` is one that `numbered_output` gives a copy of ``output``."""
+    words = {"{stem}": re.escape(output.stem), "{ext}": re.escape(output.suffix), "{date}": "[0-9]{8}", "{n}": "[1-9][0-9]{0,2}"}
+    return re.fullmatch("".join(words.get(part, re.escape(part)) for part in re.split(r"(\{(?:stem|ext|date|n)\})", template)), name) is not None
+
+
 def default_output_path(path: Path, target_format: str) -> Path:
     """Add the extension implied by target_format when the caller omitted one."""
     if path.suffix:
