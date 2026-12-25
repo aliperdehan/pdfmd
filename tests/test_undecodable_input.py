@@ -46,9 +46,9 @@ class Undecodable(unittest.TestCase):
         path.write_bytes(data)
         return name
 
-    def run_pdfmd(self, *arguments: str, code: int = 1) -> str:
+    def run_pdfmd(self, *arguments: str, code: int = 1, environment=None) -> str:
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=self.folder, capture_output=True,
-                              encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"})
+                              encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1", **(environment or {})})
         self.assertEqual(done.returncode, code, done.stdout + done.stderr)
         self.assertNotIn("Traceback", done.stdout + done.stderr)
         self.stdout = done.stdout
@@ -204,6 +204,57 @@ class Undecodable(unittest.TestCase):
         self.assertNotIn("Alpha", (self.folder / "all.html").read_text(encoding="utf-8"))
         self.run_pdfmd("-r", "z.md", "a.md", "-i", "a.md", "--to", "html", "-o", "all.html", code=0)
         self.assertIn("SKIP  a.md", self.stdout)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_strict_report_is_not_written_without_the_file(self):
+        front = "---\nchapter: 1\npdfmd-options: {%s}\n---\n\nAlpha.\n"
+        self.write("b.md", LATIN)
+        self.write("c.md", b"---\nchapter: 3\n---\n\nGamma.\n")
+        self.write("settings/config.yaml", b"options:\n  strict: true\n")
+        config = {"PDFMD_CONFIG": str(self.folder / "settings" / "config.yaml")}
+        self.write("settings/strict.yaml", b"pdfmd-options:\n  strict: true\n")
+        for options, arguments, environment, output in (
+                ("toc: false", ("--strict", "--to", "html"), {}, "all.html"),
+                ("report-build: patch", ("--strict", "--to", "html"), {}, "all.html"),
+                ("toc: false", ("--strict", "--stop-at", "markdown"), {}, "all.md"),
+                ("toc: false", ("--strict", "--to", "pdf"), {}, "all.pdf"),
+                ("toc: false", ("--strict", "--exit-degraded", "--to", "html"), {}, "all.html"),
+                ("strict: true", ("--to", "html"), {}, "all.html"),
+                ("toc: false", ("--to", "html", "-y", "settings/strict.yaml"), {}, "all.html"),
+                ("toc: false", ("--to", "html"), config, "all.html")):
+            for before in (None, b"an earlier build"):
+                with self.subTest(options=options, arguments=arguments, environment=bool(environment), before=before):
+                    self.write("a.md", (front % options).encode())
+                    path = self.folder / output
+                    if path.exists():
+                        path.unlink()
+                    if before is not None:
+                        path.write_bytes(before)
+                    said = self.run_pdfmd("-r", "a.md", "b.md", "c.md", *arguments, "-o", output, environment=environment)
+                    self.assertIn("b.md is not UTF-8 text (line 1", said)
+                    self.assertIn(f"{output}: --strict stopped it, because it would lack b.md; nothing was written", said)
+                    self.assertNotIn("OK  ", self.stdout)
+                    self.assertEqual(path.read_bytes() if path.exists() else None, before)
+        self.built()
+        self.write("a.md", (front % "strict: true").encode())                   # what does not stop
+        self.run_pdfmd("-r", "a.md", "b.md", "c.md", "--no-strict", "--to", "html", "-o", "all.html")
+        self.assertEqual(self.built(), ["all.html"])
+        self.run_pdfmd("-r", "a.md", "b.md", "c.md", "-i", "b.md", "--to", "html", "-o", "all.html", code=0)
+        self.assertEqual(self.built(), ["all.html"])
+        self.run_pdfmd("-b", "a.md", "b.md", "c.md", "--strict", "--to", "html")
+        self.assertEqual(self.built(), ["a.html", "c.html"])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_the_record_of_a_strict_report(self):
+        self.write("a.md", b"---\nchapter: 1\n---\n\nAlpha.\n")
+        self.write("b.md", LATIN)
+        for strict in (("--strict",), ("--strict", "--exit-degraded"), ("--strict", "--dry-run"), (), ("--exit-degraded",)):
+            with self.subTest(strict=strict):
+                self.run_pdfmd("-r", "a.md", "b.md", "--to", "html", "-o", "all.html", "--json", *strict)
+                record = json.loads(self.stdout)
+                self.assertEqual((record["status"], record["exit_code"], record["error"]["id"]), ("failed", 1, "input-not-text"))
+                self.assertEqual([Path(item["path"]).name for item in record["outputs"]], [] if "--strict" in strict else ["all.html"])
+                self.assertEqual(self.built(), [] if "--strict" in strict else ["all.html"])
 
     def test_each_kind_of_file(self):
         for data, what in ((container("ppt/presentation.xml"), "a PowerPoint file, not text. pdfmd goes by the extension: rename it to x.pptx"),

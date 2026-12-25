@@ -189,6 +189,10 @@ def _run(core, *, records, unread,
     if not preview:
         stale.remember_build(output, export, sources=[*files, *unread_files])
         route.keep_unread(core, unread_files, output, target_format)
+    if unread and resolve_strict(files[0], metadata_files):
+        emit("error", "report-strict-unread", f"FAIL  REPORT  {display_path(output)}: --strict stopped it, because it would lack "
+             f"{', '.join(map(display_path, unread_files))}; nothing was written", file=sys.stderr)
+        raise SystemExit(1)
     if not core.which("pandoc"):
         raise SystemExit(core.PANDOC_MISSING)
     log_path = None if preview else transcript.destination(args.log, files[0], metadata_files)

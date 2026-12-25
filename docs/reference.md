@@ -169,6 +169,8 @@ the file, says what it is and what to do (rename it, or save it as UTF-8), also 
 In a batch only the document concerned fails: the others are built and the exit status is 1. A report is written
 without the file, which is named, and the exit status is 1 too; `-i FILE` leaves it out on purpose.
 The unread file is still a source: no output of that run replaces it.
+With `--strict` (or `strict: true` in the settings) a report is not written without the file: nothing is
+written, an existing output stays as it was, and the exit status is 1. `-b --strict` still builds the others.
 
 A `.typ` (Typst) and an `.html` file are the fourth and fifth (v3.25.6; the package pdfmd_direct): they go
 straight to their engine, with no Pandoc between them -- `typst compile` for the first, and for the second
@@ -3048,6 +3050,8 @@ The closing line names the engine that made a PDF (v3.26.10): `OK    report.md  
 `(typst; lualatex, xelatex failed)` when the build fell back. `--strict` (or `pdfmd-options: {strict: true}`;
 `--no-strict` overrides) turns a build that printed a WARN line, or about which Pandoc warned (a missing image or
 citation, a LaTeX undefined reference), into a failed file: the output is kept, the exit code is 1.
+A report (`-r`) that would lack a file that is not UTF-8 text is not written at all under `--strict`;
+without it, the report is written without that file and the exit code is 1.
 Successive in-process CLI invocations each start with the caller's environment.
 Command-specific exports and tool and cache paths are scoped to the invocation and the children it starts.
 `--exit-degraded` and the `exit-degraded` row in `--setup` opt in to exit 3 for a successful engine

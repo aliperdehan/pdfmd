@@ -440,6 +440,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `report-record` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
 | `report-result` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
 | `report-route-note` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
+| `report-strict-unread` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `report-unnumbered` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `restore-backup-failed` | [lib/pdfmd_history/backups.py](../../lib/pdfmd_history/backups.py) |
 | `restore-bundle-size` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |

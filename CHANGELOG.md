@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.150 — 2026-12-25 — a strict report is not written without a file it cannot read
+
+Pre-edit state: commit `d2e0eeab`.
+
+- **With `--strict`, a report (`-r`) is no longer written without a file it cannot read.**
+  Since 3.35.146 a file that is not UTF-8 text is left out of the report, named, and the
+  exit status is 1. That stays. But under `--strict` too the report was written, one
+  chapter short. Now nothing is written, an existing output stays as it was, the exit
+  status is 1, and the message names the output, the missing file and `--strict`
+  (`report-strict-unread`).
+- The same holds for `strict: true` in the first readable file, a metadata file or the
+  config file, for every format, `--stop-at markdown` and `report-build: patch`.
+  `--no-strict` writes the report again, and a file left out with `-i` stops nothing.
+- `--json` says `failed`, exit code 1 and `input-not-text`, with no output listed when
+  `--strict` stopped it, also with `--dry-run`. `--exit-degraded` does not turn either
+  case into exit status 3.
+- `-b --strict` is not changed: the other files are built and the exit status is 1.
+- Tests: `tests/test_undecodable_input.py`: eight ways to ask for it, each with and
+  without an earlier output, among them PDF, `patch` and the three places for the setting;
+  the records of five runs; `--no-strict`, `-i` and `-b`. Tried by hand: `--to html,docx`,
+  Typst, a folder. Not covered: `strict: true` written only in the unreadable file, whose
+  settings are not read.
+
 ## v3.35.149 — 2026-12-25 — the check for left-out documents stops no build and stays inside the project
 
 Pre-edit state: commit `865539da`.

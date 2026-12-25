@@ -124,6 +124,9 @@ def catalogue():
     add("input-not-text",
         "A file that pdfmd reads as text is another kind of file, or text in an encoding other than UTF-8.",
         "Give an Office file, a PDF or an EPUB its own extension, and save a text file as UTF-8.")
+    add("report-strict-unread",
+        "A report would lack a file that is not UTF-8 text, and --strict does not let a report drop one.",
+        "Save the file as UTF-8, leave it out on purpose with -i FILE, or run without --strict.")
     add("check-strict",
         "--check found warnings only, and --strict counts a warning as a failure.",
         "Fix the warnings listed in findings, leave one out with --check-ignore CODE, or run without --strict.")
