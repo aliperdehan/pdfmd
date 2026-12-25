@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.67"
+let appVersion = "0.5.69"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -42,12 +42,12 @@ enum Settings {
         Item(key: "markBrackets", value: 1, label: "Mark the matching bracket", help: "1 = with the caret beside a bracket, ( [ or {, it and its partner are marked", tab: "Editor", kind: .flag),
         Item(key: "markSameWords", value: 1, label: "Mark the same words", help: "1 = with a word selected, the other places on the screen where it stands are marked", tab: "Editor", kind: .flag),
         Item(key: "pairMarkOpacity", value: 18, label: "Marks at the caret: strength (%)", help: "how strongly matching brackets and the same words are marked, in the colour of the text", tab: "Editor"),
-        Item(key: "bracketScanChars", value: 100000, label: "Matching bracket: how far to look (characters)", help: "a partner farther away than this is not looked for; 0 = in the whole text", tab: "Performance"),
+        Item(key: "bracketScanChars", value: 100000, label: "Matching bracket: how far to look (characters)", help: "a partner farther away than this is not looked for; 0 = in the whole text", tab: "Editor"),
         Item(key: "sidebarShown", value: 0, label: "Show sidebar", help: "1 = a new window opens with the sidebar (the files of the folder, through pdfmd, and the outline); showing or hiding it sets this", tab: "Editor", kind: .flag),
         Item(key: "sidebarWidth", value: 220, label: "Sidebar width (pt)", help: "the width of the sidebar; dragging its edge sets it", tab: "Editor"),
         Item(key: "sidebarMinWidth", value: 150, label: "Least sidebar width (pt)", help: "the edge of the sidebar cannot be dragged to make it narrower; dragged further, it closes", tab: "Editor"),
         Item(key: "sidebarFilesPercent", value: 50, label: "Files in the sidebar (%)", help: "how much of the sidebar's height the files take, the outline has the rest; dragging the line between them sets it (10 to 90)", tab: "Editor"),
-        Item(key: "outlineDelayMs", value: 300, label: "Pause before the outline (ms)", help: "pause after an edit before the outline in the sidebar is worked out again", tab: "Performance"),
+        Item(key: "outlineDelayMs", value: 300, label: "Pause before the outline (ms)", help: "pause after an edit before the outline in the sidebar is worked out again", tab: "Editor"),
         Item(key: "statusBar", value: 1, label: "Show status bar", help: "1 = show the status bar at the bottom of the window", tab: "Status bar", kind: .flag),
         Item(key: "statusLines", value: 1, label: "Lines", help: "1 = show the number of lines; in brackets, here and below: of what is selected", tab: "Status bar", kind: .flag),
         Item(key: "statusCharacters", value: 1, label: "Characters", help: "1 = show the number of characters, as one sees them: an emoji, a letter with its accent and a line end are one each", tab: "Status bar", kind: .flag),
@@ -58,10 +58,10 @@ enum Settings {
         Item(key: "statusSize", value: 1, label: "File size", help: "1 = show the size of the file on disk", tab: "Status bar", kind: .flag),
         Item(key: "statusEncoding", value: 1, label: "Encoding", help: "1 = show the text encoding the file was read in", tab: "Status bar", kind: .flag),
         Item(key: "statusLineEnding", value: 1, label: "Line ending", help: "1 = show the line ending of the file (LF, CRLF or CR)", tab: "Status bar", kind: .flag),
-        Item(key: "statusDelayMs", value: 250, label: "Pause before counting (ms)", help: "pause after an edit before a big text is counted again", tab: "Performance"),
-        Item(key: "statusSliceChars", value: 1000000, label: "Counting slice (characters)", help: "characters counted per step; a text up to this size is counted at once, a bigger one in steps between key presses", tab: "Performance"),
-        Item(key: "findSeconds", value: 5, label: "Longest search (seconds)", help: "a search in the text that has not ended after this time is stopped (a regular expression can run for ever); 0 = it is never stopped", tab: "Performance"),
-        Item(key: "findListMost", value: 1000, label: "Matches in the find bar's list", help: "the list shows at most this many matches; all of them are counted and replaced", tab: "Performance"),
+        Item(key: "statusDelayMs", value: 250, label: "Pause before counting (ms)", help: "pause after an edit before a big text is counted again", tab: "Status bar"),
+        Item(key: "statusSliceChars", value: 1000000, label: "Counting slice (characters)", help: "characters counted per step; a text up to this size is counted at once, a bigger one in steps between key presses", tab: "Status bar"),
+        Item(key: "findSeconds", value: 5, label: "Longest search (seconds)", help: "a search in the text that has not ended after this time is stopped (a regular expression can run for ever); 0 = it is never stopped", tab: "Editor"),
+        Item(key: "findListMost", value: 1000, label: "Matches in the find bar's list", help: "the list shows at most this many matches; all of them are counted and replaced", tab: "Editor"),
         Item(key: "fontSize", value: 13, label: "Font size", help: "editor font size in points", tab: "Editor"),
         Item(key: "fontSizeStep", value: 1, label: "Zoom step (points)", help: "each Zoom In or Zoom Out changes the size of the text in the window in front by this many points", tab: "Editor"),
         Item(key: "lineHeight", value: 1.3, label: "Line height", help: "the height of every line, as a multiple of the font's own; the letters stand in its middle. 0 = each line is as high as its letters need", tab: "Editor"),
@@ -73,10 +73,10 @@ enum Settings {
         Item(key: "textKit", value: 2, label: "Text engine", help: "text engine: 2 (system default, fast on huge pastes and jumps) or 1 (older, non-contiguous layout)", tab: "Editor", kind: .choice([2, 1]), live: false),
         Item(key: "themeCanvas", value: 1, label: "Theme sets text and background", help: "1 = the theme also sets the text, background, caret and selection colours; 0 = only the syntax colours", tab: "Colours", kind: .flag),
         Item(key: "themeWindow", value: 1, label: "Window follows the theme", help: "1 = the window is dark around a dark theme's text and light around a light one's, whatever the system has; 0 = the window keeps the system's appearance", tab: "Colours", kind: .flag),
-        Item(key: "highlightMarginLines", value: 150, label: "Coloured lines beyond the screen", help: "lines coloured above and below the visible text", tab: "Performance"),
-        Item(key: "highlightDelayMs", value: 120, label: "Pause after typing (ms)", help: "pause after typing before the visible text is recoloured", tab: "Performance"),
-        Item(key: "scrollDelayMs", value: 20, label: "Pause after scrolling (ms)", help: "pause after scrolling out of the coloured range before it is recoloured", tab: "Performance"),
-        Item(key: "highlightMaxMB", value: 0, label: "Colours off above (MB)", help: "above this size the colours are off (0 = never)", tab: "Performance"),
+        Item(key: "highlightMarginLines", value: 150, label: "Coloured lines beyond the screen", help: "lines coloured above and below the visible text", tab: "Colours"),
+        Item(key: "highlightDelayMs", value: 120, label: "Pause after typing (ms)", help: "pause after typing before the visible text is recoloured", tab: "Colours"),
+        Item(key: "scrollDelayMs", value: 20, label: "Pause after scrolling (ms)", help: "pause after scrolling out of the coloured range before it is recoloured", tab: "Colours"),
+        Item(key: "highlightMaxMB", value: 0, label: "Colours off above (MB)", help: "above this size the colours are off (0 = never)", tab: "Colours"),
         Item(key: "toolCacheSeconds", value: 600, label: "Remember the tools found for (s)", help: "how long the pdfmd found on this Mac (and pandoc) is remembered before the shell is asked again; the command line (colophon render) and the app share the answer", tab: "General"),
         Item(key: "toolDiscoveryTimeout", value: 8, label: "Wait for tool discovery (s)", help: "seconds allowed for each login shell tool lookup or version check", tab: "General"),
         Item(key: "quitAfterLastWindow", value: 0, label: "Quit when the last window closes", help: "1 = closing the last window quits the app (the Windows way); 0 = the app stays open and the Dock icon opens a new window (the Mac way). A launch from the command line (pdfmd --editor) always quits, because the command waits for it", tab: "General", kind: .flag),

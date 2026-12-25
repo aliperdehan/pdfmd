@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.67; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.69; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -401,6 +401,11 @@ the lines, and asks for one of the versions where both changed the same lines.
 The same table and keys. The window gets a sentence in plain words per row instead of the command line's "1 = ...", a
 search field, and the numbers behind an Advanced disclosure in each tab. The command line keeps its text.
 
+Built on the Mac (Colophon 0.5.68): the pages stand in a list at the left with the search field over it, in place of eleven tabs, so the window keeps its size; "Performance"
+is gone, its numbers stand behind Advanced on the pages they belong to. `SettingsWords.swift` holds the sentences, the names in the menus, the groups and what counts as
+advanced. The colours of the line numbers and of the lines that another program changed have rows. Drawn and checked without a window; not yet seen on a screen.
+The page's own Settings panel (browser, Windows) is not redrawn yet.
+
 New numbers, all settings: `autosaveDelayMs` 1000, `outsideWholeFilePercent` 60, `pdfHighlightWidth` 14 pt,
 `pdfPenWidth` 1.8 pt, `pdfHighlightOpacity` 45 %, `pdfEraserSize` 16 pt, and for the server `serve-max-files` 5000 and `serve-max-file-mb` 50
 (past a limit it says so and goes on without the rest).
@@ -425,7 +430,7 @@ Each step lands by itself, with its tests, and leaves every window usable.
 6. Mac: "Typing like CotEditor" and "Find and Replace" as designed below.
 7. The page redrawn, with the Windows form and no dead controls (built, Colophon 0.5.56 to 0.5.58).
 8. PDF markup, once for every system (built without text notes, Colophon 0.5.67).
-9. The Settings window.
+9. The Settings window (built on the Mac, Colophon 0.5.68; the page's panel is next).
 10. Windows keeps CodeMirror as its editor: a native text control was measured (below) and is not built (the author's
     decision, 25 December 2026).
 
@@ -517,7 +522,7 @@ second, and one of the main reasons the author has not left CotEditor.
   several separate lines, as in CotEditor, is left out.
 - Built, on the Mac and in the page: the space beside the text (`textInset`), a thin line beside the line numbers
   (`lineNumberSeparator`, off) and a colour of their own for the numbers (`color.lineNumbers`, "#RRGGBB" or
-  "#LIGHT,#DARK"; it has no row in the Settings yet, that comes with the Settings window). It is a setting and not a
+  "#LIGHT,#DARK"; its row stands under Colours in the Settings). It is a setting and not a
   part of the theme files, whose format has no place for it.
 - Built, on the Mac and in the page: with the caret beside a bracket, ( [ or {, it and its partner get a light ground
   (`markBrackets`); with a word selected, so do the other places on the screen where it stands as a whole word in the same

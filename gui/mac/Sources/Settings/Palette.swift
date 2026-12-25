@@ -33,6 +33,9 @@ enum Palette {
     private(set) static var lightTheme = Theme.load(named: Settings.string("theme"))
     private(set) static var darkTheme = Theme.load(named: Settings.string("themeDark")) ?? lightTheme
 
+    /// What has a colour of its own beside the roles, and its name in the Settings window (`color.<key>`).
+    static let marks: [(key: String, title: String)] = [("lineNumbers", "Line numbers"), ("outside", "Lines another program changed"), ("bothChanged", "Lines both of you changed")]
+
     /// Reads the theme settings again and forgets the colours worked out from them (after a setting changed).
     static func reload() {
         cache = [:]
@@ -43,7 +46,10 @@ enum Palette {
     /// The colour a role has in one appearance, for the Preferences window.
     static func resolved(_ key: String, dark: Bool) -> NSColor {
         var out = NSColor.textColor
-        asking(dark: dark) { out = color(key).usingColorSpace(.sRGB) ?? .textColor }
+        asking(dark: dark) {
+            let c = key == "lineNumbers" ? lineNumbers ?? text : key == "outside" ? outside : key == "bothChanged" ? bothChanged : color(key)
+            out = c.usingColorSpace(.sRGB) ?? .textColor
+        }
         return out
     }
 

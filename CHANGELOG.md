@@ -1,5 +1,50 @@
 # Changelog — pdfmd.py
 
+## v3.35.208b — 2026-12-26 — Colophon 0.5.69
+
+Pre-edit state: commit `2f37217f`.
+
+- Four faults of the PDF viewer, found by a look at the Windows window. (1) Every open PDF
+  gave the whole page a scroll bar at its right edge and moved everything by its width:
+  pdf.js adds a canvas to the end of the page to measure letters in, and nothing hid it.
+  (2) At the width of the window a bar could stay below the pages; at some widths the page
+  even went to and fro between two sizes without end, because its bar at the side made it
+  small enough to need none. The bar at the side is now always there, and the width leaves
+  out the part of a pixel by which browsers round up. (3) A window that starts on a PDF
+  said "Making the live view…" for ever; it now says that the live view shows a document.
+  (4) The pen's black could not be seen on the dark bar; the colours have a ring in the
+  colour of the text.
+- Ctrl and the wheel zoom at the pointer, no longer at the left edge.
+- Tests: six checks in the page's self-test (280 ok in Edge). A sweep over 40 widths at
+  100, 125 and 150 % with wide scroll bars: before 9 sizes with a stray bar and 18 that
+  went to and fro, after it none. The README's command for the self-test names a window
+  size and the real clock now; without them the PDF part cannot run. Not verified by hand
+  in the Windows window yet.
+
+## v3.35.208a — 2026-12-26 — Colophon 0.5.68
+
+Pre-edit state: commit `6c5545bd`.
+
+- The Mac's Settings window is laid out anew. Its pages stand in a list at the left, with
+  a search field over them that looks through every page by a setting's name, its sentence
+  or its key. Before, eleven tabs changed the size of the window each time, every row
+  explained itself in the command line's words ("1 = ...; 0 = ..."), menus offered bare
+  numbers, and limits in milliseconds stood between everyday switches.
+- Each row has a name and, where that is not enough, one sentence (`SettingsWords.swift`);
+  menus have words; switches are switches. Numbers wait behind Advanced, except the size
+  of the text, the line height and the tab width. The page Performance is gone: its
+  numbers are under Advanced on the pages they belong to. No key and no default changed,
+  and `colophon settings` and `--settings` keep their text.
+- New rows under Colours: the line numbers, the lines that another program changed, and
+  the lines both changed (`color.lineNumbers`, `color.outside`, `color.bothChanged`; until
+  now only settable from the shell). Reset appears only where there is something to take
+  back, and in its own place, so nothing moves.
+- Tests: `--smoke-prefs` checks that the window keeps its size, that opening Advanced and
+  showing Reset move nothing, the search, that no sentence speaks in numbers and no menu
+  lacks a name; it draws every page, light and dark, with `--png DIR`. Looked at in those
+  pictures only: not verified by hand on a screen. The panel of the page (browser,
+  Windows) is still the old one.
+
 ## v3.35.208 — 2026-12-26 — Colophon 0.5.67
 
 Pre-edit state: commit `113a6117`.
