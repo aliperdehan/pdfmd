@@ -6,8 +6,9 @@ namespace ColophonWin;
 /// <summary>
 /// How to start pdfmd. <paramref name="Script"/> is set for a <c>.cmd</c> or <c>.bat</c> file, which only cmd.exe can run: then
 /// <paramref name="FileName"/> is cmd.exe and the whole command line is built by <see cref="PdfmdLocator.CmdLine"/>.
+/// <paramref name="Tools"/> are the folders of the programs that were installed with it (Pandoc, Typst): pdfmd finds these first.
 /// </summary>
-public sealed record PdfmdCommand(string FileName, IReadOnlyList<string> Prefix, string Display, string? Script = null);
+public sealed record PdfmdCommand(string FileName, IReadOnlyList<string> Prefix, string Display, string? Script = null, IReadOnlyList<string>? Tools = null);
 
 public static class PdfmdLocator
 {
@@ -20,6 +21,8 @@ public static class PdfmdLocator
             if (!File.Exists(path)) throw new FileNotFoundException("COLOPHON_PDFMD names no file: " + path);
             return Command(path, "COLOPHON_PDFMD");
         }
+
+        if (Installed(AppContext.BaseDirectory) is { } installed) return installed;
 
         var names = new[] { "pdfmd.exe", "pdfmd.cmd", "pdfmd.bat" };
         foreach (var folder in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
@@ -34,6 +37,17 @@ public static class PdfmdLocator
 
         throw new FileNotFoundException("pdfmd was not found on PATH. Install it (pip install -e . in the pdfmd clone), " +
                                         "or set COLOPHON_PDFMD to its executable.");
+    }
+
+    /// <summary>The pdfmd that the installer puts beside the window (installer/build.ps1), with the tools the person chose; null without one.</summary>
+    internal static PdfmdCommand? Installed(string folder)
+    {
+        var python = Path.Combine(folder, "python", "python.exe");
+        var script = Path.Combine(folder, "python", "site-packages", "pdfmd.py");
+        if (!File.Exists(python) || !File.Exists(script)) return null;
+        var tools = new[] { "pandoc", "typst" }.Select(name => Path.Combine(folder, "tools", name)).Where(Directory.Exists).ToArray();
+        // This Python is closed to the environment (its ._pth file), so PYTHONUTF8 does not reach it and the option is given here.
+        return new PdfmdCommand(python, new[] { "-X", "utf8", script }, script + " (installed with Colophon)", null, tools);
     }
 
     internal static PdfmdCommand Command(string path, string source)
@@ -70,6 +84,8 @@ public static class PdfmdLocator
             foreach (var prefix in command.Prefix) info.ArgumentList.Add(prefix);
             foreach (var argument in arguments) info.ArgumentList.Add(argument);
         }
+        if (command.Tools is { Count: > 0 } tools)
+            info.Environment["PATH"] = string.Join(Path.PathSeparator, tools.Append(Environment.GetEnvironmentVariable("PATH") ?? ""));
         info.Environment["PYTHONUTF8"] = "1";
         info.Environment["PYTHONIOENCODING"] = "utf-8";
         return info;

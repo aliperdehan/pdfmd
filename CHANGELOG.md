@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.207a — 2026-12-26 — Colophon 0.5.64
+
+Pre-edit state: commit `38408c39`.
+
+- An installer for Colophon on Windows: `gui/win/installer/build.ps1` makes one
+  `ColophonSetup-VERSION.exe` with Inno Setup. It carries the window with its .NET, pdfmd and pypdf
+  with a closed Python of their own, and Pandoc and Typst as components that are on by default.
+  `parts.json` pins each one's version, address and SHA-256; an archive that differs is refused. It
+  installs for one person, without an administrator, and leaves PATH alone.
+- The window looks for the pdfmd beside it after `COLOPHON_PDFMD` and before PATH, and puts the
+  installed tools first on that pdfmd's PATH.
+- Checked on Windows 10 with a trial build (Typst from an unpacked copy, not from its
+  archive): a PDF and a Word file with no other tools on PATH; a silent install, `--smoke`
+  from the installed copy 43 of 43; an update without Pandoc and Typst takes both and an
+  old module away; uninstalling leaves no folder, shortcut or registry entry. `--selftest`
+  43 of 43. Not checked: the installer's own pages on screen, Windows 11, a PC without
+  WebView2. No installer is published.
+
 ## v3.35.207 — 2026-12-26 — Colophon 0.5.63
 
 Pre-edit state: commit `131b6461`.
