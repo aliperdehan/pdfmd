@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.123g — 2026-12-25 — Colophon 0.5.10
+
+Pre-edit state: commit `658ee007`.
+
+- Fix: **text that was pasted or brought back by Undo could stay without colours** until
+  the next scroll: a pasted heading was black, and after an undo above the front matter
+  `title:` was. The colours were set but the paragraph had been drawn already, and macOS
+  did not draw it again. The visible paragraphs are now drawn again after each pass.
+- Only with the default text engine (TextKit 2).
+- Tests: `--smoke-insert` compares the colours after an undo with those of a fresh text.
+  It passed before the fix too, because a picture taken by a check draws everything anew;
+  the fault and the fix were seen in a real window.
+
 ## v3.35.123f — 2026-12-25 — Colophon 0.5.9
 
 Pre-edit state: commit `6c79d53d`.

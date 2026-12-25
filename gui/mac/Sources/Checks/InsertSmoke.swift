@@ -64,6 +64,24 @@ enum InsertSmoke {
         press("insert.table", c)
         check("after typing in it, it is another table", tv.string.components(separatedBy: "|---|---|").count == 3)
 
+        // the colours after an undo that brings the whole text back: the same as those of the text just opened (seen on the screen: `title:` stayed black)
+        let front = "---\ntitle: The thesis\npriority: 1\npdfmd-options:\n  parts: chapters\n  pdf-engine: typst\n---\n\nLead of thesis.\n"
+        let y = open("front.md", Data(front.utf8)), yv = y.parts.textView
+        func settle(_ t: Double) { RunLoop.current.run(until: Date().addingTimeInterval(t)) }
+        settle(0.5)
+        y.parts.scroll.setFrameSize(NSSize(width: 420, height: 240))       // the points are counted one by one
+        let fresh = Smoke.colouredPixels(y.parts.scroll)
+        yv.setSelectedRange(NSRange(location: 0, length: 0))
+        for part in ["\n\n", "# Aim", "\n\n", "We want one word"] { yv.insertText(part, replacementRange: yv.selectedRange()); settle(0.05) }
+        yv.setSelectedRange(NSRange(location: 21, length: 4))
+        press("format.bold", y); press("insert.table", y)
+        settle(0.5); _ = Smoke.colouredPixels(y.parts.scroll)
+        for _ in 0..<8 { yv.undoManager?.undo() }
+        settle(0.5)
+        check("undone, the text is the old one", yv.string == front, yv.string.debugDescription)
+        let after = Smoke.colouredPixels(y.parts.scroll)
+        check("... and has its colours again", fresh > 0 && after == fresh, "\(after) coloured pixels, \(fresh) before")
+
         let w = open("windows.md", Data("one\r\ntwo\r\n".utf8)), wv = w.parts.textView
         wv.setSelectedRange(NSRange(location: 0, length: 3))
         press("insert.codeBlock", w)

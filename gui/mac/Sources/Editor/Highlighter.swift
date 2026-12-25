@@ -159,6 +159,7 @@ final class Highlighter: NSObject, NSTextStorageDelegate {
         Highlighter.pass(ns, lo: lo, hi: hi, fences: fences, syntax: syntax, table: table) { role, r in self.color(Palette.color(role), r) }
 
         colored = range
+        redraw(tv)
         passSeconds.append(Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9)
     }
 
@@ -267,6 +268,13 @@ final class Highlighter: NSObject, NSTextStorageDelegate {
         } else {
             tv.layoutManager?.removeTemporaryAttribute(.foregroundColor, forCharacterRange: r)
         }
+    }
+
+    /// TextKit 2 draws every paragraph in a view of its own, and one that was drawn before the colours came can keep its black text on the screen (seen after a paste and after an undo;
+    /// a picture taken of the view shows nothing of it, that draws everything afresh). Only the paragraphs near the visible ones have a view.
+    private func redraw(_ view: NSView) {
+        guard textView?.textLayoutManager != nil else { return }
+        for v in view.subviews { v.needsDisplay = true; redraw(v) }
     }
 
     private func color(_ c: NSColor, _ r: NSRange) {
