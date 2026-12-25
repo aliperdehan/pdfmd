@@ -1,5 +1,32 @@
 # Changelog — pdfmd.py
 
+## v3.35.190 — 2026-12-25 — code beside \md{} that both readers call code is code again
+
+Pre-edit state: commit `9e9e1edf`.
+
+- Fix: **a document without front matter lost its lists and headings when it showed
+  `\md{...}` in an ordinary code fence right under a list item, a setext heading or a
+  rule**, since 3.35.188. One wrong guess gave the document to Pandoc's Markdown, where a
+  list or a heading without an empty line above it runs into the paragraph.
+- A place is now code when GitHub's reader and Pandoc's own Markdown both read it as code:
+  a fence of backticks under a list item (at the margin or at the item's text), a quote, a
+  paragraph, a heading or a rule; a `~~~` fence under a heading, a rule or, at the margin,
+  a list; a span in a setext heading, right under a rule, or above a `[a]: b` line.
+- Still in doubt, because Pandoc keeps the macro there: a `~~~` fence right under a
+  paragraph, a quote or indented to the text of a list item, and a fence of backticks with
+  an empty line in it whose indent Pandoc does not accept. Also some that both call code:
+  a fence indented four or more columns under a paragraph or a heading, one in a
+  definition or a footnote, one of `~~~` one to three columns under a list. Such a
+  document without front matter still loses the lists and headings that have no empty line
+  above them.
+- Corrected: a quote right under a paragraph is no quote for Pandoc, so indented code or a
+  fence in it is not certain; 3.35.188 called it code.
+- Compared with Pandoc 3.13: no text that it keeps as raw TeX was called code, but for the
+  known one (see 3.35.188), in some 28000 random texts that hold the macro, 15000 of them
+  made of fences, lists and quotes without empty lines.
+- Tests: `tests/test_md_macro.py`: 19 places that are code and 9 that are not, each
+  against Pandoc; an HTML build with a list and a heading without empty lines.
+
 ## v3.35.189 — 2026-12-25 — an absolute picture path that TeX cannot read, with the build cache
 
 Pre-edit state: commit `9d8316f1`.
@@ -27,11 +54,12 @@ Pre-edit state: commit `d155e4eb`.
   in a link. In HTML nothing was said; the LaTeX engines stopped. An indented `\md{x}`
   right under a heading or a rule is the macro too.
 - The rule now: only what is certainly code is code (`lib/pdfmd_filters/md_code.py`),
-  because a macro taken for code loses its text, and code taken for the macro only makes a
-  document without front matter be read with Pandoc's Markdown. In doubt are a span over
-  two lines, anything inside a LaTeX command or environment, every span of a paragraph
-  with a lone backtick, a table made of columns, and a fence right under a list, a quote
-  or a lone backtick.
+  because a macro taken for code loses its text. Code taken for the macro makes a document
+  without front matter be read with Pandoc's Markdown, where a list or a heading without
+  an empty line above it runs into the paragraph (3.35.190 leaves fewer such places). In
+  doubt are a span over two lines, anything inside a LaTeX command or environment, every
+  span of a paragraph with a lone backtick, a table made of columns, and a fence right
+  under a list, a quote or a lone backtick.
 - `\md{x}` in a raw block or a raw span for LaTeX (`{=latex}`) counts as the macro in a
   document without front matter as well.
 - Compared with Pandoc 3.13 on some 12000 random texts that hold the macro: one that

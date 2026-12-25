@@ -63,6 +63,25 @@ class Detect(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertFalse(pdfmd.md_macro_in(text))
 
+    # A fence, or a span, without an empty line above it: what both GitHub's reader and Pandoc's Markdown call code.
+    UNDER = ("- a\n  ```\n  \\md{x}\n  ```", "- a\n```\n\\md{x}\n```", "- a\n~~~\n\\md{x}\n~~~", "- a\n- b\n  ```tex\n  c\n\n  \\md{x}\n  ```",
+             "1. a\n   ```\n   \\md{x}\n   ```", "- a\n  - b\n    ```\n    \\md{x}\n    ```", "- a\n  more\n  ```\n  \\md{x}\n  ```",
+             "p\n- a\n  ```\n  \\md{x}\n  ```", "> q\n```\n\\md{x}\n```", "> q\n> ```\n> \\md{x}\n> ```", "H\n---\n```\n\\md{x}\n```",
+             "H\n===\n~~~\n\\md{x}\n~~~", "# H\n~~~\n\\md{x}\n~~~", "---\n```\n\\md{x}\n```", "***\n~~~\n\\md{x}\n~~~", "p\n```\na\n\n\\md{x}\n```",
+             "H `\\md{x}`\n---", "p\n\n---\n`\\md{x}` q", "`\\md{x}` a\n[a]: b")
+    # Here Pandoc's Markdown keeps the macro.
+    DIFFER = ("p\n~~~\n\\md{x}\n~~~", "> q\n~~~\n\\md{x}\n~~~", "- a\n  ~~~\n  \\md{x}\n  ~~~", "- a\n  - b\n    ~~~\n    \\md{x}\n    ~~~",
+              "> q\n> ~~~\n> \\md{x}\n> ~~~", "p\n  ```\n  a\n\n  \\md{x}\n  ```", "- a\n    ```\n    a\n\n    \\md{x}\n    ```",
+              "p\n> ~~~\n> a\n>\n> \\md{x}\n> ~~~", "p\n>     a\n>\n>     \\md{x}")
+
+    def test_code_without_an_empty_line_above_it(self):
+        for text, macro in [(text, False) for text in self.UNDER] + [(text, True) for text in self.DIFFER]:
+            with self.subTest(text=text):
+                self.assertEqual(pdfmd.md_macro_in(text), macro)
+                if shutil.which("pandoc"):
+                    done = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=text, capture_output=True, encoding="utf-8")
+                    self.assertEqual(re.search(r'Raw(?:Inline|Block)\s+\(Format\s+"tex"', done.stdout) is not None, macro, done.stdout)
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_nothing_that_pandoc_keeps_as_tex_is_called_code(self):
         """A comparison with Pandoc's own reading. Only the texts we call code are given to Pandoc."""
@@ -107,6 +126,11 @@ class Build(unittest.TestCase):
                                "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
         return done, (out.read_text(encoding="utf-8") if out.exists() else "")
+
+    def test_a_shown_macro_leaves_the_document_to_githubs_reader(self):
+        done, html = self.build("# Use\nThe steps:\n- one\n  ```\n  \\md{x}\n  ```\n- two\n## Next\nb\n", to="html", front=False)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual((html.count("<li>"), html.count('id="next"')), (2, 1), html[-1500:])
 
     def test_inline_inside_another_raw_command(self):
         done, tex = self.build("A \\textbf{\\md{**b** and $x^2$ and 50\\% \\{a\\}}} end.\n")
