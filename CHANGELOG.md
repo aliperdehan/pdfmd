@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.127 — 2026-12-25 — Colophon does not propose a document that pdfmd wrote itself
+
+Pre-edit state: commit `aa39c8f5`.
+
+- Fix: **the document that Colophon and the studio propose for a folder could be a
+  Markdown file pdfmd had made from another one there**, such as the `--to gfm` copy of
+  the real document, when it was the newer file. The build records are now looked at, as a
+  bare `pdfmd` does: a file that a retained record names as written, that nobody changed
+  since and whose source may be proposed too is left out, also from the files offered in a
+  tie. A copy whose source is elsewhere or says `priority: never` is a document like any
+  other.
+- The files are still read once, under the checks of the served folder: the priorities
+  already read decide what is left out.
+- The first answer of the server took 10.5 ms before; now 11.5 ms without records and 20
+  ms with 300 of them (medians of seven starts, measured twice).
+- Not covered: the proposal does not say when the file it names was written by pdfmd (a
+  bare run has the note `input-written`).
+- Tests: tests/test_picked_outputs.py (`test_the_studio_...`), tests/test_serve.py
+  (`test_a_file_that_pdfmd_wrote...`).
+
 ## v3.35.126 — 2026-12-25 — `pdfmd --serve` sends pictures and PDFs in pieces
 
 Pre-edit state: commit `2294ea8f`.

@@ -157,6 +157,31 @@ class Handlers(Folder):
             serve_main_document(self.root)
         self.assertEqual(reopened, [])
 
+    def test_a_file_that_pdfmd_wrote_is_not_proposed_and_no_candidate_is_opened_twice(self):
+        from pdfmd_buildinfo.record import output_fingerprint, output_key
+        from pdfmd_serve.commands import serve_main_document
+
+        session = self.tied_session()
+        records = self.root / ".cache" / "pdfmd" / "builds" / "one"
+        records.mkdir(parents=True)
+        copy, source = self.root / "other.md", self.root / "report.md"
+        (records / "20261225-100000-ok.log").write_text(
+            f"pdfmd build record\nwritten:   {output_key(copy)} {output_fingerprint(copy)}\nsource:    {output_key(source)}\n",
+            encoding="utf-8")
+        opened = []
+        original = Path.open
+
+        def track(path, *args, **kwargs):
+            opened.append(path.name)
+            return original(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", new=track):
+            main, _, tied = serve_main_document(self.root)
+        self.assertEqual((main, tied), (source.resolve(), []))
+        self.assertNotIn("report.md", opened, "ranked by the text that was read under the folder's checks")
+        copy.write_text("Mine now.\n", encoding="utf-8")
+        self.assertEqual(session.handle("GET", "/api/project")[1]["mainCandidates"], ["other.md", "report.md"])
+
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_main_ranking_excludes_the_direct_routes_private_folders(self):
         session = self.tied_session()

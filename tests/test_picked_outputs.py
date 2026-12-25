@@ -2,6 +2,7 @@
 same choice (by the build records). A named file always builds, and an output whose source is elsewhere is a document like any other."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -59,6 +60,36 @@ class PickedOutputs(unittest.TestCase):
                 self.assertNotIn("WARN", text)
                 self.assertIn("AUTO MD    source.md", self.run_pdfmd("--newest", "--to", "html"))
                 self.assertIn("AUTO MD    source.md", self.run_pdfmd("#part", "--to", "html"))
+
+    def proposed(self):
+        """The document that Colophon and the studio propose for the folder, and the ones they offer when there is a tie."""
+        answer = json.loads(self.run_pdfmd("--api", "GET", "/api/project"))
+        return answer["main"], answer["mainCandidates"]
+
+    def test_the_studio_proposes_what_a_bare_run_builds(self):
+        for extra in ((), ("--cache-location", "document")):
+            with self.subTest(extra=extra):
+                copy = self.export("copy.md", *extra)
+                self.assertEqual(self.proposed(), ("source.md", []))
+        copy.write_text(copy.read_text(encoding="utf-8") + "\nMine.\n", encoding="utf-8")
+        os.utime(copy, (self.source.stat().st_mtime + 60,) * 2)
+        self.assertEqual(self.proposed(), ("copy.md", []), "changed by hand: a source again")
+
+    def test_the_studio_does_not_offer_a_copy_in_a_tie(self):
+        self.export()
+        self.write("other.md", "Other.\n")
+        self.write(".pdfmd/ranking.yaml", "by: [priority]\n")
+        self.assertEqual(self.proposed(), (None, ["other.md", "source.md"]))
+
+    def test_the_studio_proposes_a_copy_whose_source_is_not_a_choice(self):
+        self.source.write_text("---\npriority: never\n---\n\n# Source\n", encoding="utf-8")
+        self.export()
+        self.assertEqual(self.proposed(), ("copy.md", []))
+        self.assertIn("builds copy.md", self.run_pdfmd("--which"))
+        self.source.rename(self.root / "source.md")
+        self.write("aaa.md", "Older.\n")
+        os.utime(self.work / "aaa.md", (1, 1))
+        self.assertEqual(self.proposed(), ("copy.md", []), "its source is elsewhere")
 
     def test_an_output_changed_by_hand_is_a_source_again(self):
         copy = self.export()

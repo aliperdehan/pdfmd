@@ -64,7 +64,7 @@ def serve_main_document(folder: Path) -> tuple[Path | None, str, list[Path]]:
         return None, "there is no Markdown file in the folder", []
     if len(files) == 1:
         return files[0], "the only Markdown file in the folder", []
-    from pdfmd_ranking import Candidate, Ranking, RankingError, choose
+    from pdfmd_ranking import MISSING, Candidate, Ranking, RankingError, choose
     try:
         layers, own = core.ranking_layers(files, document_options=options, modified=modified)
         ranking = Ranking.from_layers(layers)
@@ -80,6 +80,12 @@ def serve_main_document(folder: Path) -> tuple[Path | None, str, list[Path]]:
     for path in sources:
         value, where = core.document_priority(path, head=heads[path])
         ranked.append(Candidate(path, value, where or "priority", modified[path]))
+    # Without the outputs pdfmd made from another document that may be proposed here, as bare `pdfmd` does (`source_markdown`). Its
+    # `skip_never` would open the files again, so the priorities read above say which documents are left out.
+    builds = core.load_package("pdfmd_buildinfo.build")
+    allowed = [item.path for item in ranked if item.value is MISSING or ranking.read(item.value).kind != "excluded"]
+    kept = builds.without_copies(sources, builds.written_outputs(files), allowed)
+    ranked = [item for item in ranked if item.path in kept]
     choice = choose(ranked, ranking, show=core.display_path)
     if choice.winner is None:
         return None, choice.error or "no document is ranked first", choice.tied

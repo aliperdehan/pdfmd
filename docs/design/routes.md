@@ -460,7 +460,7 @@ once with inkmd and found without effect on the page. A key outside that list is
 but does not accuse one that was applied. `kit` is outside it, because the metadata of a kit is read.
 
 ### Written outputs outside batch runs
-Partly built. A bare `pdfmd`, `pdfmd '#section'`, `--newest`, `--which` and the folders of `-r` leave out a file that the
+Built. A bare `pdfmd`, `pdfmd '#section'`, `--newest`, `--which` and the folders of `-r` leave out a file that the
 retained build records say pdfmd wrote, nobody changed since, and that was made from another candidate of the same run
 (3.35.113): `report.md`'s own `--to gfm` copy, or the last output of `-r` over the same folder. A written file whose
 source is elsewhere (`ch1.md` made from `one.html`), or is `priority: never` or excluded, is a document like any other. A
@@ -472,7 +472,9 @@ Batch runs leave out every written file, wherever its source is. A file named on
 `--no-auto priority` lists every file. A record that is gone (`build-log: off`, or more than `build-log-keep` newer
 builds) proves nothing, so its output is a candidate again.
 
-Not built: the document that Colophon proposes for a folder (lib/pdfmd_serve/commands.py) is ranked without the records.
+The document that Colophon and the studio propose for a folder, and the ones they offer in a tie, follow the same rule
+(3.35.127, `serve_main_document()` in lib/pdfmd_serve/commands.py). It reads the records for every answer, so a build made
+meanwhile counts: 300 records add about 9 ms to an answer. The proposal says nothing when it is a file pdfmd wrote.
 
 ### `tex-resources` in `--check`
 Not built: `--check` does not report a file named by the author's own macro that no search folder reaches.

@@ -40,7 +40,6 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] Classify the user guide's Pandoc gaps and closed won't-fix requests as done, worth doing or refused [routes.md: Pandoc user-guide gap audit]
 - [ ] A route for newer Eisvogel versions (`--install eisvogel` copies the bundled one) [kits.md: Newer Eisvogel versions]
 - [ ] Term-paper gaps: decide the backend and dictionary for opt-in en-GB/en-US spelling [flavour.md: Spelling check]
-- [ ] Fix: the document Colophon proposes for a folder can be a Markdown file that pdfmd wrote itself; use the build records there too, as bare `pdfmd` does [routes.md: Written outputs outside batch runs]
 - [ ] Add target PDF version selection; the header after shrinking is right with qpdf, not tried with pikepdf and mutool [routes.md: A target PDF version]
 - [ ] Fix: with `--cache` a missing image stops every LaTeX engine; without it the build only warns [routes.md: A missing image with the build cache]
 - [ ] Opt-in local assistant after the documentation programme and a stable API: fine-tuned model, public weights and training data; or a local-model tool as a kit for Colophon [agents.md: Local assistant]
