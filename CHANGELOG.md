@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.224c — 2026-12-26 — Colophon 0.5.119
+
+Pre-edit state: commit `b35be137`.
+
+- The page's self-test waits for what a picked file does (the text changes or a question
+  opens, two seconds at most) instead of 80 ms: on a busy Mac of GitHub Safari was slower
+  and the test of a picture's caption failed. The page itself is unchanged.
+
 ## v3.35.224b — 2026-12-26
 
 Pre-edit state: commit `998f96a2`.
