@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using Microsoft.Web.WebView2.Core;
@@ -38,6 +39,12 @@ public partial class MainWindow
             {
                 var command = root.TryGetProperty("command", out var c) ? c.GetString() : null;
                 if (command == "openFolder") await ChooseFolderAsync();
+                else if (command == "closeWindow") Close();      // asks about unsaved text and a running build, as the window's own button does
+                return;
+            }
+            if (type == "openFile")
+            {
+                OpenInOwnApp(root.TryGetProperty("path", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null);
                 return;
             }
             if (type != "state") return;
@@ -134,6 +141,25 @@ public partial class MainWindow
         try { Process.Start(new ProcessStartInfo(new Uri(address).AbsoluteUri) { UseShellExecute = true }); } catch { }
     }
 
+    /// <summary>The files this window would have given to another program while it ran under <c>--smoke</c>.</summary>
+    internal List<string> OutsideFiles { get; } = new();
+
+    /// <summary>Opens a file of the project in its own app. What is not a document, or could not be opened, is shown in its folder.</summary>
+    private void OpenInOwnApp(string? path)
+    {
+        if (_folder is null || OwnApp.Inside(_folder, path) is not { } file) return;
+        var document = OwnApp.IsDocument(file);
+        if (IsSmoke) { OutsideFiles.Add(Path.GetFileName(file) + (document ? " opens" : " in its folder")); return; }
+        if (document)
+        {
+            try { Process.Start(new ProcessStartInfo(file) { UseShellExecute = true })?.Dispose(); return; }
+            catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 1223) { return; }      // the person said no to a question of Windows
+            catch { }
+        }
+        var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        try { Process.Start(new ProcessStartInfo(explorer, "/select,\"" + file + "\"") { UseShellExecute = false })?.Dispose(); } catch { }
+    }
+
     internal async Task<bool?> EvalBoolAsync(string script, TimeSpan? limit = null)
     {
         var raw = await EvalAsync(script, limit);
@@ -179,11 +205,12 @@ public partial class MainWindow
       postMessage: function (m) { window.chrome.webview.postMessage(m); }
     };
   }
-  // What this window can do for the page: open a folder (the File menu entry) and draw the tabs. The page builds through the server
+  // What this window can do for the page: open a folder (the File menu entry), draw the tabs, close,
+  // and give a file that is no text to its own app. The page builds through the server
   // (POST /api/build), as in a browser. The key that opens a folder
   // is a setting (OpenFolderKey), found by its position (e.code) so a Russian or Greek layout works; Ctrl+B is Bold in the page.
   window.__colophonHost = {
-    openFolder: true, tabs: true,
+    openFolder: true, tabs: true, closeWindow: true, openFiles: true,
     keys: { openFolder: @@CHORD@@ }, openFolderLabel: @@LABEL@@
   };
   // The page keeps its settings in localStorage, which belongs to the origin and so to the port of this run's server. The window

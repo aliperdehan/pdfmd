@@ -75,6 +75,45 @@ internal static class SelfTest
             True(target.Error is not null, "an error was expected");
         });
 
+        Check("a file for its own app: documents, pictures, sound, film and fonts open, everything else is only shown", () =>
+        {
+            foreach (var name in new[] { "a.docx", "A.DOCX", "b.c.xlsx", "p.png", "s.mp3", "f.mp4", "t.ttf", "run.exe.pdf" }) True(OwnApp.IsDocument(name), name + " opens");
+            foreach (var name in new[] { "a.exe", "a.docx.exe", "a.bat", "a.cmd", "a.ps1", "a.js", "a.vbs", "a.lnk", "a.msi", "a.scr", "a.hta", "a.url", "a.reg",
+                "a.docm", "a.svg", "a.html", "a.zip", "a.iso", "docx", "a", "a.", ".docx.lnk" }) True(!OwnApp.IsDocument(name), name + " is only shown");
+        });
+
+        Check("a file for its own app: only a file inside the project, links followed", () =>
+        {
+            var dir = Scratch();
+            var project = Path.Combine(dir, "project");
+            var link = Path.Combine(project, "way out");
+            var within = Path.Combine(project, "way in");
+            try
+            {
+                foreach (var folder in new[] { Path.Combine(project, "parts, & more"), Path.Combine(dir, "project-2") }) Directory.CreateDirectory(folder);
+                foreach (var name in new[] { @"project\a.docx", @"project\parts, & more\б.docx", @"project-2\other.docx" }) File.WriteAllText(Path.Combine(dir, name), "x");
+                foreach (var (from, to) in new[] { (link, Path.Combine(dir, "project-2")), (within, Path.Combine(project, "parts, & more")) })
+                {
+                    using var made = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/d /c mklink /J \"" + from + "\" \"" + to + "\"")
+                        { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+                    made.WaitForExit(20000);
+                    True(File.Exists(Path.Combine(from, from == link ? "other.docx" : "б.docx")), "the junction " + from + " was not made");
+                }
+                Equal(Path.Combine(project, "a.docx"), OwnApp.Inside(project, "a.docx"), "a file at the top");
+                Equal(Path.Combine(project, "a.docx"), OwnApp.Inside(project + "\\", "parts, & more/../a.docx"), "a way round that stays inside");
+                Equal(Path.Combine(project, "parts, & more", "б.docx"), OwnApp.Inside(project, "parts, & more/б.docx"), "a file in a subfolder");
+                Equal(Path.Combine(project, "parts, & more", "б.docx"), OwnApp.Inside(project, "way in/б.docx"), "a link that stays inside");
+                foreach (var path in new[] { null, "", " ", ".", "missing.docx", "parts, & more", "../project-2/other.docx", "..\\project-2\\other.docx", "way out/other.docx",
+                    Path.Combine(project, "a.docx"), "/a.docx", "//localhost/c$/a.docx", @"\\?\" + Path.Combine(project, "a.docx"), "a.docx:stream", "a.docx::$DATA", "NUL", "a\0.docx" })
+                    Equal(null, OwnApp.Inside(project, path), "'" + path + "'");
+            }
+            finally
+            {
+                foreach (var one in new[] { link, within }) if (Directory.Exists(one)) Directory.Delete(one);      // the link itself, not what it leads to
+                Directory.Delete(dir, true);
+            }
+        });
+
         Check("pdfmd: a .cmd on COLOPHON_PDFMD runs through cmd.exe", () =>
         {
             var dir = Scratch();

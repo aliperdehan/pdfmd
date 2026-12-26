@@ -16,7 +16,7 @@ Mac app's:
 - `Window/`: the window, its place on the screen and its light and dark colours. `MainWindow` is one class in three files: the window
   itself, `.Page` (what it exchanges with the page), and `.Closing` (saving and asking before a folder or the window goes).
 - `Server/`: `pdfmd --serve`, and the job object that ends it and its builds with the window.
-- `Page/`: the page's kept settings and the addresses it may open.
+- `Page/`: the page's kept settings, the addresses it may open, and the files it may give to their own app.
 - `Checks/`: `--selftest` and `--smoke`.
 
 ## Build and run
@@ -47,6 +47,11 @@ Building is the page's and the server's, as in a browser: Build, Stop, the log, 
 The window only hears that a build runs (`building` in the page's state) and asks before it closes, or opens another folder, over
 one; the build then ends with its server. The shell takes no key but the one that opens a folder (and F3, Find Next, where the page leaves it alone): Ctrl+B is Bold and Ctrl+R is
 Reload in the page, and they reach it.
+
+A file that is no text (a Word file, an archive) has a button in the page that gives it to its own app (`OwnApp.cs`). The window takes only
+files inside the project, links followed, and opens only the kinds in its list: documents, pictures, sound, film and fonts. Anything
+else is selected in Explorer. For a document without an app Windows asks which one to use. Close Window in the page's File menu, and Close Tab on the last tab,
+close the window as its own button does.
 
 Light and dark follow Windows and update live; the window's size and position are remembered between runs. Closing with
 unsaved changes asks first, using the page's own answer when it can answer, otherwise the last state it reported.
@@ -102,7 +107,7 @@ It is not signed, so Windows SmartScreen warns when it is started.
     colophon-win.exe --selftest
 
 runs the checks that need no window: the command line, pdfmd's location and child environment,
-window placement, settings, key bindings and the child job.
+window placement, settings, key bindings, the files that may open in their own app and the child job.
 
 `--smoke` runs a real page through `pdfmd --serve`, saves an edit, builds through the page's own Build and checks the page's PDF and Log tabs, the engine passed to pdfmd, a failed build, Stop, and closing over a build;
 it uses a scratch project and never a real document. `--smoke-crash` simulates a crash for the job-object check
