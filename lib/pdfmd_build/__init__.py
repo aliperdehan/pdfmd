@@ -1524,7 +1524,7 @@ def _convert_one_recorded(md_path: Path, out_dir: Path | None, presentation: boo
     from pdfmd_crop.build import prepare as prepare_crop
     try:
         # Asked before the work: an engine would notice it only at the end, and its failure would look like the engine's own.
-        if output_file is not None and target_format != core.ASSEMBLED_FORMAT and (problem := locked_output(output_file)):
+        if output_file is not None and target_format != core.ASSEMBLED_FORMAT and (problem := locked_output(output_file, [md_path, *(extra_inputs or [])])):
             return md_path, False, problem
         with prepare_crop(md_path, output_file, metadata_list, target_format, verbose,
                           variables=variables, report=bool(core.REPORT_BUILD.get("files"))) as crop:

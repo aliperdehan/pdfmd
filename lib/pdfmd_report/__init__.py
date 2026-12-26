@@ -216,7 +216,7 @@ def _run(core, *, records, unread,
     preview = args.json and args.dry_run
     if not preview:
         stale.remember_build(output, export, sources=[*files, *unread_files])
-        if (export is None or export.keep_pdf) and (problem := locked_output(output)):
+        if (export is None or export.keep_pdf) and (problem := locked_output(output, [*files, *unread_files, *left_out])):
             emit("error", "output-locked", f"ERROR  {problem}", file=sys.stderr)
             raise SystemExit(1)
         if unread_files or left_out:

@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.209 — 2026-12-26 — a write-protected source is called a source
+
+Pre-edit state: commit `45d0c192`.
+
+- An output that is one of the sources is called that again when it cannot be written
+  over: "a.md is the source itself; the gfm output would replace it. Give another name
+  with -o". Since v3.35.204 the check for a locked output came first, and it said to close
+  the file in the other program and try again, which would not have helped.
+  `locked_output()` takes the build's sources and leaves them to the refusal that knows
+  them; for a single file, for `-r` in both modes, and for a chapter that cannot be read
+  and was left out.
+- GitHub's Pandoc jobs found it (`test_a_file_without_permission`): that module had not
+  been run after v3.35.204. New test: a write-protected source as the output of a build
+  alone and of a report, named first and last.
+
 ## v3.35.208b — 2026-12-26 — Colophon 0.5.69
 
 Pre-edit state: commit `2f37217f`.

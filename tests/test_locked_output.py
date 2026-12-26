@@ -50,7 +50,10 @@ class Question(Folder):
         self.assertEqual((free.read_text(encoding="utf-8"), free.stat().st_mtime), ("mine", 1_700_000_000), "the question changes nothing")
         self.assertIsNone(pdfmd_base.locked_output(self.folder / "new.pdf"))
         self.assertIsNone(pdfmd_base.locked_output(self.folder))
-        self.assertEqual(pdfmd_base.locked_output(self.protected("old.pdf")), SAID.format("old.pdf"))
+        old, other = self.protected("old.pdf"), self.folder / "other.md"
+        self.assertEqual(pdfmd_base.locked_output(old), SAID.format("old.pdf"))
+        self.assertEqual(pdfmd_base.locked_output(old, [other, free]), SAID.format("old.pdf"))
+        self.assertIsNone(pdfmd_base.locked_output(old, [other, old]), "a source is refused elsewhere, in words of its own")
 
     def test_windows_is_asked_again_for_a_moment(self):
         path = self.folder / "a.pdf"
@@ -142,6 +145,19 @@ class Builds(Folder):
                 self.write("a.md", f"---\npdfmd-options: {{report-build: {mode}}}\n---\n\n# A\n")
                 self.write("b.md")
                 self.refused(f"{mode}.html", "-r", "a.md", "b.md", "-t", "html", "-o", f"{mode}.html")
+
+    @unittest.skipUnless(pdfmd.which("pandoc"), "needs Pandoc")
+    def test_a_source_that_is_write_protected_is_called_a_source(self):
+        """Closing it and trying again would be the wrong advice."""
+        self.write("b.md")
+        old = self.protected("a.md")
+        for words in (("a.md", "-o", "a.md"), ("-r", "a.md", "b.md", "-o", "a.md"), ("-r", "b.md", "a.md", "-o", "a.md")):
+            with self.subTest(words=words):
+                done, _ = self.build(*words, "-t", "gfm")
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn("a.md is the source itself", done.stderr)
+                self.assertNotIn("cannot be replaced", done.stderr)
+                self.assertEqual(old.read_text(encoding="utf-8"), "mine")
 
     @unittest.skipUnless(pdfmd.which("pandoc"), "needs Pandoc")
     def test_the_other_documents_of_a_batch_are_built(self):
