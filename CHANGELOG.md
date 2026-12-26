@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.210c — 2026-12-26
+
+Pre-edit state: commit `597a62b8`.
+
+- Tests: the line that skips `LivePreview` without Pandoc had slipped to the class put in
+  before it in 3.35.209c, so that test failed on every machine without Pandoc. The page's
+  self-test asked the wrong element whether only words can be selected in a PDF: Firefox
+  calls a child of a locked box "auto", though it is locked. Neither was a fault of the
+  page. `test_web`, `test_serve`, `test_serve_jobs`, `test_outline`, `test_syntax_table`
+  and `test_command_table` were run without Pandoc as well. Firefox itself was not tried
+  here; GitHub's run does.
+
 ## v3.35.210b — 2026-12-26 — Colophon 0.5.85
 
 Pre-edit state: commit `2fe65be6`.

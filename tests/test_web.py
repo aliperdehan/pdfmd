@@ -721,7 +721,6 @@ const plainOf = v => JSON.parse(JSON.stringify(v));
 ''')
 
 
-@unittest.skipUnless(NODE and shutil.which("pandoc"), "needs node and Pandoc")
 @unittest.skipUnless(NODE, "needs Node.js")
 class WordsInAPdf(unittest.TestCase):
     def test_a_match_is_what_a_person_reads(self):
@@ -746,6 +745,7 @@ is(lines("x y"), "  "); is(lines("x y"), ""); is([], "x"); is(lines("x"), "xx");
         self.assertEqual(done.returncode, 0, done.stderr)
 
 
+@unittest.skipUnless(NODE and shutil.which("pandoc"), "needs node and Pandoc")
 class LivePreview(unittest.TestCase):
     def test_reverting_to_original_renders_that_exact_source(self):
         script = r'''
