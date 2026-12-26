@@ -346,8 +346,8 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
         script = r'''
 S.project = {main: "a.md", tree: []}; S.exports = []; S.editor = {kind: "codemirror"}; S.layout = "focus"; S.sideOpen = true; S.panel = "files";
 const mac = process.env.PLATFORM === "MacIntel", rows = id => menuItems(id).map(r => r === "-" ? r : r.label + (r.keys ? " " + r.keys : "") + (r.check ? " ✓" : "")).join("|");
-assert.equal(rows("file"), mac ? "New Tab|-|Close Tab ⌥⌘W|Save ⌘S|-|Export As|-|Build ⌘↩|Build the Whole Document ⇧⌘↩|Pin as the Main Document|-|Settings… ⌘,"
-  : "New Tab|-|Close Tab Ctrl+Alt+W|Save Ctrl+S|-|Export As|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|Pin as the Main Document|-|Settings… Ctrl+,", "a browser keeps the key of a new tab for itself");
+assert.equal(rows("file"), mac ? "New Tab|-|Close Tab ⌥⌘W|Save ⌘S|-|Export As|Print PDF… ⌘P|-|Build ⌘↩|Build the Whole Document ⇧⌘↩|Pin as the Main Document|-|Settings… ⌘,"
+  : "New Tab|-|Close Tab Ctrl+Alt+W|Save Ctrl+S|-|Export As|Print PDF… Ctrl+P|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|Pin as the Main Document|-|Settings… Ctrl+,", "a browser keeps the key of a new tab for itself");
 assert.equal(rows("help"), "About Colophon");
 assert.equal(rows("format").split("|").slice(0, 4).join("|"), mac ? "Bold ⌘B|Italic ⌘I|Code ⇧⌘E|-" : "Bold Ctrl+B|Italic Ctrl+I|Code Ctrl+Shift+E|-");
 assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Sidebar (⌥⌘S|Ctrl\+\\) ✓\|Files and Outline ✓\|-\|Reload/);

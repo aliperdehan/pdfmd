@@ -985,7 +985,7 @@
   const COMMANDS = {
     "app.about": about, "app.settings": () => setPanel("settings"),
     "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
-    "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true), "file.pinMain": () => pinMain(),
+    "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true), "file.pinMain": () => pinMain(), "file.print": () => printPdf().catch(e => toast(e.message, 4500)),
     "edit.undo": () => (pdfHere() || S.editor).undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": () => (pdfHere() ? pdfHere().askPage() : goToLine()), "edit.findAll": () => setPanel("search"),
     "edit.find": () => (pdfHere() ? pdfHere().find() : S.find.open()), "edit.replace": () => (pdfHere() ? pdfHere().find() : S.find.open(true)), "edit.findNext": () => (pdfHere() ? pdfHere().next(1) : S.find.go(1)), "edit.findPrevious": () => (pdfHere() ? pdfHere().next(-1) : S.find.go(-1)),
     "edit.findSelection": () => (pdfHere() ? pdfHere().find(String(getSelection())) : S.find.useSelection()),
@@ -1034,6 +1034,18 @@
     if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && (e.target.closest("#editor") || (zooms(id) && pdfHere()))))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
     e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
     if (!e.repeat || zooms(id)) COMMANDS[id]();                                                         // a key that is held down is pressed once (a second Build would be Stop)
+  }
+  // Print PDF: the one in front, with its marks, else the one the last build made. A browser prints a PDF in a frame; the Mac's web view cannot, its window does.
+  async function printPdf() {
+    const here = pdfHere(), path = file()?.view === "pdf" ? S.cur : api.pdfPath();
+    if (!path) { toast("There is no PDF to print yet: build one first", 4000); return; }
+    if (here?.dirty() && !(await here.save())) { toast("Not printed: the marks in " + path + " are not saved yet", 4500); return; }
+    if (window.NATIVE && !window.__colophonHost) { window.NATIVE.post({ type: "print", path }); return; }
+    const url = await api.rawUrl(path); if (!url) { toast("The demo has no PDF to print"); return; }
+    $("#printFrame")?.remove();
+    const frame = el("iframe", { id: "printFrame", title: "Printing", src: url + "&v=" + Date.now(), tabIndex: -1 }); frame.setAttribute("aria-hidden", "true");
+    frame.onload = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { window.open(url, "_blank", "noopener"); } };      // a browser whose viewer may not be told to print: a tab of its own
+    document.body.append(frame);
   }
   // Reload: what is on disk is read again (a file with changes that are not saved asks which to keep) and the result beside the text is made anew.
   async function reload() {

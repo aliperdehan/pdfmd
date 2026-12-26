@@ -3486,6 +3486,7 @@ window.FIXTURES = {
      "file.revert",
      "-",
      "file.export",
+     "file.print",
      "-",
      "file.build",
      "file.buildWhole",
@@ -3700,6 +3701,15 @@ window.FIXTURES = {
     "title": "Export As",
     "in": [
      "text",
+     "studio"
+    ]
+   },
+   "file.print": {
+    "title": "Print PDF…",
+    "mac": "⌘P",
+    "in": [
+     "text",
+     "pdf",
      "studio"
     ]
    },

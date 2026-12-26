@@ -58,6 +58,19 @@ enum PDFSmoke {
         let fullBytes = try! Data(contentsOf: URL(fileURLWithPath: path))
         try! fullBytes.write(to: doc1)
         guard let source = PDFDocument(url: doc1), source.pageCount >= 3 else { print("FAIL the file needs at least 3 pages"); exit(1) }
+
+        do {        // printing, into a file and without a panel
+            let printed = dir.appendingPathComponent("printed.pdf"), closed = dir.appendingPathComponent("closed.pdf"), info = NSPrintInfo()
+            defer { for u in [printed, closed] { try? fm.removeItem(at: u) } }
+            info.jobDisposition = .save
+            info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = printed
+            let job = PDFPrint.operation(source, title: "doc.pdf", info: info)
+            job?.showsPrintPanel = false; job?.showsProgressPanel = false
+            let ran = job?.run() ?? false, pages = PDFDocument(url: printed)?.pageCount
+            check("a PDF is printed, every page of it", ran && pages == source.pageCount && job?.jobTitle == "doc.pdf", "\(pages ?? 0) of \(source.pageCount)")
+            source.write(to: closed, withOptions: [.userPasswordOption: "a", .ownerPasswordOption: "b"])
+            check("one that is locked is not", PDFDocument(url: closed).map { $0.isLocked && PDFPrint.operation($0, title: "") == nil } ?? false)
+        }
         let pages = source.pageCount
         let cut = PDFDocument(url: doc1)!
         cut.removePage(at: pages - 1)

@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.209f — 2026-12-26 — Colophon 0.5.75
+
+Pre-edit state: commit `e29fe68f`.
+
+- Print PDF… in the File menu (Command-P, Ctrl+P), in the page and in the Mac's windows;
+  nothing of Colophon could print before. With a PDF in front that PDF is printed, and in
+  the page its marks are saved first (it is not printed when they cannot be). With a text
+  in front the PDF of its last build is printed, on the Mac also one that stands beside
+  the file; without a PDF the page says to build one, and the Mac's row is grey.
+- A browser prints the file in a frame of its own; one whose viewer may not be told to
+  print gets the PDF in a new tab. The Mac's web view cannot print a PDF, so its window
+  does it with the system's panel (`gui/mac/Sources/PDF/PDFPrint.swift`): pages keep their
+  size and are made smaller only where the paper is. A locked PDF, or one whose author
+  forbids printing, says so.
+- Tests: four checks in the page's self-test, two in `--smoke-pdf` (14 of 14 pages printed
+  into a file; a locked one refused), and the two lists of the File menu. In Edge with a
+  real server the frame held the PDF and took the call. Not verified: paper, and the print
+  panels themselves, in any window.
+- `--smoke-web` failed on a busy Mac: the page saved a text by itself before the check
+  that needs an unsaved one, the page was left, and ten later checks fell with it. The
+  check now stops the autosave while it needs that.
+
 ## v3.35.209e — 2026-12-26 — Colophon 0.5.74
 
 Pre-edit state: commit `0bcf2bc6`.

@@ -8,7 +8,7 @@
     {"id": "file", "title": "File", "items": [
       "file.new", "file.newTab", "file.open", "file.openFolder", "file.demo", "file.recent",
       "-", "file.close", "file.closeTab", "file.save", "file.saveAs", "file.revert", "-",
-      "file.export", "-", "file.build", "file.buildWhole", "file.pinMain"]},
+      "file.export", "file.print", "-", "file.build", "file.buildWhole", "file.pinMain"]},
     {"id": "edit", "title": "Edit", "items": [
       "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste",
       "edit.selectAll", "-", "edit.find", "edit.findNext", "edit.findPrevious", "edit.replace", "edit.findSelection",
@@ -51,6 +51,7 @@
     "file.saveAs": {"title": "Save As…", "mac": "⇧⌘S"},
     "file.revert": {"title": "Revert to Saved", "in": ["text"]},
     "file.export": {"title": "Export As", "in": ["text", "studio"]},
+    "file.print": {"title": "Print PDF…", "mac": "⌘P", "in": ["text", "pdf", "studio"]},
     "file.build": {"title": "Build", "mac": "⌘Return", "in": ["text", "studio"]},
     "file.buildWhole": {"title": "Build the Whole Document", "mac": "⇧⌘Return", "in": ["text", "studio"]},
     "file.pinMain": {"title": "Pin as the Main Document", "in": ["studio"]},

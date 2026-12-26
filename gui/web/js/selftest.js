@@ -155,7 +155,7 @@
     S.editor.setSelection(t0.length); inText("ç", "KeyC", { altKey: true }); const fenced = S.editor.getText(); inText("z", "KeyZ"); await sleep(20);
     check("a key with Alt puts in a code block, on lines of its own, and Undo is the editor's own", fenced === t0 + "\n\n```\n\n```" && S.editor.getText() === t0, JSON.stringify(S.editor.getText().slice(-12)));
     $$(".menu").find(b => b.dataset.menu === "file").click();
-    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Build,Build the Whole Document,Pin as the Main Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
+    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Print PDF…,Build,Build the Whole Document,Pin as the Main Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘P ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+P Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
     closeAll();
 
     // links in the live view: a click must never leave the page
@@ -446,6 +446,12 @@
     $("#rail [data-panel=settings]").click(); await sleep(60);
     const tabs = $$("#side .stabs button").map(b => b.textContent);
     check("settings: the Popup tab (Mac only) is not offered in the browser, nor the Mac-only rows of other tabs", tabs.includes("Editor") && tabs.includes("Live view") && !tabs.includes("Popup") && !S.schema.filter(x => x.platforms.length === 1 && x.tab !== "Popup").some(x => $(`#side .field[data-key="${x.key}"]`)), tabs.join());
+    { const native = window.NATIVE, host = window.__colophonHost, builtOne = api.pdfPath, sent = [], f = S.files[S.cur]; window.NATIVE = { post: m => { if (m.type === "print") sent.push(m.path); } }; window.__colophonHost = undefined;
+      window.appCommand("file.print"); await sleep(20); check("without a PDF, Print says what to do", !sent.length && /build one first/.test($("#toast").textContent), $("#toast").textContent);
+      api.pdfPath = () => "out/built.pdf"; window.appCommand("file.print"); await sleep(20); check("a document's print is the PDF of its last build", sent.join() === "out/built.pdf", sent.join());
+      const view = f.view; let order = [], saves = true; f.view = "pdf"; Object.defineProperty(f, "pdf", { configurable: true, writable: true, enumerable: false, value: { dirty: () => true, save: async () => { order.push("saved"); return saves; } } });
+      window.appCommand("file.print"); await sleep(20); check("a PDF in front is printed itself, its marks saved first", order.join() === "saved" && sent[1] === S.cur, sent.join()); saves = false; window.appCommand("file.print"); await sleep(20); check("... and not without them", sent.length === 2 && /not saved yet/.test($("#toast").textContent));
+      delete f.pdf; f.view = view; api.pdfPath = builtOne; window.NATIVE = native; window.__colophonHost = host; }
     { const shown = tabs.filter(t => t !== "Shortcuts").flatMap(t => { $$("#side .stabs button").find(b => b.textContent === t).click(); return $$("#side .field .help").map(h => h.textContent); });
       check("... and no row speaks of a Mac", shown.length > 20 && !shown.some(h => /this Mac|Finder|the Dock/.test(h)), shown.filter(h => /this Mac|Finder|the Dock/.test(h)).join(" | ")); }
     { const own = S.schema.filter(x => x.platforms.includes("browser")), bare = own.filter(x => AppSettings.label(x) === x.key || /[0-9a-z] = /.test(AppSettings.sentence(x)) || (x.kind === "choice" && !/^(theme|category)/.test(x.key) && x.choices.some(c => AppSettings.nameOf(x, c) === c))).map(x => x.key);
