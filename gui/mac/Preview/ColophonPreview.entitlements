@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The sandbox, and three openings: Colophon's settings and the folders with the person's colour themes, to read; and the network, without which macOS starts no web view
+     at all. The page allows itself no address (its Content-Security-Policy), and the document's text never becomes HTML. -->
+<plist version="1.0"><dict>
+<key>com.apple.security.app-sandbox</key><true/>
+<key>com.apple.security.files.user-selected.read-only</key><true/>
+<key>com.apple.security.network.client</key><true/>
+<key>com.apple.security.temporary-exception.shared-preference.read-only</key><array><string>io.github.aliperdehan.pdfmdedit</string></array>
+<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key><array><string>/Library/Application Support/pdfmdedit/Themes/</string><string>/Library/Application Support/CotEditor/Themes/</string></array>
+</dict></plist>

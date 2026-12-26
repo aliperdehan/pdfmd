@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.224d — 2026-12-26 — Colophon 0.5.120
+
+Pre-edit state: commit `44124882`.
+
+- **Finder's preview at the space bar shows Markdown and YAML.** A Markdown file is shown as it
+  will look, with a switch to its source in the editor's colours, at the same place of the
+  text; YAML is shown coloured. Headings, lists, tables with captions, code, footnotes,
+  callouts, everyday LaTeX math and `\ce{}` are drawn; pictures, TeX, grid tables and blocks
+  that pdfmd fills in are named and stand as written.
+- It is an extension inside `Colophon.app` (`gui/mac/Preview`, built by `gui/mac/preview.sh`
+  without Xcode, in the sandbox) with a page of its own, `gui/web/preview`, which other
+  systems can use later. Nothing of a document becomes HTML and the page allows no address.
+- Settings, page Space Bar: what is shown first, font, size, line height, width, background,
+  metadata, single line breaks, the size of the source, how much of a long file is read.
+- `build.sh --install` registers the app, so that macOS knows the extension.
+- Tests: `test_preview` (the renderer under node, 4,000 random texts, long runs of one sign, the
+  defaults against the Settings window) and `pdfmdedit --smoke-preview` (the page in the
+  extension's web view), also on GitHub. The extension itself was loaded by a Quick Look
+  view that was never on the screen: Markdown and YAML came up. Not verified by hand: the
+  window in Finder. With Obsidian installed macOS asked Obsidian's preview for `.md`.
+
 ## v3.35.224c — 2026-12-26 — Colophon 0.5.119
 
 Pre-edit state: commit `b35be137`.

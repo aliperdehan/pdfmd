@@ -51,4 +51,5 @@ jobs:
           "$app" --smoke-untitled
           "$app" --smoke-save "$work/save"
           "$app" --smoke-html
+          "$app" --smoke-preview                  # the page of the preview at the space bar, and the extension in the app
           "$app" --smoke-pop

@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- What the window at the space bar shows. The program around it hands over `window.PREVIEW` before the page loads (see preview.js); nothing is fetched, no address is
+     allowed, and the document's text comes in as text. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'">
+<title>Preview</title>
+<link rel="stylesheet" href="preview.css">
+<script src="../syntax/engine.js"></script>
+<script src="../js/colours.js"></script>
+<script src="math.js"></script>
+<script src="markdown.js"></script>
+</head><body>
+<div id="switch" role="radiogroup" aria-label="View" hidden><button type="button" role="radio" data-view="preview">Preview</button><button type="button" role="radio" data-view="source">Source</button></div>
+<main id="preview" hidden></main>
+<main id="source" hidden></main>
+<script src="preview.js"></script>
+</body></html>

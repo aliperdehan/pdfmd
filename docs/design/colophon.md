@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.119; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.120; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -739,21 +739,27 @@ Partly built: Bold, Italic, Comment, Insert and Format work in the page and on t
   plain editor too.
 
 ### Quick Look extension
-Not built; wanted soon (the author, 26 December 2026: this is what "preview" means). The window that Finder opens at the space bar shows a text as it will look, for Markdown and for YAML, which
-has no preview at all today. A switch in that window changes between "the pleasant view" and the source, in the same place; side by side is refused there.
-- Tried on macOS 26.7 (December 2026) with an extension of its own type, and it works without Xcode: `swiftc -application-extension -parse-as-library -Xlinker -e -Xlinker _NSExtensionMain`, an
-  `Info.plist` with `NSExtensionPointIdentifier` `com.apple.quicklook.preview`, `codesign` ad hoc with the sandbox entitlement, `lsregister -f` for the app and `pluginkit -a` for the extension.
-  A view of its own (`QLPreviewingController`) has a switch that answers to a press; it follows light and dark by itself. An extension that only hands over HTML (`QLIsDataBasedPreview`) has no controls.
-  - The app's settings can be read with the entitlement `com.apple.security.temporary-exception.shared-preference.read-only`. A file beside the text cannot be read, so a picture is shown as its name.
-  - A `WKWebView` inside stays empty without the entitlement `com.apple.security.network.client`, although it loads nothing from the network; the page therefore needs a policy that refuses every address.
-  - A check needs no window on the screen: a `QLPreviewView` in a window that is never shown loads the extension, which says in the system's log what it did (`/usr/bin/log`; `log` alone is a zsh command).
-- The extension is sandboxed and cannot run pdfmd, Pandoc or LaTeX, so it needs a small renderer of its own; it shows headings, lists, tables, code, simple math and the front matter as a
-  coloured block, and names what it cannot show. Source and YAML take their colours from the shared syntax table.
-- Everything that shows is a setting: background, font, size, and whether the rendered text or the source comes first; light and dark follow the system by themselves.
-- The font: the system's sans by default, as Obsidian does, since the window is small and is no picture of the paper; a setting offers a serif.
-- For `.md` it competes with other apps' previews; the system decides which one is asked, and the person can turn each off in System Settings. Whether a soft line break
-  renders as a break is a setting (Pandoc's reading against Obsidian's).
-- After Markdown and YAML: `.qmd`, `.tex`, `.typ`, `.csl`, `.bib`, `.kit` and the rest that pdfmd reads. `.hst` and `.kit` are declared as plain text (Colophon 0.5.108), so macOS shows them already.
+Partly built (Colophon 0.5.120, the Mac; the author, 26 December 2026: this is what "preview" means). The window that Finder opens at the space bar shows a Markdown file as it will
+look, with a switch to its source in the same place; side by side is refused there. A YAML file has its source only, coloured.
+- **The page** is `gui/web/preview`, for every system: `markdown.js` (Pandoc's Markdown as far as a small window needs it), `math.js` (everyday LaTeX math and `\ce{}` as MathML),
+  `preview.js` (the switch, the settings), with the colours of `js/colours.js` and the shared syntax table. pdfmd and Pandoc cannot run in the sandbox. What the page cannot show (a grid
+  table, TeX, a formula with an unknown command, a block that pdfmd fills in, a picture) is named and stands as written: a formula is never shown half.
+  Compared with Pandoc on the repository's own documents, the words are the same but for raw HTML, calculator spans and highlighted code.
+- **The extension** is `gui/mac/Preview`, built by `gui/mac/preview.sh` into `Contents/PlugIns/ColophonPreview.appex` without Xcode: `swiftc -application-extension -parse-as-library -Xlinker -e
+  -Xlinker _NSExtensionMain`, signed ad hoc with the sandbox entitlement. macOS knows it once the app is registered (`lsregister -f`; `pluginkit -a` alone is not enough).
+  - It reads the file, Colophon's settings and the folders with one's own themes. A file beside the text cannot be read, so a picture is its name. An opening for that would let the
+    extension read every file of the person: not taken.
+  - A `WKWebView` inside stays empty without the entitlement `com.apple.security.network.client`, although nothing is loaded; the page's Content-Security-Policy refuses every address.
+  - Nothing of a document becomes HTML: every character is escaped, only the page's own tags come out (`tests/test_preview.py` tries 4,000 random texts).
+- **Settings** (the page Space Bar; `gui/web/preview/defaults.json` has the same defaults, and two checks compare them): what is shown first, font (the system's sans by default, as Obsidian
+  does, since the window is small and is no picture of the paper; `serif` or any font), size, line height, width, background, the size of the source, the metadata, whether a single line
+  break is kept (Pandoc's reading against Obsidian's), how much of a long file is read. Light and dark follow the system.
+- **Other apps' previews** for `.md`: macOS asks one of them and does not say which. In a trial with Obsidian installed it asked Obsidian's, also after `pluginkit -e use` for ours. The person
+  can turn one off in System Settings (General > Login Items & Extensions > Quick Look); Colophon does not touch another app's.
+- **Checks**: `tests/test_preview.py` (node), `pdfmdedit --smoke-preview` (the page in the extension's web view, the bundle and its signature; `--smoke-preview FILE --png DIR` draws both views).
+  A `QLPreviewView` in a window that is never shown loads the extension itself, which says in the system's log what it showed (`/usr/bin/log`; `log` alone is a zsh command).
+- Not built: `.qmd`, `.tex`, `.typ`, `.csl`, `.bib`, `.kit` and the rest that pdfmd reads (some have no type of their own on macOS yet); Windows' preview pane with the same page.
+  `.hst` and `.kit` are declared as plain text (Colophon 0.5.108), so macOS shows them already.
 
 ### Command line verbs
 Not built. `colophon` has render, restore, install, pandoc, check, open, export, settings and `eq`. Wished, mirroring

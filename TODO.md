@@ -175,7 +175,7 @@ is low priority.
 - [ ] Colophon's page: judge layout and look in Firefox, Safari and Chrome by the pictures of the `page` job [colophon.md: Web studio on three engines]
 - [ ] Colophon: the file icons on Windows too; settle CotEditor `.cotsyntax` compatibility [colophon.md: File icons and CotEditor compatibility]
 - [ ] Colophon: a Convert view for installed Pandoc with pdfmd features [colophon.md: Convert view]
-- [ ] Colophon: Finder's preview at the space bar for Markdown and YAML, with a switch between the rendered text and the source [colophon.md: Quick Look extension]
+- [ ] Colophon: the preview at the space bar for the other files pdfmd reads (`.qmd`, `.tex`, `.typ`, `.bib` and so on), and in Windows' preview pane [colophon.md: Quick Look extension]
 - [ ] Colophon: the text and the pane beside it can change sides [colophon.md: Studio window of panels]
 - [ ] `.mdz`: a whole project in one file, opened and saved by Colophon like a document, with its history inside; the shape of the archive [colophon.md: MDZip bundle]
 - [ ] Decide whether the three GUI plans share a server/UI codebase, and decide the Colophon name [colophon.md: 8. Decisions pending]

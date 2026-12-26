@@ -1,0 +1,18 @@
+{
+  "previewFirst": "preview",
+  "previewFont": "sans",
+  "previewSize": "14",
+  "previewLineHeight": "1.55",
+  "previewWidth": "760",
+  "previewBackground": "system",
+  "previewSourceSize": "12",
+  "previewMetadata": "1",
+  "previewBreaks": "0",
+  "previewMaxKB": "2000",
+  "fontName": "JetBrains Mono",
+  "tabWidth": "4",
+  "theme": "Anura",
+  "themeDark": "Anura (Dark)",
+  "themeCanvas": "1",
+  "themeWindow": "1"
+}

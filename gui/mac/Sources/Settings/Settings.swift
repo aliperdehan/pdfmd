@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.119"
+let appVersion = "0.5.120"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -88,6 +88,14 @@ enum Settings {
         Item(key: "htmlReloadDebounceMs", value: 300, label: "Reload pause (ms)", help: "when the HTML file changes on disk it is shown again after it has stayed unchanged for this long", tab: "HTML"),
         Item(key: "htmlCoverMs", value: 150, label: "Keep the old page for (ms)", help: "after a reload the old picture of the page stays on the screen this long after the new one has loaded (0 = at once: the page may blink)", tab: "HTML"),
         Item(key: "htmlZoomStepPercent", value: 10, label: "Zoom step (%)", help: "each Zoom In or Zoom Out changes the size of the page by this many percent", tab: "HTML"),
+        // the preview at the space bar: the same defaults stand in gui/web/preview/defaults.json (--smoke-preview compares them)
+        Item(key: "previewSize", value: 14, label: "Size of the text (px)", help: "the size of the text in Finder's preview at the space bar", tab: "Preview"),
+        Item(key: "previewLineHeight", value: 1.55, label: "Line height", help: "the height of a line in the preview, as a multiple of the size of its letters", tab: "Preview"),
+        Item(key: "previewWidth", value: 760, label: "Widest line (px)", help: "the text of the preview gets no wider than this; 0 = as wide as the window", tab: "Preview"),
+        Item(key: "previewMetadata", value: 1, label: "Show the metadata", help: "1 = the YAML front matter of a Markdown file stands above its text in the preview", tab: "Preview", kind: .flag),
+        Item(key: "previewBreaks", value: 0, label: "Keep single line breaks", help: "1 = a line break inside a paragraph is shown as one, as Obsidian does; 0 = the paragraph runs on, as Pandoc sets it", tab: "Preview", kind: .flag),
+        Item(key: "previewSourceSize", value: 12, label: "Size of the source (px)", help: "the size of the letters in the preview's source view; its font and colours are the editor's", tab: "Preview"),
+        Item(key: "previewMaxKB", value: 2000, label: "Read at most (KB)", help: "a longer file is shown up to here, and a line at its end says so", tab: "Preview"),
         Item(key: "startupWindow", value: 0, label: "A new editor window starts as", help: "0 = the plain editor; 1 = with the result beside the text (slower to open: pdfmd starts with it)", tab: "Studio", kind: .choice([0, 1])),
         Item(key: "studioPaneMode", value: 0, label: "The result shows", help: "0 = the live view (pdfmd, or pandoc alone where pdfmd cannot run; it follows the typing); 1 = the PDF of the last build (command return). The pane's switch sets it", tab: "Studio", kind: .choice([0, 1])),
         Item(key: "studioPreviewDelayMs", value: 300, label: "Pause before the live view updates (ms)", help: "the live view is made again after the typing has paused this long", tab: "Studio"),
@@ -185,6 +193,9 @@ enum Settings {
         Text(key: "pandocCommand", value: "", label: "pandoc for the preview", help: "the path of the pandoc that makes the HTML preview; empty = the first pandoc on the login shell's PATH", tab: "Studio"),
         Text(key: "htmlPreviewArguments", value: "", label: "pandoc options for the preview", help: "words added to the pandoc command of the preview, as typed in a shell (for example --citeproc --number-sections, or --lua-filter ~/x.lua); the page is made from the text of the window, in its folder", tab: "Studio"),
         Text(key: "htmlPreviewCSS", value: "", label: "Style sheet for the preview", help: "the path of a .css file that is added to the preview's own style (empty = none)", tab: "Studio"),
+        Text(key: "previewFirst", value: "preview", label: "Show first", help: "what Finder's preview at the space bar shows first for a Markdown file: preview (the text as it will look) or source; the switch in it goes to the other", tab: "Preview", kind: .options(["preview", "source"])),
+        Text(key: "previewFont", value: "sans", label: "Font", help: "the font of the preview's text: sans (the system's), serif (New York) or the name of an installed font", tab: "Preview"),
+        Text(key: "previewBackground", value: "system", label: "Background", help: "the background of the preview: system (white, or dark grey in a dark appearance), theme (the colour theme's) or #RRGGBB; two with a comma are for light and dark. Whether it is light or dark follows the system", tab: "Preview"),
         Text(key: "fileIcons", value: "colour", label: "Icons in the file list", help: "the icons of the files in the sidebar: colour (a mark for each type of file, in the colour of its group: color.fileText and so on), plain (the same marks in grey), page (the mark on a small sheet) or simple (the system's own, a sheet for most files)", tab: "Editor", kind: .options(["colour", "plain", "page", "simple"])),
         Text(key: "newFileName", value: "Untitled", label: "Name of a new document", help: "what a new, unsaved document is called (its window's title, and the name the save panel proposes: a second one is “name 2”). Empty = Untitled", tab: "Editor"),
         Text(key: "pictureFolder", value: "images", label: "Folder for pictures", help: "the folder beside the document that a picture from elsewhere is copied into (Insert > Image)", tab: "Editor"),

@@ -19,6 +19,7 @@ cp Resources/colophon "$APP/Contents/Resources/colophon"   # the command line: l
 chmod +x "$APP/Contents/Resources/colophon"   # made by ../../scripts/build_brand.py --render
 sed "s/@VERSION@/$VERSION/" Resources/Info.plist > "$APP/Contents/Info.plist"
 for icon in $(sed -n 's:.*<key>CFBundleTypeIconFile</key><string>\(.*\)</string>.*:\1:p' Resources/Info.plist | sort -u); do cp "Resources/filetypes/$icon.icns" "$APP/Contents/Resources/$icon.icns"; done
+./preview.sh "$APP" "$VERSION"   # the preview at the space bar; signed before the app around it
 codesign --force --sign - "$APP"
 echo "built $APP ($VERSION)"
 
@@ -28,6 +29,7 @@ if [[ "$1" == "--install" ]]; then
     rm -rf "$DEST/pdfmdedit.app"   # the app's name before it was called Colophon (same bundle id: two copies would fight over Open With)
     rm -rf "$DEST/Colophon.app"
     cp -R "$APP" "$DEST/Colophon.app"
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST/Colophon.app"   # the file types, and the preview at the space bar
     echo "installed $DEST/Colophon.app (not started)"
     echo "command line: ln -s \"$DEST/Colophon.app/Contents/Resources/colophon\" ~/.local/bin/colophon   (colophon help)"
 fi
