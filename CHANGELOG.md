@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.209n — 2026-12-26 — Colophon 0.5.82
+
+Pre-edit state: commit `00cd22d3`.
+
+- PDF viewer: a level or upright stroke that was in the file before kept its place but not
+  its width when it was moved: a marker stroke of 14 points was written back as a hairline
+  of 1. pdf.js reports 1 for a line that is wider than half of its rectangle, as every
+  such stroke is; the file's own number (`rawWidth`) is read now. The eraser and the click
+  that chooses a stroke use the right width too. A stroke already saved as a hairline
+  (Colophon 0.5.77 to 0.5.81) stays one: delete it and draw it again.
+- Tests: `test_web` (the number that counts), the page's self-test (a level and an upright
+  stroke are saved, opened again, moved and saved).
+
 ## v3.35.209m — 2026-12-26 — Colophon 0.5.81
 
 Pre-edit state: commit `91b23b17`.

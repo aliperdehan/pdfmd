@@ -218,6 +218,8 @@ const ink = {subtype: "Ink", id: "9R", borderStyle: {width: 3}, inkLists: [[1,2,
 assert.deepEqual([own.kind, own.color, own.opacity, M.movable(own)], ["marker", "#ff8000", .5, true]);
 for (const more of [{popupRef: "3R"}, {contentsObj: {str: "why"}}, {color: null}, {inkLists: [[1,2,3,4],[5,6,7,8]]}]) assert.equal(M.movable(M.fromFile({...ink, ...more}, 0)), false, JSON.stringify(more));
 assert.equal(M.movable({quads: [[0,0,1,1]]}), false);
+// pdf.js calls a line 1 wide that is wider than half of its rectangle, as every level or upright one is; the file's number is in rawWidth
+for (const [border, width] of [[{width: 1, rawWidth: 14}, 14], [{width: 3, rawWidth: 3}, 3], [{width: 0, rawWidth: 1}, 1], [undefined, 1]]) assert.equal(M.fromFile({...ink, borderStyle: border}, 0).width, width);
 assert.deepEqual(M.bounds(own), [-.5,.5,4.5,5.5]); const page = [0,0,100,100];
 assert.deepEqual(M.moved(own, [10,20], page), {page: 0, kind: "marker", color: "#ff8000", opacity: .5, width: 3, strokes: [[[11,22],[13,24]]]});
 assert.deepEqual(M.moved(own, [-50,500], page).strokes, [[[1,96.5],[3,98.5]]], "it was over the left edge already, and goes no further");
