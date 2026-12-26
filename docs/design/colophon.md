@@ -459,10 +459,10 @@ Inserting:
   panel allows this one file for this one document, kept beside Colophon's pins in pdfmd's data folder, where a bare `pdfmd` reads it too; never in the document.
 - Citation offers the entries of the document's bibliography while a key is typed, by key, author and title. Later.
 Larger:
-- One row at the top of the studio, not two: the sidebar button, the tabs, Insert, Build and the result button in it, Live and PDF in the head of the result. On the Mac it is the window's title
-  bar, as the Windows shell already draws the tabs there. A drawing first.
+- Agreed (26 December 2026; its look may still change): one row at the top of the studio, not two: the sidebar button, the tabs, Insert, Build and the result button in it, Live and PDF in the head of the result. On the Mac it is the window's title
+  bar, as the Windows shell already draws the tabs there.
 - The studio opens without a folder. Today an unsaved text leads to a panel that asks for one. Proposed: it opens at once with the text, and the first save asks where it belongs.
-- The Mac's PDF window has no marking tools; they are in the studio's viewer. Proposed: a Mark Up button there puts our viewer into the same window, while reading stays with PDFKit.
+- The Mac's PDF window has no marking tools; they are in the studio's viewer. Agreed (26 December 2026): a switch in that window (Mark Up) between PDFKit, for reading, and our own viewer, which will grow more.
 - Another file in the result's place, such as a manual or a book beside the text: Open Beside the Text in the file list. Only there, not in the sidebar. After our viewer is in the result pane.
 
 #### Strict builds
@@ -680,6 +680,7 @@ output). The page's Checks, History and Settings values are fixtures.
 Not built. Today the Mac studio window is one web view. The agreed form: a split view of web panels (files, outline,
 preview, history) around the native editor, the editor switchable (`editorKind: native | web`; the page offers only
 `codemirror | plain`), the web panels also usable without panelling in one web view.
+- The text and the pane beside it can change sides, so that the text stands on the right (wanted by the author, 26 December 2026; in the studio and in the Mac's window).
 - The position of every panel is a setting. The preview can sit in a side panel or a separate popup window, in both the
   notepad and the full mode, with a different default per mode.
 - A small terminal panel comes last.
@@ -731,13 +732,18 @@ Partly built: Bold, Italic, Comment, Insert and Format work in the page and on t
   plain editor too.
 
 ### Quick Look extension
-Not built (later than the editor). Finder's Space preview for ANY file type pdfmd reads (`.md`, `.qmd`, `.tex`, `.sty`,
-`.cls`, `.typ`, `.hst`, `.yaml`, `.csl`, `.bak`, `.html`, `.docx` and the rest).
-- The extension is sandboxed and cannot run pdfmd or LaTeX. Whether a cached or simple render is acceptable was asked
-  and never answered.
-- For `.md` it competes with Obsidian's Quick Look plugin; whether a soft line break renders as a break is a setting
-  (Pandoc's reading against Obsidian's).
-- Only the Command Line Tools are assumed (no Xcode), which makes an `.appex` the hard part.
+Not built; wanted soon (the author, 26 December 2026: this is what "preview" means). The window that Finder opens at the space bar shows a text as it will look, for Markdown and for YAML, which
+has no preview at all today. A switch in that window changes between "the pleasant view" and the source, in the same place; side by side is refused there.
+- A switch can work: Markdown Peek (`PengyueW/markdown-preview`) has one inside that window. It needs an extension that brings its own view; one that only hands over finished HTML
+  (`QLIsDataBasedPreview`) has no controls and runs no JavaScript. Not tried here.
+- No Xcode is needed: `jozefcipa/macos-md-preview` builds its `.appex` with `swiftc -application-extension -Xlinker -e -Xlinker _NSExtensionMain` and signs it ad hoc by `codesign` with the
+  sandbox entitlement; installed by `lsregister` and `pluginkit -a`. The repository shows no licence, so nothing is copied from it. Not tried here.
+- The extension is sandboxed and cannot run pdfmd, Pandoc or LaTeX, so it needs a small renderer of its own; it shows headings, lists, tables, code, simple math and the front matter as a
+  coloured block, and names what it cannot show. Source and YAML take their colours from the shared syntax table.
+- The font: proposed the system's sans, as Obsidian does, since the window is small and is no picture of the paper; a setting offers a serif.
+- For `.md` it competes with other apps' previews; the system decides which one is asked, and the person can turn each off in System Settings. Whether a soft line break
+  renders as a break is a setting (Pandoc's reading against Obsidian's).
+- After Markdown and YAML: `.qmd`, `.tex`, `.typ`, `.csl`, `.bib`, `.kit` and the rest that pdfmd reads. `.hst` and `.kit` are declared as plain text (Colophon 0.5.108), so macOS shows them already.
 
 ### Command line verbs
 Not built. `colophon` has render, restore, install, pandoc, check, open, export, settings and `eq`. Wished, mirroring
@@ -844,6 +850,8 @@ Not built. Today the ending of the name decides: Markdown, YAML, TeX, BibTeX, CS
 is is wrong for HTML, Python or a kit. CotEditor's own files are to come with the page, under their licence as the themes do (agreed): 47 of its 70 hold rules
 that can be used; the other 23, among them HTML, CSS, JavaScript, Python, Lua, LaTeX and Shell, are coloured there by tree-sitter parsers and hold only comment and string signs, so for these
 the table needs rules of its own. Wanted (2026-12-26): kit, HTML, Typst and the like of our own; a better TeX than CotEditor's; for what the table lacks, CotEditor's (it has no Typst); plain text when nothing fits. The chooser stands in the status bar, as the encoding does. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are coloured already.
+- Agreed (26 December 2026): in a Markdown text each piece has the colours of its own language: the front matter as YAML, a fenced block as its language (Python as Python), calc blocks and
+  raw LaTeX apart from the prose. Today YAML, TeX, BibTeX and CSV are done so.
 - Still to add to the ONE table (`syntaxes.json`, with cases in `cases.json`): dedicated calculator and kit syntaxes
   (a `.calc` file's too, [calc.md](calc.md), "The `.calc` file kind"); a
   second colour for citation locators and suffixes; a role for cross-references (`\cref`, `\Cref`, `\ref`, `\eqref`,
@@ -961,6 +969,10 @@ Not built; agreed (2026-11-18, the folder and the name on 2026-12-26).
 Not built; wanted (2026-12-26) as the one file that carries a whole project, as a `.docx` does: the text, its parts, pictures, settings and history, to be mailed or kept in cloud storage,
 which copes badly with a folder full of small files and with `.git/` most of all. Colophon opens and saves it like a document: unpacked into a folder of its own while it is open, written back
 as one file with a rename. To settle: what happens when two computers changed it (a cloud makes a second file; the history inside allows a merge).
+- Decided (2026-12-26): one container only, an ordinary `.mdz`; no `.mdx` (that is Markdown with JSX) and no other compressed variant. pdfmd's writes a `manifest.json`, which the spec leaves open.
+- Decided: old PDF builds go into a `.tar.xz` inside it, stored and not deflated again. Measured with 40 PDFs that Typst made from 40 versions of this file: 6.98 MB as they are, 1.14 MB as
+  `.tar.xz`, 0.19 MB when their streams are unpacked first. An unpacked copy is not byte for byte the PDF that was sent out, so builds that must stay exact keep their bytes.
+- Suggested, for later: `.kitz`, a whole kit in one file to send to someone. Its icons are drawn; opening one must ask before it runs any code.
 Older notes (N141). `.mdz` (mdzip-spec) is a ZIP with `index.md` (else the only root Markdown file),
 assets and an optional `manifest.json` (spec name and version, title, mode, entry point). Proposal: read and write it as
 the interchange bundle (`pdfmd x.mdz` builds it; `--merge` or similar writes it), with pdfmd's extras INSIDE it as

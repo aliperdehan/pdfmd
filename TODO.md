@@ -134,7 +134,7 @@ is low priority.
 
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
 - [ ] A bare `pdfmd` follows Colophon's pin, `--no-pin` turns it off; it passes over an empty file with a note [colophon.md: The main document stays]
-- [ ] Colophon, from the author's first use: one row at the top, a start without a folder, Mark Up in the PDF window, a file beside the text [colophon.md: What the first use showed]
+- [ ] Colophon, from the author's first use: one row at the top, Mark Up in the PDF window; to be answered: a start without a folder, a file beside the text; linking a table's original file [colophon.md: What the first use showed]
 - [ ] Colophon: "Always Use Typst Here" in the strip of the Mac's text window too [colophon.md: Build and its problems]
 - [ ] Colophon: Export a Clean Copy without the erased marks, with a hint once [colophon.md: A clean copy without the erased marks]
 - [ ] The smaller faults of the Mac editor and the server (file reads on the main thread) [colophon.md: Known faults]
@@ -165,7 +165,7 @@ is low priority.
 - [ ] A `.calc` file kind: `::: {.calc file=NAME.calc}` imports it as it is and it works with the document like any calc block; a syntax map in Colophon, carried by `--merge` and `--check` [calc.md: The `.calc` file kind]
 - [ ] Add reader-aware Colophon previews for Pandoc text formats such as rst, Org and Textile, selected by extension, `--from` or a YAML key [colophon.md: Previews for other text formats]
 - [ ] Audit opt-in dialect constructs across Pandoc writers, the native tier and `--check` before deciding which enter the `pdfmd` preset, including `rst-constructs` [flavour.md: Dialect audit before a construct joins the `pdfmd` preset]
-- [ ] Colophon: a syntax chooser, rules for kits, HTML and Typst, CotEditor's rules for the rest, plain text when nothing fits [colophon.md: Syntax table and syntax chooser]
+- [ ] Colophon: a syntax chooser, rules for kits, HTML, Python and Typst, each fenced block, calc block and raw LaTeX in its own colours, CotEditor's rules for the rest, plain text when nothing fits [colophon.md: Syntax table and syntax chooser]
 - [ ] Colophon: two full-screen plain-text windows side by side; check what happens when the left one minimises (CotEditor has a bug there) [colophon.md: Checks by hand]
 - [ ] Investigate dedicated reveal.js and Quarto slide routes and what presentation support to add to the existing `.pptx` writer [routes.md: Slides beyond Beamer]
 - [ ] Word output of raw LaTeX `multicols`: no columns today, and a table inside an unfenced environment is lost with a warning; decide what it should do [routes.md: Columns written as raw LaTeX in Word output]
@@ -175,6 +175,8 @@ is low priority.
 - [ ] Colophon's page: judge layout and look in Firefox, Safari and Chrome by the pictures of the `page` job [colophon.md: Web studio on three engines]
 - [ ] Colophon: the file icons on Windows too; settle CotEditor `.cotsyntax` compatibility [colophon.md: File icons and CotEditor compatibility]
 - [ ] Colophon: a Convert view for installed Pandoc with pdfmd features [colophon.md: Convert view]
+- [ ] Colophon: Finder's preview at the space bar for Markdown and YAML, with a switch between the rendered text and the source [colophon.md: Quick Look extension]
+- [ ] Colophon: the text and the pane beside it can change sides [colophon.md: Studio window of panels]
 - [ ] `.mdz`: a whole project in one file, opened and saved by Colophon like a document, with its history inside; the shape of the archive [colophon.md: MDZip bundle]
 - [ ] Decide whether the three GUI plans share a server/UI codebase, and decide the Colophon name [colophon.md: 8. Decisions pending]
 
@@ -221,7 +223,7 @@ is low priority.
 - [ ] Install and CI [install.md: Updating the tools `--install` put in place; Gating the Windows and macOS LaTeX jobs]
 - [ ] Agents [agents.md: Candidates on a refused name; Fonts and files in the build record; Help sized for a small context; Removing old build records]
 - [ ] Security [security.md: Writer-equivalent lookup for defaults files]
-- [ ] Colophon [colophon.md: Markdown keys, commenting and inserts; Quick Look extension; Command line verbs; Installing and distribution; Encodings and line endings; Robustness ideas, not decided]
+- [ ] Colophon [colophon.md: Markdown keys, commenting and inserts; Command line verbs; Installing and distribution; Encodings and line endings; Robustness ideas, not decided]
 - [ ] Colophon 0.6: themes with pictures, after the important work [container.md: Picture themes]
 - [ ] Checks of the documents and tests [docs-and-4.0.md: A check for the design files; Reusable regression tests]
 
