@@ -17,72 +17,8 @@ cp ../../lib/pdfmd_serve/formats.json "$APP/Contents/Resources/formats.json"   #
 cp Resources/pdfmd.icns "$APP/Contents/Resources/pdfmd.icns"
 cp Resources/colophon "$APP/Contents/Resources/colophon"   # the command line: ln -s it into a folder on the PATH
 chmod +x "$APP/Contents/Resources/colophon"   # made by ../../scripts/build_brand.py --render
-cat > "$APP/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleName</key><string>Colophon</string>
-<key>CFBundleDisplayName</key><string>Colophon</string>
-<key>CFBundleIdentifier</key><string>io.github.aliperdehan.pdfmdedit</string>
-<key>CFBundleExecutable</key><string>pdfmdedit</string>
-<key>CFBundleIconFile</key><string>pdfmd</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>$VERSION</string>
-<key>CFBundleVersion</key><string>$VERSION</string>
-<key>LSMinimumSystemVersion</key><string>13.0</string>
-<key>NSHighResolutionCapable</key><true/>
-<key>NSLocalNetworkUsageDescription</key><string>Colophon looks for printers on your network when you print.</string>
-<key>NSPrincipalClass</key><string>NSApplication</string>
-<key>CFBundleURLTypes</key><array>
- <dict>
-  <key>CFBundleURLName</key><string>Colophon</string>
-  <key>CFBundleURLSchemes</key><array><string>colophon</string></array>
- </dict>
-</array>
-<key>CFBundleDocumentTypes</key><array>
- <dict>
-  <key>CFBundleTypeName</key><string>Markdown and text</string>
-  <key>CFBundleTypeRole</key><string>Editor</string>
-  <key>LSHandlerRank</key><string>Alternate</string>
-  <key>NSDocumentClass</key><string>EditorDocument</string>
-  <key>LSItemContentTypes</key><array>
-   <string>net.daringfireball.markdown</string>
-   <string>public.plain-text</string>
-  </array>
-  <key>CFBundleTypeExtensions</key><array>
-   <string>md</string><string>markdown</string><string>qmd</string><string>txt</string><string>tex</string><string>typ</string>
-   <string>sty</string><string>cls</string><string>csl</string><string>yaml</string><string>yml</string>
-   <string>bak</string><string>hst</string>
-  </array>
- </dict>
- <dict>
-  <key>CFBundleTypeName</key><string>HTML document</string>
-  <key>CFBundleTypeRole</key><string>Viewer</string>
-  <key>LSHandlerRank</key><string>Alternate</string>
-  <key>NSDocumentClass</key><string>HTMLViewerDocument</string>
-  <key>LSItemContentTypes</key><array>
-   <string>public.html</string>
-   <string>public.svg-image</string>
-  </array>
-  <key>CFBundleTypeExtensions</key><array>
-   <string>html</string><string>htm</string><string>xhtml</string><string>svg</string>
-  </array>
- </dict>
- <dict>
-  <key>CFBundleTypeName</key><string>PDF document</string>
-  <key>CFBundleTypeRole</key><string>Viewer</string>
-  <key>LSHandlerRank</key><string>Alternate</string>
-  <key>NSDocumentClass</key><string>PDFViewerDocument</string>
-  <key>LSItemContentTypes</key><array>
-   <string>com.adobe.pdf</string>
-  </array>
-  <key>CFBundleTypeExtensions</key><array>
-   <string>pdf</string>
-  </array>
- </dict>
-</array>
-</dict></plist>
-PLIST
+sed "s/@VERSION@/$VERSION/" Resources/Info.plist > "$APP/Contents/Info.plist"
+for icon in $(sed -n 's:.*<key>CFBundleTypeIconFile</key><string>\(.*\)</string>.*:\1:p' Resources/Info.plist | sort -u); do cp "Resources/filetypes/$icon.icns" "$APP/Contents/Resources/$icon.icns"; done
 codesign --force --sign - "$APP"
 echo "built $APP ($VERSION)"
 

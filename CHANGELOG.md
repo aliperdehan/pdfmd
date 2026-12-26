@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.216e — 2026-12-26 — Colophon 0.5.108
+
+Pre-edit state: commit `777adc0f`.
+
+- **Each type of file has an icon of its own on the Mac**: Markdown, LaTeX, Typst, bibliographies,
+  CSV, TSV, JSON, YAML, citation styles, Lua filters, PDF, `.hst` and `.kit`. Finder shows them for
+  the types whose default app is Colophon; no type is taken over except pdfmd's own two.
+- **Colophon is offered for the files it was meant for.** Its entry for text named both
+  system types and endings, and macOS ignores the endings then: `.yaml`, `.yml`, `.csl`,
+  `.qmd`, `.hst` and `.bak` were not claimed, and `.json` and `.kit` were not named at
+  all. Now each kind has an entry with one of the two, in `gui/mac/Resources/Info.plist`;
+  `build.sh` fills in the version.
+- `.hst` and `.kit` are declared as pdfmd's own types, as plain text.
+- The drawings and their generator are in `gui/mac/Resources/filetypes/svg` and
+  `scripts/build_file_icons.py`. The ones for `.mdz` and `.kitz` wait there: Colophon cannot open
+  those yet, so it does not claim them.
+- Tests: `tests/test_mac_filetypes.py`; the 22 Mac checks passed on this build. Measured
+  on macOS 26 with the built app: all 22 endings are claimed, `.mdz` and `.kitz` are not;
+  a probe app showed that the entry with the ending wins over the one for plain text, with
+  its icon. Not verified by hand: Finder's windows.
+
 ## v3.35.216d — 2026-12-26 — Colophon 0.5.107
 
 Pre-edit state: commit `a460a014`.

@@ -173,7 +173,7 @@ is low priority.
 - [ ] Inventory Colophon commands and endpoints, then close the backward-compatible JSON API parity gaps and add documentation and option search [agents.md: JSON API parity for Colophon]
 - [ ] Colophon: opt-in in-app Claude panel using the user's credentials; consider an MCP route [agents.md: In-app Claude panel]
 - [ ] Colophon's page: judge layout and look in Firefox, Safari and Chrome by the pictures of the `page` job [colophon.md: Web studio on three engines]
-- [ ] Investigate per-file-type Finder icons and settle CotEditor `.cotsyntax` compatibility [colophon.md: File icons and CotEditor compatibility]
+- [ ] Colophon: the file icons on Windows too; settle CotEditor `.cotsyntax` compatibility [colophon.md: File icons and CotEditor compatibility]
 - [ ] Colophon: a Convert view for installed Pandoc with pdfmd features [colophon.md: Convert view]
 - [ ] `.mdz`: a whole project in one file, opened and saved by Colophon like a document, with its history inside; the shape of the archive [colophon.md: MDZip bundle]
 - [ ] Decide whether the three GUI plans share a server/UI codebase, and decide the Colophon name [colophon.md: 8. Decisions pending]

@@ -1,0 +1,57 @@
+"""What Colophon tells macOS about the files it opens (gui/mac/Resources/Info.plist)."""
+import plistlib
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RESOURCES = ROOT / "gui" / "mac" / "Resources"
+OWN = "io.github.aliperdehan.pdfmd."
+SYSTEM = {"md": "net.daringfireball.markdown", "txt": "public.plain-text", "csv": "public.comma-separated-values-text", "tsv": "public.tab-separated-values-text",
+          "json": "public.json", "yaml": "public.yaml", "pdf": "com.adobe.pdf", "html": "public.html", "svg": "public.svg-image"}
+
+
+class FileTypes(unittest.TestCase):
+    def setUp(self):
+        self.plist = plistlib.loads((RESOURCES / "Info.plist").read_bytes())
+        self.entries = self.plist["CFBundleDocumentTypes"]
+        self.own = {ending: one["UTTypeIdentifier"] for one in self.plist["UTExportedTypeDeclarations"] for ending in one["UTTypeTagSpecification"]["public.filename-extension"]}
+
+    def entry(self, ending):
+        name = self.own.get(ending, SYSTEM.get(ending))
+        return [one for one in self.entries if ending in one.get("CFBundleTypeExtensions", ()) or name in one.get("LSItemContentTypes", ())]
+
+    def test_an_entry_names_types_or_endings_never_both(self):
+        """macOS ignores the endings of an entry that has types: so .yaml, .csl, .qmd and .hst were not Colophon's until 0.5.108."""
+        for one in self.entries:
+            self.assertEqual(("LSItemContentTypes" in one) + ("CFBundleTypeExtensions" in one), 1, one["CFBundleTypeName"])
+
+    def test_every_kind_has_one_entry_and_its_icon(self):
+        for ending, icon in {"md": "md", "qmd": "md", "tex": "tex", "ltx": "tex", "sty": "tex", "cls": "tex", "typ": "typ", "bib": "bib", "csv": "csv", "tsv": "tsv", "json": "json",
+                             "yaml": "yaml", "csl": "csl", "lua": "lua", "hst": "hst", "kit": "kit", "pdf": "pdf", "txt": None, "bak": None, "html": None, "svg": None}.items():
+            with self.subTest(ending=ending):
+                self.assertEqual([one.get("CFBundleTypeIconFile") for one in self.entry(ending)], [icon])
+        for one in self.entries:
+            if "CFBundleTypeIconFile" in one:
+                self.assertEqual((RESOURCES / "filetypes" / (one["CFBundleTypeIconFile"] + ".icns")).read_bytes()[:4], b"icns")
+
+    def test_only_our_own_types_are_taken(self):
+        for one in self.entries:
+            self.assertEqual(one["LSHandlerRank"], "Owner" if one.get("LSItemContentTypes", [""])[0].startswith(OWN) else "Alternate", one["CFBundleTypeName"])
+        for ending in ("mdz", "kitz"):                # Colophon cannot open them yet
+            self.assertEqual((self.entry(ending), ending in self.own), ([], False))
+
+    def test_the_version_is_filled_in_by_the_build(self):
+        self.assertEqual({self.plist["CFBundleVersion"], self.plist["CFBundleShortVersionString"]}, {"@VERSION@"})
+        self.assertIn("s/@VERSION@/$VERSION/", (ROOT / "gui" / "mac" / "build.sh").read_text(encoding="utf-8"))
+
+    def test_every_icon_has_both_drawings(self):
+        icons = {path.stem for path in (RESOURCES / "filetypes").glob("*.icns")}
+        drawings = {path.stem for path in (RESOURCES / "filetypes" / "svg").glob("*.svg")}
+        self.assertEqual(drawings, icons | {name + "-small" for name in icons})
+        named = set(re.findall(r"CFBundleTypeIconFile</key><string>([^<]+)", (RESOURCES / "Info.plist").read_text(encoding="utf-8")))
+        self.assertEqual(icons - named, {"mdz", "kitz-template", "kitz-engine", "kitz-code", "kitz-theme", "kitz-app"})
+
+
+if __name__ == "__main__":
+    unittest.main()
