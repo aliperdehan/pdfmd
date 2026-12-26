@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.209d — 2026-12-26 — Colophon 0.5.73
+
+Pre-edit state: commit `0cd444a9`.
+
+- Windows: a setting of the page that was changed or taken back stays so. The window took
+  its copy of the page's settings once, at its own start, and only put back the keys a
+  page lacked: a setting taken back (Reset, Restore Defaults) returned when the page
+  loaded again, and after opening another folder every setting was as at the window's
+  start. Now the first page of each server gets exactly the copy of that moment, keys the
+  copy does not hold are removed, and a page that loads again keeps what it has.
+- Written and checked on Windows by the session there: `--smoke` 51 of 51 with four new
+  checks (three failed before the repair), `--selftest` 36 of 36. On the Mac only the
+  tests that read the Windows sources ran.
+
 ## v3.35.209c — 2026-12-26 — Colophon 0.5.72
 
 Pre-edit state: commit `5a676bd1`.

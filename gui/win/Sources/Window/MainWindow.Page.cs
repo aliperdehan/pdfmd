@@ -161,6 +161,7 @@ public partial class MainWindow
     {
         var chord = settings.OpenFolderChord;
         return NativeScriptTemplate
+            .Replace("@@GIVEN@@", JsonSerializer.Serialize(Guid.NewGuid().ToString("N")))
             .Replace("@@CHORD@@", JsonSerializer.Serialize(new { ctrl = chord.Ctrl, alt = chord.Alt, shift = chord.Shift, code = chord.Code, letter = chord.Letter }))
             .Replace("@@STORE@@", pageStorage)
             .Replace("@@KEEP@@", keepPageSettings ? "true" : "false")
@@ -186,11 +187,16 @@ public partial class MainWindow
     keys: { openFolder: @@CHORD@@ }, openFolderLabel: @@LABEL@@
   };
   // The page keeps its settings in localStorage, which belongs to the origin and so to the port of this run's server. The window
-  // keeps a copy of the page's own keys, puts the ones this origin lacks back before the page starts, and hears every later change.
+  // keeps a copy of the page's own keys and hears every change. The first page of a server gets exactly that copy: a port can come
+  // round again, and its origin still holds what an old run left. When the page loads again, what it has is the newest, and stays.
   if (@@KEEP@@) {
-    var prefix = @@PREFIX@@, seed = @@STORE@@, ls = window.localStorage, proto = Storage.prototype;
+    var prefix = @@PREFIX@@, seed = @@STORE@@, given = @@GIVEN@@, ls = window.localStorage, proto = Storage.prototype;
     try {
-      Object.keys(seed).forEach(function (k) { if (ls.getItem(k) === null) ls.setItem(k, seed[k]); });
+      if (sessionStorage.getItem('colophon.given') !== given) {
+        Object.keys(ls).forEach(function (k) { if (k.indexOf(prefix) === 0 && !(k in seed)) ls.removeItem(k); });
+        Object.keys(seed).forEach(function (k) { ls.setItem(k, seed[k]); });
+        sessionStorage.setItem('colophon.given', given);
+      }
     } catch (e) { }
     var tell = function (m) { try { window.chrome.webview.postMessage(m); } catch (e) { } };
     var setItem = proto.setItem, removeItem = proto.removeItem, clear = proto.clear;

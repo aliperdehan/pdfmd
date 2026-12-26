@@ -54,7 +54,7 @@ unsaved changes asks first, using the page's own answer when it can answer, othe
 The page's own settings (layout, side panel, the rows of its settings tab) are kept between runs in
 `%LOCALAPPDATA%\Colophon\page-settings.json`. The page keeps them in browser storage, which belongs to one address and so to the
 server's port, a different one at every start; the window copies every change of a key that starts with `app.` into that file
-and puts the keys the new address lacks back before the page starts.
+and gives the first page of each server exactly that copy, so what was changed or taken back stays so.
 
 Settings are read from `%LOCALAPPDATA%\Colophon\settings.json` (defaults in brackets): `ServerStartTimeoutSeconds` [20],
 `SaveTimeoutSeconds` [15], `PageAnswerSeconds` [5; how long a window that closes, or opens another folder, waits
