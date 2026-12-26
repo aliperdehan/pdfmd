@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.216b — 2026-12-26
+
+Pre-edit state: commit `62ca90f1`.
+
+- The Mac check `--smoke-tabs` still expected the menu entry "Table"; it is "Table…" since
+  3.35.216. The other 21 Mac checks passed on the release build of Colophon 0.5.105.
+
 ## v3.35.216a — 2026-12-26 — Colophon 0.5.105
 
 Pre-edit state: commit `397bb3aa`.

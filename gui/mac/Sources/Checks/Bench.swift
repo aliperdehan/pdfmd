@@ -335,7 +335,7 @@ enum Smoke {
         check("Open… offers every file, not only the types the app declares", PDFSmoke.wait(2) { panel.limits != nil } && panel.limits == [], "\(panel.limits.map(\.description) ?? "the panel was not begun")")
         func holder(of key: String) -> String? { var found: String?; func look(_ m: NSMenu) { for i in m.items { if i.keyEquivalent == key, i.keyEquivalentModifierMask == [.option, .command] { found = i.title }; i.submenu.map(look) } }; look(NSApp.mainMenu!); return found }
         let inStudio = holder(of: "t"); app.showCommands(for: "pdf"); let inPDF = holder(of: "t"); app.showCommands(for: "text")
-        check("option-command-T is a table where text is written and the side bar of a PDF", inStudio == "Table" && inPDF == "Hide Sidebar" && holder(of: "t") == "Table", "\(inStudio ?? "nil") \(inPDF ?? "nil")")
+        check("option-command-T is a table where text is written and the side bar of a PDF", inStudio == "Table…" && inPDF == "Hide Sidebar" && holder(of: "t") == "Table…", "\(inStudio ?? "nil") \(inPDF ?? "nil")")
         Settings.set("keySwitchMode", "none"); app.showCommands(for: "text")
         check("none leaves the item without a key", switchItem.keyEquivalent.isEmpty)
         Settings.set("keySwitchMode", nil); app.showCommands(for: "text")
