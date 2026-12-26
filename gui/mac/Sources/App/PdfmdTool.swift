@@ -57,7 +57,16 @@ enum PdfmdTool {
     /// Runs `command --version` and reads the number out of the answer (nil when it does not answer with one).
     static func probe(_ command: String, timeout: Double? = nil) -> String? {
         let out = discovery("eval \"$PDFMD_CMD --version\" 2>&1", command: command, interactive: false, timeout: timeout)
-        return out.range(of: #"\d+\.\d+\.\d+\S*"#, options: .regularExpression).map { String(out[$0]) }
+        return version(in: out)
+    }
+
+    /// The number in the line `pdfmd N.N.N`; any other number in the answer (Python's in an error, a file's name) is none of pdfmd's.
+    static func version(in answer: String) -> String? {
+        for line in answer.split(whereSeparator: \.isNewline) {
+            let words = line.split(separator: " ")
+            if words.count >= 2, words[0] == "pdfmd", words[1].range(of: #"^\d+\.\d+\.\d+"#, options: .regularExpression) != nil { return String(words[1]) }
+        }
+        return nil
     }
 
     /// The setting if it is set, else the newest of what is found (a tie goes to the one found first: the alias, the checkout).

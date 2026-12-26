@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.209l — 2026-12-26 — Colophon 0.5.80
+
+Pre-edit state: commit `6bd32c3d`.
+
+- Mac: pdfmd's version is read from the line `pdfmd N.N.N` only. Before, the first number
+  of that shape anywhere in the answer counted, so a broken pdfmd whose error names Python
+  3.14.8 passed for a working and very new one, and won against the good one.
+- Check: `--smoke-pdf`, with a shell's greeting before the line, an error with Python's
+  version in a path, and "Python 3.9.6 is too old".
+
 ## v3.35.209k — 2026-12-26 — Colophon 0.5.79
 
 Pre-edit state: commit `7192b426`.
