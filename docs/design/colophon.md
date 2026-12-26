@@ -433,10 +433,10 @@ Small and clear, first:
   say when it is older than the text. Without any PDF, Print offers to build one and print it; the live view is not printed, it has no pages.
 - A `.tex` or `.typ` that is open is built itself ("Previews for other text formats").
 - The right-click menu of the Mac's PDF window has PDFKit's four layouts; it gets the five of View > Page Layout, "One beside the other" among them.
-- In the studio the result does not follow the text; in the Mac's text window it does (`follow` in `app.js`, only for the native window). Proposed, not yet agreed: both sides scroll
+- In the studio the result does not follow the text; in the Mac's text window it does (`follow` in `app.js`, only for the native window). Agreed: both sides scroll
   together, the one under the pointer leads, and View turns it off. A double click in the result already goes to the line in the text, a single click only selects.
 Inserting:
-- Image opens the file panel. A picture inside the project is linked where it is, another one is copied as a pasted one is; selected text becomes the caption. Cancelling leaves the text alone.
+- Image opens the system's file panel, on every system. A picture inside the project is linked where it is, another one is copied as a pasted one is; selected text becomes the caption. Cancelling leaves the text alone.
 - Table opens a grid to pick rows and columns, as in Word, and From CSV…, which puts in a `::: {.csv file="…"}` block or, if chosen, the table itself.
 - Citation offers the entries of the document's bibliography while a key is typed, by key, author and title. Later.
 Larger:
@@ -823,8 +823,9 @@ and pictures or PDFs, and says "No preview" for the rest.
 
 ### Syntax table and syntax chooser
 Not built. Today the ending of the name decides: Markdown, YAML, TeX, BibTeX, CSV and `.hst` have rules, and every other file is coloured as Markdown (`SyntaxTable.swift`), which
-is wrong for HTML, Python or a kit. Wanted (2026-12-26): kit, HTML, Typst and the like of our own; a better TeX than CotEditor's; for what the table lacks, the rules of a CotEditor that is
-installed (70 there, no Typst), read from where it stands; plain text when nothing fits. The chooser stands in the status bar, as the encoding does. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are coloured already.
+is is wrong for HTML, Python or a kit. CotEditor's own files are to come with the page, under their licence as the themes do (agreed): 47 of its 70 hold rules
+that can be used; the other 23, among them HTML, CSS, JavaScript, Python, Lua, LaTeX and Shell, are coloured there by tree-sitter parsers and hold only comment and string signs, so for these
+the table needs rules of its own. Wanted (2026-12-26): kit, HTML, Typst and the like of our own; a better TeX than CotEditor's; for what the table lacks, CotEditor's (it has no Typst); plain text when nothing fits. The chooser stands in the status bar, as the encoding does. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are coloured already.
 - Still to add to the ONE table (`syntaxes.json`, with cases in `cases.json`): dedicated calculator and kit syntaxes
   (a `.calc` file's too, [calc.md](calc.md), "The `.calc` file kind"); a
   second colour for citation locators and suffixes; a role for cross-references (`\cref`, `\Cref`, `\ref`, `\eqref`,
@@ -939,7 +940,10 @@ Not built; agreed (2026-11-18, the folder and the name on 2026-12-26).
 - Not Ctrl+V, which is taken on the Mac.
 
 ### MDZip bundle
-Not built (the author's call; N141). `.mdz` (mdzip-spec) is a ZIP with `index.md` (else the only root Markdown file),
+Not built; wanted (2026-12-26) as the one file that carries a whole project, as a `.docx` does: the text, its parts, pictures, settings and history, to be mailed or kept in cloud storage,
+which copes badly with a folder full of small files and with `.git/` most of all. Colophon opens and saves it like a document: unpacked into a folder of its own while it is open, written back
+as one file with a rename. To settle: what happens when two computers changed it (a cloud makes a second file; the history inside allows a merge).
+Older notes (N141). `.mdz` (mdzip-spec) is a ZIP with `index.md` (else the only root Markdown file),
 assets and an optional `manifest.json` (spec name and version, title, mode, entry point). Proposal: read and write it as
 the interchange bundle (`pdfmd x.mdz` builds it; `--merge` or similar writes it), with pdfmd's extras INSIDE it as
 optional members: the pdfmd settings that applied, a `git bundle` of the history, a lock of tool versions, and an archive
