@@ -84,7 +84,8 @@ The placeholder `APP` stands for the product name (undecided).
   The menus work by the keys too. Up to 700 px of width the result stands under the text.
 - **A PDF from the files takes marks** (`js/pdfview.js`; its numbers in `js/marks.js`, what its search finds in `js/pdffind.js`): a highlighter that follows the letters where it starts on text and
   paints elsewhere, a pen, an eraser that takes every mark it is dragged across, Undo. They are standard annotations, added after the PDF's own bytes,
-  which never change, and are saved after a pause like a text. The PDF a document of the folder makes offers Mark Up a Copy instead. Find, Go to Line
+  which never change, and are saved after a pause like a text. So a mark that was in the file when it was opened is hidden by the eraser, not removed: its data
+  stays in the file and can be got back. Marks made and erased while the PDF is open are gone with the next save. The PDF a document of the folder makes offers Mark Up a Copy instead. Find, Go to Line
   (a page's number) and Print PDF… work on it; Ctrl+[ and Ctrl+] go back to where a link was, and on again; a click with the arrow chooses
   a mark, to drag it elsewhere or to delete it. Not yet: text notes. The PDF in the result pane is still the browser's viewer.
 - **The live view** (setting `renderMode`: auto, instant, watch or manual; their numbers are settings): headings, text, lists and tables render while you type, and an

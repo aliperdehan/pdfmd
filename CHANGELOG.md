@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.210d — 2026-12-26 — Colophon 0.5.86
+
+Pre-edit state: commit `eb8f26e3`.
+
+- Mac: when macOS asks whether Colophon may find devices on the local network, the
+  question now gives the reason: printing looks for printers. It came up within seconds of
+  the first Print PDF… (⌘P), without any reason.
+- Not cleared up: the question called the app "pdfmdedit", the name of its program file,
+  though its description says Colophon. It was seen with a check copy; whether an
+  installed Colophon is named rightly is not known. The new sentence was not seen on a
+  screen yet.
+- Documents: erasing a mark that a PDF already had hides it, its data stays in the file.
+
 ## v3.35.210c — 2026-12-26
 
 Pre-edit state: commit `597a62b8`.

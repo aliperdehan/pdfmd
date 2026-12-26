@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.85; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.86; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -393,6 +393,8 @@ the lines, and asks for one of the versions where both changed the same lines.
   is told of the deletion before it draws. Marks are saved after the same pause as a text, always as one end after the bytes the file had when it was
   opened, so undoing all of them gives the old file back. A PDF that another program changed meanwhile is not written: the marks stay on the
   screen and the new version is offered. One that needs a password or is broken says so and offers the browser's viewer.
+  What that costs: erasing (or moving) a mark the file already had only hides the old one, its data stays in the file and can be got back; what was made
+  and erased since the file was opened is gone with the next save. The eraser is no way to take something private out of a PDF.
   Settings: `pdfHighlightColors`, `pdfPenColors`, `pdfHighlightWidth`, `pdfHighlightOpacity`, `pdfPenWidth`, `pdfEraserSize`.
 - Built (Colophon 0.5.72): finding words (Find, Find Next and Previous and Use Selection for Find go to the PDF while one is in front; `js/pdffind.js` says what a match is:
   capitals and small letters alike, ligatures as their letters, a word divided at a line's end whole), and a page by its number (a click on the number, or Go to Line). A thousand
@@ -408,6 +410,11 @@ the lines, and asks for one of the versions where both changed the same lines.
   "Back to Page 1" stands over the pages at the lower left, once there is a way back: in the bar it would break the bar into two lines and move the pages.
 - Not built: text notes (they need the embedded font).
 - Open, the author's call: whether this viewer also takes the place of the browser's in the result pane.
+
+#### A clean copy without the erased marks
+Not built, a proposal of 26 December 2026. File > Export a Clean Copy… would write the PDF anew without the marks that were erased, for giving it away; the
+original stays as it is. The first time somebody erases a mark the file already had, one line would say that it is hidden and not removed, and name this command.
+Open: whether the author wants it, and what writes the file (the server has no PDF library; the Mac has PDFKit, the page has pdf.js, which only adds).
 
 #### Settings
 The same table and keys. The window gets a sentence in plain words per row instead of the command line's "1 = ...", a
