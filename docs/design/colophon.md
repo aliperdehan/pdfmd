@@ -582,10 +582,10 @@ Partly built.
 - A small one: the popup's "Save..." has three dots where the rest of the app uses the ellipsis character.
 
 ### PDF viewer: links, layouts and Print
-Not built.
+Partly built: Print PDF… (Colophon 0.5.75, "PDF viewing and markup").
 - Back and Forward after following a link (Cmd-[ and Cmd-]; a document full of cross-references and citations needs it).
   In an editor window those keys are Shift Left and Right, so the menu item follows the window kind.
-- Menu commands for the page layouts (today a setting only), and Print.
+- Menu commands for the page layouts (today a setting only).
 - Long outline titles are cut, with no way to see them whole at the default sidebar width. Also wished: a breadcrumb of
   the current section, and the sidebar mode remembered per file.
 
@@ -944,8 +944,6 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 
 ### Known faults
 Read from the code; not run unless said.
-- The main file changes under the person's hands: pdfmd's rule for a folder with several documents of the same rank is "the newest
-  one", so a new empty file becomes the main file, and so does any other one when it is saved. Decided, see "The main document stays".
 - `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
   the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
 - A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.
