@@ -116,10 +116,15 @@ enum BuildSmoke {
         tv.insertText("SAVED-BEFORE-BUILD\n", replacementRange: NSRange(location: 0, length: 0))
         spin(0.3)   // the undo group closes, and the change count with it
         check("the document is edited", doc.isDocumentEdited)
+        c.studio.show(growWindow: false)
+        c.studio.setMode(pdf: true)
         b.request()
         var sawRunning = false
         _ = wait(10) { sawRunning = b.running; return b.running }
         check("a build is running", sawRunning)
+        check("the pane says that the PDF is being made", c.studio.pane?.noPDF.isHidden == false && c.studio.pane?.noPDF.stringValue == "Building…", c.studio.pane?.noPDF.stringValue ?? "")
+        c.studio.setMode(pdf: false)
+        c.studio.hide()
         check("Build is Stop meanwhile", frameBar.buildItem?.title == "Stop", frameBar.buildItem?.title ?? "")
         check("the subtitle says Building", c.window?.subtitle.hasPrefix("Building") == true, c.window?.subtitle ?? "")
         check("the build finished", finishBuild(), b.lastResult.map { "status \($0.status) \($0.output)" } ?? "nil")

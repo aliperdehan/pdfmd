@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.210e — 2026-12-26 — Colophon 0.5.87
+
+Pre-edit state: commit `58988335`.
+
+- Found by clicking through the Mac app in a real window.
+- Mac, the PDF beside the text: the first PDF of a build was shown from the bottom of page
+  1 (a PDF counts from the bottom), now from its top; another PDF begins at its top as
+  well, the same one keeps its place. While a build runs the pane says "Building…" and no
+  longer that there is no PDF; it names the key that is set for Build, not always ⌘↩, and
+  does not say "Starting pdfmd…" where nothing starts.
+- PDF viewer of the page: after a link, Back or a typed page number the bar shows the page
+  that was asked for. It showed the next one when that took up more of the window (page 14
+  said 15).
+- Page: a setting that is on has a tick. The square it had looked like "partly on".
+- Tests: `--smoke-studio`, `--smoke-build`, the page's self-test (the page number fails on
+  the old code). Ticks seen in light and dark; the other repairs were not yet looked at in
+  a window.
+
 ## v3.35.210d — 2026-12-26 — Colophon 0.5.86
 
 Pre-edit state: commit `eb8f26e3`.

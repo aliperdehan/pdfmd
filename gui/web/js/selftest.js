@@ -814,7 +814,9 @@
         const pane = $(".pdfPages", long.box), no = () => $(".pageNo", long.box).textContent, way = () => $$(".pdfWay button", long.box), tall = $(".pdfBar", long.box).offsetHeight, depth = i => (pane.scrollTop - long.pages[i].box.offsetTop) / long.scale; long.find(""); pane.scrollTop = 20; await wait(() => $(".pdfLinks a", long.box)); const none = !way().some(b => b.checkVisibility());
         $(".pdfLinks a", long.box).click(); await wait(() => no().startsWith("500")); const deep = depth(499); check("a link goes to its place on a page that was not read yet", no() === "500 / 1000" && Math.abs(deep - (392 - 12 / long.scale)) < 2, no() + " " + deep);
         const shown = way().filter(b => b.checkVisibility()).map(b => b.textContent).join() + (tall === $(".pdfBar", long.box).offsetHeight); long.zoom(1); way()[0].click(); await sleep(60); const back = no() + " " + (depth(0) * long.scale / pane.scrollHeight < .001); long.zoom(-1); long.travel(1); check("Back goes to where the link was, Forward to its place, also after a zoom", none && shown === "Back to Page 1true" && back === "1 / 1000 true" && Math.abs(depth(499) - deep) < 3 && way()[1].hidden, [none, shown, back, deep, depth(499)].join(" | "));
-        long.travel(1); check("... and no further", Math.abs(depth(499) - deep) < 3); long.close(); }
+        long.travel(1); check("... and no further", Math.abs(depth(499) - deep) < 3);
+        for (let i = 0; i < 12; i++) long.zoom(-1); await sleep(60); long.askPage(); const asks = $("input.pageNo", long.box); asks.value = "5"; asks.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await sleep(120);
+        const asked = no(), others = long.pages.filter(p => p.box.offsetTop > pane.scrollTop && p.box.offsetTop < pane.scrollTop + pane.clientHeight / 2).length; pane.scrollTop += 5; await sleep(120); const moved = no(); check("the number is the page that was asked for, also beside others, until the pages are moved", others > 1 && asked === "5 / 1000" && moved !== asked, [others, asked, moved].join(", ")); long.close(); }
       room.remove();
     }
     window.requestAnimationFrame = frames;

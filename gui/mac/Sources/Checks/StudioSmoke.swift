@@ -153,6 +153,23 @@ enum StudioSmoke {
         let pdf = PDFDocument()
         for _ in 0..<3 { pdf.insert(PDFPage(image: NSImage(size: NSSize(width: 200, height: 260), flipped: false) { r in NSColor.white.setFill(); r.fill(); return true })!, at: pdf.pageCount) }
         pdf.write(to: pdfFile)
+        s.setMode(pdf: true)
+        check("without a PDF the pane names the key that makes one, and nothing else", !pane.noPDF.isHidden && pane.noPDF.stringValue == "No PDF yet. ⌘↩ builds it." && pane.status.stringValue.isEmpty, pane.noPDF.stringValue + " | " + pane.status.stringValue)
+        s.showBuilt(pdfFile)
+        func place() -> (Int, CGFloat) { let at = pane.pdf.currentDestination; return (at?.page.flatMap { pane.pdf.document?.index(for: $0) } ?? -1, at?.point.y ?? -1) }
+        spin(0.3)
+        check("it begins at the top of its first page", place().0 == 0 && place().1 > 250, "\(place())")
+        if let p = pane.pdf.document?.page(at: 1) { pane.pdf.go(to: PDFDestination(page: p, at: CGPoint(x: 0, y: 200))) }
+        spin(0.2)
+        let left = place()
+        s.showBuilt(pdfFile)
+        spin(0.3)
+        check("built again, it stays at its place", place().0 == left.0 && abs(place().1 - left.1) < 3, "\(left) \(place())")
+        let other = dir.appendingPathComponent("another.pdf")
+        pdf.write(to: other)
+        s.showBuilt(other)
+        spin(0.3)
+        check("another PDF begins at its top", place().0 == 0 && place().1 > 250, "\(place())")
         s.showBuilt(pdfFile)
         check("a build's PDF is shown in the pane", pane.pdf.document?.pageCount == 3 && !pane.pdf.isHidden && pane.html.isHidden && s.showsPDF)
         let r4 = s.renders

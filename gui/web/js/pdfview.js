@@ -77,14 +77,16 @@
       showBar(); clearTimeout(resize.t); resize.t = setTimeout(nearby, 120);
     }
     function step(by, hold) { if (!by) { fit = false; scale = UNIT; resize(); return; } const now = scale / UNIT, next = by > 0 ? ZOOMS.find(z => z > now * 1.01) : [...ZOOMS].reverse().find(z => z < now * .99); if (next) { fit = false; scale = next * UNIT; resize(hold); } }
-    function current() { const mid = list.scrollTop + list.clientHeight / 2; let a = 0, b = pages.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (pages[m].box.offsetTop <= mid) a = m; else b = m - 1; } return a; }
+    // The page in the middle of the window. After a jump it is the page that was asked for, though less of it may be seen than of the next one, until the pages are moved.
+    let jumped = null; const jump = (i, top) => { list.scrollTop = top; jumped = { i, top: list.scrollTop }; showPage(); };
+    function current() { if (jumped && jumped.top === list.scrollTop && pages[jumped.i]) return jumped.i; const mid = list.scrollTop + list.clientHeight / 2; let a = 0, b = pages.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (pages[m].box.offsetTop <= mid) a = m; else b = m - 1; } return a; }
     const showPage = () => { pageSays.textContent = pages.length ? `${current() + 1} / ${pages.length}` : ""; };
     // The page's number becomes a field: Enter goes there, Esc or a click elsewhere leaves it.
     function askPage() {
       if (!pages.length || !pageSays.isConnected) return;
       const field = el("input", { type: "text", className: "pageNo", value: current() + 1, inputMode: "numeric" }), back = () => { if (field.isConnected) field.replaceWith(pageSays); showPage(); };
       field.setAttribute("aria-label", `Page, 1 to ${pages.length}`); pageSays.replaceWith(field); field.select(); field.onblur = back;
-      field.onkeydown = e => { if (e.key !== "Enter" && e.key !== "Escape") return; e.preventDefault(); e.stopPropagation(); const n = parseInt(field.value, 10); list.focus({ preventScroll: true }); back(); if (e.key === "Enter" && n) leave(), list.scrollTop = pages[Math.min(pages.length, Math.max(1, n)) - 1].box.offsetTop - 12; };
+      field.onkeydown = e => { if (e.key !== "Enter" && e.key !== "Escape") return; e.preventDefault(); e.stopPropagation(); const n = parseInt(field.value, 10); list.focus({ preventScroll: true }); back(); if (e.key === "Enter" && n) { const i = Math.min(pages.length, Math.max(1, n)) - 1; leave(); jump(i, pages[i].box.offsetTop - 12); } };
     }
     function drop(p) { p.task?.cancel(); p.task = null; p.drawn = 0; p.canvas?.remove(); p.canvas = null; p.words?.cancel(); p.words = null; p.text.replaceChildren(); p.links.replaceChildren(); p.found.replaceChildren(); p.blank = null; }
     // pdf.js leaves out of the drawing what its storage calls deleted: that is how an erased mark of the file goes from the page. It is read when the
@@ -122,13 +124,13 @@
       wasSays.textContent = to ? "Back to Page " + (to.i + 1) : ""; onwardBtn.title = ahead.length ? "Forward to Page " + (ahead.at(-1).i + 1) : "Forward"; wasBtn.setAttribute("aria-label", wasSays.textContent || "Back"); onwardBtn.setAttribute("aria-label", onwardBtn.title);
     }
     function leave() { behind.push(here()); ahead.length = 0; showWay(); }
-    function travel(by) { const from = by < 0 ? behind : ahead, to = from.pop(); if (!to) return; (by < 0 ? ahead : behind).push(here()); const b = pages[to.i].box; list.scrollTop = b.offsetTop + to.y * b.offsetHeight; showWay(); }
+    function travel(by) { const from = by < 0 ? behind : ahead, to = from.pop(); if (!to) return; (by < 0 ? ahead : behind).push(here()); const b = pages[to.i].box; jump(to.i, b.offsetTop + to.y * b.offsetHeight); showWay(); }
     async function go(dest) {
       const to = typeof dest === "string" ? await doc.getDestination(dest) : dest; if (!to) return;
       const index = typeof to[0] === "object" ? await doc.getPageIndex(to[0]) : +to[0], p = pages[index]; if (!p) return;
       // a page far away has not been read yet: without its size the place in it is not known
       const kind = to[1]?.name, [x, y] = kind === "XYZ" ? [to[2], to[3]] : /^FitB?H$/.test(kind) ? [0, to[2]] : kind === "FitR" ? [to[2], to[5]] : [], view = typeof y === "number" ? (p.page || await doc.getPage(index + 1)).getViewport({ scale: 1 }) : null; if (closed) return;
-      leave(); list.scrollTop = p.box.offsetTop - 12 + (view ? Math.max(0, view.convertToViewportPoint(x || 0, y)[1] * scale) : 0);
+      leave(); jump(index, p.box.offsetTop - 12 + (view ? Math.max(0, view.convertToViewportPoint(x || 0, y)[1] * scale) : 0));
     }
 
     // ---- finding words (js/pdffind.js) ----
