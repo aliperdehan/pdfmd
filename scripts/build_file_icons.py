@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Colophon's file icons: every drawing from one source.
-    INTER=Inter-ExtraBold.otf python3 scripts/build_file_icons.py gui/mac/Resources/filetypes/svg
-It needs fontTools and Inter ExtraBold (OFL); letters are outlined, so the SVGs need no font. Two drawings for each type: NAME.svg for 64 pixels and up,
+    python3 scripts/build_file_icons.py gui/mac/Resources/filetypes/svg
+It needs fontTools and Inter ExtraBold (OFL), installed or named with INTER=FILE (.otf, .ttf or the collection Inter.ttc); letters are outlined, so the SVGs need no font. Two drawings for each type: NAME.svg for 64 pixels and up,
 NAME-small.svg below. The sheet behind says what a file is for, the mark on the page what one sees in it (docs/design/colophon.md, "File icons").
 The .icns files beside the svg folder are made from PNGs of these by `iconutil -c icns NAME.iconset`."""
 import sys, math, os, glob
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTCollection, TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
-FONT=os.environ.get('INTER') or glob.glob('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf')[0]
-f=TTFont(FONT); GS=f.getGlyphSet(); CM=f.getBestCmap(); U=f['head'].unitsPerEm
+PLACES=[os.path.join(d,n) for d in('~/Library/Fonts','/Library/Fonts','~/.local/share/fonts','/usr/share/fonts/**') for n in('Inter-ExtraBold.otf','Inter-ExtraBold.ttf','Inter.ttc')]
+def font():
+    path=os.environ.get('INTER') or next((p for q in PLACES for p in sorted(glob.glob(os.path.expanduser(q),recursive=True))),None)
+    if not path: sys.exit('Inter ExtraBold is not installed: install Inter (rsms.me/inter) or name the file with INTER=FILE')
+    faces=TTCollection(path).fonts if path.lower().endswith('.ttc') else [TTFont(path)]
+    face=next((f for f in faces if f['name'].getDebugName(4)=='Inter ExtraBold'),None)
+    return face or sys.exit(f'no Inter ExtraBold in {path}')
+f=font(); GS=f.getGlyphSet(); CM=f.getBestCmap(); U=f['head'].unitsPerEm
 GRAD=dict(NAVY=('#4C74C9','#2C4C95'),TEAL=('#67C2C0','#369194'),ROSE=('#E7879C','#BB5472'),RED=('#F0604A','#B72B24'),PAPER=('#FFFFFF','#F2EDE0'),FOLD=('#FFFFFF','#DAD2C0'))
 N,T_,R,G,INK,CREAM='#3563B0','#2B8487','#B54A69','#BDB6A8','#3B3B40','#F6F2E8'
 STEP=-6.5                      # every sheet behind the page turns by the same step

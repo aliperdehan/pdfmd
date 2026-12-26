@@ -1,10 +1,13 @@
 """The icons of Colophon's file list: one table (gui/web/fileicons.json) for the page and the Mac app."""
+import importlib.util
 import json
+import os
 import plistlib
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -80,6 +83,46 @@ class Table(unittest.TestCase):
         """
         done = subprocess.run(["node", "-e", script, str(WEB)], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
+
+
+@unittest.skipUnless(importlib.util.find_spec("fontTools"), "needs fontTools")
+class DrawingScript(unittest.TestCase):
+    """scripts/build_file_icons.py takes its letters from an installed Inter, also out of the collection the font is shipped as."""
+
+    def face(self, name):
+        from fontTools.fontBuilder import FontBuilder
+        from fontTools.pens.ttGlyphPen import TTGlyphPen
+        pen = TTGlyphPen(None)
+        for point in ((0, 0), (0, 700), (500, 700)):
+            (pen.lineTo if pen.points else pen.moveTo)(point)
+        pen.closePath()
+        letter, made = pen.glyph(), FontBuilder(1000, isTTF=True)
+        made.setupGlyphOrder([".notdef", "letter"])
+        made.setupCharacterMap({code: "letter" for code in [*range(33, 127), 0x201C, 0x201D]})
+        made.setupGlyf({".notdef": letter, "letter": letter})
+        made.setupHorizontalMetrics({".notdef": (600, 0), "letter": (600, 0)})
+        made.setupHorizontalHeader(ascent=800, descent=-200)
+        made.setupNameTable({"familyName": "Inter", "styleName": name.split()[-1], "fullName": name})
+        made.setupOS2(); made.setupPost()
+        return made.font
+
+    def draw(self, home, **more):
+        environment = {**os.environ, "HOME": str(home), "USERPROFILE": str(home), **more}
+        return subprocess.run([sys.executable, str(ROOT / "scripts" / "build_file_icons.py"), str(home / "out")], capture_output=True, text=True, encoding="utf-8", env=environment, timeout=60)
+
+    def test_the_right_face_of_an_installed_collection_draws_every_icon(self):
+        from fontTools.ttLib import TTCollection
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder); fonts = home / "Library" / "Fonts"; fonts.mkdir(parents=True)
+            collection = TTCollection(); collection.fonts = [self.face("Inter Regular"), self.face("Inter ExtraBold")]
+            collection.save(str(fonts / "Inter.ttc"))
+            done = self.draw(home, INTER="")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            tree = ROOT / "gui" / "mac" / "Resources" / "filetypes" / "svg"
+            self.assertEqual({p.name for p in (home / "out").glob("*.svg")}, {p.name for p in tree.glob("*.svg")})
+            self.face("Inter Regular").save(str(home / "other.ttf"))
+            wrong = self.draw(home, INTER=str(home / "other.ttf"))
+            self.assertNotEqual(wrong.returncode, 0); self.assertIn("no Inter ExtraBold in", wrong.stderr)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.224b — 2026-12-26
+
+Pre-edit state: commit `998f96a2`.
+
+- `scripts/build_file_icons.py` finds an installed Inter by itself (the fonts folders of the
+  Mac and of Linux; `INTER=FILE` still wins) and takes the ExtraBold face out of the
+  collection `Inter.ttc`, which is what the font is installed as. Before, it knew one Linux
+  path only. Without the font, or with another one, it says so and stops.
+- The committed icons are unchanged. Drawn from the installed collection, 76 of the 110 SVGs
+  are the same byte for byte; the 34 with letters hold the same shapes in the other curve
+  format of the font, and rendered they differ only slightly (at most 35 of 255 in a colour
+  value, in at most 433 of 262,144 pixels). For the same bytes, name `Inter-ExtraBold.otf`
+  of the same release (4.1).
+- Tests: `test_file_icons` draws every icon with a small collection of its own (needs
+  fontTools, else skipped).
+
 ## v3.35.224a — 2026-12-26 — Colophon 0.5.118
 
 Pre-edit state: commit `759f21cf`.
