@@ -204,11 +204,7 @@ def locked(path):
     with open(lock, "a+b") as handle:
         if os.name == "nt":
             import msvcrt
-            handle.seek(0, 2)
-            if handle.tell() == 0:
-                handle.write(b"\0")
-                handle.flush()
-            handle.seek(0)
+            handle.seek(0)      # a byte past the end can be locked; writing one first ran into the other writer's lock
             msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
         else:
             import fcntl

@@ -475,6 +475,18 @@ pdfmd-options: {excerpt-prefix: Ex_1-local}
         self.assertEqual([item["id"] for item in self.command("list")], [1, 2])
 
 
+    def test_the_windows_lock_writes_nothing_into_its_file(self):
+        """Windows refuses a write into a byte that another process has locked, so the lock file stays empty."""
+        from types import SimpleNamespace
+        from pdfmd_excerpts import record
+        seen = []
+        fake = SimpleNamespace(LK_LOCK=1, LK_UNLCK=0, locking=lambda handle, mode, count: seen.append((mode, count, os.fstat(handle).st_size, os.lseek(handle, 0, os.SEEK_CUR))))
+        with mock.patch.dict(sys.modules, {"msvcrt": fake}), mock.patch.object(record, "os", SimpleNamespace(name="nt")):
+            with record.locked(self.root / "locked-once.json"):
+                pass
+        self.assertEqual(seen, [(1, 1, 0, 0), (0, 1, 0, 0)])
+
+
 class RecordFormat(unittest.TestCase):
     def test_canonical_round_trip_unknown_fields_order_unicode_and_rounding(self):
         from pdfmd_excerpts.record import canonical, validate

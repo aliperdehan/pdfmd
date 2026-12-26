@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.218 — 2026-12-26 — excerpts: two writers on Windows
+
+Pre-edit state: commit `01c89f31`.
+
+- Two `pdfmd --excerpts add` at the same moment could end on Windows with "cannot read or write an
+  excerpt command file" (seen once, in a run on GitHub with Python 3.9). The lock file got its first
+  byte written before it was locked, and Windows refuses a write into a byte that another process
+  has locked in between. The byte is no longer written: one past the end can be locked too, as
+  pdfmd's other lock files do it.
+- Test: the Windows branch with a stand-in for `msvcrt`; the lock file stays empty. The collision
+  itself could not be repeated here, so the cause is read from the code; it is the only step of
+  `add` outside the lock.
+
 ## v3.35.217c — 2026-12-26
 
 Pre-edit state: commit `1759999c`.
