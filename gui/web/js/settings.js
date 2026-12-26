@@ -16,6 +16,12 @@
     outsideMarks: ["Mark the changed lines", "A sign at the edge shows what stood there, with Put Back and Keep. Lines that both of you changed are always shown."],
     outsideWholeFilePercent: ["A file counts as rewritten above (%)", "Then no line is marked, and a notice offers the comparison."], outsideMarkOpacity: ["Ground of changed lines (%)", "0: only the sign at their edge."],
     outsideCardLines: ["Rows shown of the other version", "A longer one scrolls."], diskCheckMs: ["Look at the file every (ms)", "0: only when you come back to the window."],
+    pictureFolder: ["Folder for pictures", "Beside the document. A picture that the project has already stays where it is."],
+    pictureName: ["Name of a copied picture", "{document}, {number} and {name}, the picture\u2019s own."],
+    tableFolder: ["Folder for tables", "Beside the document, for a CSV or Excel file from elsewhere."],
+    tableName: ["Name of a copied table", "{name} is the file\u2019s own; {document} and {number} can stand here too."],
+    tableGridColumns: ["Columns to choose from", "In Insert Table."],
+    tableGridRows: ["Rows to choose from", "In Insert Table, with the head."],
     reopenTabs: ["Open the tabs of the last time", "Otherwise a folder opens with its main document."],
     mainDocument: ["Main document of a folder", "What Build makes with Shift, when no file is pinned.", { keep: "The one it was opened with", newest: "The one saved last" }],
     encodings: ["Encodings to read", "Offered for a file that is not UTF-8. IANA names with commas between them."],
@@ -37,7 +43,7 @@
   const GROUPS = {
     PDF: [["Highlighter", ["pdfHighlightColors"]], ["Pen and eraser", ["pdfPenColors", "pdfPenWidth", "pdfEraserSize"]]],
     Colours: [["Theme", ["theme", "themeDark", "themeWindow"]]],
-    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
+    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["Pictures and tables", ["pictureFolder", "pictureName", "tableFolder", "tableName", "tableGridColumns", "tableGridRows"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
   };
   const EVERYDAY = new Set(["fontSize", "tabWidth", "pdfPenWidth", "pdfEraserSize"]), RARE = new Set(["encodings", "editorKind", "lineNumberSeparator", "themeCanvas"]);
 

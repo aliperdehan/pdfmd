@@ -91,12 +91,13 @@ enum InsertSmoke {
         tv.undoManager?.undo()
         check("one undo takes it back", tv.string == "one word\n", tv.string.debugDescription)
         tv.setSelectedRange(NSRange(location: 8, length: 0))
-        press("insert.table", c); press("insert.table", c)
-        check("the same command again takes a table out", tv.string == "one word\n", tv.string.debugDescription)
-        press("insert.table", c)
+        press("insert.div", c); press("insert.div", c)
+        check("the same command again takes a block out", tv.string == "one word\n", tv.string.debugDescription)
+        press("insert.div", c)
         tv.insertText("x", replacementRange: tv.selectedRange())
-        press("insert.table", c)
-        check("after typing in it, it is another table", tv.string.components(separatedBy: "|---|---|").count == 3)
+        press("insert.div", c)
+        check("after typing in it, it is another block", tv.string.components(separatedBy: ":::").count == 5, tv.string.debugDescription)
+        attached(dir, press, check)
 
         // the colours after an undo that brings the whole text back: the same as those of the text just opened (seen on the screen: `title:` stayed black)
         let front = "---\ntitle: The thesis\npriority: 1\npdfmd-options:\n  parts: chapters\n  pdf-engine: typst\n---\n\nLead of thesis.\n"
@@ -108,7 +109,7 @@ enum InsertSmoke {
         yv.setSelectedRange(NSRange(location: 0, length: 0))
         for part in ["\n\n", "# Aim", "\n\n", "We want one word"] { yv.insertText(part, replacementRange: yv.selectedRange()); settle(0.05) }
         yv.setSelectedRange(NSRange(location: 21, length: 4))
-        press("format.bold", y); press("insert.table", y)
+        press("format.bold", y); press("insert.div", y)
         settle(0.5); _ = Smoke.colouredPixels(y.parts.scroll)
         for _ in 0..<8 { yv.undoManager?.undo() }
         settle(0.5)
@@ -132,10 +133,70 @@ enum InsertSmoke {
 
         if let menu = c.bar.insertItem?.menu {
             c.bar.menuNeedsUpdate(menu)
-            check("the bar's Insert has the Insert menu's commands", menu.items.first { !$0.isSeparatorItem }?.title == "Comment" && menu.items.contains { $0.title == "Table" } && menu.items.contains { $0.title == "Citation" },
+            check("the bar's Insert has the Insert menu's commands", menu.items.first { !$0.isSeparatorItem }?.title == "Comment" && menu.items.contains { $0.title == "Table…" } && menu.items.contains { $0.title == "Citation" },
                   "\(menu.items.map(\.title))")
         } else { check("the bar has Insert", false) }
         print(failures == 0 ? "INSERT SMOKE OK" : "INSERT SMOKE FAILED (\(failures))")
         exit(failures == 0 ? 0 : 1)
+    }
+
+    /// Image and Table: the shared cases, then in a window, the panels answered here and the server a real one.
+    private static func attached(_ dir: URL, _ press: (String, EditorWindowController) -> Void, _ check: (String, Bool, String) -> Void) {
+        let cases = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "tests/fixtures/attach-cases.json")))) as? [[String: Any]] ?? []
+        let wrong = cases.compactMap { c -> String? in
+            let link = c["link"] as? String ?? "", made: Insert.Command
+            switch c["make"] as? String {
+            case "picture": made = Attach.picture(link, c["chosen"] as? String ?? "")
+            case "linked": made = Attach.linked(link)
+            case "empty": made = Attach.empty(columns: c["columns"] as? Int ?? 0, rows: c["rows"] as? Int ?? 0)
+            default: made = Attach.filled(Attach.rows(c["csv"] as? String ?? ""))
+            }
+            return made.text == c["text"] as? String ? nil : "\(c["why"] ?? ""): \(made.text ?? "nil")"
+        }
+        check("the \(cases.count) shared cases of what Image and Table put in", !cases.isEmpty && wrong.isEmpty, wrong.first ?? "")
+
+        let fm = FileManager.default, project = dir.appendingPathComponent("project"), other = dir.appendingPathComponent("elsewhere")
+        for d in [project.appendingPathComponent("figs"), other] { try! fm.createDirectory(at: d, withIntermediateDirectories: true) }
+        let inside = project.appendingPathComponent("figs/in it.png"), outside = other.appendingPathComponent("new.png"), csv = other.appendingPathComponent("m.csv"), file = project.appendingPathComponent("doc.md")
+        try! Data([1, 2]).write(to: inside); try! Data([3]).write(to: outside); try! Data("a,b\n1,2\n".utf8).write(to: csv); try! Data("the pot\n".utf8).write(to: file)
+        guard let c = Smoke.open(file)?.controller else { check("a window for Image", false, ""); return }
+        let tv = c.parts.textView, a = c.attacher
+        var asked: [String] = []
+        a.answer = { asked.append($0); return 0 }
+        func wait(_ ok: () -> Bool) -> Bool { PDFSmoke.wait(30, ok) }
+        a.chosen = { nil }
+        press("insert.image", c)
+        check("Image, cancelled: the text stays", tv.string == "the pot\n" && !(c.document?.isDocumentEdited ?? true), tv.string)
+        tv.setSelectedRange(NSRange(location: 0, length: 7)); a.chosen = { inside }
+        press("insert.image", c)
+        check("a picture of the project is linked where it is, the selected text its caption", wait { tv.string == "![the pot](<figs/in it.png>)\n" }, "\(tv.string) \(asked)")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        tv.undoManager?.undo()
+        check("... in one step for Undo", tv.string == "the pot\n", tv.string)
+        tv.setSelectedRange(NSRange(location: 7, length: 0)); a.chosen = { outside }
+        press("insert.image", c)
+        check("one from elsewhere is copied beside the text", wait { tv.string == "the pot![](images/doc-1.png)\n" } && fm.contentsEqual(atPath: outside.path, andPath: project.appendingPathComponent("images/doc-1.png").path), "\(tv.string) \(asked)")
+        for (button, want) in [(0, "::: {.csv file=\"tables/m.csv\"}\n:::"), (1, "| a | b |\n|---|---|\n| 1 | 2 |")] {
+            tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0)); a.chosen = { csv }; a.answer = { asked.append($0); return button }
+            press("insert.table", c)
+            let sheet = a.sheet
+            check("Table asks for its size", sheet?.grid.words == "3 columns, 3 rows with the head", sheet?.grid.words ?? "no sheet")
+            if button == 0, let folder = ProcessInfo.processInfo.environment["COLOPHON_SHOTS"], let view = sheet?.contentView {      // a picture of the sheet, for a look
+                for (name, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                    sheet?.appearance = NSAppearance(named: look)
+                    view.layoutSubtreeIfNeeded(); PDFSmoke.spin(0.1)
+                    guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+                    view.cacheDisplay(in: view.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("table-\(name).png"))
+                }
+            }
+            sheet?.takeFile()
+            check("a CSV \(button == 0 ? "is linked" : "stands there as text")", wait { tv.string.contains(want) }, "\(tv.string) \(asked)")
+        }
+        press("insert.table", c)
+        a.sheet?.grid.take(columns: 2, rows: 1); a.sheet?.put()
+        check("an empty table of the size that was chosen", wait { tv.string.contains("|   |   |\n|---|---|\n|   |   |") }, tv.string)
+        check("the server that was started for it is gone", wait { FolderServer.running == 0 }, "")
+        c.document?.updateChangeCount(.changeCleared)
     }
 }

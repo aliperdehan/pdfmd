@@ -1,5 +1,34 @@
 # Changelog — pdfmd.py
 
+## v3.35.216 — 2026-12-26 — Colophon 0.5.104
+
+Pre-edit state: commit `677ccbb1`.
+
+- **Insert Image opens the system's file panel**, the Mac's and Windows' own, in the
+  studio and in the Mac's text window. A picture that the project has already is linked
+  where it is, another one is copied to `images/notes-1.png` beside the document; the
+  selected text becomes its caption. Before, the command put in `![](figure.png)`, a file
+  that nobody had.
+- **Insert Table asks for the size**, by a field of boxes as in Word (pointer or arrow keys), or
+  takes a CSV or Excel file: linked, so that every build reads it again, or put in as text.
+- New in the server: `POST /api/attach` (`lib/pdfmd_serve/attach.py`). A page gets the
+  bytes and the name of a chosen file, never its place, so the server looks for the same
+  name and the same bytes in the project; the Mac's text window knows the place and says
+  it. It never writes over a file, takes pictures and table files only, and stays in the
+  project's folder.
+- In a part, the folder and the link are those of the document it belongs to: pdfmd reads a part's
+  pictures from there, and a link from the part's own folder is missing in the PDF.
+- An Excel file, or a CSV in an older encoding, is only linked: pdfmd reads it, the window cannot.
+- Settings, in both windows: `pictureFolder`, `pictureName`, `tableFolder`, `tableName`,
+  `tableGridColumns`, `tableGridRows`.
+- A question that opened right after another one could take the late end of the first as its own
+  answer and close without doing anything.
+- Tests: `tests/test_serve.py` (linked, copied, numbered, a part, paths out of the
+  folder), the page's self-test, `tests/fixtures/attach-cases.json` run by the page and by
+  the Mac (`--smoke-insert`, which also uses a real server), `--smoke-web` with the
+  window's panel answered by the check, and a run in Edge on a real folder up to the
+  finished PDF. The panel itself was not opened by hand.
+
 ## v3.35.215e — 2026-12-26 — Colophon 0.5.103
 
 Pre-edit state: commit `a3a7d88a`.

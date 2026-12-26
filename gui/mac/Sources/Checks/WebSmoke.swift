@@ -373,6 +373,22 @@ enum WebSmoke {
         for name in ["old.docx", "run.command"] { _ = js(live, "void window.appCloseTab('\(name)')"); _ = PDFSmoke.wait(3) { js(live, "window.__app.tabs.includes('\(name)')") as? Bool == false }; try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
         live.openOutside = opensWas
 
+        // Insert Image: the page asks the window for the file
+        let elsewhere = fm.temporaryDirectory.appendingPathComponent("colophon-pick-\(getpid()).png")
+        try? Data([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).write(to: elsewhere)
+        defer { try? fm.removeItem(at: elsewhere) }
+        _ = js(live, "void window.appOpen('parts/10-intro.md')")
+        _ = PDFSmoke.wait(5) { js(live, "window.__app.cur") as? String == "parts/10-intro.md" }
+        let written = "window.__app.editor.getText()", textWas = js(live, written) as? String ?? "?"
+        live.filesAnswer = []
+        _ = js(live, "window.appCommand('insert.image')")
+        check("Insert Image, cancelled in the panel: the text stays", PDFSmoke.wait(5) { js(live, "!document.querySelector('#attachFile')") as? Bool == true } && js(live, written) as? String == textWas)
+        live.filesAnswer = [elsewhere]
+        _ = js(live, "window.appCommand('insert.image')")
+        check("... chosen, it is copied beside the document and linked", PDFSmoke.wait(10) { (js(live, written) as? String ?? "").contains("![](images/10-intro-1.png)") } && fm.contentsEqual(atPath: elsewhere.path, andPath: dir.appendingPathComponent("parts/images/10-intro-1.png").path), "\(js(live, "document.querySelector('#toast').textContent") ?? "") \(js(live, "!!document.querySelector('#attachFile')") ?? "") \(js(live, written) ?? "nil")")
+        live.filesAnswer = nil
+        _ = js(live, "window.__app.editor.setText(\(JSONEncoder.quoted(textWas)), window.__app.cur)")
+
         let same = WebStudioController.open(folder: dir)
         check("the same folder again brings the same window forward", same === live)
         let restartedPage = live.web

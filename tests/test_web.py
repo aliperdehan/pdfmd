@@ -377,6 +377,14 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_what_image_and_table_put_in(self):
+        """js/attach.js and the Mac's Attach.swift run the same cases (tests/fixtures/attach-cases.json)."""
+        script = """const fs = require("fs"), path = require("path"), assert = require("assert"); require(path.join(process.argv[1], "js/attach.js")); const A = globalThis.AppAttach;
+for (const c of JSON.parse(fs.readFileSync(process.argv[2], "utf8")))
+  assert.equal({ picture: () => A.picture(c.link, c.chosen), linked: () => A.linked(c.link), empty: () => A.empty(c.columns, c.rows), filled: () => A.filled(A.rows(c.csv)) }[c.make]().text, c.text, c.why);"""
+        done = subprocess.run([NODE, "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "attach-cases.json")], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_the_engine_in_a_documents_header(self):
         """js/header.js: read, changed and taken out again in every shape of a header, nothing else of it touched."""
         cases = [   # the text, the engine it names, with typst put in, and with none again

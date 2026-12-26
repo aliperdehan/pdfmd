@@ -705,6 +705,10 @@ class Core:
         from . import marks
         return marks.copy(self, query, body)
 
+    def attach(self, query: dict, body: dict) -> tuple[int, dict]:
+        from . import attach
+        return attach.attach(self, query, body)
+
     def formats(self, query: dict, body: dict) -> tuple[int, dict]:
         """`GET /api/formats`: what Export As offers, in menu order. `pdfmd` holds the words each one is made with, `needs` the program it takes."""
         return 200, {"formats": export_formats()}
@@ -1041,6 +1045,7 @@ ROUTES: dict = {
     ("GET", "/api/pdf"): Core.pdf_state,
     ("PUT", "/api/pdf"): Core.pdf_save,
     ("POST", "/api/pdf"): Core.pdf_copy,
+    ("POST", "/api/attach"): Core.attach,
     ("GET", "/api/tabs"): Core.read_tabs,
     ("PUT", "/api/tabs"): Core.keep_tabs,
     ("GET", "/api/hints"): Core.read_hints,

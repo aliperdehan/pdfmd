@@ -1,0 +1,299 @@
+import Cocoa
+import UniformTypeIdentifiers
+
+/// Insert Image and Insert Table: the file comes from the system's panel. pdfmd's server says how the text names it (`POST /api/attach`): a file of the project is linked
+/// where it is, another one is copied beside the document. `gui/web/js/attach.js` does the same for the studio; tests/fixtures/attach-cases.json holds the cases
+/// both run (`--smoke-insert`).
+enum Attach {
+    static let images: [UTType] = [.png, .jpeg, .gif, .svg, .webP]
+    static let tables: [UTType] = [.commaSeparatedText, .tabSeparatedText] + ["xlsx", "xlsm", "xls", "ods"].compactMap { UTType(filenameExtension: $0) }
+
+    // MARK: what goes into the text
+
+    /// A selected text becomes the caption: one line, its brackets marked when they do not pair up.
+    static func caption(_ text: String) -> String {
+        let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        var depth = 0, pairs = true
+        for c in line.replacingOccurrences(of: #"\\."#, with: "", options: .regularExpression) {
+            if c == "[" { depth += 1 } else if c == "]" { depth -= 1; if depth < 0 { pairs = false } }
+        }
+        return pairs && depth == 0 ? line : line.replacingOccurrences(of: #"\\?([\[\]])"#, with: #"\\$1"#, options: .regularExpression)
+    }
+
+    static func picture(_ link: String, _ chosen: String) -> Insert.Command {
+        let plain = link.range(of: #"[\s()<>]"#, options: .regularExpression) == nil
+        let target = plain ? link : "<" + link.replacingOccurrences(of: "<", with: "\\<").replacingOccurrences(of: ">", with: "\\>") + ">"
+        return Insert.Command(text: "![\(caption(chosen))¦](\(target))")
+    }
+
+    static func linked(_ link: String) -> Insert.Command {
+        Insert.Command(text: "::: {.csv file=\"\(link.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\"}\n:::¦", block: true)
+    }
+
+    private static func line(_ cells: [String]) -> String { "| " + cells.joined(separator: " | ") + " |" }
+    private static func rule(_ columns: Int) -> String { "|" + String(repeating: "---|", count: columns) }
+
+    /// `rows` with the head.
+    static func empty(columns: Int, rows: Int) -> Insert.Command {
+        let blank = [String](repeating: " ", count: columns)
+        return Insert.Command(text: ([line(["¦ "] + blank.dropFirst()), rule(columns)] + [String](repeating: line(blank), count: rows - 1)).joined(separator: "\n"), block: true)
+    }
+
+    static func filled(_ rows: [[String]]) -> Insert.Command {
+        let columns = rows.map(\.count).max() ?? 1
+        func cell(_ row: [String], _ i: Int) -> String {
+            let text = i < row.count ? row[i].trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: #"\s*[\r\n]+\s*"#, with: " ", options: .regularExpression) : ""
+            return text.isEmpty ? " " : text.replacingOccurrences(of: "|", with: "\\|")
+        }
+        var lines = rows.map { row in line((0..<columns).map { cell(row, $0) }) }
+        lines.insert(rule(columns), at: 1)
+        return Insert.Command(text: lines.joined(separator: "\n") + "¦", block: true)
+    }
+
+    /// The rows of a CSV; what separates its cells is the one of `, ; tab |` that the first line has most of.
+    static func rows(_ csv: String) -> [[String]] {
+        let text = Array(csv.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").unicodeScalars), first = text.prefix { $0 != "\n" }
+        var mark: Unicode.Scalar = ",", most = 0
+        for m in [",", ";", "\t", "|"] as [Unicode.Scalar] { let n = first.filter { $0 == m }.count; if n > most { (mark, most) = (m, n) } }
+        var rows: [[String]] = [], row: [String] = [], cell = String.UnicodeScalarView(), quoted = false, i = 0
+        func endCell() { row.append(String(cell)); cell = String.UnicodeScalarView() }
+        func endRow() { endCell(); if row != [""] { rows.append(row) }; row = [] }
+        while i < text.count {
+            let c = text[i]
+            if quoted {
+                if c != "\"" { cell.append(c) } else if i + 1 < text.count, text[i + 1] == "\"" { cell.append(c); i += 1 } else { quoted = false }
+            } else if c == "\"" { quoted = true } else if c == mark { endCell() } else if c == "\n" { endRow() } else { cell.append(c) }
+            i += 1
+        }
+        endRow()
+        return rows
+    }
+}
+
+/// The two commands in an editor window.
+final class Attacher {
+    private weak var owner: EditorWindowController?
+    private var waiting: NSObjectProtocol?
+    /// The checks answer the panels themselves: the file that is chosen (nil: cancelled) and the button of a question.
+    var chosen: (() -> URL?)?, answer: ((String) -> Int)?
+
+    init(_ owner: EditorWindowController) { self.owner = owner }
+
+    func image() {
+        guard let file = saved("A picture is linked beside its document, or copied there.") else { return }
+        choose(Attach.images, beside: file) { [weak self] picked in
+            self?.attach(picked, kind: "image", to: file, folder: "pictureFolder", pattern: "pictureName") { link in
+                guard let tv = self?.owner?.parts.textView else { return }
+                self?.put(Attach.picture(link, (tv.string as NSString).substring(with: tv.selectedRange())), instead: true)
+            }
+        }
+    }
+
+    func table() {
+        guard let window = owner?.window else { return }
+        let sheet = TableSheet(columns: max(1, Settings.int("tableGridColumns")), rows: max(2, Settings.int("tableGridRows")))
+        self.sheet = sheet
+        window.beginSheet(sheet) { [weak self] _ in
+            guard let self else { return }
+            self.sheet = nil
+            switch sheet.said {
+            case .insert: self.put(Attach.empty(columns: sheet.grid.columns, rows: sheet.grid.rows))
+            case .file: self.fromFile()
+            case .cancel: break
+            }
+        }
+    }
+    private(set) var sheet: TableSheet?
+
+    private func fromFile() {
+        guard let file = saved("A CSV or Excel file is linked beside its document, or copied there.") else { return }
+        choose(Attach.tables, beside: file) { [weak self] picked in
+            let link = { self?.attach(picked, kind: "table", to: file, folder: "tableFolder", pattern: "tableName") { self?.put(Attach.linked($0)) } }
+            // an Excel file, or one in an older encoding, is read by pdfmd alone
+            guard ["csv", "tsv"].contains(picked.pathExtension.lowercased()), let text = try? String(contentsOf: picked, encoding: .utf8) else { link(); return }
+            let rows = Attach.rows(text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text)
+            guard let columns = rows.map(\.count).max() else { self?.say("\(picked.lastPathComponent) is empty.", ""); return }
+            self?.ask(picked.lastPathComponent, "\(rows.count) \(rows.count == 1 ? "row" : "rows"), \(columns) \(columns == 1 ? "column" : "columns"). A linked file is read again at every build; as text the table stands in the document.",
+                      ["Link the File", "Put It In as Text", "Cancel"]) { if $0 == 0 { link() } else if $0 == 1 { self?.put(Attach.filled(rows)) } }
+        }
+    }
+
+    // MARK: the panels
+
+    /// The document's file; without one there is nothing to link from.
+    private func saved(_ why: String) -> URL? {
+        if let file = owner?.document?.fileURL { return file }
+        ask("Save this document first", why, ["Save…", "Cancel"]) { [weak self] in if $0 == 0 { (self?.owner?.document as? NSDocument)?.save(nil) } }
+        return nil
+    }
+
+    private func choose(_ types: [UTType], beside file: URL, then: @escaping (URL) -> Void) {
+        if let chosen { if let url = chosen() { then(url) }; return }
+        guard let window = owner?.window else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = types
+        panel.directoryURL = file.deletingLastPathComponent()
+        panel.beginSheetModal(for: window) { if $0 == .OK, let url = panel.url { DispatchQueue.main.async { then(url) } } }       // once the sheet is gone: the next question is one too
+    }
+
+    private func ask(_ title: String, _ text: String, _ buttons: [String], then: @escaping (Int) -> Void) {
+        if let answer { then(answer(title)); return }
+        guard let window = owner?.window else { return }
+        let alert = NSAlert()
+        alert.messageText = title; alert.informativeText = text
+        for b in buttons { alert.addButton(withTitle: b) }
+        alert.beginSheetModal(for: window) { reply in DispatchQueue.main.async { then(reply.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue) } }
+    }
+    private func say(_ title: String, _ text: String) { ask(title, text, ["OK"]) { _ in } }
+
+    // MARK: the server and the text
+
+    private func attach(_ picked: URL, kind: String, to file: URL, folder: String, pattern: String, then: @escaping (String) -> Void) {
+        let home = StudioServer.projectFolder(of: file), top = FolderServer.key(home) + "/"
+        func inside(_ url: URL) -> String? { let path = FolderServer.key(url); return path.hasPrefix(top) ? String(path.dropFirst(top.count)) : nil }
+        guard let document = inside(file) else { return }
+        var body: [String: Any] = ["document": document, "kind": kind, "folder": Settings.string(folder), "pattern": Settings.string(pattern)]
+        if let own = inside(picked) { body["path"] = own } else {
+            do { body["data"] = try Data(contentsOf: picked).base64EncodedString() } catch { say("\(picked.lastPathComponent) cannot be read.", error.localizedDescription); return }
+            body["name"] = picked.lastPathComponent
+        }
+        let server = FolderServer.of(home)
+        server.join(self)                                   // it runs already when the sidebar or the live view is open, else it is started for this
+        whenReady(server) { [weak self] why in
+            guard let self else { return }
+            let end = { (link: String?, why: String?) in
+                server.leave(self)
+                if let link { then(link) } else { self.say("\(picked.lastPathComponent) was not put in.", why ?? "pdfmd's server gave no answer.") }
+            }
+            if let why { end(nil, why); return }
+            server.ask("/api/attach", body: body) { answer, why in end(answer?["link"] as? String, why) }
+        }
+    }
+
+    private func whenReady(_ server: FolderServer, then: @escaping (String?) -> Void) {
+        func done() -> Bool {
+            switch server.state {
+            case .ready: then(nil); return true
+            case .failed(let why): then(why); return true
+            case .idle, .starting: return false
+            }
+        }
+        if let waiting { NotificationCenter.default.removeObserver(waiting) }
+        waiting = nil
+        if done() { return }
+        waiting = NotificationCenter.default.addObserver(forName: FolderServer.changed, object: server, queue: .main) { [weak self] _ in
+            guard let self, let token = self.waiting, server.state != .starting else { return }
+            NotificationCenter.default.removeObserver(token); self.waiting = nil
+            _ = done()
+        }
+    }
+
+    /// Puts one of `Attach`'s texts at the caret; `instead` of the selected text, else after it. One step for Undo.
+    private func put(_ command: Insert.Command, instead: Bool = false) {
+        guard let owner, let text = owner.parts.textView.textStorage?.mutableString, owner.parts.textView.isEditable else { return }
+        let tv = owner.parts.textView, selection = tv.selectedRange()
+        var e = Insert.edit(command, in: text, selection: instead ? NSRange(location: selection.location, length: 0) : selection, last: nil, lineEnd: tv.lineBreak(), indent: .chosen)
+        if instead { e = Insert.Edit(range: selection, put: e.put, selection: e.selection, last: nil) }
+        tv.make(e)
+        owner.window?.makeFirstResponder(tv)
+    }
+}
+
+/// How large a table is to be: a field of boxes as in Word, by the pointer or the arrow keys.
+final class TableSheet: NSPanel {
+    enum Said { case insert, file, cancel }
+    private(set) var said = Said.cancel
+    let grid: TableGrid
+    private let label = NSTextField(labelWithString: "")
+
+    init(columns: Int, rows: Int) {
+        grid = TableGrid(columns: columns, rows: rows)
+        super.init(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
+        let title = NSTextField(labelWithString: "Table")
+        title.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        label.textColor = .secondaryLabelColor
+        let file = NSButton(title: "From a CSV or Excel File…", target: self, action: #selector(takeFile)), cancel = NSButton(title: "Cancel", target: self, action: #selector(stop)), insert = NSButton(title: "Insert", target: self, action: #selector(put))
+        cancel.keyEquivalent = "\u{1b}"; insert.keyEquivalent = "\r"
+        let buttons = NSStackView(); buttons.addView(file, in: .leading); buttons.addView(cancel, in: .trailing); buttons.addView(insert, in: .trailing)
+        let all = NSStackView(views: [title, grid, label, buttons])
+        all.orientation = .vertical; all.alignment = .leading; all.spacing = 10
+        all.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
+        buttons.widthAnchor.constraint(equalTo: all.widthAnchor, constant: -40).isActive = true
+        grid.widthAnchor.constraint(equalTo: buttons.widthAnchor).isActive = true
+        contentView = all
+        setContentSize(all.fittingSize)
+        initialFirstResponder = grid
+        grid.changed = { [weak self] in self?.tell() }
+        grid.pressed = { [weak self] in self?.put() }
+        tell()
+    }
+    private func tell() { label.stringValue = grid.words }
+    private func end(_ what: Said) { said = what; sheetParent?.endSheet(self) }
+    @objc func put() { end(.insert) }
+    @objc func takeFile() { end(.file) }
+    @objc func stop() { end(.cancel) }
+}
+
+final class TableGrid: NSView {
+    let most: (columns: Int, rows: Int)
+    private(set) var columns: Int, rows: Int            // rows with the head
+    var changed: () -> Void = {}, pressed: () -> Void = {}
+    private static let box = NSSize(width: 32, height: 20), gap: CGFloat = 3
+
+    init(columns: Int, rows: Int) {
+        most = (columns, rows)
+        (self.columns, self.rows) = (min(3, columns), min(3, rows))
+        super.init(frame: .zero)
+        setContentHuggingPriority(.defaultLow, for: .horizontal)
+        setAccessibilityElement(true); setAccessibilityRole(.group); setAccessibilityLabel("Columns and rows, by the arrow keys"); setAccessibilityValue(words)
+    }
+    required init?(coder: NSCoder) { nil }
+
+    var words: String { "\(columns) \(columns == 1 ? "column" : "columns"), \(rows) rows with the head" }
+    override var isFlipped: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
+    override var intrinsicContentSize: NSSize { NSSize(width: CGFloat(most.columns) * (Self.box.width + Self.gap), height: CGFloat(most.rows) * (Self.box.height + Self.gap)) }
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { bounds.fill() }
+
+    /// To a size, kept to what there is: one column, a head and one row at least.
+    func take(columns c: Int, rows r: Int) {
+        (columns, rows) = (min(most.columns, max(1, c)), min(most.rows, max(2, r)))
+        needsDisplay = true
+        setAccessibilityValue(words); changed()
+    }
+
+    override func draw(_ dirty: NSRect) {
+        let w = bounds.width / CGFloat(most.columns), h = bounds.height / CGFloat(most.rows)
+        for r in 0..<most.rows {
+            for c in 0..<most.columns {
+                let path = NSBezierPath(roundedRect: NSRect(x: CGFloat(c) * w, y: CGFloat(r) * h, width: w - Self.gap, height: h - Self.gap).insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3), on = c < columns && r < rows
+                (on ? NSColor.controlAccentColor.withAlphaComponent(0.75) : NSColor.controlBackgroundColor).setFill(); path.fill()
+                (on ? NSColor.controlAccentColor : NSColor.separatorColor).setStroke(); path.stroke()
+            }
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for a in trackingAreas { removeTrackingArea(a) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+    private func follow(_ event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        take(columns: Int(p.x / (bounds.width / CGFloat(most.columns))) + 1, rows: Int(p.y / (bounds.height / CGFloat(most.rows))) + 1)
+    }
+    override func mouseMoved(with event: NSEvent) { follow(event) }
+    override func mouseDragged(with event: NSEvent) { follow(event) }
+    override func mouseDown(with event: NSEvent) { follow(event) }
+    override func mouseUp(with event: NSEvent) { if bounds.contains(convert(event.locationInWindow, from: nil)) { pressed() } }
+    override func keyDown(with event: NSEvent) {
+        switch event.specialKey {
+        case .rightArrow?: take(columns: columns + 1, rows: rows)
+        case .leftArrow?: take(columns: columns - 1, rows: rows)
+        case .downArrow?: take(columns: columns, rows: rows + 1)
+        case .upArrow?: take(columns: columns, rows: rows - 1)
+        default: super.keyDown(with: event)
+        }
+    }
+}

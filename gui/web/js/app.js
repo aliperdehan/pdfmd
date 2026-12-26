@@ -21,7 +21,7 @@
 
   const S = { project: null, files: {}, tabs: [], cur: null, panel: "files", layout: "split", view: "html", settings: {}, schema: [], exports: [],
               engine: "", editor: null, renderTimer: 0, renderedFor: "", building: false, historyLane: "edits", sideTab: "General", searchQ: "",
-              left: Object.create(null), edits: 0, pdf: null, notes: Object.create(null), heads: Object.create(null) };      // where the caret was in the files that were closed
+              left: Object.create(null), edits: 0, pdf: null, notes: Object.create(null), heads: Object.create(null), asks: {} };      // where the caret was in the files that were closed
 
   // ---------- small helpers ----------------------------------------------------------------------------------------------------
   function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
@@ -462,24 +462,10 @@
   }
   function banner(msg) { const b = $("#liveBanner"); b.hidden = !msg; b.textContent = msg || ""; }
   // A CSV file's preview is its table (the same cells a document's `.csv` block would show); another file that is not Markdown has none.
-  function csvRows(text) {
-    const delim = [",", ";", "\t", "|"].map(d => [d, (text.split("\n")[0] || "").split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
-    const rows = []; let row = [], cell = "", q = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
-      else if (c === '"') q = true;
-      else if (c === delim) { row.push(cell); cell = ""; }
-      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); cell = ""; if (!(row.length === 1 && row[0] === "")) rows.push(row); row = []; }
-      else cell += c;
-    }
-    row.push(cell); if (!(row.length === 1 && row[0] === "")) rows.push(row);
-    return rows;
-  }
   function renderOther(text) {
     const live = $("#live"); banner("");
     if (/\.csv$/i.test(S.cur)) {
-      const rows = csvRows(text), table = el("table", { className: "csvview" });
+      const rows = AppAttach.rows(text), table = el("table", { className: "csvview" });
       rows.forEach((r, i) => table.append(el("tr", {}, ...r.map(c => el(i === 0 ? "th" : "td", {}, c)))));
       live.textContent = ""; live.append(el("p", { className: "dim small" }, rows.length + " rows"), table);
     } else { live.textContent = ""; live.append(el("p", { className: "dim" }, isDocument(S.cur) ? "No live view of this kind of file: Build shows it as a PDF." : "No preview for this kind of file.")); }
@@ -598,6 +584,11 @@
     if (e.put === ed.getText().slice(e.from, e.to)) return;                    // Shift Left at the edge
     ed.replaceRange(e.from, e.to, e.put, e.selFrom, e.selTo);
     S.last = e.last && { ...e.last, id, file: S.cur };
+  }
+  // Image and Table ask first (js/attach.js); the text's own templates in commands.json are for a window without the panel.
+  function place(command, instead = false) {
+    const ed = S.editor, sel = ed.selection(), text = ed.getText(), at = instead ? sel.from : sel.to, e = AppInsert.edit(command, text.slice(0, at) + text.slice(sel.to), at, at, null, indent());
+    ed.replaceRange(at, sel.to, e.put, e.selFrom, e.selTo); S.last = null; ed.focus();
   }
   // [character, LaTeX]: the document stays ASCII-only by default (setting symbolInsert = ascii: `$\\alpha$`, or `\\alpha` when the cursor is already in math)
   const SYMBOLS = {
@@ -1079,7 +1070,7 @@
   // Insert and Format: every command of the table that puts something into the text.
   const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.shift || c.heading) !== undefined; };
   const zooms = id => /^view\.(zoomIn|zoomOut|actualSize)$/.test(id);
-  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { const by = table.commands[id].shift; if (by && pdfHere()) pdfHere().travel(by); else if (S.cur && !file().view) insert(id); }; }
+  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { const by = table.commands[id].shift; if (by && pdfHere()) pdfHere().travel(by); else if (S.cur && !file().view) (S.asks[id] || insert)(id); }; }
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
@@ -1118,7 +1109,8 @@
     const d = $("#dialog"); let said = ""; d.textContent = "";
     d.append(el("h2", {}, title), el("div", { className: "dim" }, text), el("div", { className: "buttons" }, el("button", { className: "btn", textContent: "Cancel", onclick: () => d.close() }),
       ...answers.map(([word, label], i) => el("button", { className: i ? "btn" : "btn primary", textContent: label, onclick: () => { said = word; d.close(); } })).reverse()));
-    d.addEventListener("close", () => done(said), { once: true }); d.showModal(); d.querySelector(".primary").focus();
+    const closed = () => { if (d.open) return; d.removeEventListener("close", closed); done(said); };       // while it is open: the event of the dialog before it, which comes late
+    d.addEventListener("close", closed); d.showModal(); d.querySelector(".primary").focus();
   });
   // Print PDF: the one in front, with its marks, else the one of the text; it is built first where there is none, or a newer text and the person wants that.
   // A browser prints a PDF in a frame; the Mac's web view cannot, its window does.
@@ -1428,6 +1420,9 @@
     takeCommands(commands);
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
+    const asks = AppAttach.start({ api, setting, num, ask, toast, dialog: $("#dialog"), document: () => S.cur, place, added: listAnew,
+      selected: () => { const { from, to } = S.editor.selection(); return S.editor.getText().slice(from, to); } });
+    S.asks = { "insert.image": asks.image, "insert.table": asks.table };
     S.together = AppTogether.start({ view: $("#liveView"), text: $("#editor"), editor: () => S.editor, blocks: blocksNow,
       on: () => flag("scrollTogether") && S.layout === "split" && S.view === "html" && S.renderedFor === S.cur && !!file() && !file().view });
     S.hintsSeen = await api.hints().catch(() => null);                          // null: an older server, which cannot remember it

@@ -109,6 +109,12 @@
     { key: "diskCheckMs", kind: "number", default: "2000", tab: "Editor", help: "milliseconds between checks for outside edits (0 = only check when the page gains focus)" },
     { key: "focusHint", kind: "flag", default: "1", tab: "Editor", help: "1 = entering focus mode shows a short notice that Esc leaves it (0 = no notice)" },
     { key: "focusLeaveButton", kind: "flag", default: "0", tab: "Editor", help: "1 = focus mode shows a small Leave button in the bottom-right corner (0 = nothing is drawn over the text; Esc leaves)" },
+    { key: "pictureFolder", kind: "text", default: "images", tab: "Editor", help: "the folder beside the document that a picture from elsewhere is copied into" },
+    { key: "pictureName", kind: "text", default: "{document}-{number}", tab: "Editor", help: "the name of such a copy: {document}, {name} (the picture's own) and {number}" },
+    { key: "tableFolder", kind: "text", default: "tables", tab: "Editor", help: "the folder beside the document that a CSV or Excel file from elsewhere is copied into" },
+    { key: "tableName", kind: "text", default: "{name}", tab: "Editor", help: "the name of such a copy: {document}, {name} (the file's own) and {number}" },
+    { key: "tableGridColumns", kind: "number", default: "10", tab: "Editor", help: "how many columns Insert Table offers" },
+    { key: "tableGridRows", kind: "number", default: "8", tab: "Editor", help: "how many rows Insert Table offers, with the head" },
     { key: "reopenTabs", kind: "flag", default: "1", tab: "Editor", help: "1 = a folder opens with the tabs it had the last time (0 = with its main document)" },
     { key: "mainDocument", kind: "choice", choices: ["keep", "newest"], default: "keep", tab: "Editor", help: "the main document of a folder (Build with Shift makes it) when none is pinned: keep = the one the folder was opened with stays; newest = pdfmd chooses again each time, and of equals it takes the one that was saved last" },
     { key: "pdfHighlightColors", kind: "text", default: "#ffd60a, #7ee08a, #7cc4ff, #ff9ccb", tab: "PDF", help: "the highlighter's colours, as #rrggbb with commas between them; the last one used is kept" },
@@ -192,6 +198,7 @@
     pdfState: p => call("GET", "/api/pdf?path=" + encodeURIComponent(p)),               // {size, hash, madeFrom}: madeFrom, the document whose build replaces it
     savePdf: (p, hash, keep, tail) => call("PUT", "/api/pdf", { path: p, hash, keep, tail }),        // the first `keep` bytes stay, `tail` (base64) follows them
     copyPdf: p => call("POST", "/api/pdf", { path: p }),                // a copy that no build replaces
+    attach: r => call("POST", "/api/attach", r),                                                          // {path, link, copied}: a file that a person chose for a text
     built: p => call("GET", "/api/built?path=" + encodeURIComponent(p)),                                  // {pdf, made, older}: the PDF beside a document
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
     outline: async p => (await call("GET", "/api/outline?path=" + encodeURIComponent(p))).items,
@@ -258,6 +265,7 @@
     diff: id => later(F.history.diff[id] || null),                     // GET /history/ID/diff
     checks: () => later(F.checks),                                     // GET /checks  (pdfmd --check --json, S1)
     syntaxes: () => later(F.syntaxes),                                 // syntax/syntaxes.json: a page opened from disk cannot fetch it, so the fixtures carry it
+    attach: r => later({ path: r.folder + "/" + r.name, link: r.folder + "/" + r.name, copied: true }),        // POST /attach
     built: p => later({ pdf: demoBuilt[p] || null, made: "1", older: false }),                      // GET /built?path=
     pdfUrl: () => "fixtures/report.pdf",
     build: (opts, onLine) => new Promise(resolve => {                  // POST /build  then  GET /job/ID/events (server-sent events)

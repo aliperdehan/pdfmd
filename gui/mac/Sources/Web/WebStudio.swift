@@ -526,6 +526,9 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     var openOutside: (URL, _ document: Bool) -> Void = { file, document in
         if document { NSWorkspace.shared.open(file) } else { NSWorkspace.shared.activateFileViewerSelecting([file]) }
     }
+    var filesAnswer: [URL]?
+    /// The panel starts in the project's folder once; after that the system remembers where the person was.
+    private var panelShown = false
     static func isDocument(_ file: URL) -> Bool {
         guard let type = UTType(filenameExtension: file.pathExtension), !type.conforms(to: .executable), !type.conforms(to: .script) else { return false }
         return [UTType.compositeContent, .spreadsheet, .presentation, .audiovisualContent, .image, .font, .epub].contains { type.conforms(to: $0) }
@@ -564,6 +567,17 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
         if dialogAnswer == nil { let a = NSAlert(); a.messageText = message; a.runModal() }
         completionHandler()
+    }
+    /// The page asks for a file (Insert Image, a table's file): the system's panel, on the project's folder first. The checks give their own answer.
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        if let filesAnswer { completionHandler(filesAnswer.isEmpty ? nil : filesAnswer); return }
+        guard let window else { completionHandler(nil); return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.canChooseDirectories = parameters.allowsDirectories
+        if !panelShown { panel.directoryURL = folder }
+        panelShown = true
+        panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
     }
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         if let answer = dialogAnswer { completionHandler(answer); return }

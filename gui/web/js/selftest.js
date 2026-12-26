@@ -77,9 +77,28 @@
 
     // a template pressed twice toggles
     const t0 = S.editor.getText(); S.editor.setSelection(t0.length);
-    window.appCommand("insert.table"); await sleep(20); const t1 = S.editor.getText();
-    window.appCommand("insert.table"); await sleep(20);
-    check("a table template pressed twice at the same place is inserted once and taken out again", t1.length > t0.length && S.editor.getText() === t0, S.editor.getText().slice(-40));
+    window.appCommand("insert.div"); await sleep(20); const t1 = S.editor.getText();
+    window.appCommand("insert.div"); await sleep(20);
+    check("a template pressed twice at the same place is inserted once and taken out again", t1.length > t0.length && S.editor.getText() === t0, S.editor.getText().slice(-40));
+
+    // Image and Table ask first
+    { const d = $("#dialog"), kept = api.attach, sent = [], since = () => S.editor.getText().slice(t0.length), back = async () => { S.editor.setText(t0, S.cur); S.editor.setSelection(t0.length); await sleep(20); };
+      const press = key => $(".tableGrid").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      window.appCommand("insert.table"); check("Table asks for its size, the keys on the boxes", d.open && document.activeElement === $(".tableGrid") && $("#tableSays").textContent === "3 columns, 3 rows with the head" && $$(".tableGrid i").length === 80 && $$(".tableGrid i.on").length === 9, $("#tableSays").textContent);
+      press("ArrowLeft"); press("ArrowUp"); press("ArrowUp"); check("the arrow keys change it, to a head and one row at least", $("#tableSays").textContent === "2 columns, 2 rows with the head", $("#tableSays").textContent); press("Enter"); await sleep(40);
+      check("... and Enter puts it in, the caret in its first cell", !d.open && since().trim() === "|   |   |\n|---|---|\n|   |   |" && S.editor.selection().from === S.editor.getText().lastIndexOf("|   |   |\n|---") + 2, JSON.stringify(since())); await back();
+      window.appCommand("insert.table"); $$(".tableGrid i")[23].click(); await sleep(40); check("a press on a box takes that size", since().trim().split("\n").length === 4 && since().trim().split("\n")[1] === "|---|---|---|---|", since()); await back();
+      window.appCommand("insert.table"); d.close(); await sleep(20); check("closed, nothing is put in", since() === "");
+      const give = async (name, text) => { const pick = $("#attachFile"), all = new DataTransfer(); all.items.add(new File([text], name)); pick.files = all.files; pick.dispatchEvent(new Event("change")); await sleep(80); }, click = HTMLInputElement.prototype.click;
+      HTMLInputElement.prototype.click = function () { if (this.type !== "file") click.call(this); }; api.attach = async r => { sent.push(r); return { path: "images/a b.png", link: r.kind === "table" ? "tables/" + r.name : "images/a b.png", copied: false }; };
+      window.appCommand("insert.image"); check("Image asks the system for a picture", $("#attachFile").accept.includes(".png")); $("#attachFile").dispatchEvent(new Event("cancel")); await sleep(20); check("... cancelled, the text is as it was", since() === "" && !$("#attachFile"));
+      const w = t0.indexOf("Samples"); S.editor.setSelection(w, w + 7); window.appCommand("insert.image"); await give("a b.png", "x"); check("the selected text is its caption", S.editor.getText().slice(w).startsWith("![Samples](<images/a b.png>)") && S.editor.getText().length === t0.length + 21, S.editor.getText().slice(w, w + 40));
+      check("the server gets the file and the settings", sent[0].data === btoa("x") && sent[0].kind === "image" && sent[0].folder === "images" && sent[0].pattern === "{document}-{number}" && sent[0].document === S.cur, JSON.stringify(sent[0])); await back();
+      const csv = async how => { window.appCommand("insert.table"); $("#tableFile").click(); await give("m.csv", "a;b\n1;\"x|y\"\n2\n"); const asked = d.textContent; $$("#dialog .btn").find(b => b.textContent === how).click(); for (let i = 0; i < 40 && !since(); i++) await sleep(25); return asked; };
+      const asked = await csv("Put It In as Text"); check("a CSV as text", /3 rows, 2 columns/.test(asked) && since().trim() === "| a | b |\n|---|---|\n| 1 | x\\|y |\n| 2 |   |", asked + since()); await back();
+      await csv("Link the File"); check("... or as a file that is read at every build", since().trim() === '::: {.csv file="tables/m.csv"}\n:::', since()); await back();
+      window.appCommand("insert.table"); $("#tableFile").click(); await give("m.xlsx", "PK"); check("an Excel file is linked, there is no question", !d.open && since().includes('file="tables/m.xlsx"'), since()); await back();
+      HTMLInputElement.prototype.click = click; api.attach = kept; }
     S.editor.setSelection(t0.length); window.appCommand("format.bold"); await sleep(20);
     check("bold with no selection puts the marks around the cursor", S.editor.getText() === t0 + "****" && S.editor.selection().from === t0.length + 2);
     window.appCommand("format.bold"); await sleep(20);
@@ -149,7 +168,7 @@
     // the keys and the words of the menus come from commands.json
     const tip = id => { const [label, keys] = [S.commands.commands[id].title, () => ($$(".popover .mi").find(m => m.firstChild.textContent === label)?.querySelector(".keys") || {}).textContent];
       $(`#menus [data-menu=${id.split(".")[0]}]`).click(); const k = keys(); closeAll(); return label + (k ? " (" + k + ")" : ""); };
-    check("a button's tooltip has its name and its key", tip("format.bold") === (MAC ? "Bold (⌘B)" : "Bold (Ctrl+B)") && tip("insert.table") === (MAC ? "Table (⌥⌘T)" : "Table (Ctrl+Alt+T)") && tip("format.list") === "Bullet List", tip("insert.table"));
+    check("a button's tooltip has its name and its key", tip("format.bold") === (MAC ? "Bold (⌘B)" : "Bold (Ctrl+B)") && tip("insert.table") === (MAC ? "Table… (⌥⌘T)" : "Table… (Ctrl+Alt+T)") && tip("format.list") === "Bullet List", tip("insert.table"));
     const inText = (key, code, more = {}) => { const e = new KeyboardEvent("keydown", { key, code, ...MOD, ...more, bubbles: true, cancelable: true }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };
     const plain = t0.indexOf(" were ") + 1;
     S.editor.setSelection(plain, plain + 4); inText("i", "KeyI"); const slanted = S.editor.getText().slice(plain, plain + 6); inText("i", "KeyI"); await sleep(20);

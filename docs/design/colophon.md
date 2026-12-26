@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.103; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.104; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -445,8 +445,12 @@ Small and clear, first:
 - Built (Colophon 0.5.101): the same in the Mac's text window, both ways (`studioFollow`, the same line in View); pandoc's own page, without a server, still only follows the text.
 - A PDF does not follow: the browser's viewer in the result cannot be told where to go. Later, with our viewer there.
 Inserting:
-- Image opens the system's file panel, on every system. A picture inside the project is linked where it is, another one is copied as a pasted one is; selected text becomes the caption. Cancelling leaves the text alone.
-- Table opens a grid to pick rows and columns, as in Word, and From CSV…, which puts in a `::: {.csv file="…"}` block or, if chosen, the table itself.
+- Built (3.35.216, Colophon 0.5.104), in the studio and in the Mac's text window (`Attach.swift`): Image opens the system's file panel, on every system. A page gets a file's name and bytes, never its place, so the server
+  (`POST /api/attach`) looks for the same name and bytes in the project: there the picture is linked where it is, else it is copied to `images/notes-1.png` (settings `pictureFolder`,
+  `pictureName`). Selected text becomes the caption. Cancelling leaves the text alone. For a part the folder and the link are those of the document it belongs to: pdfmd reads a
+  part's pictures from there (tried: a link from the part's own folder is missing in the PDF).
+- Built (the same version): Table opens a grid to pick rows and columns, as in Word, by the pointer or the arrow keys, and From a CSV or Excel File…, which asks
+  whether to link the file (`::: {.csv file="…"}`) or to put the table in as text; an Excel file is only linked.
 - Citation offers the entries of the document's bibliography while a key is typed, by key, author and title. Later.
 Larger:
 - One row at the top of the studio, not two: the sidebar button, the tabs, Insert, Build and the result button in it, Live and PDF in the head of the result. On the Mac it is the window's title
@@ -709,7 +713,7 @@ CotEditor, Xcode-like) as files like themes, `colophon shortcuts list|set|reset|
 Shortcuts tab generated from the table.
 
 ### Markdown keys, commenting and inserts
-Partly built: Bold, Italic, Comment, Insert and Format work in the page and on the Mac (Colophon 0.5.3), also on a selection. Image and Table with a panel: "What the first use showed".
+Partly built: Bold, Italic, Comment, Insert and Format work in the page and on the Mac (Colophon 0.5.3), also on a selection. Image and Table ask first: "What the first use showed".
 - Cmd-/ comments exactly the SELECTION when it lies inside one line, whole lines when it covers lines or is empty, and
   toggles off (CotEditor comments whole lines only, which was found frustrating). The syntax is a setting: `<!-- -->` or
   Obsidian's `%% %%` (pdfmd hides a pair; a lone opener hides to the end only in a vault, see [flavour.md](flavour.md);

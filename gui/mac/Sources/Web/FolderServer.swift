@@ -116,10 +116,15 @@ final class FolderServer {
     }
 
     /// One question to the server; `done` runs on the main thread with the JSON object, or with why there is none.
-    func ask(_ path: String, done: @escaping ([String: Any]?, String?) -> Void) {
+    func ask(_ path: String, body: [String: Any]? = nil, done: @escaping ([String: Any]?, String?) -> Void) {
         guard let base, let url = URL(string: path, relativeTo: base) else { done(nil, nil); return }
         var request = URLRequest(url: url)
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        if let body {
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        }
         let limit = Settings.number("studioServerTimeout")
         if limit > 0 { request.timeoutInterval = limit }
         session.dataTask(with: request) { data, _, error in

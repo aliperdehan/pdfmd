@@ -618,6 +618,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     let builder = BuildController()
     let exporter = ExportController()
     let studio = StudioController()
+    private(set) lazy var attacher = Attacher(self)
     private var look: WindowLook?
 
     init(document: EditorDocument) {
@@ -1040,6 +1041,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     @objc func insertTemplate(_ sender: Any?) {
         let tv = parts.textView
         guard let id = (sender as? NSMenuItem)?.identifier?.rawValue, let command = CommandTable.shared.commands[id]?.insert, tv.isEditable, let text = tv.textStorage?.mutableString else { return }
+        if id == "insert.image" { attacher.image(); return }
+        if id == "insert.table" { attacher.table(); return }
         let last = lastInsert.flatMap { $0.id == id ? $0.last : nil }
         let e = Insert.edit(command, in: text, selection: tv.selectedRange(), last: last, lineEnd: tv.lineBreak(), indent: .chosen)
         tv.make(e)

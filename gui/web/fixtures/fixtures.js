@@ -4126,7 +4126,7 @@ window.FIXTURES = {
     "block": true
    },
    "insert.image": {
-    "title": "Image",
+    "title": "Image…",
     "mac": "⌥⌘I",
     "in": [
      "text",
@@ -4145,7 +4145,7 @@ window.FIXTURES = {
     "wraps": true
    },
    "insert.table": {
-    "title": "Table",
+    "title": "Table…",
     "mac": "⌥⌘T",
     "in": [
      "text",

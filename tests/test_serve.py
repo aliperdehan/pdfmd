@@ -85,6 +85,36 @@ class Folder(unittest.TestCase):
 
 
 class Handlers(Folder):
+    def test_a_chosen_file_is_linked_where_it_is_or_copied(self):
+        def attach(core, **more):
+            body = {"document": "report.md", "kind": "image", "name": "Pot 1.PNG", "data": base64.b64encode(b"one").decode(), "folder": "images", "pattern": "{document}-{number}", **more}
+            status, answer = core.handle("POST", "/api/attach", body)
+            return status, answer.get("code") or (answer["path"], answer["link"], answer["copied"])
+
+        root, two = self.root, base64.b64encode(b"two").decode()
+        (root / "figs").mkdir()
+        (root / "figs" / "Pot 1.png").write_bytes(b"one")
+        core = Core(root)
+        self.assertEqual(attach(core), (200, ("figs/Pot 1.png", "figs/Pot 1.png", False)), "the project has it")
+        self.assertFalse((root / "images").exists())
+        self.assertEqual(attach(core, data=two), (201, ("images/report-1.png", "images/report-1.png", True)), "the name alone is not enough")
+        self.assertEqual((root / "images" / "report-1.png").read_bytes(), b"two")
+        self.assertEqual(attach(core, name="x.jpg", data=two)[1][0], "images/report-2.jpg", "a number is one picture's, whatever its ending")
+        self.assertEqual(attach(core, name="C:\\a\\new.svg", pattern="{name}")[1][0], "images/new.svg")
+        self.assertEqual(attach(core, name="new.svg", data=two, pattern="{name}")[1][0], "images/new-2.svg", "never over a file")
+        self.assertEqual(attach(core, name="d.csv", kind="table", data=two, folder="tables", pattern="{name}")[1][0], "tables/d.csv")
+        (root / "sub").mkdir(exist_ok=True)
+        (root / "sub" / "p.md").write_text("# P\n", encoding="utf-8")
+        self.assertEqual(attach(core, document="sub/p.md"), (200, ("figs/Pot 1.png", "../figs/Pot 1.png", False)))
+        part = Core(root, document_of=lambda path: root / "report.md" if path.parent.name == "sub" else None)
+        self.assertEqual(attach(part, document="sub/p.md", data=two, name="q.png")[1], ("images/p-1.png", "images/p-1.png", True), "a part's pictures are read from its document's folder")
+        self.assertEqual(attach(part, document="sub/p.md", path="figs/Pot 1.png", data=None, name=None), (200, ("figs/Pot 1.png", "figs/Pot 1.png", False)), "a window knows the place")
+        for more, code in (({"path": "../x.png"}, "outside"), ({"path": "figs/none.png"}, "no_file"), ({"path": "report.md"}, "not_attachable"), ({"folder": "../../out"}, "outside"), ({"folder": ".git"}, "outside"), ({"name": "run.command"}, "not_attachable"), ({"data": "%%"}, "body"),
+                           ({"kind": "program"}, "body"), ({"document": "ghost.md"}, "no_file"), ({"pattern": ""}, "body")):
+            with self.subTest(more=more):
+                self.assertEqual(attach(core, **{"data": two, **more})[1], code)
+        self.assertEqual(attach(core, name="z.png", data=base64.b64encode(b"three").decode(), pattern="../../{name}")[1][0], "images/-..-z.png")
+
     def test_invalid_api_target_returns_a_structured_error(self):
         with mock.patch("pdfmd_serve.core.urlsplit", side_effect=ValueError("invalid target")):
             status, answer = self.core.handle("GET", "/api/project")
