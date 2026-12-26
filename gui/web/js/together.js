@@ -34,7 +34,7 @@
       if (leads === "text") { const place = editor().topPlace(); if (place !== null) show(view, blocks(), place); return; }
       const place = fits(view) ? null : placeOf(view, blocks()); if (place !== null) editor().showPlace(place);
     };
-    const soon = () => { if (!waits) { waits = true; requestAnimationFrame(() => { waits = false; follow(); }); } };
+    const soon = () => { if (!waits) { waits = true; const run = () => { waits = false; follow(); }; if (document.hidden) setTimeout(run); else requestAnimationFrame(run); } };      // a page out of sight gets no frames
     for (const [box, side] of [[text, "text"], [view, "view"]])
       for (const kind of ["wheel", "touchstart", "pointerdown", "keydown"]) box.addEventListener(kind, () => { leads = side; }, { capture: true, passive: true });
     view.addEventListener("scroll", () => { if (leads === "view") soon(); }, { passive: true });

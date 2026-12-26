@@ -57,6 +57,7 @@ struct CommandTable {
         "edit.nextChange": ("nextOutsideChange:", 0),
         "edit.keepChanges": ("keepOutsideChanges:", 0),
         "edit.putBackChanges": ("putBackOutsideChanges:", 0),
+        "view.scrollTogether": ("toggleScrollTogether:", 0),
         "view.wrap": ("toggleWrap:", 0),
         "view.lineNumbers": ("toggleLineNumbers:", 0),
         "view.statusBar": ("toggleStatusBar:", 0),

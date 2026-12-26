@@ -342,6 +342,12 @@ final class StudioController: NSObject {
         if !showsPDF { pane.status.stringValue = "Starting pdfmd…" }
         live.onMarks = { [weak self] ranges in self?.marks?.show(self?.editedSinceRender == false ? ranges : []) }
         live.onLine = { [weak self] line in self?.owner?.goTo(line: line) }
+        live.onScroll = { [weak self] place in
+            guard let self, let owner = self.owner, self.isShown, !self.showsPDF, Settings.flag("studioFollow") else { return }
+            self.scrollWork?.cancel()
+            owner.scroll(toPlace: place)
+            self.led = self.firstLine()
+        }
         live.onOpen = { [weak self] path in if let owner = self?.owner { SidebarController.open(place.folder.appendingPathComponent(path), beside: owner) } }
         live.onDrawn = { [weak self] _, problem in
             guard let self, !self.showsPDF else { return }
@@ -367,6 +373,7 @@ final class StudioController: NSObject {
     func documentChanged() {
         guard isShown, !closed else { return }
         editedSinceRender = true
+        led = nil
         if let sibling = source?.deletingPathExtension().appendingPathExtension("pdf"), FileManager.default.fileExists(atPath: sibling.path) { pdfURL = sibling }
         takeLive()
         applyMode()
@@ -397,10 +404,22 @@ final class StudioController: NSObject {
         scrollWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            if let live = self.pane?.live { live.follow(self.firstLine()) } else if let f = self.editorFraction() { self.pane?.html.scroll(toFraction: f) }
+            if self.pane?.live != nil { self.followText() } else if let f = self.editorFraction() { self.pane?.html.scroll(toFraction: f) }
         }
         scrollWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(0, Settings.int("studioScrollDelayMs"))), execute: work)
+    }
+
+    /// The first line on the screen after the live view had moved the text. While the text stands there (a line more or less: the rows get their real
+    /// heights as they are drawn) it does not lead back.
+    private var led: Int?
+
+    func followText(anew: Bool = false) {
+        if anew { led = nil }
+        guard isShown, !showsPDF, Settings.flag("studioFollow"), let live = pane?.live, let line = firstLine() else { return }
+        if let led, abs(line - led) <= 1 { return }
+        led = nil
+        live.follow(line)
     }
 
     /// The line at the top of the text's window (1 = the first), as the page counts them: by line feeds.
@@ -422,7 +441,7 @@ final class StudioController: NSObject {
         if let live = pane?.live, let place {
             editedSinceRender = false
             live.show(owner.currentString(), path: place.path)
-            if Settings.flag("studioFollow") { live.follow(firstLine()) }        // after the text: another file starts at its top
+            followText()        // after the text: another file starts at its top
             return
         }
         if rendering { again = true; return }

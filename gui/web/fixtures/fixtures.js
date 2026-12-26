@@ -3910,6 +3910,7 @@ window.FIXTURES = {
    "view.scrollTogether": {
     "title": "Scroll Together",
     "in": [
+     "text",
      "studio"
     ]
    },

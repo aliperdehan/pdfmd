@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.215c — 2026-12-26 — Colophon 0.5.101
+
+Pre-edit state: commit `90cc0968`.
+
+- **In the Mac's text window the text follows the live view too**, not only the other way round:
+  the side that is scrolled leads, as in the studio. The caret stays where it was. View > Scroll
+  Together turns it off, for both windows the same words; the setting `studioFollow` keeps its
+  name and is now called "Text and live view scroll together".
+- Text moved by the view does not lead back while it stands there, a line more or less: TextKit
+  guesses the height of rows it has not drawn, and the view would jump by the difference.
+- Tests: `--smoke-live` (to the middle, the end and the top from the view, the view and the caret
+  staying, off and on), `--smoke-studio`, `--smoke-keys`, `tests/test_command_table.py`. The
+  checks' window is never shown, so a real wheel and the smoothness are not verified by hand.
+
 ## v3.35.215b — 2026-12-26 — Colophon 0.5.100
 
 Pre-edit state: commit `57a25b1e`.

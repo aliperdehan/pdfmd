@@ -1364,6 +1364,9 @@
     };
     // the block that holds the line is put at the top of the view, as far in as the line is
     const follow = () => { if (first !== null) AppTogether.show($("#liveView"), blocks, first); };
+    // the other way: the window is told what is at the top when the view was moved here
+    const together = AppTogether.start({ view: $("#liveView"), text: el("div"), blocks: () => blocks, on: () => !busy,
+      editor: () => ({ topPlace: () => null, showPlace: place => { first = place; tell({ type: "top", line: place === Infinity ? 0 : place }); } }) });
     async function draw() {
       if (busy) { again = true; return; }
       busy = true;
@@ -1381,7 +1384,7 @@
         return draw();
       },
       select(from, to) { sel = { from, to }; mirror(sel); },
-      line(n) { first = n; if (!busy) follow(); },
+      line(n) { first = n; together.caretMoved(); if (!busy) follow(); },
     };
     tell({ type: "ready" });
   }

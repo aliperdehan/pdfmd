@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.100"
+let appVersion = "0.5.101"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -88,7 +88,7 @@ enum Settings {
         Item(key: "startupWindow", value: 0, label: "A new editor window starts as", help: "0 = the plain editor; 1 = with the result beside the text (slower to open: pdfmd starts with it)", tab: "Studio", kind: .choice([0, 1])),
         Item(key: "studioPaneMode", value: 0, label: "The result shows", help: "0 = the live view (pdfmd, or pandoc alone where pdfmd cannot run; it follows the typing); 1 = the PDF of the last build (command return). The pane's switch sets it", tab: "Studio", kind: .choice([0, 1])),
         Item(key: "studioPreviewDelayMs", value: 300, label: "Pause before the live view updates (ms)", help: "the live view is made again after the typing has paused this long", tab: "Studio"),
-        Item(key: "studioFollow", value: 1, label: "Live view follows the text", help: "1 = the live view shows the block that the first line on the screen belongs to (pandoc's own page: the same fraction of the way down)", tab: "Studio", kind: .flag),
+        Item(key: "studioFollow", value: 1, label: "Text and live view scroll together", help: "1 = whichever of the two is scrolled, the other one shows the same place at its top (pandoc's own page only follows the text, by the fraction of the way down)", tab: "Studio", kind: .flag),
         Item(key: "mirrorOpacity", value: 30, label: "Marked lines in the text (%)", help: "how strong the ground is behind the lines that belong to the block under the pointer in the live view; 0 = none", tab: "Studio"),
         Item(key: "studioScrollDelayMs", value: 80, label: "Pause before the live view follows a scroll (ms)", help: "the live view follows the text's scrolling after it has paused this long", tab: "Studio"),
         Item(key: "studioRenderTimeout", value: 20, label: "Stop pandoc after (s)", help: "a preview that takes longer than this is stopped (a filter that hangs); 0 = never", tab: "Studio"),

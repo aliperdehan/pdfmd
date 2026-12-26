@@ -164,7 +164,7 @@ top chooses *Live* or *PDF* (View > Result as Live View / PDF).
 saved or not, drawn after the typing has paused (`studioPreviewDelayMs`; about 0.2 s for a page, 1.2 s for 2,400 lines, only what changed is made again).
 - What belongs together is marked on both sides: a selection marks its block in the view, the pointer over a block marks its lines in the text (`mirrorOpacity`, 0 = not), and a
   double click on a block puts the caret at its first line. While newer text waits to be drawn nothing is marked, because the lines are others.
-- The view follows the block at the top of the text's window (`studioFollow`). A link to a file of the folder opens it in a tab, a web address opens in the browser.
+- The text and the live view scroll together, whichever is moved (`studioFollow`; View > Scroll Together). A link to a file of the folder opens it in a tab, a web address opens in the browser.
 - It takes the window's light or dark look. Scripts in the text do not run.
 - It reads CommonMark with Pandoc's extensions, because only that reader knows the lines. Citations, `: caption` lines and `\cref` therefore stay as typed; a build has them.
 - A text without a file, one that is neither Markdown nor CSV, and a Mac where pdfmd cannot start get pandoc's own page instead (`htmlPreviewArguments` adds pandoc words,
