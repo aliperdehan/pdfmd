@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.209k — 2026-12-26 — Colophon 0.5.79
+
+Pre-edit state: commit `7192b426`.
+
+- Mac: a file opened from the editor into the studio window got a wrong path when the
+  project folder's path stands twice in the file's (`/a/f/a/f/x.md` in `/a/f` became
+  `x.md`, now `a/f/x.md`). `StudioServer.path(of:in:)` takes off the beginning only.
+- Check: `--smoke-web`, with a file in `parts/`, a folder named with a slash at its end,
+  and the disk's root.
+
 ## v3.35.209j — 2026-12-26
 
 Pre-edit state: commit `56a2b151`.
