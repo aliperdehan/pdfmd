@@ -36,7 +36,7 @@
   <key>CFBundleTypeRole</key><string>Editor</string>
   <key>LSHandlerRank</key><string>Alternate</string>
   <key>NSDocumentClass</key><string>EditorDocument</string>
-  <key>CFBundleTypeIconFile</key><string>md</string>
+  <key>CFBundleTypeIconFile</key><string>qmd</string>
   <key>CFBundleTypeExtensions</key><array><string>qmd</string></array>
  </dict>
  <dict>

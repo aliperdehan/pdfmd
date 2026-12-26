@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.219a — 2026-12-26 — Colophon 0.5.111
+
+Pre-edit state: commit `0fe36458`.
+
+- **`.qmd` files have an icon of their own on the Mac:** text on the upper half of the
+  page, the code that runs on the lower half. Until now they had Markdown's.
+- `scripts/build_file_icons.py` draws it, and the backup of it (`bak-qmd`, SVG only, as
+  for the other types). Drawn again here, the new icon and Markdown's come out byte for
+  byte as delivered.
+- Tests: `test_mac_filetypes`. Finder's own windows were not checked by hand.
+
 ## v3.35.219 — 2026-12-26 — backup names
 
 Pre-edit state: commit `ad2abc58`.

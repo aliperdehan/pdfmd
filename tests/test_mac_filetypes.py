@@ -27,7 +27,7 @@ class FileTypes(unittest.TestCase):
             self.assertEqual(("LSItemContentTypes" in one) + ("CFBundleTypeExtensions" in one), 1, one["CFBundleTypeName"])
 
     def test_every_kind_has_one_entry_and_its_icon(self):
-        for ending, icon in {"md": "md", "qmd": "md", "tex": "tex", "ltx": "tex", "sty": "tex", "cls": "tex", "typ": "typ", "bib": "bib", "csv": "csv", "tsv": "tsv", "json": "json",
+        for ending, icon in {"md": "md", "qmd": "qmd", "tex": "tex", "ltx": "tex", "sty": "tex", "cls": "tex", "typ": "typ", "bib": "bib", "csv": "csv", "tsv": "tsv", "json": "json",
                              "yaml": "yaml", "csl": "csl", "lua": "lua", "hst": "hst", "kit": "kit", "pdf": "pdf", "bak": "bak", "txt": None, "html": None, "svg": None}.items():
             with self.subTest(ending=ending):
                 self.assertEqual([one.get("CFBundleTypeIconFile") for one in self.entry(ending)], [icon])

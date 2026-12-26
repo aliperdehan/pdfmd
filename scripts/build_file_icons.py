@@ -80,6 +80,11 @@ def code(s): return line('M-34 -27L-7 0L-34 27M6 29H36',s)
 def app(s): return line('M-32 -36H32Q42 -36 42 -26V26Q42 36 32 36H-32Q-42 36 -42 26V-26Q-42 -36 -32 -36Z',s,10)+f'<path d="M-42 -14V-26Q-42 -36 -32 -36H32Q42 -36 42 -26V-14Z" fill="{CREAM}"/>'+('' if s else line('M-22 8H22',s,9))
 def theme(s): return ''.join(f'<circle cx="{x}" cy="{y}" r="{19 if not s else 22}" fill="{c}" stroke="{CREAM}" stroke-width="{4 if not s else 0}"/>' for x,y,c in((-23,-16,'#F4C15C'),(23,-16,'#67C2C0'),(0,24,'#E7879C')))
 for n_,m_ in(('template',tpl),('engine',eng),('code',code),('theme',theme),('app',app)): ICONS['kitz-'+n_]=(lambda m:lambda s:kit(s,m(s)))(m_)
+def m_qmd(s):                                   # text above, and below it the code that runs
+    o='<path d="M46 %s H210V221a13 13 0 0 1 -13 13H59a13 13 0 0 1 -13 -13Z" fill="url(#NAVY)"/>'%(148 if not s else 142)
+    if s: return o+glyph('#',122,130,92,N,True)+'<path d="M76 168L98 188L76 208" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>'+bar(122,180,58,'#fff',17)
+    return glyph('#',74,122,58,N)+bar(122,97,52,N,11)+o+'<path d="M74 168L87 180L74 192" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'+bar(98,176,84,'#fff',8)+bar(98,196,52,'#fff" fill-opacity=".6',8)
+ICONS['qmd']=B(['NAVY'],m_qmd)
 # Backups: `bak` for any .bak, and `bak-NAME` made from every icon above: grey sheets, the page and its mark faded, the way back as a sign.
 # Below 64 pixels the sign would only smear, so there the grey sheet alone says "an old copy".
 GRAD.update(KRAFT=('#C9C3B6','#9D968A'),OLD=('#FBF9F3','#E6DFCF'))
