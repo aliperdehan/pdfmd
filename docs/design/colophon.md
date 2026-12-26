@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.97; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.98; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has not worked in it yet: nothing new is built before they have tried it (2026-12-26). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -432,8 +432,9 @@ Small and clear, first:
   `closeWindow: true` in `__colophonHost` and handles the message `{type: "command", command: "closeWindow"}`; the Windows one does not yet. In a browser both keys are the browser's.
 - Built (3.35.213, Colophon 0.5.96): the studio opens a folder with the tabs it had, the one in front too (setting `reopenTabs`). The server remembers them, for each folder
   a file in pdfmd's data folder (`studio/tabs/`; `GET` and `PUT /api/tabs`), because a page's own store belongs to an address that is another one each time.
-- The studio knows only the PDF it has built itself. It is to take the one beside the text, as the Mac's text window does (`printable`), for the PDF view and for Print PDF…, and to
-  say when it is older than the text. Without any PDF, Print offers to build one and print it; the live view is not printed, it has no pages.
+- Built (3.35.215, Colophon 0.5.98): the studio's PDF view and Print PDF… take the PDF beside the text, whoever built it (`GET /api/built`): of the file that Build makes or of the
+  whole document it belongs to, of two the one made last. "Older than the text" counts the document and its parts, not its bibliography, metadata or pictures. Print asks when the
+  PDF is older and offers to build one where there is none; the live view is not printed, it has no pages. A PDF that `output` settings or `-o` put elsewhere is not found.
 - Built (3.35.214, Colophon 0.5.97): a `.tex` or `.typ` that is open is built itself and can be pinned (`is_document` in `lib/pdfmd_serve/core.py`, the same rule in `app.js`). LaTeX
   without a `\documentclass` or a document environment is a chapter or a preamble: Build makes the main document then, so with `main.tex` pinned it does from every chapter.
 - The right-click menu of the Mac's PDF window has PDFKit's four layouts; it gets the five of View > Page Layout, "One beside the other" among them.

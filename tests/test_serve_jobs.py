@@ -396,7 +396,7 @@ const api = context.api, tick = () => new Promise(r => setTimeout(r, 5)), plain 
   let r = await done;
   assert.deepEqual(lines, ["AUTO  engine"]); assert.equal(streams[0].closed, true);
   assert.deepEqual([r.ok, r.output, r.seconds, r.summary], [true, "a b.pdf", 2.5, ""]);
-  assert.match(api.pdfUrl(), /^\/api\/raw\?path=a%20b\.pdf&v=/);
+  assert.match(await api.pdfUrl("a b.pdf"), /^\/api\/raw\?path=a%20b\.pdf&v=/);
 
   done = api.build({file: "a.md"}, () => {}); await tick(); await api.stopBuild();
   assert.deepEqual(plain(asked.at(-1)), ["DELETE", "/api/job/ab12", null]);
@@ -407,11 +407,11 @@ const api = context.api, tick = () => new Promise(r => setTimeout(r, 5)), plain 
   streams[2].on.end({data: JSON.stringify({ok: false, pdf: null, place: {file: "a.md", line: 9}, error: {message: "Undefined", summary: "Undefined: \\\\x"}, result: {timings: {}}})});
   r = await done; assert.deepEqual(plain([r.failed, r.message, r.summary, r.place]), [true, "Undefined", "Undefined: \\\\x", {file: "a.md", line: 9}]);
 
-  const shownPdf = api.pdfUrl().replace(/&v=.*/, ""); let begun = 0;           // an export: another body, and the PDF beside the text stays
+  let begun = 0;           // an export: another body
   done = api.build({file: "a.md", format: "pdf:typst", output: "b.pdf", started: () => begun++}, () => {}); await tick();
   assert.deepEqual(plain(asked.at(-1)), ["POST", "/api/build", {file: "a.md", format: "pdf:typst", output: "b.pdf", replace: false}]); assert.equal(begun, 1);
   streams.at(-1).on.end({data: JSON.stringify({ok: true, pdf: "b.pdf", outputs: ["b.pdf"], place: null, error: null, result: {timings: {total_s: 1}}})});
-  r = await done; assert.deepEqual(plain(r.outputs), ["b.pdf"]); assert.equal(api.pdfUrl().replace(/&v=.*/, ""), shownPdf); const seen = streams.length;
+  r = await done; assert.deepEqual(plain(r.outputs), ["b.pdf"]); const seen = streams.length;
   for (const [code, more] of [["exists", {exists: "b.pdf"}], ["build_running", {job: "ff"}]]) {
     started = {status: 409, body: {error: "no", code, ...more}}; r = await api.build({file: "a.md", format: "pdf", output: "b.pdf", started: () => begun++}, () => {});
     assert.deepEqual([r.ok, r.code, r.exists], [false, code, more.exists]); }

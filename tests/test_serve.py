@@ -306,6 +306,38 @@ class Handlers(Folder):
         self.assertEqual(self.core.handle("PUT", "/api/hints", {"seen": "main-stays"})[1]["seen"], ["main-stays"], "without a file: until the server ends")
         self.assertEqual(self.get("/api/hints")[1]["seen"], ["main-stays"])
 
+    def test_the_pdf_beside_a_document(self):
+        from pdfmd_serve.commands import serve_core
+
+        self.addCleanup(os.chdir, Path.cwd())
+        (self.root / "report.md").write_text("---\npdfmd-options:\n  parts: parts\n---\n\n# One\n", encoding="utf-8")
+        (self.root / "parts").mkdir()
+        (self.root / "parts" / "10-a.md").write_text("# A\n", encoding="utf-8")
+        core = serve_core(self.root)
+
+        def built(name):
+            answer = core.handle("GET", "/api/built?path=" + name)[1]
+            return answer["pdf"], answer["older"]
+
+        def aged(name, seconds):
+            os.utime(self.root / name, (1_700_000_000 + seconds,) * 2)
+
+        self.assertEqual(built("report.md"), (None, False))
+        for name in ("report.pdf", "refs.pdf", "parts/10-a.pdf"):
+            (self.root / name).write_bytes(b"%PDF-1.4\n%%EOF")
+            aged(name, 10)
+        aged("report.md", 0)
+        aged("parts/10-a.md", 5)
+        self.assertEqual((built("report.md"), built("parts/10-a.md")), (("report.pdf", False), ("parts/10-a.pdf", False)))
+        self.assertEqual(built("refs.bib"), (None, False), "a bibliography is no document")
+        aged("parts/10-a.md", 20)
+        self.assertEqual((built("report.md"), built("parts/10-a.md")), (("report.pdf", True), ("parts/10-a.pdf", True)), "a part that was saved later")
+        self.assertEqual(built("gone.md"), (None, False))
+        self.assertEqual(core.handle("GET", "/api/built?path=../x.md")[0], 403)
+        (self.root / "report.pdf").unlink()
+        (self.root / "report.pdf").mkdir()
+        self.assertEqual(built("report.md"), (None, False), "a folder of that name")
+
     def test_the_open_files_come_back_for_each_folder(self):
         from pdfmd_serve.commands import serve_core
 

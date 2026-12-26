@@ -21,7 +21,7 @@
 
   const S = { project: null, files: {}, tabs: [], cur: null, panel: "files", layout: "split", view: "html", settings: {}, schema: [], exports: [],
               engine: "", editor: null, renderTimer: 0, renderedFor: "", building: false, historyLane: "edits", sideTab: "General", searchQ: "",
-              left: Object.create(null), edits: 0, builtAt: null };      // where the caret was in the files that were closed
+              left: Object.create(null), edits: 0, pdf: null, notes: Object.create(null) };      // where the caret was in the files that were closed
 
   // ---------- small helpers ----------------------------------------------------------------------------------------------------
   function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
@@ -197,7 +197,7 @@
     if (line) S.editor.scrollTo(line);
     S.find?.shown();
     renderTabs(); renderSide(); refreshAll(); S.editor.focus();
-    learnWhole(path); listAnew(path);
+    learnWhole(path).then(findPdf); listAnew(path);
   }
   async function newFile() {      // a new empty file as a new tab of the project (the native command T)
     let n = 1, name = "untitled.md"; while (S.files[name] || S.project.tree.some(t => t.name === name)) name = "untitled-" + (++n) + ".md";
@@ -234,7 +234,7 @@
     try { S.project = await api.chooseMain(off ? null : path); } catch (e) { toast(e.message); return; }
     toast(off ? "No pin: the main document is " + (S.project.main || "not chosen") : path + " is the main document of this folder"); showMain();
   }
-  function showMain() { showProjectStart(); if (S.sideOpen && S.panel === "files") renderSide(); buildHint(); reportState(); tellLost(); }
+  function showMain() { showProjectStart(); if (S.sideOpen && S.panel === "files") renderSide(); buildHint(); reportState(); tellLost(); findPdf(); }
   function tellLost() { const lost = S.project.mainPinLost || ""; if (lost && lost !== S.toldLost) toast(lost + " was pinned as the main document and is not there any more" + (S.project.main ? ": " + S.project.main + " is it now" : "")); S.toldLost = lost; }
   // `told`: the click was on the notice that the file is gone, which says that its text is only here.
   async function closeTab(path, told = false) {
@@ -727,12 +727,34 @@
       outcome(r, r.stopped ? "The build was stopped." : "The PDF was not built."); return;
     }
     $("#stBuild").textContent = "built " + r.output + " in " + r.seconds.toFixed(1) + " s";
-    // built, but another engine had to do it: said above the PDF, which can have the bad formula as raw code
-    const note = $("#pdfNote"); note.replaceChildren(); note.hidden = !r.summary;
-    if (r.summary) { note.append(el("b", {}, r.summary)); if (r.place) note.append(goButton(r.place)); }
     if (!whole) hint("part-only", target);
-    if (r.shown === false) return;          // a PDF outside the project cannot be shown here
-    $("#pdfFrame").src = api.pdfUrl() + "#toolbar=1&view=FitH"; S.builtAt = edits; setView("pdf");
+    if (r.shown === false) return false;          // a PDF outside the project cannot be shown here
+    S.notes[r.output] = { summary: r.summary, place: r.place, typed: S.edits !== edits };        // `typed`: while it was made, so the text is newer although it was saved before
+    const now = await api.built(target).catch(() => null);
+    finding++; takePdf({ path: r.output, of: target, made: now?.pdf === r.output ? now.made : String(Date.now()), older: S.edits !== edits }); setView("pdf");
+    return true;
+  }
+  // The PDF of the text in front, whoever built it: the one beside the document that Build makes, or of the whole document it belongs to; of two the one made last.
+  let finding = 0;
+  async function findPdf() {
+    const turn = ++finding, targets = [...new Set([buildTarget(false), buildTarget(true)])].filter(Boolean);
+    const found = (await Promise.all(targets.map(async of => { const b = await api.built(of).catch(() => null); return b?.pdf ? { path: b.pdf, of, made: b.made, older: b.older || !!S.notes[b.pdf]?.typed } : null; }))).filter(Boolean);
+    if (turn !== finding) return;               // another file is in front meanwhile, or a build has ended
+    takePdf(found.reduce((a, b) => (a && a.made.padStart(24) >= b.made.padStart(24) ? a : b), null));
+  }
+  function takePdf(pdf) { S.pdf = pdf && { ...pdf, at: S.edits, older: pdf.older || !!(file() && !file().view && isDirty(file())) }; showPdf(); }
+  // The browser loads it when it is looked at, and again only when it is another one or was made anew: it keeps its place otherwise.
+  async function showPdf(again = false) {
+    const frame = $("#pdfFrame"), note = $("#pdfNote"), said = S.pdf && S.notes[S.pdf.path], key = S.pdf ? S.pdf.path + "\n" + S.pdf.made : "";
+    if (S.view === "pdf" && (again || key !== S.pdfShown)) {
+      S.pdfShown = key;
+      if (!key) frame.removeAttribute("src");
+      else { const url = await api.pdfUrl(S.pdf.path); if (S.pdfShown === key) frame.src = url + "#toolbar=1&view=FitH"; }
+    }
+    // built, but another engine had to do it: said above the PDF, which can have the bad formula as raw code
+    note.replaceChildren(); note.hidden = !said?.summary;
+    if (said?.summary) { note.append(el("b", {}, said.summary)); if (said.place) note.append(goButton(said.place)); }
+    showEmpty();
   }
   function buildMenu() {
     const engines = S.exports.filter(f => /^pdf(:|$)/.test(f.id) && !/-cropped/.test(f.id));
@@ -959,13 +981,14 @@
   const resultShown = () => S.layout === "split" || S.layout === "preview";
   const stacked = () => S.layout === "split" && matchMedia("(max-width: 700px)").matches;       // a narrow window: the result stands under the text (app.css)
   // What a view says while it has nothing to show, and whether the PDF is older than the text.
-  function showAge() { $("#pdfAge").hidden = S.view !== "pdf" || S.builtAt === null || S.builtAt === S.edits; }
+  const pdfIsOld = () => !!S.pdf && (S.pdf.older || S.pdf.at !== S.edits);
+  function showAge() { $("#pdfAge").hidden = S.view !== "pdf" || !pdfIsOld(); }
   function showEmpty() {
-    const none = !$("#pdfFrame").src; $("#pdfFrame").hidden = none; $("#pdfEmpty").hidden = !none;
+    const none = !S.pdf; $("#pdfFrame").hidden = none; $("#pdfEmpty").hidden = !none;
     $("#pdfEmpty span").textContent = S.building && !S.exporting ? "The PDF is being made…" : "No PDF yet."; $("#buildFirst").hidden = S.building;
     $("#logEmpty").hidden = !!$("#log").textContent; $("#logEmpty").textContent = S.exporting ? "The file is being made…" : S.building ? "The PDF is being made…" : "Nothing has been built yet."; showAge();
   }
-  function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; }
+  function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; showPdf(); }
   // A menu of commands.json, with the commands that this page has and can do where it runs. What the Mac keeps in the Colophon menu stands at the end
   // of another one here (`noAppMenu`).
   function menuItems(id) {
@@ -1058,10 +1081,26 @@
     e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
     if (!e.repeat || zooms(id)) COMMANDS[id]();                                                         // a key that is held down is pressed once (a second Build would be Stop)
   }
-  // Print PDF: the one in front, with its marks, else the one the last build made. A browser prints a PDF in a frame; the Mac's web view cannot, its window does.
+  // A question with its answers as buttons ([word, label], the first is the usual one); "" when it is closed without one.
+  const ask = (title, text, answers) => new Promise(done => {
+    const d = $("#dialog"); let said = ""; d.textContent = "";
+    d.append(el("h2", {}, title), el("div", { className: "dim" }, text), el("div", { className: "buttons" }, el("button", { className: "btn", textContent: "Cancel", onclick: () => d.close() }),
+      ...answers.map(([word, label], i) => el("button", { className: i ? "btn" : "btn primary", textContent: label, onclick: () => { said = word; d.close(); } })).reverse()));
+    d.addEventListener("close", () => done(said), { once: true }); d.showModal(); d.querySelector(".primary").focus();
+  });
+  // Print PDF: the one in front, with its marks, else the one of the text; it is built first where there is none, or a newer text and the person wants that.
+  // A browser prints a PDF in a frame; the Mac's web view cannot, its window does.
   async function printPdf() {
-    const here = pdfHere(), path = file()?.view === "pdf" ? S.cur : api.pdfPath();
-    if (!path) { toast("There is no PDF to print yet: build one first", 4000); return; }
+    const here = pdfHere(); let path = file()?.view === "pdf" ? S.cur : null;
+    if (!path) {
+      await findPdf(); const target = S.pdf?.of || buildTarget(false);
+      if (!target) { toast("Nothing to print: open a document (" + DOCUMENTS + ")", 4000); return; }
+      const answer = !S.pdf ? await ask("Print " + target, "There is no PDF of it yet.", [["build", "Build and Print"]])
+        : pdfIsOld() ? await ask("Print " + S.pdf.path, "The text is newer than this PDF.", [["build", "Build and Print"], ["as-is", "Print as It Is"]]) : "as-is";
+      if (answer === "build" && S.building) { toast("A build is running: print when it is done", 4000); return; }
+      if (!answer || (answer === "build" && !await runBuild(target !== buildTarget(false)))) return;
+      path = S.pdf.path;
+    }
     if (here?.dirty() && !(await here.save())) { toast("Not printed: the marks in " + path + " are not saved yet", 4500); return; }
     if (window.NATIVE && !window.__colophonHost) { window.NATIVE.post({ type: "print", path }); return; }
     const url = await api.rawUrl(path); if (!url) { toast("The demo has no PDF to print"); return; }
@@ -1073,7 +1112,7 @@
   // Reload: what is on disk is read again (a file with changes that are not saved asks which to keep) and the result beside the text is made anew.
   async function reload() {
     if (await api.live()) await checkDisk();
-    if (S.view === "pdf" && $("#pdfFrame").src) $("#pdfFrame").src = api.pdfUrl() + "#toolbar=1&view=FitH";       // another program may have built it
+    await findPdf(); if (S.view === "pdf" && S.pdf) await showPdf(true);       // another program may have built it
     await renderLive(false, true);
   }
   function cycleTab(d) { if (S.tabs.length > 1) openFile(S.tabs[(S.tabs.indexOf(S.cur) + d + S.tabs.length) % S.tabs.length]); }
@@ -1278,7 +1317,7 @@
     const delay = num("diskCheckMs");
     if (delay > 0) S.diskTimer = setTimeout(async () => { await checkDisk(); scheduleDiskCheck(); }, delay);
   }
-  window.addEventListener("focus", () => { if (S.project) checkDisk(); });
+  window.addEventListener("focus", () => { if (S.project) { checkDisk(); findPdf(); } });
   COMMANDS.checkDisk = () => checkDisk();
   window.appCommand = name => { const c = COMMANDS[NAMES[name] || name]; if (!c) return false; c(); return true; };
   window.appHas = name => (NAMES[name] || name) in COMMANDS;

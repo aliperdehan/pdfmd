@@ -93,16 +93,27 @@ def serve_main_document(folder: Path) -> tuple[Path | None, str, list[Path]]:
     return choice.winner, reason, []
 
 
-def serve_document_of(path: Path) -> Path | None:
-    """The document that ``path`` is a part of, as `--whole` finds it; None for any other file. What pdfmd would say on the way (a broken
-    setting, a second document beside it) is for the build to say, not for a question that is asked whenever a file is opened."""
+def _plan(path: Path):
+    """How `--whole` would put ``path`` together, or None. What pdfmd would say on the way (a broken setting, a second document beside it)
+    is for the build to say, not for a question that is asked whenever a file is opened."""
     quiet = StringIO()
     with redirect_stdout(quiet), redirect_stderr(quiet):
         try:
-            plan = core.plan_scaffold(path, [], None, None, whole=True)
+            return core.plan_scaffold(path, [], None, None, whole=True)
         except (Exception, SystemExit):
             return None
+
+
+def serve_document_of(path: Path) -> Path | None:
+    """The document that ``path`` is a part of, as `--whole` finds it; None for any other file."""
+    plan = _plan(path)
     return plan.scaffold if plan is not None and plan.scaffold != path else None
+
+
+def serve_texts_of(path: Path) -> list[Path]:
+    """The files that hold the text of the document ``path``: itself and its parts."""
+    plan = _plan(path)
+    return plan.files if plan is not None and plan.scaffold == path else [path]
 
 
 def serve_discovered(folder: Path, main: Path | None) -> list[dict]:
@@ -186,7 +197,7 @@ def serve_core(folder: Path):
                 metadata_order=core.pandoc_metadata_order, title_options=title_options,
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
                 max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),
-                build_command=build_command, document_of=serve_document_of, pins=core.data_root() / "studio" / "main",
+                build_command=build_command, document_of=serve_document_of, texts_of=serve_texts_of, pins=core.data_root() / "studio" / "main",
                 hints=core.data_root() / "studio" / "hints.json", tabs=core.data_root() / "studio" / "tabs")
 
 

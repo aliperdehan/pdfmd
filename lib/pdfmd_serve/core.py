@@ -343,7 +343,7 @@ class Core:
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
                  heading_ids: Optional[Callable] = None,
                  max_files: int | None = None, max_file_bytes: int | None = None,
-                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pins: Path | None = None, hints: Path | None = None,
+                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, texts_of: Optional[Callable] = None, pins: Path | None = None, hints: Path | None = None,
                  tabs: Path | None = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
@@ -360,6 +360,7 @@ class Core:
         self.max_files, self.max_file_bytes = max_files, max_file_bytes      # None: no limit
         self.build_command = build_command      # (source, engine) -> the command line of a build that prints its record
         self.document_of = document_of or (lambda path: None)      # a part of a longer document -> that document's file, else None
+        self.texts_of = texts_of or (lambda path: [path])           # a document -> the files that hold its text
         self.job = None                         # the running build, or the last one
         self.closed = False
         self.lock = threading.Lock()
@@ -787,6 +788,26 @@ class Core:
             document = self.document_of(path) if kind_of(name) == "markdown" else None
         return 200, {"path": name, "document": None if document is None else self._name_of(document)}
 
+    def built(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`GET /api/built?path=NAME`: the PDF beside a document, whoever built it: `pdf` (null: there is none), `made` (when, in nanoseconds) and
+        `older`: the text, or one of its parts, was saved after it."""
+        path, name = self.resolve(query.get("path"))
+        pdf = path.with_suffix(".pdf")
+        shown = self._name_of(pdf) if path.is_file() and is_document(path) and pdf.is_file() else None
+        if shown is None:
+            return 200, {"path": name, "pdf": None, "made": None, "older": False}
+
+        def saved(file: Path) -> int:
+            try:
+                return file.stat().st_mtime_ns
+            except OSError:
+                return 0
+
+        with self.lock:
+            texts = self.texts_of(path) if kind_of(name) == "markdown" else [path]
+        made = saved(pdf)
+        return 200, {"path": name, "pdf": shown, "made": str(made), "older": any(saved(text) > made for text in texts)}
+
     def outline(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(query.get("path"))
         if kind_of(name) != "markdown":
@@ -1013,6 +1034,7 @@ ROUTES: dict = {
     ("PUT", "/api/file"): Core.put_file,
     ("POST", "/api/file"): Core.create_file,
     ("GET", "/api/document"): Core.document,
+    ("GET", "/api/built"): Core.built,
     ("GET", "/api/outline"): Core.outline,
     ("GET", "/api/formats"): Core.formats,
     ("GET", "/api/pdf"): Core.pdf_state,

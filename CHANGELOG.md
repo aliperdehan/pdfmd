@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.215 — 2026-12-26 — Colophon 0.5.98
+
+Pre-edit state: commit `5344d779`.
+
+- **The studio finds the PDF that is already beside the text.** Its PDF view and Print PDF… knew
+  only what this window had built, so a folder with a finished `report.pdf` said "No PDF yet".
+  Now they take the PDF of the file that Build makes, or of the whole document it belongs to, of
+  two the one made last, whoever made it. The view follows the file in front, loads a PDF only
+  when it is looked at, and again only when it was made anew, so its place is kept.
+- "Older than the text" counts the document and its parts, also when the PDF was built
+  elsewhere, and text that was typed while a build ran. Bibliography, metadata and pictures do
+  not count.
+- **Print PDF… asks where it said to build first.** Without a PDF it offers to build and print;
+  with an older one, to build again or to print it as it is.
+- New: `GET /api/built?path=NAME` (`pdf`, `made`, `older`).
+- Tests: `tests/test_serve.py` (parts, a part saved later, a bibliography, a file that is gone, a
+  folder with the PDF's name), `tests/test_web.py`, the page's self-test; a real server with
+  Edge: a report with parts and a PDF from the command line, typing before and during a build,
+  both questions, a PDF made outside while the window was away. Not verified: the system's print
+  panel itself, and the Mac's window by hand. A PDF that `-o` or a setting put elsewhere is not
+  found.
+
 ## v3.35.214 — 2026-12-26 — Colophon 0.5.97
 
 Pre-edit state: commit `c0440ce8`.

@@ -154,7 +154,6 @@
   }
   // Looking at a file and saving it are done in no time; opening one is not limited (a cloud folder may have to fetch it first).
   const quick = () => +store.get("set.serverAnswerMs", bySchema.serverAnswerMs.default) || 0;
-  let builtPdf = null;        // the project path of the PDF that was built last: the PDF tab shows it (GET /api/raw)
   // The version each file had when it was read: {mtime, hash}. A save sends it back, and the core answers 409 when the content on disk is
   // another one (an older core knows only the time).
   // Beside it how the file is written (BOM, line endings), which only reading it tells: one that is gone and is written again gets the same.
@@ -192,6 +191,7 @@
     pdfState: p => call("GET", "/api/pdf?path=" + encodeURIComponent(p)),               // {size, hash, madeFrom}: madeFrom, the document whose build replaces it
     savePdf: (p, hash, keep, tail) => call("PUT", "/api/pdf", { path: p, hash, keep, tail }),        // the first `keep` bytes stay, `tail` (base64) follows them
     copyPdf: p => call("POST", "/api/pdf", { path: p }),                // a copy that no build replaces
+    built: p => call("GET", "/api/built?path=" + encodeURIComponent(p)),                                  // {pdf, made, older}: the PDF beside a document
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
     outline: async p => (await call("GET", "/api/outline?path=" + encodeURIComponent(p))).items,
     renderLive: async (p, text, unchanged, force) => {
@@ -218,7 +218,6 @@
           });
           const id = await job; if (opts.started) opts.started();
           const r = await follow(id, onLine), output = r.pdf || ((r.result && r.result.outputs || [])[0] || {}).path || "";
-          if (r.ok && !opts.format) builtPdf = r.pdf;
           return { ok: r.ok, failed: !r.ok, stopped: !!r.stopped, message: r.error ? r.error.message : "", summary: r.error ? r.error.summary || "" : (r.result && r.result.notice || {}).summary || "", place: r.place || null, output, outputs: r.outputs || [], shown: !!r.pdf,
                    seconds: (r.result && r.result.timings && r.result.timings.total_s) || (performance.now() - t0) / 1000 };
         } catch (e) { return { ok: false, failed: true, message: e.message, summary: e.message, place: null, output: "", seconds: 0, code: e.code, exists: e.answer && e.answer.exists }; }
@@ -230,6 +229,7 @@
   const choose = name => (...args) => probe.then(isLive => (isLive && live[name] ? live[name] : fixture[name])(...args));
 
   // ---- the API: one function per planned endpoint -----------------------------------------------------------------------------
+  const demoBuilt = Object.create(null);
   const fixture = {
     project: () => later(F.project),                                   // GET /project
     lastTabs: () => later({ open: [], front: null }), keepTabs: () => later({}),                         // the demo opens as it is
@@ -257,7 +257,7 @@
     diff: id => later(F.history.diff[id] || null),                     // GET /history/ID/diff
     checks: () => later(F.checks),                                     // GET /checks  (pdfmd --check --json, S1)
     syntaxes: () => later(F.syntaxes),                                 // syntax/syntaxes.json: a page opened from disk cannot fetch it, so the fixtures carry it
-    pdfPath: () => null,
+    built: p => later({ pdf: demoBuilt[p] || null, made: "1", older: false }),                      // GET /built?path=
     pdfUrl: () => "fixtures/report.pdf",
     build: (opts, onLine) => new Promise(resolve => {                  // POST /build  then  GET /job/ID/events (server-sent events)
       if (opts.format) {                                                 // the demo writes nothing: it answers as the core would, and the file is in its list
@@ -268,7 +268,7 @@
       }
       const lines = [...F.build.lines]; if (opts.engine) lines[0] = `$ pdfmd ${opts.file} -t pdf -e ${opts.engine}`;
       let i = 0; const t0 = performance.now();
-      const tick = () => { if (i < lines.length) { onLine(lines[i++]); setTimeout(tick, 260); } else resolve({ ok: true, seconds: (performance.now() - t0) / 1000, output: opts.file.replace(/\.md$/, ".pdf") }); };
+      const tick = () => { if (i < lines.length) { onLine(lines[i++]); setTimeout(tick, 260); } else resolve({ ok: true, seconds: (performance.now() - t0) / 1000, output: (demoBuilt[opts.file] = opts.file.replace(/\.md$/, ".pdf")) }); };
       tick();
     }),
     stopBuild: () => later(null),
@@ -281,8 +281,7 @@
     themes: F.themes,                                                   // the colours of themes/*.cottheme, by name
     standIn: (n, t) => standIn(n, t),
     validate: fixture.validate,
-    pdfPath: () => builtPdf,
-    pdfUrl: () => (builtPdf ? "/api/raw?path=" + encodeURIComponent(builtPdf) + "&v=" + Date.now() : fixture.pdfUrl()),   // the PDF that was built, else the demo's
+    pdfUrl: async p => ((await probe) ? "/api/raw?path=" + encodeURIComponent(p) + "&v=" + Date.now() : fixture.pdfUrl()),   // a PDF of the project, else the demo's
     rawUrl: async p => (await probe) ? "/api/raw?path=" + encodeURIComponent(p) : null,   // GET /api/raw: a picture or a PDF of the project, as it is (null: the demo has none)
     stoppable: () => probe,                                             // the build runs in the core, which can end it
     live: () => probe,                                                  // true when the core answers

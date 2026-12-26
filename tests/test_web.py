@@ -349,18 +349,19 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
     def test_reload_reads_the_disk_again_and_makes_the_result_anew(self):
         self.run_js(r'''
 (async () => {
-  let text = "old", disk = "old", live = true; const rendered = [], shown = [], frame = document.querySelector("#pdfFrame");
+  let text = "old", disk = "old", live = true; let asks = 0, pdf = null; const rendered = [], shown = [], frame = document.querySelector("#pdfFrame");
   S.syntaxes = {}; window.AppSyntax = {syntaxFor: () => "markdown"};
   S.project = {main: null, tree: [{name: "a.md", kind: "markdown"}]};
   S.cur = "a.md"; S.tabs = ["a.md"]; S.view = "html"; S.settings = {};
   const f = S.files["a.md"] = {text, saved: text, original: text};
   S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText: t => { text = t; shown.push("text"); }, setSyntax: () => shown.push("colours"), forgetDocument() {}, selection: () => ({from: 0, to: 0}), setSelection() {}};
   Object.assign(context.api, {live: async () => live, peekFile: async () => ({text: disk, mtime: "1", hash: disk}), restoreFileVersion() {}, lastRender: {live: true},
-    pdfUrl: () => "/api/raw?path=a.pdf&v=2", renderLive: async (p, t, unchanged, force) => { rendered.push([t, force]); return "<p>" + t + "</p>"; }});
+    pdfUrl: async p => "/api/raw?path=" + p + "&v=" + ++asks, built: async () => pdf, renderLive: async (p, t, unchanged, force) => { rendered.push([t, force]); return "<p>" + t + "</p>"; }});
   await reload();
   assert.deepEqual(rendered, [["old", true]], "rendered again although nothing changed");
   assert.equal(frame.src, undefined, "no PDF was shown: none is loaded");
-  disk = "by an agent"; frame.src = "/api/raw?path=a.pdf&v=1"; S.view = "pdf";
+  disk = "by an agent"; pdf = {pdf: "a.pdf", made: "1", older: false}; S.view = "pdf"; await findPdf(); await new Promise(resolve => setImmediate(resolve));
+  assert.match(frame.src, /path=a\.pdf&v=1/, "the PDF beside the text, which nobody built here"); await findPdf(); assert.equal(asks, 1, "one that is shown and unchanged is not loaded again");
   await reload();
   assert.equal(text, "by an agent");
   assert.deepEqual(shown, ["text", "colours"], "a text that is new to the editor gets its colours again");
