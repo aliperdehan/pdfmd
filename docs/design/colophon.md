@@ -741,10 +741,12 @@ Partly built: Bold, Italic, Comment, Insert and Format work in the page and on t
 ### Quick Look extension
 Not built; wanted soon (the author, 26 December 2026: this is what "preview" means). The window that Finder opens at the space bar shows a text as it will look, for Markdown and for YAML, which
 has no preview at all today. A switch in that window changes between "the pleasant view" and the source, in the same place; side by side is refused there.
-- A switch can work: Markdown Peek (`PengyueW/markdown-preview`) has one inside that window. It needs an extension that brings its own view; one that only hands over finished HTML
-  (`QLIsDataBasedPreview`) has no controls and runs no JavaScript. Not tried here.
-- No Xcode is needed: `jozefcipa/macos-md-preview` builds its `.appex` with `swiftc -application-extension -Xlinker -e -Xlinker _NSExtensionMain` and signs it ad hoc by `codesign` with the
-  sandbox entitlement; installed by `lsregister` and `pluginkit -a`. The repository shows no licence, so nothing is copied from it. Not tried here.
+- Tried on macOS 26.7 (December 2026) with an extension of its own type, and it works without Xcode: `swiftc -application-extension -parse-as-library -Xlinker -e -Xlinker _NSExtensionMain`, an
+  `Info.plist` with `NSExtensionPointIdentifier` `com.apple.quicklook.preview`, `codesign` ad hoc with the sandbox entitlement, `lsregister -f` for the app and `pluginkit -a` for the extension.
+  A view of its own (`QLPreviewingController`) has a switch that answers to a press; it follows light and dark by itself. An extension that only hands over HTML (`QLIsDataBasedPreview`) has no controls.
+  - The app's settings can be read with the entitlement `com.apple.security.temporary-exception.shared-preference.read-only`. A file beside the text cannot be read, so a picture is shown as its name.
+  - A `WKWebView` inside stays empty without the entitlement `com.apple.security.network.client`, although it loads nothing from the network; the page therefore needs a policy that refuses every address.
+  - A check needs no window on the screen: a `QLPreviewView` in a window that is never shown loads the extension, which says in the system's log what it did (`/usr/bin/log`; `log` alone is a zsh command).
 - The extension is sandboxed and cannot run pdfmd, Pandoc or LaTeX, so it needs a small renderer of its own; it shows headings, lists, tables, code, simple math and the front matter as a
   coloured block, and names what it cannot show. Source and YAML take their colours from the shared syntax table.
 - Everything that shows is a setting: background, font, size, and whether the rendered text or the source comes first; light and dark follow the system by themselves.
