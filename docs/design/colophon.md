@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.120; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.121; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -746,7 +746,8 @@ look, with a switch to its source in the same place; side by side is refused the
   table, TeX, a formula with an unknown command, a block that pdfmd fills in, a picture) is named and stands as written: a formula is never shown half.
   Compared with Pandoc on the repository's own documents, the words are the same but for raw HTML, calculator spans and highlighted code.
 - **The extension** is `gui/mac/Preview`, built by `gui/mac/preview.sh` into `Contents/PlugIns/ColophonPreview.appex` without Xcode: `swiftc -application-extension -parse-as-library -Xlinker -e
-  -Xlinker _NSExtensionMain`, signed ad hoc with the sandbox entitlement. macOS knows it once the app is registered (`lsregister -f`; `pluginkit -a` alone is not enough).
+  -Xlinker _NSExtensionMain`, signed ad hoc with the sandbox entitlement. macOS knows it once the app is registered (`lsregister -f`) and then the extension (`pluginkit -a`); either
+  one alone was not enough. `build.sh --install` does both. Not checked: an app that is only copied into place and started.
   - It reads the file, Colophon's settings and the folders with one's own themes. A file beside the text cannot be read, so a picture is its name. An opening for that would let the
     extension read every file of the person: not taken.
   - A `WKWebView` inside stays empty without the entitlement `com.apple.security.network.client`, although nothing is loaded; the page's Content-Security-Policy refuses every address.

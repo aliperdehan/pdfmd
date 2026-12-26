@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.224f — 2026-12-27 — Colophon 0.5.121
+
+Pre-edit state: commit `07334494`.
+
+- **`build.sh --install` tells macOS about the preview at the space bar too.** It registered the
+  app only, and the installed 0.5.120 had no preview until the extension was registered after
+  it (`pluginkit -a`). Tried with the installed app and a Quick Look view that was never on the
+  screen: a YAML file came up in Colophon's preview; for `.md` macOS asked Obsidian's.
+- Not tried: the whole `--install` with the new line, whose command was run by hand.
+
 ## v3.35.224e — 2026-12-27
 
 Pre-edit state: commit `5561fab7`.

@@ -29,7 +29,8 @@ if [[ "$1" == "--install" ]]; then
     rm -rf "$DEST/pdfmdedit.app"   # the app's name before it was called Colophon (same bundle id: two copies would fight over Open With)
     rm -rf "$DEST/Colophon.app"
     cp -R "$APP" "$DEST/Colophon.app"
-    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST/Colophon.app"   # the file types, and the preview at the space bar
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST/Colophon.app"   # the file types
+    pluginkit -a "$DEST/Colophon.app/Contents/PlugIns/ColophonPreview.appex"   # the preview at the space bar; macOS takes it only after the app is registered
     echo "installed $DEST/Colophon.app (not started)"
     echo "command line: ln -s \"$DEST/Colophon.app/Contents/Resources/colophon\" ~/.local/bin/colophon   (colophon help)"
 fi
