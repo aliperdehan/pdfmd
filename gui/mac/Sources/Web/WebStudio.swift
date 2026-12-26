@@ -1,4 +1,5 @@
 import Cocoa
+import UniformTypeIdentifiers
 import WebKit
 
 /// The web studio window: the page of `gui/web` (the project UI that will also run in a browser, served by `pdfmd --serve`) in a WKWebView,
@@ -405,9 +406,16 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         guard message.webView === web else { return }
         if m["type"] as? String == "keep" { if let name = m["key"] as? String, Kept.put(name, m["value"] as? String) { Self.giveScript(to: ucc) }; return }
         messages.append(m)
+        if m["type"] as? String == "command", m["command"] as? String == "closeWindow" { window?.performClose(nil); return }      // Close Window, and Close Tab on the last tab
         if m["type"] as? String == "print" {          // a web view cannot print a PDF; only a file of the folder is
             guard let folder, let window, let path = m["path"] as? String, let name = Self.projectFile(for: URL(fileURLWithPath: "/" + path), folder: folder, current: nil) else { return }
             PDFPrint.start(folder.appendingPathComponent(name), in: window)
+            return
+        }
+        if m["type"] as? String == "openFile" {
+            guard let folder, let path = m["path"] as? String, let name = Self.projectFile(for: URL(fileURLWithPath: "/" + path), folder: folder, current: nil) else { return }
+            let file = folder.appendingPathComponent(name).resolvingSymlinksInPath()
+            openOutside(file, Self.isDocument(file))
             return
         }
         if m["type"] as? String == "state" {
@@ -514,6 +522,18 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         return c.string ?? url.absoluteString
     }
 
+    /// Gives a file to its own app; what could be a program, a script or a disk image is only shown in the Finder. The checks put their own in.
+    var openOutside: (URL, _ document: Bool) -> Void = { file, document in
+        if document { NSWorkspace.shared.open(file) } else { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+    }
+    var filesAnswer: [URL]?
+    /// The panel starts in the project's folder once; after that the system remembers where the person was.
+    private var panelShown = false
+    static func isDocument(_ file: URL) -> Bool {
+        guard let type = UTType(filenameExtension: file.pathExtension), !type.conforms(to: .executable), !type.conforms(to: .script) else { return false }
+        return [UTType.compositeContent, .spreadsheet, .presentation, .audiovisualContent, .image, .font, .epub].contains { type.conforms(to: $0) }
+    }
+
     /// The file of the project a link of the live view points at, as the page names it (relative to `folder`), or nil when there is no
     /// such file inside the folder. A relative link is resolved by WebKit against the page's address, the folder's top, so for a file in
     /// a subfolder (`parts/`) the name is tried beside that file first, then from the top.
@@ -547,6 +567,17 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
         if dialogAnswer == nil { let a = NSAlert(); a.messageText = message; a.runModal() }
         completionHandler()
+    }
+    /// The page asks for a file (Insert Image, a table's file): the system's panel, on the project's folder first. The checks give their own answer.
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        if let filesAnswer { completionHandler(filesAnswer.isEmpty ? nil : filesAnswer); return }
+        guard let window else { completionHandler(nil); return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.canChooseDirectories = parameters.allowsDirectories
+        if !panelShown { panel.directoryURL = folder }
+        panelShown = true
+        panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
     }
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         if let answer = dialogAnswer { completionHandler(answer); return }
@@ -594,6 +625,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     @objc func goToLine(_ sender: Any?) { pageCommand(sender) }
     @objc func printPDF(_ sender: Any?) { pageCommand(sender) }
     @objc func togglePreview(_ sender: Any?) { pageCommand(sender) }
+    @objc func toggleScrollTogether(_ sender: Any?) { pageCommand(sender) }
     @objc func showBuildLog(_ sender: Any?) { pageCommand(sender) }
     @objc func zoomIn(_ sender: Any?) { pageCommand(sender) }
     @objc func zoomOut(_ sender: Any?) { pageCommand(sender) }
@@ -602,7 +634,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(pageCommand(_:)), #selector(insertTemplate(_:)), #selector(toggleSidePanel(_:)), #selector(togglePreview(_:)): if item.identifier?.rawValue == "view.preview" { item.title = "Show Result" }; item.state = (state["checked"] as? [String] ?? []).contains(item.identifier?.rawValue ?? "") ? .on : .off
+        case #selector(pageCommand(_:)), #selector(insertTemplate(_:)), #selector(toggleSidePanel(_:)), #selector(togglePreview(_:)), #selector(toggleScrollTogether(_:)): if item.identifier?.rawValue == "view.preview" { item.title = "Show Result" }; item.state = (state["checked"] as? [String] ?? []).contains(item.identifier?.rawValue ?? "") ? .on : .off
         case #selector(saveDocument(_:)): item.title = "Save"
         case #selector(newTab(_:)): item.title = "New Tab"
         case #selector(fitPage(_:)): item.title = "Last Tab"

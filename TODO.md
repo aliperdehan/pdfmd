@@ -13,11 +13,11 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 
 ## First, in this order (the queue paused on 2026-11-12)
 
-- [ ] Colophon's redesign, one design for the page and the native windows, in ten steps; it comes before the items below [colophon.md: The redesign]
+- [ ] Colophon: installed at a good checkpoint, the author uses it beside CotEditor and Skim; what they find comes first. Of the redesign, text notes are left [colophon.md: The redesign]
 - [ ] 5b. Build Colophon's Source pane for excerpts, with hover cards, jumps, completion and the Excerpts sidebar [citations.md: Colophon's Source pane for excerpts; Jump from the built PDF back to a marker] [colophon.md: Colophon's Source pane for excerpts]
 - [ ] 5c. Before Colophon, finish Obsidian inter-note link cases, properties and community-plugin support, and decide when to build the Obsidian plugin [flavour.md: Inter-note link cases; Obsidian property semantics; Community plugins] [install.md: Obsidian plugin]
-- [ ] 6. Check Cmd-Q with an unsaved tab by hand and verify the first main-branch gui.yml run, then finish the ordered Colophon review and GUI decisions [colophon.md: Checks by hand; 8. Decisions pending]
-- [ ] Colophon on Windows (`gui/win/`): try it by hand on screen, and run `gui-win.yml` once on GitHub when it is on `main` [colophon.md: Windows shell: what is left]
+- [ ] 6. Check Cmd-Q with an unsaved tab by hand and start `gui.yml` from `main` once, then the GUI decisions [colophon.md: Checks by hand; 8. Decisions pending]
+- [ ] Colophon on Windows (`gui/win/`): the rest of the try on screen, and run `gui-win.yml` once on GitHub when it is on `main` [colophon.md: Windows shell: what is left]
 - [ ] Colophon: the Windows shell's own keys as rows beside the page's shortcuts; presets; a second look at the default keys once the author works in Colophon [colophon.md: Shortcuts as settings]
 
 ## Decide first
@@ -127,19 +127,23 @@ is low priority.
 - [ ] Fix: keys dropped without a word [flavour.md: Known faults of reading]
 - [ ] Fix: a good build with Tectonic prints one warning for each font file [routes.md: Known faults of the cache, folders and names]
 - [ ] Fix: `--restore` after `--attach-source` [routes.md: Known faults of the cache, folders and names]
+- [ ] Fix: refuse an output over the project's own settings file, preamble or bibliography, with a way past it; warn before another Markdown text is replaced [routes.md: An output over a file of the project]
+- [ ] Fix: say that raw LaTeX is missing from HTML; later convert it as the Word route does [routes.md: Raw LaTeX in HTML output]
 
 ## Colophon, agreed on 2026-11-16, in this order
 
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
-- [ ] Decide where Colophon's pin stands in the ranking, then let a bare `pdfmd` follow it, with a way to turn it off [colophon.md: The main document stays]
-- [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, file reads on the main thread) [colophon.md: Known faults]
-- [ ] Add searchable Help and fill the remaining Mac command gaps [colophon.md: Menus and Help]
-- [ ] PDF viewer: add Back and Forward after links, menu commands for page layouts [colophon.md: PDF viewer: links, layouts and Print]
+- [ ] A bare `pdfmd` follows Colophon's pin, `--no-pin` turns it off; it passes over an empty file with a note [colophon.md: The main document stays]
+- [ ] Colophon, from the author's first use: one row at the top, a start without a folder, Mark Up in the PDF window, a file beside the text [colophon.md: What the first use showed]
+- [ ] Colophon: "Always Use Typst Here" in the strip of the Mac's text window too [colophon.md: Build and its problems]
+- [ ] Colophon: Export a Clean Copy without the erased marks, with a hint once [colophon.md: A clean copy without the erased marks]
+- [ ] The smaller faults of the Mac editor and the server (file reads on the main thread) [colophon.md: Known faults]
+- [ ] Colophon: the list of keys and pdfmd's own texts (`--doc`, `--help`) in the Help menu [colophon.md: Menus and Help]
+- [ ] PDF viewer: a breadcrumb of the section, the sidebar mode remembered per file [colophon.md: PDF viewer: links, layouts and Print]
 - [ ] Web studio polish: where the native result pane goes [colophon.md: Web studio polish]
 - [ ] Window checks: the result pane’s width on a small screen, Save As forcing an extension and the scroll place after a reload [colophon.md: Checks by hand]
 - [ ] Colophon beside CotEditor on a real screen: the same file in both windows at one size, a picture of each state (and the PDF window beside Skim); with it the Settings tabs [colophon.md: Checks by hand]
-- [ ] PDF viewer: Skim's background (the system under-page colour, resolved once per appearance), a colour setting; the sidebar collapses when dragged past its minimum; Horizontal Continuous [colophon.md: PDF viewer: background, sidebar and horizontal scrolling]
-- [ ] Paste pictures and files, as an attachment by default [colophon.md: Pasting pictures and files]
+- [ ] Paste pictures and files: `images/notes-1.png` and an ordinary link, Obsidian's form in a vault [colophon.md: Pasting pictures and files]
 
 ## Investigate first, no commitment
 
@@ -148,21 +152,21 @@ is low priority.
 - [ ] Decide whether Colophon should offer an optional Chromium window with `--install chromium` and a `--setup` toggle [colophon.md: Optional Chromium window]
 - [ ] Connect Studio to checks, server settings schema and values, history and search. Keep Tauri postponed [colophon.md: Studio connected to the core; One settings schema and values file]
 - [ ] Colophon: a Format popup in the Save As panel, so the export is noticed (an Export panel stays proposed) [colophon.md: Format popup in Save As]
-- [ ] Connect Colophon History to read-only git log and diffs and to `.hst` and build records first. Then add restore, opt-in `git init` including in new folders, and a separate PDF archive that keeps the newest N PDFs loose [colophon.md: History panel]
+- [ ] History: a branch in the user's repository for every version pdfmd and Colophon keep by themselves (every N minutes, before a build, before `-o` replaces a file), `.backups/` without one; then the viewer as in Google Docs, versions taken out for good, PDFs packed as `.tar.xz` [colophon.md: History panel]
+- [ ] Colophon's page: our own PDF viewer in the result pane [colophon.md: PDF viewing and markup]
 - [ ] Colophon: the live view reads CommonMark, a build reads Pandoc's Markdown, so citations, `: caption` lines and `\cref` show as typed; route (a) a line-preserving text pre-pass (caption to bold, citeproc text per cluster), route (b) a second reader aligned by block; postponed [colophon.md: Live view and render modes]
 - [ ] Colophon and pdfmd: language runners (R, Python): a settings table extension to command and mode (one-shot `Rscript`/`python3`, or a file sent to a live session), after the terminal window; plugins only if the table is not enough [colophon.md: Language runners]
 - [ ] Add dedicated calculator and kit syntaxes to Colophon’s shared JSON syntax table [colophon.md: Syntax table and syntax chooser]
 - [ ] Add `.hst` entry and kit previews in Colophon, and decide whether YAML needs a diagram preview [colophon.md: Previews of `.hst` and kit files]
 - [ ] Colophon: an inspector sidebar (document, outline, warnings), a syntax popup, a split editor with an outline popup in each pane [colophon.md: Inspector, syntax popup and split editor]
-- [ ] Colophon: text notes in a PDF, with an embedded font that has Cyrillic and Kazakh letters [colophon.md: PDF viewing and markup; PDF annotations]
+- [ ] Colophon: text notes in a PDF (Noto Sans by default, the font a setting) and a free choice of colour for every tool [colophon.md: PDF viewing and markup; PDF annotations]
 - [ ] Source jump: a click in the render opens the source line (SyncTeX, Typst's `typst-ide` jump, our own block map for other engines); later [colophon.md: Source jump]
 - [ ] Colophon: check that a login launch opens no untitled window (only a real login shows it); a non-activating equation popup (showing it may lift every editor window) [colophon.md: Equation popup; Checks by hand]
 - [ ] A `.calc` file kind: `::: {.calc file=NAME.calc}` imports it as it is and it works with the document like any calc block; a syntax map in Colophon, carried by `--merge` and `--check` [calc.md: The `.calc` file kind]
 - [ ] Add reader-aware Colophon previews for Pandoc text formats such as rst, Org and Textile, selected by extension, `--from` or a YAML key [colophon.md: Previews for other text formats]
 - [ ] Audit opt-in dialect constructs across Pandoc writers, the native tier and `--check` before deciding which enter the `pdfmd` preset, including `rst-constructs` [flavour.md: Dialect audit before a construct joins the `pdfmd` preset]
-- [ ] Colophon: a syntax chooser button like CotEditor's, reading CotEditor's syntax files and the JSON table [colophon.md: Syntax table and syntax chooser]
+- [ ] Colophon: a syntax chooser, rules for kits, HTML and Typst, CotEditor's rules for the rest, plain text when nothing fits [colophon.md: Syntax table and syntax chooser]
 - [ ] Colophon: two full-screen plain-text windows side by side; check what happens when the left one minimises (CotEditor has a bug there) [colophon.md: Checks by hand]
-- [ ] Check whether Colophon’s plain-text status bar stays white in dark mode or after switching appearance, and fix it if reproduced [colophon.md: Checks by hand]
 - [ ] Investigate dedicated reveal.js and Quarto slide routes and what presentation support to add to the existing `.pptx` writer [routes.md: Slides beyond Beamer]
 - [ ] Word output of raw LaTeX `multicols`: no columns today, and a table inside an unfenced environment is lost with a warning; decide what it should do [routes.md: Columns written as raw LaTeX in Word output]
 - [ ] Decide where PDF-to-DOCX source reconstruction belongs, and review `html2qmd` integration after the Quarto pipeline exists [routes.md: PDF-to-Word reconstruction and `html2qmd`]
@@ -171,7 +175,7 @@ is low priority.
 - [ ] Colophon's page: judge layout and look in Firefox, Safari and Chrome by the pictures of the `page` job [colophon.md: Web studio on three engines]
 - [ ] Investigate per-file-type Finder icons and settle CotEditor `.cotsyntax` compatibility [colophon.md: File icons and CotEditor compatibility]
 - [ ] Colophon: a Convert view for installed Pandoc with pdfmd features [colophon.md: Convert view]
-- [ ] MDZip interchange bundle and history/builds archive shape [colophon.md: MDZip bundle]
+- [ ] `.mdz`: a whole project in one file, opened and saved by Colophon like a document, with its history inside; the shape of the archive [colophon.md: MDZip bundle]
 - [ ] Decide whether the three GUI plans share a server/UI codebase, and decide the Colophon name [colophon.md: 8. Decisions pending]
 
 ## Added 2026-12-05 (from the audit)

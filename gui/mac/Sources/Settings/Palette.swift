@@ -34,7 +34,7 @@ enum Palette {
     private(set) static var darkTheme = Theme.load(named: Settings.string("themeDark")) ?? lightTheme
 
     /// What has a colour of its own beside the roles, and its name in the Settings window (`color.<key>`).
-    static let marks: [(key: String, title: String)] = [("lineNumbers", "Line numbers"), ("outside", "Lines another program changed"), ("bothChanged", "Lines both of you changed")]
+    static let marks: [(key: String, title: String)] = [("lineNumbers", "Line numbers"), ("outside", "Lines another program changed"), ("bothChanged", "Lines both of you changed"), ("pdfDesk", "Behind the pages of a PDF")]
 
     /// Reads the theme settings again and forgets the colours worked out from them (after a setting changed).
     static func reload() {
@@ -47,7 +47,7 @@ enum Palette {
     static func resolved(_ key: String, dark: Bool) -> NSColor {
         var out = NSColor.textColor
         asking(dark: dark) {
-            let c = key == "lineNumbers" ? lineNumbers ?? text : key == "outside" ? outside : key == "bothChanged" ? bothChanged : color(key)
+            let c = key == "lineNumbers" ? lineNumbers ?? text : key == "outside" ? outside : key == "bothChanged" ? bothChanged : key == "pdfDesk" ? desk : color(key)
             out = c.usingColorSpace(.sRGB) ?? .textColor
         }
         return out
@@ -113,13 +113,32 @@ enum Palette {
 
     // The marks of what another program changed: `color.outside` and `color.bothChanged` ("#RRGGBB" or "#LIGHT,#DARK") replace the system's.
     private static func own(_ key: String, _ system: NSColor) -> NSColor {
-        let parts = (Settings.store.string(forKey: "color." + key) ?? "").split(separator: ",").compactMap { parse(String($0)) }
+        let parts = ownParts(key)
         return parts.first.map { dynamic($0, parts.last!) } ?? system
     }
+    private static func ownParts(_ key: String) -> [NSColor] { (Settings.store.string(forKey: "color." + key) ?? "").split(separator: ",").compactMap { parse(String($0)) } }
     /// The line numbers: `color.lineNumbers` in the same form; nil = the text's colour, as strong as `lineNumberOpacity` says.
     static var lineNumbers: NSColor? { Settings.store.string(forKey: "color.lineNumbers").flatMap { $0.isEmpty ? nil : own("lineNumbers", text) } }
     static var outside: NSColor { own("outside", .controlAccentColor) }
     static var bothChanged: NSColor { own("bothChanged", .systemOrange) }
+
+    /// What lies behind the pages of a PDF, its thumbnails and contents (`color.pdfDesk` in the same form): the system's colour for that. The system's lets a
+    /// tenth of what is under it through, so it came out as two greys in different views: here it is laid on the window's colour once, and is one.
+    /// It goes by the look of the window it is in, not by the system's as the text's colours do: a PDF has no theme.
+    static var desk: NSColor {
+        let parts = ownParts("pdfDesk")
+        return parts.first.map { light in NSColor(name: nil) { isDark($0) ? parts.last! : light } } ?? systemDesk
+    }
+    private static let systemDesk = NSColor(name: nil) { appearance in
+        var out = NSColor.underPageBackgroundColor
+        appearance.performAsCurrentDrawingAppearance {
+            guard let over = NSColor.underPageBackgroundColor.usingColorSpace(.sRGB), let under = NSColor.windowBackgroundColor.usingColorSpace(.sRGB) else { return }
+            let a = over.alphaComponent
+            func mix(_ o: CGFloat, _ u: CGFloat) -> CGFloat { o * a + u * (1 - a) }
+            out = NSColor(srgbRed: mix(over.redComponent, under.redComponent), green: mix(over.greenComponent, under.greenComponent), blue: mix(over.blueComponent, under.blueComponent), alpha: 1)
+        }
+        return out
+    }
 
     /// Whether the window around the text is dark while the system is light (`dark` = false) or dark: as the theme's canvas is, dark when it is darker than its text.
     /// The same rule as `resolve` in `gui/web/js/colours.js`.

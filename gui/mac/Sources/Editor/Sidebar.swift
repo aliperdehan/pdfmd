@@ -25,6 +25,8 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
     let files: NSOutlineView = FileList(), outline: NSTableView = HeadingList()
     /// What stands in place of the files or under them: why there are none, or that not all are listed.
     let note = NSTextField(wrappingLabelWithString: "")
+    /// Said under "Outline" once the text was read and has none; not before.
+    let bare = NSTextField(labelWithString: "No headings")
     let again = NSButton(title: "Try Again", target: nil, action: nil)
     private(set) var roots: [Node] = []
     private(set) var headings: [Outline.Heading] = []
@@ -64,6 +66,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         note.textColor = .secondaryLabelColor
         note.isSelectable = true
+        bare.font = note.font; bare.textColor = note.textColor; bare.isHidden = true
         again.controlSize = .small
         again.bezelStyle = .rounded
         again.target = self
@@ -71,8 +74,8 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         panes.isVertical = false
         panes.dividerStyle = .thin
         panes.delegate = self
-        panes.addArrangedSubview(part("Files", files, [note, again]))
-        panes.addArrangedSubview(part("Outline", outline, []))
+        panes.addArrangedSubview(part("Files", files, below: [note, again]))
+        panes.addArrangedSubview(part("Outline", outline, above: [bare]))
         // held at the edges: a frame set here is that of a sidebar still sliding open, and an autoresizing mask keeps the difference for good
         panes.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(panes)
@@ -80,7 +83,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
                                      panes.topAnchor.constraint(equalTo: view.topAnchor), panes.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
     }
 
-    private func part(_ title: String, _ list: NSTableView, _ below: [NSView]) -> NSView {
+    private func part(_ title: String, _ list: NSTableView, above: [NSView] = [], below: [NSView] = []) -> NSView {
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
         label.textColor = .secondaryLabelColor
@@ -89,7 +92,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
-        let stack = NSStackView(views: [label, scroll] + below)
+        let stack = NSStackView(views: [label] + above + [scroll] + below)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 4
@@ -97,11 +100,11 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         scroll.setContentHuggingPriority(.init(1), for: .vertical)
         scroll.setContentCompressionResistancePriority(.init(1), for: .vertical)
         scroll.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        for v in [label] + below {
+        for v in [label] + above + below {
             v.setContentCompressionResistancePriority(.init(1), for: .horizontal)
             stack.setCustomSpacing(4, after: v)
         }
-        for v in [label] + below { v.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 16).isActive = true }
+        for v in [label] + above + below { v.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 16).isActive = true }
         for v in below { v.trailingAnchor.constraint(lessThanOrEqualTo: stack.trailingAnchor, constant: -10).isActive = true }
         return stack
     }
@@ -337,6 +340,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
     private func show(_ found: [Outline.Heading]) {
         let same = found.map(\.title) == headings.map(\.title) && found.map(\.level) == headings.map(\.level)
         headings = found
+        bare.isHidden = !found.isEmpty
         if !same || outline.numberOfRows != found.count { outline.reloadData() }
         markHeading()
     }

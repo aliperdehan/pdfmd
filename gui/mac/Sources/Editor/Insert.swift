@@ -16,6 +16,8 @@ enum Insert {
             if text == nil, lines == nil, heading == nil, shift == nil { return nil }
         }
 
+        /// A text of its own, `¦` where the caret goes.
+        init(text: String, block: Bool = false) { (self.text, wraps, self.block, lines, heading, shift) = (text, false, block, nil, nil, nil) }
         /// Shift Right (1) and Shift Left (-1), for the Tab key.
         init(shift: Int) { (text, wraps, block, lines, heading, self.shift) = (nil, false, false, nil, nil, shift) }
     }

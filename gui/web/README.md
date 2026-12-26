@@ -72,6 +72,8 @@ only in-project UTF-8 files outside the API's private folders. The chooser
 sends `PUT /api/project` with `{"main":"name.md"}`, as the pin in the files list and "Pin as the Main Document" do:
 any readable Markdown file of the project is taken and remembered for the folder in pdfmd's data folder (`studio/main/`); null takes the
 pin away. Without a pin the main document stays the one the folder was opened with (setting `mainDocument`).
+Insert Image and Insert Table (`js/attach.js`) take a file from the system's panel; `POST /api/attach` links or copies it.
+A folder opens with the tabs it had (setting `reopenTabs`; `GET` and `PUT /api/tabs`, kept by the server in pdfmd's data folder).
 A line above the text explains what is not obvious once to each person (`HINTS` in `js/app.js`); `GET` and `PUT /api/hints` remember which
 were read, in `studio/hints.json` of the same folder. Bare pdfmd uses its ranking as usual.
 
@@ -84,8 +86,9 @@ The placeholder `APP` stands for the product name (undecided).
   The menus work by the keys too. Up to 700 px of width the result stands under the text.
 - **A PDF from the files takes marks** (`js/pdfview.js`; its numbers in `js/marks.js`, what its search finds in `js/pdffind.js`): a highlighter that follows the letters where it starts on text and
   paints elsewhere, a pen, an eraser that takes every mark it is dragged across, Undo. They are standard annotations, added after the PDF's own bytes,
-  which never change, and are saved after a pause like a text. The PDF a document of the folder makes offers Mark Up a Copy instead. Find, Go to Line
-  (a page's number) and Print PDF… work on it; a click with the arrow chooses
+  which never change, and are saved after a pause like a text. So a mark that was in the file when it was opened is hidden by the eraser, not removed: its data
+  stays in the file and can be got back. Marks made and erased while the PDF is open are gone with the next save. The PDF a document of the folder makes offers Mark Up a Copy instead. Find, Go to Line
+  (a page's number) and Print PDF… work on it; Ctrl+[ and Ctrl+] go back to where a link was, and on again; a click with the arrow chooses
   a mark, to drag it elsewhere or to delete it. Not yet: text notes. The PDF in the result pane is still the browser's viewer.
 - **The live view** (setting `renderMode`: auto, instant, watch or manual; their numbers are settings): headings, text, lists and tables render while you type, and an
   unfinished `**bold` is closed for display (dimmed). A selection in the source marks its block in the preview; a block under the pointer marks its lines in the source.
@@ -113,7 +116,7 @@ the checks, the live render of an edited text. Not here: files on disk, git, cli
   (`python3 tools/make_fixtures.py`); `fixtures/report.pdf` is `pdfmd report.md -t pdf -e typst -o ../fixtures/report.pdf` run in `demo/`.
 - `syntax/`: the table, its engine and its cases (see above); after editing the table run `python3 tools/sync_syntax_fixture.py` (a page opened from disk reads the table from `fixtures.js`, and a test fails until it is current). `vendor/pdfjs/`: Mozilla's pdf.js 5.4.54 (Apache-2.0; 1.4 MB, 430 KB gzipped, and a decoder for JPEG 2000 scans that is loaded only for one), `entry.js`, `worker-entry.js` and `build.sh`, loaded when a PDF is opened. `vendor/cm/`: `entry.js` (the CodeMirror implementation of the editor contract), `outside.js` (the marks and cards of what another program changed), `package.json` (exact versions), `build.sh` (needs node, only to rebuild
   `codemirror.js`), `LICENSES.txt`.
-- The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{openFolder, keys, openFolderLabel, tabs}`. `tabs: true` says that the window draws the tabs: the page hides its own row, its state message also carries `open: [{path, dirty, conflict}]` in the order of the tabs and `look: {dark, back, text, dim, line, accent}`, and the window calls `appOpen(path)`, `appCloseTab(path)` and `appMoveTab(path, index)`. With `openFolder`, File gets an Open Folder entry. Builds are the server's in every window (`POST /api/build`). A window that draws its own title bar calls `appCloseMenus()` on a press there. Without `__colophonHost` the page behaves as before.
+- The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{openFolder, keys, openFolderLabel, tabs, closeWindow, openFiles}`. `closeWindow: true` says that it closes at `{type: "command", command: "closeWindow"}`; `openFiles: true` that it takes `{type: "openFile", path}` (a file of the project for its own app; what could be a program is only shown in its folder). `tabs: true` says that the window draws the tabs: the page hides its own row, its state message also carries `open: [{path, dirty, conflict}]` in the order of the tabs and `look: {dark, back, text, dim, line, accent}`, and the window calls `appOpen(path)`, `appCloseTab(path)` and `appMoveTab(path, index)`. With `openFolder`, File gets an Open Folder entry. Builds are the server's in every window (`POST /api/build`). A window that draws its own title bar calls `appCloseMenus()` on a press there. Without `__colophonHost` the page behaves as before.
 - A window whose browser store does not last (the Mac's) sets `window.__colophonKept = {name: value}` before the page loads and gets `{type: "keep", key, value}` (`value` is JSON, null = back to the default) for each change of a setting (`set.KEY`), `layout` and `side`.
 - `js/selftest.js`: open `index.html#selftest`; it drives the page like a person and writes `ok` / `FAIL` lines into `#selftest`. Headless:
   `Edge --headless=new --window-size=1400,900 --remote-debugging-port=0 'file://.../index.html#selftest'`, read through the port: the PDF part needs the real clock, so not with `--virtual-time-budget`.

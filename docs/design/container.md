@@ -223,6 +223,10 @@ Not built. The prompt and the trusted cases are in kits.md, "First-use prompt fo
 Not built; a design of its own. A signed installer per platform (a Mac disk image, a Windows installer) that carries
 Python and pdfmd and opens the setup screen. It needs signing, notarisation and packaging for each platform. It is not
 "pdfmd's own installer" of install.md, which installs and upgrades from a terminal.
+- Exists for Windows (`gui/win/installer`, not published): one file with Colophon, its .NET, Python, pdfmd, Pandoc and Typst, the last two as tick boxes; about 470 MB installed.
+- Proposed (2026-12-26, a direction, not settled): one lean installer instead of editions. It carries Colophon and pdfmd, which work offline at once with the built-in renderer; it looks for
+  Pandoc, Typst and TeX on the PC and says what it found; the rest is ticked with its size and fetched. The fetching is `pdfmd --install`, which has the addresses and checksums, so that
+  the same list serves Colophon's later "add a program" page. For a big one (a full TeX) it shows the free space of each drive and offers the roomier one; pdfmd does not look at free space today.
 
 ### Native renderer as an opt-in kit
 Not built. Decided: it leaves the wheel at the 4.0 checkpoint, together with the other irreversible changes, and not

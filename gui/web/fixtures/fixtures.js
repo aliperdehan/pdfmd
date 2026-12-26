@@ -3027,7 +3027,7 @@ window.FIXTURES = {
    "A role may have a `style` (`bold`, `italic` or both words): a client that can draw it does (the page does; the Mac editor paints colours only, for now).",
    "ENGINE, the same in every client (tests/test_syntax_table.py runs cases.json through a Python copy, the page and the app run the same file):",
    "  0. The syntax of a file is the one whose `extensions` has the file's extension (lower case, without the dot); a file no syntax claims is coloured as `markdown`.",
-   "  1. A document may start with a front matter (`frontMatter`): a first line `open`, then lines up to the first one that starts with one of `close`; it is coloured by the syntax named in `syntax`.",
+   "  1. A document may start with a front matter (`frontMatter`): a line `open`, with nothing but blank lines above it and no blank line right below it (that is a horizontal rule), then lines up to the first one that starts with one of `close`; it is coloured by the syntax named in `syntax`.",
    "  2. Lines that open or close a fenced block (up to three spaces, then one of `fences.markers`) toggle code (a closing fence is ANY fence line: parity). The fence lines take the role `fences.role`.",
    "     The text between two fence lines is coloured by the syntax whose `languages` has the word `fences.language` (a pattern with one group, tried on the opening line) finds there, lower case;",
    "     with no such syntax the whole block takes `fences.role`.",
@@ -3462,8 +3462,11 @@ window.FIXTURES = {
      "-",
      "app.settings",
      "-",
+     "app.services",
+     "-",
      "app.hide",
      "app.hideOthers",
+     "app.showAll",
      "-",
      "app.quit"
     ]
@@ -3481,6 +3484,7 @@ window.FIXTURES = {
      "-",
      "file.close",
      "file.closeTab",
+     "file.closeWindow",
      "file.save",
      "file.saveAs",
      "file.revert",
@@ -3531,6 +3535,7 @@ window.FIXTURES = {
      "-",
      "view.sidePanel",
      "view.files",
+     "view.scrollTogether",
      "-",
      "view.wrap",
      "view.lineNumbers",
@@ -3540,6 +3545,7 @@ window.FIXTURES = {
      "view.pdfPages",
      "view.pdfContents",
      "view.resetPdfSidebar",
+     "view.pdfLayout",
      "view.source",
      "view.reload",
      "view.log",
@@ -3556,6 +3562,8 @@ window.FIXTURES = {
      "view.goToPage",
      "view.nextPage",
      "view.previousPage",
+     "view.back",
+     "view.forward",
      "-",
      "view.codeMirror",
      "view.plainBox"
@@ -3619,7 +3627,9 @@ window.FIXTURES = {
      "-",
      "window.switchMode",
      "-",
-     "window.equation"
+     "window.equation",
+     "-",
+     "window.front"
     ]
    },
    {
@@ -3643,6 +3653,12 @@ window.FIXTURES = {
    "app.hideOthers": {
     "title": "Hide Others",
     "mac": "⌥⌘H"
+   },
+   "app.showAll": {
+    "title": "Show All"
+   },
+   "app.services": {
+    "title": "Services"
    },
    "app.quit": {
     "title": "Quit Colophon",
@@ -3674,11 +3690,23 @@ window.FIXTURES = {
    },
    "file.close": {
     "title": "Close",
-    "mac": "⌘W"
+    "mac": "⌘W",
+    "in": [
+     "text",
+     "pdf",
+     "html"
+    ]
    },
    "file.closeTab": {
     "title": "Close Tab",
-    "mac": "⌥⌘W",
+    "mac": "⌘W",
+    "in": [
+     "studio"
+    ]
+   },
+   "file.closeWindow": {
+    "title": "Close Window",
+    "mac": "⇧⌘W",
     "in": [
      "studio"
     ]
@@ -3879,6 +3907,13 @@ window.FIXTURES = {
      "studio"
     ]
    },
+   "view.scrollTogether": {
+    "title": "Scroll Together",
+    "in": [
+     "text",
+     "studio"
+    ]
+   },
    "view.wrap": {
     "title": "Wrap Lines",
     "mac": "⌥⌘L",
@@ -3923,6 +3958,12 @@ window.FIXTURES = {
    },
    "view.resetPdfSidebar": {
     "title": "Reset Sidebar Width",
+    "in": [
+     "pdf"
+    ]
+   },
+   "view.pdfLayout": {
+    "title": "Page Layout",
     "in": [
      "pdf"
     ]
@@ -4017,6 +4058,20 @@ window.FIXTURES = {
      "pdf"
     ]
    },
+   "view.back": {
+    "title": "Back",
+    "mac": "⌘[",
+    "in": [
+     "pdf"
+    ]
+   },
+   "view.forward": {
+    "title": "Forward",
+    "mac": "⌘]",
+    "in": [
+     "pdf"
+    ]
+   },
    "view.codeMirror": {
     "title": "Editor: CodeMirror",
     "in": [
@@ -4071,7 +4126,7 @@ window.FIXTURES = {
     "block": true
    },
    "insert.image": {
-    "title": "Image",
+    "title": "Image…",
     "mac": "⌥⌘I",
     "in": [
      "text",
@@ -4090,7 +4145,7 @@ window.FIXTURES = {
     "wraps": true
    },
    "insert.table": {
-    "title": "Table",
+    "title": "Table…",
     "mac": "⌥⌘T",
     "in": [
      "text",
@@ -4283,6 +4338,9 @@ window.FIXTURES = {
    "window.equation": {
     "title": "Equation Popup",
     "mac": "⌥⌘E"
+   },
+   "window.front": {
+    "title": "Bring All to Front"
    }
   }
  },

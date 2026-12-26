@@ -93,16 +93,28 @@ def serve_main_document(folder: Path) -> tuple[Path | None, str, list[Path]]:
     return choice.winner, reason, []
 
 
-def serve_document_of(path: Path) -> Path | None:
-    """The document that ``path`` is a part of, as `--whole` finds it; None for any other file. What pdfmd would say on the way (a broken
-    setting, a second document beside it) is for the build to say, not for a question that is asked whenever a file is opened."""
+def _plan(path: Path, whole: bool):
+    """What a build of ``path`` puts together, with ``whole`` that of the document it is a part of; None for a file of its own. What pdfmd would say on the way (a broken setting, a second document beside it)
+    is for the build to say, not for a question that is asked whenever a file is opened."""
     quiet = StringIO()
     with redirect_stdout(quiet), redirect_stderr(quiet):
         try:
-            plan = core.plan_scaffold(path, [], None, None, whole=True)
+            return core.plan_scaffold(path, [], None, None, whole=whole)
         except (Exception, SystemExit):
             return None
+
+
+def serve_document_of(path: Path) -> Path | None:
+    """The document that ``path`` is a part of, as `--whole` finds it; None for any other file."""
+    plan = _plan(path, whole=True)
     return plan.scaffold if plan is not None and plan.scaffold != path else None
+
+
+def serve_pdf_of(path: Path) -> tuple[Path, list[Path]]:
+    """Where a build of ``path`` writes its PDF, and the files that hold its text: a document's parts, or a part (`report.methods.pdf`, beside the
+    document) with its document."""
+    plan = _plan(path, whole=False)
+    return (path.with_suffix(".pdf"), [path]) if plan is None else (plan.scaffold.with_name(plan.output_stem + ".pdf"), plan.files)
 
 
 def serve_discovered(folder: Path, main: Path | None) -> list[dict]:
@@ -186,8 +198,8 @@ def serve_core(folder: Path):
                 metadata_order=core.pandoc_metadata_order, title_options=title_options,
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
                 max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),
-                build_command=build_command, document_of=serve_document_of, pins=core.data_root() / "studio" / "main",
-                hints=core.data_root() / "studio" / "hints.json")
+                build_command=build_command, document_of=serve_document_of, pdf_of=serve_pdf_of, pins=core.data_root() / "studio" / "main",
+                hints=core.data_root() / "studio" / "hints.json", tabs=core.data_root() / "studio" / "tabs")
 
 
 def page_folder() -> Path:

@@ -142,7 +142,7 @@ final class PreviewPane: NSView {
     /// The studio's page, while pdfmd serves the document's folder; it lies over `html`.
     var live: LiveView? { didSet { oldValue?.removeFromSuperview(); if let live { live.web.pageZoom = CGFloat(html.zoom); addSubview(live, positioned: .above, relativeTo: html); needsLayout = true } } }
     let pdf = PDFView()
-    let noPDF = NSTextField(labelWithString: "No PDF yet. ⌘↩ builds it.")
+    let noPDF = NSTextField(labelWithString: "")
     private let bar = NSView()
     static let barHeight: CGFloat = 30
 
@@ -156,7 +156,7 @@ final class PreviewPane: NSView {
         status.alignment = .right
         noPDF.textColor = .secondaryLabelColor
         noPDF.alignment = .center
-        pdf.backgroundColor = Desk.color
+        pdf.backgroundColor = Palette.desk
         pdf.autoScales = true
         pdf.displayMode = .singlePageContinuous
         for v in [bar, html, pdf, noPDF] as [NSView] { addSubview(v) }
@@ -339,9 +339,15 @@ final class StudioController: NSObject {
         dropLive()
         let live = LiveView(folder: place.folder)
         pane.live = live
-        pane.status.stringValue = "Starting pdfmd…"
+        if !showsPDF { pane.status.stringValue = "Starting pdfmd…" }
         live.onMarks = { [weak self] ranges in self?.marks?.show(self?.editedSinceRender == false ? ranges : []) }
         live.onLine = { [weak self] line in self?.owner?.goTo(line: line) }
+        live.onScroll = { [weak self] place in
+            guard let self, let owner = self.owner, self.isShown, !self.showsPDF, Settings.flag("studioFollow") else { return }
+            self.scrollWork?.cancel()
+            owner.scroll(toPlace: place)
+            self.led = self.firstLine()
+        }
         live.onOpen = { [weak self] path in if let owner = self?.owner { SidebarController.open(place.folder.appendingPathComponent(path), beside: owner) } }
         live.onDrawn = { [weak self] _, problem in
             guard let self, !self.showsPDF else { return }
@@ -367,6 +373,7 @@ final class StudioController: NSObject {
     func documentChanged() {
         guard isShown, !closed else { return }
         editedSinceRender = true
+        led = nil
         if let sibling = source?.deletingPathExtension().appendingPathExtension("pdf"), FileManager.default.fileExists(atPath: sibling.path) { pdfURL = sibling }
         takeLive()
         applyMode()
@@ -397,10 +404,22 @@ final class StudioController: NSObject {
         scrollWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            if let live = self.pane?.live { live.follow(self.firstLine()) } else if let f = self.editorFraction() { self.pane?.html.scroll(toFraction: f) }
+            if self.pane?.live != nil { self.followText() } else if let f = self.editorFraction() { self.pane?.html.scroll(toFraction: f) }
         }
         scrollWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(0, Settings.int("studioScrollDelayMs"))), execute: work)
+    }
+
+    /// The first line on the screen after the live view had moved the text. While the text stands there (a line more or less: the rows get their real
+    /// heights as they are drawn) it does not lead back.
+    private var led: Int?
+
+    func followText(anew: Bool = false) {
+        if anew { led = nil }
+        guard isShown, !showsPDF, Settings.flag("studioFollow"), let live = pane?.live, let line = firstLine() else { return }
+        if let led, abs(line - led) <= 1 { return }
+        led = nil
+        live.follow(line)
     }
 
     /// The line at the top of the text's window (1 = the first), as the page counts them: by line feeds.
@@ -422,7 +441,7 @@ final class StudioController: NSObject {
         if let live = pane?.live, let place {
             editedSinceRender = false
             live.show(owner.currentString(), path: place.path)
-            if Settings.flag("studioFollow") { live.follow(firstLine()) }        // after the text: another file starts at its top
+            followText()        // after the text: another file starts at its top
             return
         }
         if rendering { again = true; return }
@@ -457,6 +476,7 @@ final class StudioController: NSObject {
 
     /// Another theme or appearance: pandoc's page has its colours in it and is made again; the live view changes its own.
     func coloursChanged() {
+        pane?.pdf.backgroundColor = Palette.desk
         if isShown, !showsPDF, pane?.live == nil, Palette.pageStyle() != drawnColours { render() }
     }
 
@@ -480,20 +500,34 @@ final class StudioController: NSObject {
         [pdfURL, source?.deletingPathExtension().appendingPathExtension("pdf")].compactMap { $0 }.first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
+    /// What stands where the PDF will be: that it is being made, or the key that makes it. Asked again when a build begins and ends.
+    func sayNoPDF() {
+        let key = Shortcuts.current().keys["file.build"] ?? ""
+        pane?.noPDF.stringValue = owner?.builder.running == true ? "Building…" : "No PDF yet." + (key.isEmpty ? "" : " \(Shortcuts.label(key)) builds it.")
+    }
+
+    /// The PDF whose place in the pane is kept when it is read again.
+    private var placed: URL?
+
     private func loadPDF() {
+        sayNoPDF()
         guard let pane, let url = pdfURL, FileManager.default.fileExists(atPath: url.path), let doc = PDFDocument(url: url), doc.pageCount > 0 else {
-            pane?.showMode(true, hasPDF: false); return
+            pane?.showMode(true, hasPDF: false)
+            pane?.status.stringValue = ""
+            return
         }
         var index = 0
-        var point = CGPoint(x: 0, y: 0)
-        if let old = pane.pdf.document, let dest = pane.pdf.currentDestination, let page = dest.page {
+        var point = CGPoint(x: 0, y: doc.page(at: 0)?.bounds(for: pane.pdf.displayBox).maxY ?? 0)     // the top: a PDF counts from the bottom
+        if placed == url, let old = pane.pdf.document, let dest = pane.pdf.currentDestination, let page = dest.page {
             index = min(old.index(for: page), doc.pageCount - 1)
             point = dest.point
         }
+        placed = url
+        pane.showMode(true, hasPDF: true)
         pane.pdf.document = doc
         pane.pdf.autoScales = true
+        pane.pdf.layoutDocumentView()
         if let page = doc.page(at: index) { pane.pdf.go(to: PDFDestination(page: page, at: point)) }
-        pane.showMode(true, hasPDF: true)
         sayPDF()
     }
 

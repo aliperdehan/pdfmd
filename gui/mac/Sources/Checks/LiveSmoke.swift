@@ -99,6 +99,23 @@ enum LiveSmoke {
         clip.scroll(to: .zero); c.parts.scroll.reflectScrolledClipView(clip)
         check("... and back to the top", wait(5) { js("document.querySelector('#liveView').scrollTop") as? Int == 0 })
 
+        // the other way: the wheel over the view
+        let wheel = "(y => { const v = document.querySelector('#liveView'); v.dispatchEvent(new WheelEvent('wheel', {bubbles: true})); v.scrollTop = y < 0 ? v.scrollHeight : y; v.dispatchEvent(new Event('scroll')); return v.scrollTop })(Y)"
+        let half = (js("document.querySelector('#liveView').scrollHeight") as? Double ?? 0) / 2, caretWas = tv.selectedRange()
+        let stood = js(wheel.replacingOccurrences(of: "Y", with: "\(Int(half))")) as? Double ?? -1
+        check("the text follows the view", wait(5) { topParagraph() > 10 && abs((js(topBlock) as? Int ?? -99) - topParagraph()) <= 1 }, "view \(js(topBlock) ?? "nil"), text \(topParagraph())")
+        _ = wait(1) { false }
+        check("... which stays where it was put, and the caret too", abs((js("document.querySelector('#liveView').scrollTop") as? Double ?? -9) - stood) < 1 && tv.selectedRange() == caretWas && stood > 0, "\(stood)")
+        _ = js(wheel.replacingOccurrences(of: "Y", with: "-1"))
+        check("... to the end", wait(5) { clip.bounds.maxY >= tv.frame.maxY - 2 }, "\(clip.bounds) of \(tv.frame)")
+        _ = js(wheel.replacingOccurrences(of: "Y", with: "0"))
+        check("... and to the top", wait(5) { c.parts.highlighter?.visibleCharacters()?.location == 0 })
+        c.toggleScrollTogether(nil)
+        _ = js(wheel.replacingOccurrences(of: "Y", with: "\(Int(half))")); _ = wait(1) { false }
+        check("Scroll Together off: the text stays", c.parts.highlighter?.visibleCharacters()?.location == 0 && !Settings.flag("studioFollow"))
+        c.toggleScrollTogether(nil)
+        check("... on again: the view is where the text is", wait(5) { js("document.querySelector('#liveView').scrollTop") as? Int == 0 })
+
         // a link, the window's colours, the PDF's age
         _ = js("document.querySelector('#live a[href=\"parts/10-one.md\"]').click()")
         check("a link opens the file in a tab of this window", wait(10) { NSDocumentController.shared.documents.contains { $0.fileURL?.lastPathComponent == "10-one.md" } })

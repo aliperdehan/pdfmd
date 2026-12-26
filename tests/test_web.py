@@ -1,6 +1,7 @@
 """Web editor regressions, executed under node without opening a browser."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -88,6 +89,27 @@ ed.undo(); assert.equal(ed.getText(), "A", "and keeps its history");
             script.write_text(PLACES.replace("WEB/", WEB.as_uri() + "/"), encoding="utf-8")
             done = subprocess.run([NODE, "--no-warnings", str(script)], check=False, env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual((done.returncode, done.stdout.strip()), (0, "same"), done.stdout[:2000] + done.stderr[-2000:])
+
+    def test_every_script_of_the_page_can_be_read(self):
+        """A file with an error in its grammar defines nothing, and only the part of the page that needs it says so."""
+        if not NODE:
+            self.skipTest("node not found")
+        scripts = sorted((WEB / "js").glob("*.js")) + sorted((WEB / "syntax").glob("*.js"))
+        self.assertGreater(len(scripts), 10)
+        code = "for (const f of process.argv.slice(1)) try { new (require('vm').Script)(require('fs').readFileSync(f, 'utf8'), {filename: f}) } catch (e) { console.log(e.stack.split('\\n').slice(0, 5).join('\\n')) }"
+        done = subprocess.run([NODE, "-e", code, *map(str, scripts)], check=False, env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, ""), done.stderr[-2000:])
+
+    def test_the_editors_bundle_is_the_one_its_sources_make(self):
+        """codemirror.js holds a copy of entry.js, lines.js, outside.js and syntax/engine.js: an edit of one of them without a new bundle changes nothing on the page."""
+        tool = WEB / "vendor" / "cm" / "node_modules" / ".bin" / "esbuild"
+        if not NODE or not tool.exists():
+            self.skipTest("needs the installed CodeMirror build dependencies")
+        with tempfile.TemporaryDirectory() as scratch:
+            made = Path(scratch, "codemirror.js")
+            subprocess.run([str(tool), "entry.js", "--bundle", "--minify", "--format=iife", "--target=es2020", "--legal-comments=none", "--log-level=error",
+                            f"--outfile={made}"], cwd=WEB / "vendor" / "cm", check=True, env={**os.environ}, stdin=subprocess.DEVNULL, timeout=120)
+            self.assertTrue(made.read_bytes() == (WEB / "vendor" / "cm" / "codemirror.js").read_bytes(), "run gui/web/vendor/cm/build.sh")
 
     def test_the_fences_kept_through_an_edit_are_those_of_the_whole_text(self):
         """entry.js reads only the lines an edit touches; 3,000 random edits, undone lines and front matters included, against a reading of the whole text."""
@@ -317,7 +339,10 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
   assert.equal(asked.length, before + 1, "two quick presses are one build");
   await press(null); await press("refs.bib");
   assert.equal(asked.length, before + 1, "nothing to build");
-  assert.match(document.querySelector("#toast").textContent, /Markdown file/);
+  assert.match(document.querySelector("#toast").textContent, /open a document \(Markdown, Typst/);
+  S.project.main = "report.md"; S.project.tree.push(...["main.tex", "intro.tex", "note.typ"].map(name => ({name, kind: name.endsWith("typ") ? "typst" : "tex"})));
+  for (const [name, saved] of [["main.tex", "% x\n\\documentclass{article}\n"], ["intro.tex", "% \\documentclass{x}\nText\n"], ["note.typ", ""], ["new.tex", " \\documentclass{a}"], ["split.tex", "\\input{c}\n\\begin{document}"]]) S.files[name] = {text: saved, saved, original: saved};
+  assert.deepEqual([await press("main.tex"), await press("main.tex", true), await press("intro.tex"), await press("note.typ"), await press("new.tex"), await press("split.tex")], ["main.tex", "report.md", "report.md", "note.typ", "new.tex", "split.tex"], "LaTeX with a class and Typst are built themselves");
   assert.equal(S.building, false);
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
@@ -325,18 +350,19 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
     def test_reload_reads_the_disk_again_and_makes_the_result_anew(self):
         self.run_js(r'''
 (async () => {
-  let text = "old", disk = "old", live = true; const rendered = [], shown = [], frame = document.querySelector("#pdfFrame");
+  let text = "old", disk = "old", live = true; let asks = 0, pdf = null; const rendered = [], shown = [], frame = document.querySelector("#pdfFrame");
   S.syntaxes = {}; window.AppSyntax = {syntaxFor: () => "markdown"};
   S.project = {main: null, tree: [{name: "a.md", kind: "markdown"}]};
   S.cur = "a.md"; S.tabs = ["a.md"]; S.view = "html"; S.settings = {};
   const f = S.files["a.md"] = {text, saved: text, original: text};
   S.editor = {getText: () => text, size: () => S.editor.getText().length, lineCount: () => S.editor.getText().split("\n").length, selectedSize: () => 0, setText: t => { text = t; shown.push("text"); }, setSyntax: () => shown.push("colours"), forgetDocument() {}, selection: () => ({from: 0, to: 0}), setSelection() {}};
   Object.assign(context.api, {live: async () => live, peekFile: async () => ({text: disk, mtime: "1", hash: disk}), restoreFileVersion() {}, lastRender: {live: true},
-    pdfUrl: () => "/api/raw?path=a.pdf&v=2", renderLive: async (p, t, unchanged, force) => { rendered.push([t, force]); return "<p>" + t + "</p>"; }});
+    pdfUrl: async p => "/api/raw?path=" + p + "&v=" + ++asks, built: async () => pdf, renderLive: async (p, t, unchanged, force) => { rendered.push([t, force]); return "<p>" + t + "</p>"; }});
   await reload();
   assert.deepEqual(rendered, [["old", true]], "rendered again although nothing changed");
   assert.equal(frame.src, undefined, "no PDF was shown: none is loaded");
-  disk = "by an agent"; frame.src = "/api/raw?path=a.pdf&v=1"; S.view = "pdf";
+  disk = "by an agent"; pdf = {pdf: "a.pdf", made: "1", older: false}; S.view = "pdf"; await findPdf(); await new Promise(resolve => setImmediate(resolve));
+  assert.match(frame.src, /path=a\.pdf&v=1/, "the PDF beside the text, which nobody built here"); await findPdf(); assert.equal(asks, 1, "one that is shown and unchanged is not loaded again");
   await reload();
   assert.equal(text, "by an agent");
   assert.deepEqual(shown, ["text", "colours"], "a text that is new to the editor gets its colours again");
@@ -351,19 +377,73 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_what_image_and_table_put_in(self):
+        """js/attach.js and the Mac's Attach.swift run the same cases (tests/fixtures/attach-cases.json)."""
+        script = """const fs = require("fs"), path = require("path"), assert = require("assert"); require(path.join(process.argv[1], "js/attach.js")); const A = globalThis.AppAttach;
+for (const c of JSON.parse(fs.readFileSync(process.argv[2], "utf8")))
+  assert.equal({ picture: () => A.picture(c.link, c.chosen), linked: () => A.linked(c.link), empty: () => A.empty(c.columns, c.rows), filled: () => A.filled(A.rows(c.csv)) }[c.make]().text, c.text, c.why);"""
+        done = subprocess.run([NODE, "-e", script, str(WEB), str(ROOT / "tests" / "fixtures" / "attach-cases.json")], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_the_engine_in_a_documents_header(self):
+        """js/header.js: read, changed and taken out again in every shape of a header, nothing else of it touched."""
+        cases = [   # the text, the engine it names, with typst put in, and with none again
+            ["# A\n", "", "---\npdf-engine: typst\n---\n\n# A\n", "# A\n"],
+            ["---\ntitle: T\n---\n\n# A\n", "", "---\ntitle: T\npdf-engine: typst\n---\n\n# A\n", "---\ntitle: T\n---\n\n# A\n"],
+            ["---\npdf-engine: lualatex  # why\ntitle: T\n---\nx", "lualatex", "---\npdf-engine: typst\ntitle: T\n---\nx", "---\ntitle: T\n---\nx"],
+            ["---\npdfmd-options:\n  margin: 2cm\n  pdf-engine: xelatex\n---\nx", "xelatex",
+             "---\npdfmd-options:\n  margin: 2cm\n  pdf-engine: typst\n---\nx", "---\npdfmd-options:\n  margin: 2cm\n---\nx"],
+            ["---\npdfmd-options:\n  pdf-engine: xelatex\ntitle: T\n---\nx", "xelatex",
+             "---\npdfmd-options:\n  pdf-engine: typst\ntitle: T\n---\nx", "---\ntitle: T\n---\nx"],
+            ["---\npdfmd-options: {pdf-engine: xelatex, margin: 2cm}\n---\nx", "xelatex",
+             "---\npdfmd-options: {pdf-engine: typst, margin: 2cm}\n---\nx", "---\npdfmd-options: {margin: 2cm}\n---\nx"],
+            ["---\npdfmd-options: {margin: 2cm, pdf-engine: xelatex}\n---\nx", "xelatex",
+             "---\npdfmd-options: {margin: 2cm, pdf-engine: typst}\n---\nx", "---\npdfmd-options: {margin: 2cm}\n---\nx"],
+            ["---\npdf-engine:\n  - typst\n  - lualatex\ntitle: T\n---\nx", "typst,lualatex", "---\npdf-engine: typst\ntitle: T\n---\nx", "---\ntitle: T\n---\nx"],
+            ["---\npdf-engine: [xelatex, typst]\npdfmd-options:\n  engine: \"weasyprint\"\n---\nx", "weasyprint",
+             "---\npdf-engine: [xelatex, typst]\npdfmd-options:\n  engine: typst\n---\nx", "x"],
+            ["---\nabstract: |\n  pdf-engine: no\n---\nx", "", "---\nabstract: |\n  pdf-engine: no\npdf-engine: typst\n---\nx", "---\nabstract: |\n  pdf-engine: no\n---\nx"],
+            ["---\n\nnot a header", "", "---\npdf-engine: typst\n---\n\n---\n\nnot a header", "---\n\nnot a header"],
+        ]
+        script = """const fs = require("fs"), path = require("path"), assert = require("assert"); require(path.join(process.argv[1], "js/header.js")); const {engine, change} = globalThis.AppHeader;
+const put = (text, changes) => { for (const c of [...changes].reverse()) text = text.slice(0, c.from) + c.insert + text.slice(c.to); return text; };
+for (const [text, named, pinned, none] of JSON.parse(process.argv[2])) {
+  assert.equal(engine(text), named, text); const got = put(text, change(text, "typst")); assert.equal(got, pinned); assert.equal(engine(got), "typst"); assert.deepEqual(change(got, "typst"), []);
+  const back = put(got, change(got, "")); assert.equal(back, none); assert.equal(engine(back), "");
+}"""
+        done = subprocess.run([NODE, "-e", script, str(WEB), json.dumps(cases)], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_place_in_the_live_view_and_back(self):
+        """js/together.js on blocks of known heights: a list with its items, blank lines between the blocks, a hidden block."""
+        self.run_js(r'''
+vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/together.js"), "utf8"), {window}); const { show, placeOf } = window.AppTogether;
+const view = { scrollTop: 0, clientHeight: 100, scrollHeight: 1000, getBoundingClientRect: () => ({ top: 50 }) };
+const block = (first, last, y, height) => ({ lines: [first, last], node: { getBoundingClientRect: () => ({ top: 50 + y - view.scrollTop, height }) } });
+const blocks = [block(3, 3, 0, 40), block(5, 8, 60, 200), block(10, 15, 280, 300), block(10, 11, 280, 100), block(12, 15, 380, 200), block(16, 16, 0, 0), block(17, 20, 600, 100)];
+for (const [place, top] of [[1, 0], [2, 0], [3, 0], [5, 60], [7, 160], [9, 260], [9.5, 260], [10, 280], [11, 330], [12, 380], [14, 480], [17, 600], [19, 650], [40, 700]]) { show(view, blocks, place); assert.equal(view.scrollTop, top, "line " + place); }
+show(view, blocks, Infinity); assert.equal(view.scrollTop, 1000); view.scrollTop = 900; assert.equal(placeOf(view, blocks), Infinity);
+for (const [top, place] of [[0, 1], [60, 5], [160, 7], [330, 11], [480, 14], [590, 16], [650, 19]]) { view.scrollTop = top; assert.equal(placeOf(view, blocks), place, "at " + top); }
+assert.equal(placeOf(view, []), null); show(view, [], 5); assert.equal(view.scrollTop, 0);
+''')
+
     def test_the_menus_are_the_shared_ones_as_this_system_writes_them(self):
         script = r'''
-S.project = {main: "a.md", tree: []}; S.exports = []; S.editor = {kind: "codemirror"}; S.layout = "focus"; S.sideOpen = true; S.panel = "files";
+S.project = {main: "a.md", tree: []}; S.exports = []; S.settings = {scrollTogether: "1"}; S.editor = {kind: "codemirror"}; S.layout = "focus"; S.sideOpen = true; S.panel = "files";
 const mac = process.env.PLATFORM === "MacIntel", rows = id => menuItems(id).map(r => r === "-" ? r : r.label + (r.keys ? " " + r.keys : "") + (r.check ? " ✓" : "")).join("|");
-assert.equal(rows("file"), mac ? "New Tab|-|Close Tab ⌥⌘W|Save ⌘S|-|Export As|Print PDF… ⌘P|-|Build ⌘↩|Build the Whole Document ⇧⌘↩|Pin as the Main Document|-|Settings… ⌘,"
-  : "New Tab|-|Close Tab Ctrl+Alt+W|Save Ctrl+S|-|Export As|Print PDF… Ctrl+P|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|Pin as the Main Document|-|Settings… Ctrl+,", "a browser keeps the key of a new tab for itself");
+assert.equal(rows("file"), mac ? "New Tab|-|Close Tab|Save ⌘S|-|Export As|Print PDF… ⌘P|-|Build ⌘↩|Build the Whole Document ⇧⌘↩|Pin as the Main Document|-|Settings… ⌘,"
+  : "New Tab|-|Close Tab|Save Ctrl+S|-|Export As|Print PDF… Ctrl+P|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|Pin as the Main Document|-|Settings… Ctrl+,", "a browser keeps the keys of a new tab and of closing one for itself");
 assert.equal(rows("help"), "About Colophon");
 assert.equal(rows("format").split("|").slice(0, 4).join("|"), mac ? "Bold ⌘B|Italic ⌘I|Code ⇧⌘E|-" : "Bold Ctrl+B|Italic Ctrl+I|Code Ctrl+Shift+E|-");
-assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Sidebar (⌥⌘S|Ctrl\+\\) ✓\|Files and Outline ✓\|-\|Reload/);
+assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Sidebar (⌥⌘S|Ctrl\+\\) ✓\|Files and Outline ✓\|Scroll Together ✓\|-\|Reload/);
 for (const id of ["file", "edit", "view", "insert", "format", "help"]) assert.doesNotMatch(rows(id), /^-|-\|-|-$/, "no line at an end, no two in a row");
 // a window of its own: it hands every key over, and has a folder to open where the shell offers it
 window.NATIVE = {post: m => { S.posted = m; }}; if (!mac) window.__colophonHost = {openFolder: true, openFolderLabel: "Ctrl+Shift+K"};
-assert.match(rows("file"), mac ? /^New Tab ⌘T\|-/ : /^New Tab Ctrl\+T\|Open Folder in Studio… Ctrl\+Shift\+K\|-/);
+useKeys({}); assert.match(rows("file"), mac ? /^New Tab ⌘T\|-\|Close Tab ⌘W\|Close Window ⇧⌘W\|/ : /^New Tab Ctrl\+T\|Open Folder in Studio… Ctrl\+Shift\+K\|-\|Close Tab Ctrl\+W\|Save/);
+S.tabs = ["a.md"]; S.cur = "a.md"; S.posted = null; const close = () => menuItems("file").find(r => r.label === "Close Tab").run();
+if (mac) { close(); assert.equal(S.posted.command, "closeWindow", "the last tab takes the window with it"); assert.deepEqual(S.tabs, ["a.md"], "which asks first, and may stay"); }
+else { window.__colophonHost.closeWindow = true; useKeys({}); assert.match(rows("file"), /Close Tab Ctrl\+W\|Close Window Ctrl\+Shift\+W\|/); close(); assert.equal(S.posted.command, "closeWindow"); }
+S.tabs = []; S.cur = null;
 assert.doesNotMatch(rows("view"), /Browser Tab/);
 const keys = pageKeys();
 assert.equal(keys.has(mac ? "meta+," : "ctrl+,"), !mac, "the Mac's window has its own Settings");
@@ -700,7 +780,6 @@ const plainOf = v => JSON.parse(JSON.stringify(v));
 ''')
 
 
-@unittest.skipUnless(NODE and shutil.which("pandoc"), "needs node and Pandoc")
 @unittest.skipUnless(NODE, "needs Node.js")
 class WordsInAPdf(unittest.TestCase):
     def test_a_match_is_what_a_person_reads(self):
@@ -725,6 +804,7 @@ is(lines("x y"), "  "); is(lines("x y"), ""); is([], "x"); is(lines("x"), "xx");
         self.assertEqual(done.returncode, 0, done.stderr)
 
 
+@unittest.skipUnless(NODE and shutil.which("pandoc"), "needs node and Pandoc")
 class LivePreview(unittest.TestCase):
     def test_reverting_to_original_renders_that_exact_source(self):
         script = r'''

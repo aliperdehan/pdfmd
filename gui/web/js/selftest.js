@@ -31,6 +31,8 @@
       ["heading", "key", "comment", "emphasis", "link", "url", "quote"].map(r => r + "=" + said(r)).join(" "));
     check("a fenced block is one role: the # inside it is not a heading", /# not/.test(said("fence")) && !said("heading").includes("not"), said("fence"));
     check("the role colours are CSS properties made from the table", getComputedStyle($("#editor .syn-heading")).color !== getComputedStyle($("#editor .cm-content")).color);
+    S.editor.setText("\n---\ntitle: T # c\n---\n# H\n"); await sleep(80); const late = said("key") === "title" && said("comment") === "# c" && AppOutline.headings(S.editor.getText()).length === 1;
+    S.editor.setText("---\n\nnote: T\n\n---\n# H\n"); await sleep(80); check("a header may stand below blank lines, and two rules make none", late && !$("#editor .syn-key") && said("heading") === "# H");
     S.editor.setText("*it* and **b** <!-- c -->\n"); await sleep(80);
     check("a role's style is drawn: italic is slanted, bold is heavier, a comment is slanted", said("italic") === "*it*" && getComputedStyle($("#editor .syn-italic")).fontStyle === "italic" && +getComputedStyle($("#editor .syn-emphasis")).fontWeight >= 600 && getComputedStyle($("#editor .syn-comment")).fontStyle === "italic", ["italic", "emphasis", "comment"].map(r => r + "=" + said(r)).join(" "));
     // a file takes the syntax its extension names: a BibTeX file and a fenced tex block are coloured by their own rules
@@ -75,9 +77,33 @@
 
     // a template pressed twice toggles
     const t0 = S.editor.getText(); S.editor.setSelection(t0.length);
-    window.appCommand("insert.table"); await sleep(20); const t1 = S.editor.getText();
-    window.appCommand("insert.table"); await sleep(20);
-    check("a table template pressed twice at the same place is inserted once and taken out again", t1.length > t0.length && S.editor.getText() === t0, S.editor.getText().slice(-40));
+    window.appCommand("insert.div"); await sleep(20); const t1 = S.editor.getText();
+    window.appCommand("insert.div"); await sleep(20);
+    check("a template pressed twice at the same place is inserted once and taken out again", t1.length > t0.length && S.editor.getText() === t0, S.editor.getText().slice(-40));
+
+    // Image and Table ask first
+    { const d = $("#dialog"), kept = api.attach, sent = [], since = () => S.editor.getText().slice(t0.length), back = async () => { S.editor.setText(t0, S.cur); S.editor.setSelection(t0.length); await sleep(20); };
+      const press = key => $(".tableGrid").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      const size = () => $("#tableColumns").value + "x" + $("#tableRows").value;
+      window.appCommand("insert.table"); check("Table asks for its size, the keys on the boxes", d.open && document.activeElement === $(".tableGrid") && size() === "3x3" && $$(".tableGrid i").length === 80 && $$(".tableGrid i.on").length === 9, size());
+      press("ArrowLeft"); press("ArrowUp"); press("ArrowUp"); check("the arrow keys change it, to a head and one row at least", size() === "2x2", size()); press("Enter"); await sleep(40);
+      check("... and Enter puts it in, the caret in its first cell", !d.open && since().trim() === "|   |   |\n|---|---|\n|   |   |" && S.editor.selection().from === S.editor.getText().lastIndexOf("|   |   |\n|---") + 2, JSON.stringify(since())); await back();
+      window.appCommand("insert.table"); { const r = $$(".tableGrid i")[23].getBoundingClientRect(); $$(".tableGrid i")[23].dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); } await sleep(40); check("a press on a box takes that size", since().trim().split("\n").length === 4 && since().trim().split("\n")[1] === "|---|---|---|---|", since()); await back();
+      window.appCommand("insert.table"); for (let i = 0; i < 9; i++) press("ArrowRight"); check("the arrow keys go on past the last box", size() === "12x3" && $$(".tableGrid i.on").length === 30, size());
+      { const g = $(".tableGrid").getBoundingClientRect(); $(".tableGrid").dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: g.left + 20, clientY: g.bottom + g.height })); check("... and so does a drag", +$("#tableRows").value > 12 && $("#tableColumns").value === "1", size()); }
+      const typed = (id, n) => { $(id).value = n; $(id).dispatchEvent(new Event("input")); }; typed("#tableColumns", "2"); typed("#tableRows", "40"); $("#tableGo").click(); await sleep(40); check("any size can be typed", since().trim().split("\n").length === 41, since().length); await back();
+      window.appCommand("insert.table"); typed("#tableColumns", "200"); typed("#tableRows", "200"); $("#tableGo").click(); await sleep(60); check("a very large one is asked about", d.open && /40,000 cells/.test(d.textContent) && since() === "", d.textContent); d.close(); await sleep(40); check("... and not put in without a yes", since() === "");
+      window.appCommand("insert.table"); d.close(); await sleep(20); check("closed, nothing is put in", since() === "");
+      const give = async (name, text) => { const pick = $("#attachFile"), all = new DataTransfer(); all.items.add(new File([text], name)); pick.files = all.files; pick.dispatchEvent(new Event("change")); await sleep(80); }, click = HTMLInputElement.prototype.click;
+      HTMLInputElement.prototype.click = function () { if (this.type !== "file") click.call(this); }; api.attach = async r => { sent.push(r); return { path: "images/a b.png", link: r.kind === "table" ? "tables/" + r.name : "images/a b.png", copied: false }; };
+      window.appCommand("insert.image"); check("Image asks the system for a picture", $("#attachFile").accept.includes(".png")); $("#attachFile").dispatchEvent(new Event("cancel")); await sleep(20); check("... cancelled, the text is as it was", since() === "" && !$("#attachFile"));
+      const w = t0.indexOf("Samples"); S.editor.setSelection(w, w + 7); window.appCommand("insert.image"); await give("a b.png", "x"); check("the selected text is its caption", S.editor.getText().slice(w).startsWith("![Samples](<images/a b.png>)") && S.editor.getText().length === t0.length + 21, S.editor.getText().slice(w, w + 40));
+      check("the server gets the file and the settings", sent[0].data === btoa("x") && sent[0].kind === "image" && sent[0].folder === "images" && sent[0].pattern === "{document}-{number}" && sent[0].document === S.cur, JSON.stringify(sent[0])); await back();
+      const csv = async how => { window.appCommand("insert.table"); $("#tableFile").click(); await give("m.csv", "a;b\n1;\"x|y\"\n2\n"); const asked = d.textContent; $$("#dialog .btn").find(b => b.textContent === how).click(); for (let i = 0; i < 40 && !since(); i++) await sleep(25); return asked; };
+      const asked = await csv("Put It In as Text"); check("a CSV as text", /3 rows, 2 columns/.test(asked) && since().trim() === "| a | b |\n|---|---|\n| 1 | x\\|y |\n| 2 |   |", asked + since()); await back();
+      await csv("Link the File"); check("... or as a file that is read at every build", since().trim() === '::: {.csv file="tables/m.csv"}\n:::', since()); await back();
+      window.appCommand("insert.table"); $("#tableFile").click(); await give("m.xlsx", "PK"); check("an Excel file is linked, there is no question", !d.open && since().includes('file="tables/m.xlsx"'), since()); await back();
+      HTMLInputElement.prototype.click = click; api.attach = kept; }
     S.editor.setSelection(t0.length); window.appCommand("format.bold"); await sleep(20);
     check("bold with no selection puts the marks around the cursor", S.editor.getText() === t0 + "****" && S.editor.selection().from === t0.length + 2);
     window.appCommand("format.bold"); await sleep(20);
@@ -147,7 +173,7 @@
     // the keys and the words of the menus come from commands.json
     const tip = id => { const [label, keys] = [S.commands.commands[id].title, () => ($$(".popover .mi").find(m => m.firstChild.textContent === label)?.querySelector(".keys") || {}).textContent];
       $(`#menus [data-menu=${id.split(".")[0]}]`).click(); const k = keys(); closeAll(); return label + (k ? " (" + k + ")" : ""); };
-    check("a button's tooltip has its name and its key", tip("format.bold") === (MAC ? "Bold (⌘B)" : "Bold (Ctrl+B)") && tip("insert.table") === (MAC ? "Table (⌥⌘T)" : "Table (Ctrl+Alt+T)") && tip("format.list") === "Bullet List", tip("insert.table"));
+    check("a button's tooltip has its name and its key", tip("format.bold") === (MAC ? "Bold (⌘B)" : "Bold (Ctrl+B)") && tip("insert.table") === (MAC ? "Table… (⌥⌘T)" : "Table… (Ctrl+Alt+T)") && tip("format.list") === "Bullet List", tip("insert.table"));
     const inText = (key, code, more = {}) => { const e = new KeyboardEvent("keydown", { key, code, ...MOD, ...more, bubbles: true, cancelable: true }); $("#editor .cm-content").dispatchEvent(e); return e.defaultPrevented; };
     const plain = t0.indexOf(" were ") + 1;
     S.editor.setSelection(plain, plain + 4); inText("i", "KeyI"); const slanted = S.editor.getText().slice(plain, plain + 6); inText("i", "KeyI"); await sleep(20);
@@ -155,7 +181,7 @@
     S.editor.setSelection(t0.length); inText("ç", "KeyC", { altKey: true }); const fenced = S.editor.getText(); inText("z", "KeyZ"); await sleep(20);
     check("a key with Alt puts in a code block, on lines of its own, and Undo is the editor's own", fenced === t0 + "\n\n```\n\n```" && S.editor.getText() === t0, JSON.stringify(S.editor.getText().slice(-12)));
     $$(".menu").find(b => b.dataset.menu === "file").click();
-    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Print PDF…,Build,Build the Whole Document,Pin as the Main Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘P ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+P Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
+    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab," + (window.NATIVE ? "Close Window," : "") + "Save,Export As,Print PDF…,Build,Build the Whole Document,Pin as the Main Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T ⌘W ⇧⌘W " : "") + "⌘S ⌘P ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+S Ctrl+P Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
     closeAll();
 
     // links in the live view: a click must never leave the page
@@ -408,6 +434,19 @@
       $("#exportGo").click(); await sleep(60); check("a file that is there is replaced only after a second press", d.open && $("#exportGo").textContent === "Replace" && $("#exportSays").textContent === out + " is there already.", $("#exportSays").textContent);
       $("#exportGo").click(); await sleep(250); check("... which replaces it", !d.open && $("#stBuild").textContent.startsWith("exported " + out)); S.project.tree = S.project.tree.filter(n => n.name !== out); $("#log").textContent = ""; }
 
+    // the engine in the document's header
+    { const doc = S.project.main, cur = S.cur, was = S.engine; await window.appOpen(doc); const text = S.editor.getText(), menu = () => $("#buildMore").click(), engines = () => $$(".popover .mi").map(m => m.firstChild.textContent);
+      S.engine = ""; menu(); check("with Auto there is no engine to keep", clickMenuHas("✓ Auto") && !engines().some(t => /Always Use/.test(t)), engines().join("; ")); clickMenu("Typst");
+      menu(); check("a chosen engine can be the document's", clickMenuHas("✓ Typst") && clickMenu("Always Use Typst for This Document")); await sleep(60);
+      check("... which stands in its header then", AppHeader.engine(S.editor.getText()) === "typst" && S.engine === "", S.editor.getText().slice(0, 200));
+      menu(); check("the list says whose engine it is", clickMenuHas("✓ Typst (this document’s)") && !clickMenuHas("Auto") && clickMenuHas("No Longer Always Use Typst Here"), engines().join("; ")); clickMenu("LuaLaTeX");
+      menu(); check("another one for once", S.engine === "lualatex" && clickMenuHas("✓ LuaLaTeX") && clickMenuHas("Always Use LuaLaTeX for This Document")); clickMenu("Typst (this document’s)");
+      menu(); clickMenu("No Longer Always Use Typst Here"); await sleep(60); check("... and the way back leaves the text as it was", S.editor.getText() === text && S.engine === "");
+      const pdf = S.pdf, view = S.view; S.pdf = { path: "x.pdf", of: doc, made: "1", at: S.edits }; S.notes["x.pdf"] = { summary: "Built with typst, because lualatex failed.", engine: "typst" }; $("#viewSeg [data-view=pdf]").click(); await sleep(60);
+      const button = $$("#pdfNote .btn").find(b => b.textContent === "Always Use Typst Here"); check("the strip above the PDF offers the engine that stepped in", !!button, $("#pdfNote").textContent); button?.click(); await sleep(60);
+      check("... once", AppHeader.engine(S.editor.getText()) === "typst" && !$$("#pdfNote .btn").length && !$("#pdfNote").hidden, $("#pdfNote").textContent);
+      S.editor.change(AppHeader.change(S.editor.getText(), "")); delete S.notes["x.pdf"]; S.pdf = pdf; S.engine = was; $(`#viewSeg [data-view=${view}]`).click(); await sleep(60); await window.appOpen(cur); }
+
     // the main document and its pin
     { $("#rail [data-panel=files]").click(); await sleep(60); const was = S.project.main, cur = S.cur, rowOf = p => $$("#side .row").find(r => r.querySelector(".pin") && r.querySelector(".name").textContent === p.split("/").pop()), pin = p => rowOf(p).querySelector(".pin"), other = S.project.tree.find(n => n.kind === "markdown" && n.name !== was && !n.name.includes("/")).name;
       check("the main document has its word and a pin in the list, other documents a hidden pin", rowOf(was).querySelector(".meta").textContent === "main" && getComputedStyle(pin(was)).opacity === "0.55" && getComputedStyle(pin(other)).opacity === "0" && pin(other).offsetWidth === 18);
@@ -446,12 +485,14 @@
     $("#rail [data-panel=settings]").click(); await sleep(60);
     const tabs = $$("#side .stabs button").map(b => b.textContent);
     check("settings: the Popup tab (Mac only) is not offered in the browser, nor the Mac-only rows of other tabs", tabs.includes("Editor") && tabs.includes("Live view") && !tabs.includes("Popup") && !S.schema.filter(x => x.platforms.length === 1 && x.tab !== "Popup").some(x => $(`#side .field[data-key="${x.key}"]`)), tabs.join());
-    { const native = window.NATIVE, host = window.__colophonHost, builtOne = api.pdfPath, sent = [], f = S.files[S.cur]; window.NATIVE = { post: m => { if (m.type === "print") sent.push(m.path); } }; window.__colophonHost = undefined;
-      window.appCommand("file.print"); await sleep(20); check("without a PDF, Print says what to do", !sent.length && /build one first/.test($("#toast").textContent), $("#toast").textContent);
-      api.pdfPath = () => "out/built.pdf"; window.appCommand("file.print"); await sleep(20); check("a document's print is the PDF of its last build", sent.join() === "out/built.pdf", sent.join());
+    { const native = window.NATIVE, host = window.__colophonHost, was = S.pdf, dialog = $("#dialog"), press = word => [...dialog.querySelectorAll("button")].find(b => b.textContent === word)?.click(), sent = [], f = S.files[S.cur]; window.NATIVE = { post: m => { if (m.type === "print") sent.push(m.path); } }; window.__colophonHost = undefined;
+      const built = api.built; api.built = async () => null; window.appCommand("file.print"); await sleep(40); check("without a PDF, Print offers to build one", !sent.length && dialog.open && /no PDF of it yet/.test(dialog.textContent), dialog.textContent); press("Cancel"); await sleep(20);
+      api.built = async p => (p === "report.md" ? { pdf: "report.pdf", made: "5", older: true } : null); window.appCommand("file.print"); await sleep(40); check("an older PDF is asked about", !sent.length && dialog.open && /newer than this PDF/.test(dialog.textContent), dialog.textContent); press("Print as It Is"); await sleep(40); check("... and printed as it is", !dialog.open && sent.join() === "report.pdf", sent.join()); sent.length = 0;
+      api.built = async p => (p === "report.md" ? { pdf: "out/built.pdf", made: "6", older: false } : null); window.appCommand("file.print"); await sleep(40); check("a document's print is the PDF beside it", !dialog.open && sent.join() === "out/built.pdf", sent.join()); api.built = built;
       const view = f.view; let order = [], saves = true; f.view = "pdf"; Object.defineProperty(f, "pdf", { configurable: true, writable: true, enumerable: false, value: { dirty: () => true, save: async () => { order.push("saved"); return saves; } } });
       window.appCommand("file.print"); await sleep(20); check("a PDF in front is printed itself, its marks saved first", order.join() === "saved" && sent[1] === S.cur, sent.join()); saves = false; window.appCommand("file.print"); await sleep(20); check("... and not without them", sent.length === 2 && /not saved yet/.test($("#toast").textContent));
-      delete f.pdf; f.view = view; api.pdfPath = builtOne; window.NATIVE = native; window.__colophonHost = host; }
+      { const went = [], text = S.editor.getText(); f.pdf.travel = by => went.push(by); window.appCommand("format.shiftLeft"); window.appCommand("format.shiftRight"); check("the keys of Shift Left and Right are Back and Forward in a PDF", went.join() === "-1,1" && S.editor.getText() === text, went.join()); }
+      delete f.pdf; f.view = view; S.pdf = was; window.NATIVE = native; window.__colophonHost = host; }
     { const shown = tabs.filter(t => t !== "Shortcuts").flatMap(t => { $$("#side .stabs button").find(b => b.textContent === t).click(); return $$("#side .field .help").map(h => h.textContent); });
       check("... and no row speaks of a Mac", shown.length > 20 && !shown.some(h => /this Mac|Finder|the Dock/.test(h)), shown.filter(h => /this Mac|Finder|the Dock/.test(h)).join(" | ")); }
     { const own = S.schema.filter(x => x.platforms.includes("browser")), bare = own.filter(x => AppSettings.label(x) === x.key || /[0-9a-z] = /.test(AppSettings.sentence(x)) || (x.kind === "choice" && !/^(theme|category)/.test(x.key) && x.choices.some(c => AppSettings.nameOf(x, c) === c))).map(x => x.key);
@@ -577,6 +618,13 @@
     check("the status bar says how it went", /built report\.pdf in/.test($("#stBuild").textContent), $("#stBuild").textContent);
     await window.appOpen(front); await sleep(20);
 
+    // the text and the live view scroll together, and the one that is moved leads
+    { await window.appOpen("report.md"); window.appCommand("view.split"); $("#viewSeg [data-view=html]").click(); await sleep(200);
+      const v = $("#liveView"), move = async (box, run) => { box.dispatchEvent(new WheelEvent("wheel", { bubbles: true })); run(); await sleep(120); }, was = $("#editor").style.maxHeight, had = v.style.maxHeight; $("#editor").style.maxHeight = v.style.maxHeight = "160px"; S.editor.sizeChanged(); await sleep(60);
+      const L = S.editor.lineCount(), mid = Math.floor(L / 2); await move($("#editor"), () => S.editor.showPlace(mid)); const led = AppTogether.placeOf(v, $$("#live [data-pos]").map(node => ({ node, lines: (/@(\d+):\d+-(\d+)/.exec(node.dataset.pos) || []).slice(1).map(Number) })).filter(b => b.lines.length)), stood = S.editor.topPlace();
+      check("the live view follows the text", v.scrollTop > 0 && Math.abs(stood - mid) < 2 && Math.abs(led - mid) < 8, [L, mid, stood, led, v.scrollTop].join());
+      await move(v, () => { v.scrollTop = 0; }); check("the text follows the live view", S.editor.topPlace() === 1, S.editor.topPlace()); await move(v, () => { v.scrollTop = v.scrollHeight; }); check("... to the end", S.editor.topPlace() === Infinity, S.editor.topPlace());
+      window.appCommand("view.scrollTogether"); const at = S.editor.topPlace(); await move(v, () => { v.scrollTop = 0; }); check("Scroll Together off: each by itself", S.editor.topPlace() === at && S.settings.scrollTogether === "0"); window.appCommand("view.scrollTogether"); $("#editor").style.maxHeight = was; v.style.maxHeight = had; S.editor.sizeChanged(); await window.appOpen(front); await sleep(20); }
     // the PDF's age, and what a view says while it has nothing
     { await window.appOpen("report.md"); window.appCommand("view.log"); $("#viewSeg [data-view=pdf]").click(); const fresh = $("#pdfAge").hidden; S.editor.setSelection(0); S.editor.replaceSelection(" ", false); await sleep(30); const old = !$("#pdfAge").hidden;
       S.editor.undo(); await sleep(30); check("a PDF that is older than the text says so", fresh && old && $("#pdfEmpty").hidden, fresh + " " + old); $("#viewSeg [data-view=html]").click(); await window.appOpen(front); await sleep(20); }
@@ -689,6 +737,13 @@
       utf8 = false; no.answer.likely = "windows-1251"; await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.md"), 1); delete S.files["old.md"];
       await window.appOpen("old.md"); await sleep(50); check("where the server names a likely encoding, it is read in that first", pre() === "Отчёт" && $("#foreignEncoding").value === "windows-1251", pre());
       await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.md"), 1); delete S.files["old.md"]; Object.assign(api, kept); window.appCommand("checkDisk"); await sleep(50); }
+    // a file that is no text at all
+    { const back = S.cur, kept = { readFile: api.readFile, readAs: api.readAs }, native = window.NATIVE, host = window.__colophonHost, sent = [];
+      api.readAs = async () => { throw new Error("no"); }; api.readFile = async p => { if (p !== "old.docx") return kept.readFile(p); throw Object.assign(new Error("not a text file"), { status: 415, code: "binary", answer: {} }); };
+      const again = async () => { if (S.tabs.includes("old.docx")) { await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.docx"), 1); delete S.files["old.docx"]; } await window.appOpen("old.docx"); await sleep(40); };
+      window.NATIVE = null; await again(); check("a Word file has a card of its own, no choice of an encoding", S.cur === "old.docx" && /This file is not text/.test($(".notText")?.textContent) && !$("#foreignEncoding") && !$(".notText button") && $("#editor").hidden && !window.appDirty(), $("#viewer").textContent);
+      window.NATIVE = { post: m => { if (m.type === "openFile") sent.push(m.path); } }; window.__colophonHost = { openFiles: true }; await again(); $(".notText button")?.click(); check("... and a window opens it in its own app", sent.join() === "old.docx", sent.join());
+      Object.assign(window, { NATIVE: native, __colophonHost: host }); await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.docx"), 1); delete S.files["old.docx"]; Object.assign(api, kept); window.appCommand("checkDisk"); await sleep(40); }
     // Go to Line: the key, an answer that is no place, a column with an emoji before it; the text comes back as it was
     { const keep = S.editor.getText(), last = S.editor.lineCount();
       S.editor.setText("one\ntwo \u{1F600} x\n" + "more\n".repeat(90) + "end", S.cur);
@@ -751,7 +806,7 @@
     for (const turned of ["", "/Rotate 90"]) {
       const pdfOf = count => {
         const content = "BT /F1 24 Tf 72 700 Td (Hello from a small paper) Tj ET", pages = Array.from({ length: count }, (_, i) => i + 5), objects = ["<</Type/Catalog/Pages 2 0 R>>", `<</Type/Pages/Kids[${pages.map(n => n + " 0 R").join(" ")}]/Count ${count}>>`,
-          `<</Length ${content.length}>>\nstream\n${content}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", ...pages.map(() => `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]${turned}/Contents 3 0 R/Resources<</Font<</F1 4 0 R>>>>>>`)];
+          `<</Length ${content.length}>>\nstream\n${content}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", ...pages.map(() => `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]${turned}${count > 1 ? "/Annots[<</Type/Annot/Subtype/Link/Rect[72 600 300 640]/Border[0 0 0]/Dest[504 0 R/XYZ 0 400 null]>>]" : ""}/Contents 3 0 R/Resources<</Font<</F1 4 0 R>>>>>>`)];
         let text = "%PDF-1.7\n"; const at = objects.map((o, i) => { const n = text.length; text += `${i + 1} 0 obj\n${o}\nendobj\n`; return n; }), xref = text.length;
         return text + `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.map(n => String(n).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`; }, text = pdfOf(1);
       const file = Uint8Array.from(text, c => c.charCodeAt(0)), sent = [], room = document.createElement("div"), kept = {}, wait = async f => { for (let i = 0; i < 400 && !f(); i++) await sleep(25); return !!f(); };
@@ -774,7 +829,7 @@
       { pdf.setTool("select"); const layer = $(".textLayer", pdf.box), blank = $(".blank", layer), covers = () => { const a = blank.getBoundingClientRect(), b = $(".pdfPage", pdf.box).getBoundingClientRect(); return Math.abs(a.width - b.width) < 2 && Math.abs(a.height - b.height) < 2 && Math.abs(a.top - b.top) < 2; }, gecko = /Firefox/.test(navigator.userAgent);
         const rest = !covers(); mouse("pointerdown", 80, 85, words); getSelection().setBaseAndExtent(words.firstChild, 2, words.firstChild, 8); await sleep(60); const during = covers(), after = blank.previousSibling === words;
         mouse("pointerup", 160, 85, words); await sleep(30); check("while text is selected the blank paper holds the selection's end where it is", rest && during && (after || gecko) && !covers() && String(getSelection()) === words.textContent.slice(2, 8), [rest, during, after, String(getSelection())].join());
-        check("only the words can be selected", getComputedStyle($(".pdfBar", pdf.box)).webkitUserSelect === "none" && getComputedStyle($(".pdfPage", pdf.box)).webkitUserSelect === "none" && getComputedStyle(words).webkitUserSelect === "text"); getSelection().removeAllRanges(); }
+        check("only the words can be selected", [[".pdfBar", "none"], [".pdfPages", "none"], [".textLayer", "text"]].every(([n, is]) => getComputedStyle($(n, pdf.box)).webkitUserSelect === is)); getSelection().removeAllRanges(); }
       { pdf.setTool("select"); const frameAt = () => { const f = $(".chosen", pdf.box); return f && f.getBoundingClientRect(); }, click = (x, y) => { mouse("pointerdown", x, y); mouse("pointerup", x, y); }, key = k => $(".pdfPages", pdf.box).dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })), all = () => JSON.stringify(pdf.marks.map(m => [m.kind, m.quads || m.strokes]).sort()), were = all();
         click(200, 320); const a = frameAt(); check("a click with the arrow chooses a mark, and changes nothing", pdf.chosen?.kind === "pen" && !!a && all() === were);
         drag([200, 320], [205, 325], [220, 350]); const b = frameAt(); check("a drag moves it, as far as the pointer went", !!b && Math.abs(b.left - a.left - 20 * k) < 1.5 && Math.abs(b.top - a.top - 30 * k) < 1.5 && Math.abs(b.width - a.width) < 1 && pdf.marks.length === 3 && all() !== were, JSON.stringify([a, b, k]));
@@ -806,8 +861,14 @@
       pdf.close();
       if (!turned) {          // a thousand pages: the first one is in front, and a match far below is gone to
         const many = Uint8Array.from(pdfOf(1000), c => c.charCodeAt(0)), long = AppPdf.open({ path: "long.pdf", bytes: async () => many, setting: k => S.settings[k], toast() {}, changed() {}, store: { get: (k, d) => d, set() {} }, api: { pdfState: async () => null } });
-        room.append(long.box); await long.ready; long.shown(); await sleep(150); const first = $(".pageNo", long.box).textContent; long.find("paper"); await wait(() => /1000$/.test(long.found.says)); long.next(-1); await wait(() => $(".pageNo", long.box).textContent.startsWith("1000"));
-        check("a PDF of a thousand pages opens at its first, and the search goes to its last", first === "1 / 1000" && long.found.says === "1000 of 1000" && $(".pageNo", long.box).textContent === "1000 / 1000", first + ", " + long.found.says + ", " + $(".pageNo", long.box).textContent); long.close(); }
+        room.append(long.box); await long.ready; long.shown(); await sleep(150); const first = $(".pageNo", long.box).textContent, wide = $(".pageNo", long.box).offsetWidth; long.find("paper"); await wait(() => /1000$/.test(long.found.says)); long.next(-1); await wait(() => $(".pageNo", long.box).textContent.startsWith("1000"));
+        check("a PDF of a thousand pages opens at its first, and the search goes to its last", first === "1 / 1000" && wide === $(".pageNo", long.box).offsetWidth && long.found.says === "1000 of 1000" && $(".pageNo", long.box).textContent === "1000 / 1000",  first + ", " + long.found.says + ", " + $(".pageNo", long.box).textContent);
+        const pane = $(".pdfPages", long.box), no = () => $(".pageNo", long.box).textContent, way = () => $$(".pdfWay button", long.box), tall = $(".pdfBar", long.box).offsetHeight, depth = i => (pane.scrollTop - long.pages[i].box.offsetTop) / long.scale; long.find(""); pane.scrollTop = 20; await wait(() => $(".pdfLinks a", long.box)); const none = !way().some(b => b.checkVisibility());
+        $(".pdfLinks a", long.box).click(); await wait(() => no().startsWith("500")); const deep = depth(499); check("a link goes to its place on a page that was not read yet", no() === "500 / 1000" && Math.abs(deep - (392 - 12 / long.scale)) < 2, no() + " " + deep);
+        const shown = way().filter(b => b.checkVisibility()).map(b => b.textContent).join() + (tall === $(".pdfBar", long.box).offsetHeight); long.zoom(1); way()[0].click(); await sleep(60); const back = no() + " " + (depth(0) * long.scale / pane.scrollHeight < .001); long.zoom(-1); long.travel(1); check("Back goes to where the link was, Forward to its place, also after a zoom", none && shown === "Back to Page 1true" && back === "1 / 1000 true" && Math.abs(depth(499) - deep) < 3 && way()[1].hidden, [none, shown, back, deep, depth(499)].join(" | "));
+        long.travel(1); check("... and no further", Math.abs(depth(499) - deep) < 3);
+        for (let i = 0; i < 12; i++) long.zoom(-1); await sleep(60); long.askPage(); const asks = $("input.pageNo", long.box); asks.value = "5"; asks.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await sleep(120);
+        const asked = no(), others = long.pages.filter(p => p.box.offsetTop > pane.scrollTop && p.box.offsetTop < pane.scrollTop + pane.clientHeight / 2).length; pane.scrollTop += 5; await sleep(120); const moved = no(); check("the number is the page that was asked for, also beside others, until the pages are moved", others > 1 && asked === "5 / 1000" && moved !== asked, [others, asked, moved].join(", ")); long.close(); }
       room.remove();
     }
     window.requestAnimationFrame = frames;

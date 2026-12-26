@@ -618,6 +618,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     let builder = BuildController()
     let exporter = ExportController()
     let studio = StudioController()
+    private(set) lazy var attacher = Attacher(self)
     private var look: WindowLook?
 
     init(document: EditorDocument) {
@@ -783,6 +784,36 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         put()
         put()                                   // the rows that came into sight have their real heights now
         parts.scroll.reflectScrolledClipView(clip)
+    }
+
+    /// Scrolls so that a place is at the top: a line, counted by line feeds, with a fraction (12.5 is the middle of line 12), or nil for the end. The caret stays.
+    func scroll(toPlace place: Double?) {
+        let tv = parts.textView, clip = parts.scroll.contentView
+        guard let window = tv.window, let text = tv.textStorage?.mutableString else { return }
+        func put(_ y: CGFloat) {
+            clip.scroll(to: clip.constrainBoundsRect(NSRect(origin: NSPoint(x: clip.bounds.minX, y: y), size: clip.bounds.size)).origin)
+            if let layout = tv.textLayoutManager { layout.textViewportLayoutController.layoutViewport() }
+            else if let layout = tv.layoutManager, let container = tv.textContainer { layout.ensureLayout(forBoundingRect: tv.visibleRect, in: container) }
+        }
+        defer { parts.scroll.reflectScrolledClipView(clip) }
+        guard let place else {
+            for _ in 0..<2 { tv.scrollRangeToVisible(NSRange(location: text.length, length: 0)); put(tv.frame.maxY) }
+            return
+        }
+        guard place > 1 else { put(-clip.contentInsets.top); return }
+        var start = 0
+        for _ in 1..<Int(place) {
+            let r = text.range(of: "\n", options: .literal, range: NSRange(location: start, length: text.length - start))
+            if r.location == NSNotFound { break }
+            start = NSMaxRange(r)
+        }
+        let end = text.range(of: "\n", options: .literal, range: NSRange(location: start, length: text.length - start)).location
+        func row(_ at: Int) -> NSRect { tv.convert(window.convertFromScreen(tv.firstRect(forCharacterRange: NSRange(location: at, length: 0), actualRange: nil)), from: nil) }
+        tv.scrollRangeToVisible(NSRange(location: start, length: 0))
+        for _ in 0..<2 {                         // the rows that came into sight have their real heights the second time
+            let first = row(start), last = row(end == NSNotFound ? text.length : end)
+            put(first.minY + max(0, last.maxY - first.minY) * CGFloat(place - place.rounded(.down)))
+        }
     }
 
     private func showLineNumbers() {
@@ -1010,6 +1041,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     @objc func insertTemplate(_ sender: Any?) {
         let tv = parts.textView
         guard let id = (sender as? NSMenuItem)?.identifier?.rawValue, let command = CommandTable.shared.commands[id]?.insert, tv.isEditable, let text = tv.textStorage?.mutableString else { return }
+        if id == "insert.image" { attacher.image(); return }
+        if id == "insert.table" { attacher.table(); return }
         let last = lastInsert.flatMap { $0.id == id ? $0.last : nil }
         let e = Insert.edit(command, in: text, selection: tv.selectedRange(), last: last, lineEnd: tv.lineBreak(), indent: .chosen)
         tv.make(e)
@@ -1037,9 +1070,15 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         if item.action == #selector(togglePreview(_:)) { item.title = studio.isShown ? "Hide Result" : "Show Result" }
         if item.action == #selector(previewAsHTML(_:)) { item.state = studio.isShown && !studio.showsPDF ? .on : .off; return studio.isShown }
         if item.action == #selector(previewAsPDF(_:)) { item.state = studio.isShown && studio.showsPDF ? .on : .off; return studio.isShown }
+        if item.action == #selector(toggleScrollTogether(_:)) { item.state = Settings.flag("studioFollow") ? .on : .off }
         if item.action == #selector(toggleLineNumbers(_:)) { item.title = Settings.flag("lineNumbers") ? "Hide Line Numbers" : "Show Line Numbers" }
         if item.action == #selector(toggleStatusBar(_:)) { item.title = Settings.flag("statusBar") ? "Hide Status Bar" : "Show Status Bar" }
         return true
+    }
+
+    @objc func toggleScrollTogether(_ sender: Any?) {
+        Settings.set("studioFollow", Settings.flag("studioFollow") ? 0 : 1)
+        studio.followText(anew: true)
     }
 
     @objc func toggleWrap(_ sender: Any?) {

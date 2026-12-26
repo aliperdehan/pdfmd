@@ -11,7 +11,7 @@ import base64
 import binascii
 from pathlib import Path
 
-from .core import ApiError, content_hash, kind_of
+from .core import ApiError, content_hash, is_document
 
 SUFFIX = "-marked"
 
@@ -26,9 +26,9 @@ def _pdf(studio, name: object) -> tuple[Path, str]:
 
 
 def _made(path: Path) -> str | None:
-    """The document a build makes this PDF from: a Markdown file of the same name beside it. Its next build replaces the PDF, marks and all."""
+    """The document a build makes this PDF from: a file of the same name beside it that is built itself. Its next build replaces the PDF, marks and all."""
     return next((other.name for other in sorted(path.parent.iterdir())
-                 if other.stem == path.stem and kind_of(other.name) == "markdown" and other.is_file()), None)
+                 if other.stem == path.stem and other.is_file() and is_document(other)), None)
 
 
 def _answer(path: Path, name: str, data: bytes) -> dict:
@@ -41,7 +41,7 @@ def ends(data: bytes) -> bool:
 
 
 def state(studio, query: dict, body: dict) -> tuple[int, dict]:
-    """`GET /api/pdf?path=NAME`: its size and `hash` (a save sends them back) and `madeFrom`, the Markdown file whose build replaces it."""
+    """`GET /api/pdf?path=NAME`: its size and `hash` (a save sends them back) and `madeFrom`, the document whose build replaces it."""
     path, name = _pdf(studio, query.get("path"))
     return 200, _answer(path, name, path.read_bytes())
 

@@ -215,6 +215,7 @@ window.AppEditorCM = function (parent, initial) {
     return s && (text == null || s.doc.toString() === text) ? s : newState(text)
   }
   const view = new EditorView({parent, state: newState(initial)})
+  const showKey = {}
   function selection() {
     const s = view.state.selection.main, line = view.state.doc.lineAt(s.head)
     return {from: s.from, to: s.to, line: line.number, start: line.from, at: s.head}
@@ -257,6 +258,27 @@ window.AppEditorCM = function (parent, initial) {
       const l = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines))), at = l.from + (column > 1 ? window.AppPlaces.offset(column, l.text) : 0)
       view.dispatch({selection: {anchor: at}, effects: EditorView.scrollIntoView(at, {y: "start", yMargin: 20})})
     },
+    topPlace() {
+      const box = view.scrollDOM
+      if (box.scrollHeight <= box.clientHeight + 1) return null
+      if (box.scrollTop <= 0) return 1
+      if (box.scrollTop + box.clientHeight >= box.scrollHeight - 1) return Infinity
+      const y = Math.max(0, box.getBoundingClientRect().top - view.documentTop), b = view.lineBlockAtHeight(y)
+      return view.state.doc.lineAt(b.from).number + Math.min(0.999, Math.max(0, (y - b.top) / b.height))
+    },
+    // Lines that were never on the screen have a guessed height: what is right is known after they were drawn, so it is set a second time then.
+    showPlace(place) {
+      const box = view.scrollDOM
+      const go = () => {
+        if (place === Infinity) { box.scrollTop = box.scrollHeight; return }
+        if (place <= 1) { box.scrollTop = 0; return }
+        const n = Math.min(Math.floor(place), view.state.doc.lines), b = view.lineBlockAt(view.state.doc.line(n).from)
+        box.scrollTop += view.documentTop - box.getBoundingClientRect().top + b.top + Math.min(1, place - n) * b.height
+      }
+      go()
+      view.requestMeasure({key: showKey, read() {}, write: go})
+    },
+    onScroll(fn) { view.scrollDOM.addEventListener("scroll", fn, {passive: true}) },
     setSyntax(table, name) { view.dispatch({effects: setSyntax.of({compiled: table ? Engine.compile(table) : null, name: name || "markdown"})}) },
     decorate(ranges, cls) { view.dispatch({effects: setMarks.of({ranges, cls: cls || "cm-mirror"})}) },
     replaceSelection(text, selectInserted) {

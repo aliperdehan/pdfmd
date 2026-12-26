@@ -31,6 +31,7 @@ from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 from .contain import contained
 
 from pdfmd_base import LIVE_CITATION_PATH, LIVE_PROJECT, pandoc_run
+from pdfmd_base.markdown import front_line_count
 from pdfmd_log import emit
 
 if TYPE_CHECKING:
@@ -66,7 +67,7 @@ LIVE_TEMPLATE = """$if(title)$
 <header id="title-block-header">
 <h1 class="title">$title$</h1>
 $for(author)$
-<p class="author">$author$</p>
+<p class="author">$if(it.name)$$it.name$$else$$it$$endif$</p>
 $endfor$
 $if(date)$
 <p class="date">$date$</p>
@@ -138,6 +139,21 @@ def is_utf8(data: bytes) -> bool:
     return True
 
 
+# how files that are never text begin: zip (Word, Excel, EPUB), PDF, old Office, PNG, JPEG, GIF, gzip, xz, 7z, RAR
+BINARY_STARTS = (b"PK\x03\x04", b"%PDF-", b"\xd0\xcf\x11\xe0", b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"\x1f\x8b", b"\xfd7zXZ", b"7z\xbc\xaf", b"Rar!")
+WIDE_MARKS = (b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")       # UTF-16 and UTF-32, whose texts are full of zero bytes
+
+
+def is_binary(data: bytes, encoding: object = None) -> bool:
+    """Whether bytes that are not UTF-8 are no text at all (a Word file, a picture): in Latin-1 every byte is a character, so such a
+    file "reads", and saved as UTF-8 it would be destroyed. A zero byte says so too, except in the wide encodings: a text with their
+    mark, or one that a person reads as `encoding`, one of them."""
+    if data.startswith(BINARY_STARTS):
+        return True
+    wide = isinstance(encoding, str) and re.match(r"utf-?_?(?:16|32)|ucs", encoding, re.I)
+    return b"\0" in data and not wide and not data.startswith(WIDE_MARKS)
+
+
 def windows_code_page() -> int:
     """The number of the encoding this Windows PC's older programs write text in (1251 for Russian); 0 on another system."""
     if os.name != "nt":
@@ -161,6 +177,8 @@ def likely_encoding(data: bytes) -> str:
 
 def read_as(data: bytes, encoding: object, name: str) -> str:
     """The text of a file that is not UTF-8, in the encoding a person has chosen (an IANA name)."""
+    if is_binary(data, encoding):
+        raise ApiError(415, "binary", f"{name} is not a text file: open it in its own program")
     if not isinstance(encoding, str) or not encoding:
         utf16 = data.startswith((b"\xff\xfe", b"\xfe\xff"))
         raise ApiError(415, "not_text", f"{name} is not UTF-8 text", utf16=utf16, likely="utf-16" if utf16 else likely_encoding(data))
@@ -237,6 +255,12 @@ def kind_of(name: str) -> str:
     return KINDS.get(os.path.splitext(name)[1].lower(), "other")
 
 
+def is_document(path: Path) -> bool:
+    """A file that is built itself: Markdown, Typst, and LaTeX with a \\documentclass or a document environment (else it is a chapter or a preamble of another file)."""
+    kind = kind_of(path.name)
+    return kind in ("markdown", "typst") or kind == "tex" and re.search(rb"^[^%\r\n]*\\(?:document(?:class|style)\b|begin\s*\{document\})", path.read_bytes(), re.M) is not None
+
+
 def strip_wrappers(html: str) -> str:
     """Pandoc's `sourcepos` wraps every word in a span of its own; the blocks keep their position, the word wrappers go. A wrapper is
     marked `data-wrapper="1"`; an older Pandoc (3.1.3) does not mark it, and there it is the span whose only attribute is its position."""
@@ -286,13 +310,7 @@ def one_position(value: str) -> str:
 def headings(text: str) -> list[dict]:
     """ATX headings of a Markdown text, outside the front matter and the code fences: `[{level, title, line}]`."""
     items, fence, lines = [], None, text.split("\n")
-    start = 0
-    if lines and lines[0].rstrip() == "---":
-        for i in range(1, len(lines)):
-            if lines[i].rstrip() in ("---", "..."):
-                start = i + 1
-                break
-    for i in range(start, len(lines)):
+    for i in range(front_line_count(lines), len(lines)):
         line = lines[i]
         opener = re.match(r"\s{0,3}(`{3,}|~{3,})", line)
         if opener:
@@ -325,7 +343,8 @@ class Core:
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
                  heading_ids: Optional[Callable] = None,
                  max_files: int | None = None, max_file_bytes: int | None = None,
-                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pins: Path | None = None, hints: Path | None = None):
+                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pdf_of: Optional[Callable] = None, pins: Path | None = None, hints: Path | None = None,
+                 tabs: Path | None = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -341,6 +360,7 @@ class Core:
         self.max_files, self.max_file_bytes = max_files, max_file_bytes      # None: no limit
         self.build_command = build_command      # (source, engine) -> the command line of a build that prints its record
         self.document_of = document_of or (lambda path: None)      # a part of a longer document -> that document's file, else None
+        self.pdf_of = pdf_of or (lambda path: (path.with_suffix(".pdf"), [path]))        # a document or a part -> its PDF, and the files that hold its text
         self.job = None                         # the running build, or the last one
         self.closed = False
         self.lock = threading.Lock()
@@ -348,6 +368,8 @@ class Core:
         self.session_pin: str | None = None
         self.hints = hints                      # the file that remembers which first-time explanations this person has read; None: until the server ends
         self.session_hints: list[str] = []
+        self.tabs = tabs                        # the folder that remembers the files that were open in each project; None: until the server ends
+        self.session_tabs: dict = {}
         self.opened_main: str | None = None     # the main document since the folder was opened
         self.opened_why = ""
 
@@ -460,9 +482,38 @@ class Core:
         main, why, *tie = self.pick_main(self.root)
         return self._project_name(main), why, list(dict.fromkeys(n for path in (tie[0] if tie else []) if (n := self._project_name(path)) is not None))
 
-    # The pin is kept outside the folder, in a file for each folder: two servers of different folders never write the same one.
+    # The pin and the open files are kept outside the folder, in a file for each folder: two servers of different folders never write the same one.
+    def _folder_file(self, where: Path | None) -> Path | None:
+        return where / (hashlib.sha256(str(self.root).encode("utf-8", "surrogatepass")).hexdigest()[:16] + ".json") if where else None
+
     def _pin_file(self) -> Path | None:
-        return self.pins / (hashlib.sha256(str(self.root).encode("utf-8", "surrogatepass")).hexdigest()[:16] + ".json") if self.pins else None
+        return self._folder_file(self.pins)
+
+    def read_tabs(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`GET /api/tabs`: the files that were open in this folder's window, in their order, and the one in front; a file that is gone is left out."""
+        file, kept = self._folder_file(self.tabs), self.session_tabs
+        if file is not None:
+            try:
+                kept = json.loads(file.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                kept = {}
+        if not isinstance(kept, dict) or kept.get("folder") != str(self.root) or not isinstance(kept.get("open"), list):
+            kept = {"open": []}
+        names = list(dict.fromkeys(name for name in kept["open"] if self._there(name)))
+        return 200, {"open": names, "front": kept.get("front") if kept.get("front") in names else None}
+
+    def keep_tabs(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`PUT /api/tabs {open, front}`: the files that are open now, for the next time."""
+        names, front = body.get("open"), body.get("front")
+        if not isinstance(names, list) or not all(isinstance(name, str) and name for name in names) or not (front is None or front in names):
+            raise ApiError(400, "tabs", "`open` is a list of the project's files, `front` one of them or null")
+        with self.lock:
+            self.session_tabs = {"folder": str(self.root), "open": names, "front": front}
+            file = self._folder_file(self.tabs)
+            if file is not None:
+                file.parent.mkdir(parents=True, exist_ok=True)
+                self.write_bytes(file, json.dumps(self.session_tabs, ensure_ascii=False).encode("utf-8", "surrogatepass"))
+        return 200, {"open": names, "front": front}
 
     def _pinned(self) -> str | None:
         file = self._pin_file()
@@ -496,19 +547,19 @@ class Core:
                      "tree": tree, **({"treeTruncated": self.max_files} if cut else {})}
 
     def choose_main(self, query: dict, body: dict) -> tuple[int, dict]:
-        """`PUT /api/project {main}` pins a Markdown file of the project as its main document; null takes the pin away, and pdfmd's rule chooses anew."""
+        """`PUT /api/project {main}` pins a document of the project (`is_document`) as its main one; null takes the pin away, and pdfmd's rule chooses anew."""
         name = body.get("main")
         if "main" not in body or not (name is None or isinstance(name, str) and name):
-            raise ApiError(400, "main", "`main` is a Markdown file of the project, or null")
+            raise ApiError(400, "main", "`main` is a document of the project, or null")
         with self.lock:
             if name is not None:
                 try:
                     path, name = self.resolve(name)
-                    fits = path.is_file() and kind_of(name) == "markdown" and is_utf8(path.read_bytes())
+                    fits = path.is_file() and is_document(path) and is_utf8(path.read_bytes())
                 except (ApiError, OSError):
                     fits = False
                 if not fits:
-                    raise ApiError(400, "main", "the main document must be a readable Markdown file of this project")
+                    raise ApiError(400, "main", "the main document must be a Markdown or Typst file of this project, or a LaTeX file with a \\documentclass, in UTF-8")
             self._pin(name)
             self.opened_main = name
             return self.project(query, body)
@@ -585,6 +636,8 @@ class Core:
                 bom = had if encoding is None else b"\xef\xbb\xbf" if encoding == "utf-8-sig" else b""
                 new = text.replace("\r\n", "\n").encode("utf-8")
                 data = bom + (restore_line_endings(old[len(had):], new) if convert is None else new.replace(b"\n", b"\r\n") if convert == "crlf" else new)
+            elif is_binary(old, "utf-16"):       # a wide text without a mark was read by a person's choice, which is not told here
+                raise ApiError(415, "binary", f"{name} is not a text file: nothing was written")
             else:
                 form = {"encoding": encoding or body.get("encoding"), "lineEnding": convert or body.get("lineEnding")}
                 data = file_bytes(text, form)            # its bytes say nothing about the text that takes their place
@@ -651,6 +704,10 @@ class Core:
     def pdf_copy(self, query: dict, body: dict) -> tuple[int, dict]:
         from . import marks
         return marks.copy(self, query, body)
+
+    def attach(self, query: dict, body: dict) -> tuple[int, dict]:
+        from . import attach
+        return attach.attach(self, query, body)
 
     def formats(self, query: dict, body: dict) -> tuple[int, dict]:
         """`GET /api/formats`: what Export As offers, in menu order. `pdfmd` holds the words each one is made with, `needs` the program it takes."""
@@ -734,6 +791,27 @@ class Core:
         with self.lock:
             document = self.document_of(path) if kind_of(name) == "markdown" else None
         return 200, {"path": name, "document": None if document is None else self._name_of(document)}
+
+    def built(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`GET /api/built?path=NAME`: the PDF that a build of this file writes, whoever built it: `pdf` (null: there is none), `made` (when, in
+        nanoseconds) and `older`: the text, or one of its parts, was saved after it."""
+        path, name = self.resolve(query.get("path"))
+        shown, pdf, texts = None, None, []
+        if path.is_file() and is_document(path):
+            with self.lock:
+                pdf, texts = self.pdf_of(path) if kind_of(name) == "markdown" else (path.with_suffix(".pdf"), [path])
+            shown = self._name_of(pdf) if pdf.is_file() else None
+        if shown is None:
+            return 200, {"path": name, "pdf": None, "made": None, "older": False}
+
+        def saved(file: Path) -> int:
+            try:
+                return file.stat().st_mtime_ns
+            except OSError:
+                return 0
+
+        made = saved(pdf)
+        return 200, {"path": name, "pdf": shown, "made": str(made), "older": any(saved(text) > made for text in texts)}
 
     def outline(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(query.get("path"))
@@ -961,11 +1039,15 @@ ROUTES: dict = {
     ("PUT", "/api/file"): Core.put_file,
     ("POST", "/api/file"): Core.create_file,
     ("GET", "/api/document"): Core.document,
+    ("GET", "/api/built"): Core.built,
     ("GET", "/api/outline"): Core.outline,
     ("GET", "/api/formats"): Core.formats,
     ("GET", "/api/pdf"): Core.pdf_state,
     ("PUT", "/api/pdf"): Core.pdf_save,
     ("POST", "/api/pdf"): Core.pdf_copy,
+    ("POST", "/api/attach"): Core.attach,
+    ("GET", "/api/tabs"): Core.read_tabs,
+    ("PUT", "/api/tabs"): Core.keep_tabs,
     ("GET", "/api/hints"): Core.read_hints,
     ("PUT", "/api/hints"): Core.see_hint,
     ("POST", "/api/render"): Core.render,

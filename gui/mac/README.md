@@ -57,8 +57,8 @@ this is **not tested yet** in this alpha.
   `markSameWords`, `pairMarkOpacity`, `bracketScanChars`).
 
 - A PDF viewer (0.2.0), opened by File > Open, by `pdfmdedit FILE.pdf` and by Open With (the app is only an "Alternate" handler of
-  PDFs, so Preview keeps its place): PDFKit, pages one below the other, a sidebar (⌥⌘T shows or hides it) with the page thumbnails (⌥⌘2) or the table of contents (⌥⌘3, the PDF's outline as a tree that follows the page being read; a segmented control at its top does the same), a divider that is easy to catch (`pdfDividerGrabPt`), that resizes the thumbnails with it and that a double click (or View > Reset Sidebar Width) sets back to the default width, a file that changes on disk is shown again by itself (View > Reload Automatically turns that off: the window then says "file changed" and View > Reload, ⌘R, does it), zoom (⌘= ⌘- ⌘0, ⌘9 fit page,
-  ⌥⌘9 fit width), Go to Page (⌥⌘G), Print PDF… (⌘P; in a text's window it prints the PDF of the last build), Find (⌘F, ⌘G, ⇧⌘G; Enter in the field runs the search, Enter again goes to the next match;
+  PDFs, so Preview keeps its place): PDFKit, pages one below the other (View > Page Layout has four more: one beside the other, one at a time, two side by side with and without scrolling), a sidebar (⌥⌘T shows or hides it) with the page thumbnails (⌥⌘2) or the table of contents (⌥⌘3, the PDF's outline as a tree that follows the page being read; a segmented control at its top does the same), a divider that is easy to catch (`pdfDividerGrabPt`), that resizes the thumbnails with it and that a double click (or View > Reset Sidebar Width) sets back to the default width, a file that changes on disk is shown again by itself (View > Reload Automatically turns that off: the window then says "file changed" and View > Reload, ⌘R, does it), zoom (⌘= ⌘- ⌘0, ⌘9 fit page,
+  ⌥⌘9 fit width), Go to Page (⌥⌘G), Back and Forward after a link (⌘[ and ⌘]), Print PDF… (⌘P; in a text's window it prints the PDF of the last build), Find (⌘F, ⌘G, ⇧⌘G; Enter in the field runs the search, Enter again goes to the next match;
   matches are marked in the pages), the page and zoom in the window's subtitle. **A changed file is shown again by itself**
   (a build, a copy, an atomic replacement): after the file has stayed unchanged for `pdfReloadDebounceMs`, and only when it ends
   with `%%EOF` (a half-written file is skipped and looked at again), on the same page, at the same place and zoom; the old pages stay
@@ -164,7 +164,7 @@ top chooses *Live* or *PDF* (View > Result as Live View / PDF).
 saved or not, drawn after the typing has paused (`studioPreviewDelayMs`; about 0.2 s for a page, 1.2 s for 2,400 lines, only what changed is made again).
 - What belongs together is marked on both sides: a selection marks its block in the view, the pointer over a block marks its lines in the text (`mirrorOpacity`, 0 = not), and a
   double click on a block puts the caret at its first line. While newer text waits to be drawn nothing is marked, because the lines are others.
-- The view follows the block at the top of the text's window (`studioFollow`). A link to a file of the folder opens it in a tab, a web address opens in the browser.
+- The text and the live view scroll together, whichever is moved (`studioFollow`; View > Scroll Together). A link to a file of the folder opens it in a tab, a web address opens in the browser.
 - It takes the window's light or dark look. Scripts in the text do not run.
 - It reads CommonMark with Pandoc's extensions, because only that reader knows the lines. Citations, `: caption` lines and `\cref` therefore stay as typed; a build has them.
 - A text without a file, one that is neither Markdown nor CSV, and a Mac where pdfmd cannot start get pandoc's own page instead (`htmlPreviewArguments` adds pandoc words,

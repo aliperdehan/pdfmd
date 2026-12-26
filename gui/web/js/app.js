@@ -21,7 +21,7 @@
 
   const S = { project: null, files: {}, tabs: [], cur: null, panel: "files", layout: "split", view: "html", settings: {}, schema: [], exports: [],
               engine: "", editor: null, renderTimer: 0, renderedFor: "", building: false, historyLane: "edits", sideTab: "General", searchQ: "",
-              left: Object.create(null), edits: 0, builtAt: null };      // where the caret was in the files that were closed
+              left: Object.create(null), edits: 0, pdf: null, notes: Object.create(null), heads: Object.create(null), asks: {} };      // where the caret was in the files that were closed
 
   // ---------- small helpers ----------------------------------------------------------------------------------------------------
   function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
@@ -94,6 +94,7 @@
     S.editor = createEditor(kind, $("#editor"), initial || "");
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
+    S.editor.onScroll(() => S.together?.textScrolled());
     setIndent(); sizeText(); spaceText(); setPairs();
     if (!S.find) S.find = AppFindBar($("#find"), { editor: () => S.editor, readable: () => !!file() && !file().view, num, label: keyLabel });
     S.editor.outside?.onChange(() => { renderNotice(); reportState(); saveSoon(); });
@@ -136,6 +137,7 @@
     if (!path) return;
     v.textContent = ""; v.className = kind === "pdf" ? "pdf" : "";
     if (kind === "foreign") { await showForeign(path, v); return; }
+    if (kind === "binary") { showBinary(path, v); return; }
     const url = await api.rawUrl(path);
     if (path !== S.cur) return;                  // another tab was chosen meanwhile
     if (url && kind === "pdf" && !S.files[path].plain) { const pdf = S.files[path].pdf || openPdf(path, url); v.append(pdf.box); pdf.shown(); return; }
@@ -151,6 +153,12 @@
     return f.pdf;
   }
   const pdfHere = () => file()?.pdf || null, unsavedMarks = p => !!S.files[p]?.pdf?.dirty();
+  // A Word file, an archive: no text in any encoding. A window can hand it to its own app; a page in a browser cannot.
+  const opensFiles = () => !!window.NATIVE && (!window.__colophonHost || !!window.__colophonHost.openFiles);
+  function showBinary(path, v) {
+    const open = el("button", { type: "button", className: "btn", textContent: "Open in Its Own App", onclick: () => window.NATIVE.post({ type: "openFile", path }) });
+    v.append(el("div", { className: "notText" }, el("b", {}, path.split("/").pop()), el("span", {}, "This file is not text, so it cannot be shown or edited here." + (opensFiles() ? "" : " Open it in its own app.")), opensFiles() ? open : ""));
+  }
   // A file that is not UTF-8 is shown as it reads in an encoding, not in the editor: pdfmd builds UTF-8 text only, so it can be converted here.
   async function showForeign(path, v) {
     const f = S.files[path], names = setting("encodings").split(",").map(s => s.trim()).filter(Boolean); if (!names.includes(f.encoding)) names.unshift(f.encoding);
@@ -179,9 +187,9 @@
     let kind = S.files[path]?.view || kindOf(path), likely = "";
     if (!S.files[path] && kind !== "image" && kind !== "pdf") {
       try { const text = asText((await api.readFile(path)).text); S.files[path] = opened({ text, saved: text, sel: Math.min(S.left[path] || 0, text.length), original: text }); }
-      catch (e) { if (e.status !== 415 || !api.readAs) throw e; kind = "foreign"; likely = e.answer?.likely; }
+      catch (e) { if (e.status !== 415 || !api.readAs) throw e; kind = e.code === "binary" ? "binary" : "foreign"; likely = e.answer?.likely; }
     }
-    if (kind === "image" || kind === "pdf" || kind === "foreign") {
+    if (["image", "pdf", "foreign", "binary"].includes(kind)) {
       if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
       S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: likely || "iso-8859-1" } : {}) };
       if (!S.tabs.includes(path)) S.tabs.push(path);
@@ -197,7 +205,7 @@
     if (line) S.editor.scrollTo(line);
     S.find?.shown();
     renderTabs(); renderSide(); refreshAll(); S.editor.focus();
-    learnWhole(path); listAnew(path);
+    learnWhole(path).then(findPdf); listAnew(path);
   }
   async function newFile() {      // a new empty file as a new tab of the project (the native command T)
     let n = 1, name = "untitled.md"; while (S.files[name] || S.project.tree.some(t => t.name === name)) name = "untitled-" + (++n) + ".md";
@@ -227,14 +235,14 @@
       toast(e.message);
     }
   }
-  // The main document can be pinned: any Markdown file of the folder, remembered for the folder. A second time on the pinned one takes the pin away.
+  // The main document can be pinned: any document of the folder, remembered for the folder. A second time on the pinned one takes the pin away.
   async function pinMain(path = S.cur) {
-    if (!path || !isDocument(path)) { toast("Open a Markdown file first"); return; }
+    if (!path || !isDocument(path)) { toast("Open a document first: " + DOCUMENTS); return; }
     const off = S.project.mainPinned && S.project.main === path;
     try { S.project = await api.chooseMain(off ? null : path); } catch (e) { toast(e.message); return; }
     toast(off ? "No pin: the main document is " + (S.project.main || "not chosen") : path + " is the main document of this folder"); showMain();
   }
-  function showMain() { showProjectStart(); if (S.sideOpen && S.panel === "files") renderSide(); buildHint(); reportState(); tellLost(); }
+  function showMain() { showProjectStart(); if (S.sideOpen && S.panel === "files") renderSide(); buildHint(); reportState(); tellLost(); findPdf(); }
   function tellLost() { const lost = S.project.mainPinLost || ""; if (lost && lost !== S.toldLost) toast(lost + " was pinned as the main document and is not there any more" + (S.project.main ? ": " + S.project.main + " is it now" : "")); S.toldLost = lost; }
   // `told`: the click was on the notice that the file is gone, which says that its text is only here.
   async function closeTab(path, told = false) {
@@ -285,6 +293,22 @@
     renderNotice();
     reportState();
     showEnds();
+    keepTabs();
+  }
+  // The folder opens with the tabs it had (`reopenTabs`). The server remembers them, as a window's own store belongs to an address that is another one each time.
+  function keepTabs() {
+    if (S.tabsKept === undefined) return;                              // not before the last ones are back
+    const now = JSON.stringify([S.tabs, S.cur]); if (now === S.tabsKept) return;
+    S.tabsKept = now; api.keepTabs(S.tabs, S.cur).catch(() => {});       // an older server has no place for them
+  }
+  async function openLast() {
+    const last = flag("reopenTabs") ? await api.lastTabs().catch(() => null) : null;
+    await Promise.all((last?.open || []).map(async path => {
+      const kind = kindOf(path), seen = kind === "image" || kind === "pdf";
+      try { const text = seen ? "" : asText((await api.readFile(path)).text); S.files[path] = seen ? { view: kind, text, saved: text, sel: 0, original: text } : opened({ text, saved: text, sel: 0, original: text }); } catch { /* gone, or no text: it is left out */ }
+    }));
+    S.tabs = (last?.open || []).filter(path => S.files[path]);
+    return S.tabs.includes(last?.front) ? last.front : S.tabs[0];
   }
   async function save() {
     const path = S.cur, f = file(); if (f?.pdf) { if (await f.pdf.save()) toast("Saved " + path); return; }
@@ -311,7 +335,7 @@
         if (f.lost) return no(path + LOST[f.lost] + ".");
         if (f.conflict || unseen(path, seen)) return false;
         text = path === S.cur ? S.editor.getText() : f.text;
-        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; delete f.unsure; mainStays(path); return true; } catch (e) {
+        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; delete f.unsure; mainStays(path); if (/\.tex$/i.test(path)) buildHint(); return true; } catch (e) {
           const version = JSON.stringify(api.fileVersion(path));
           if (!e.status) f.unsure = [...f.unsure || [], text];
           if (e.status === 409 || e.status === 404) await checkFileDisk(path, f, true);
@@ -438,27 +462,13 @@
   }
   function banner(msg) { const b = $("#liveBanner"); b.hidden = !msg; b.textContent = msg || ""; }
   // A CSV file's preview is its table (the same cells a document's `.csv` block would show); another file that is not Markdown has none.
-  function csvRows(text) {
-    const delim = [",", ";", "\t", "|"].map(d => [d, (text.split("\n")[0] || "").split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
-    const rows = []; let row = [], cell = "", q = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
-      else if (c === '"') q = true;
-      else if (c === delim) { row.push(cell); cell = ""; }
-      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); cell = ""; if (!(row.length === 1 && row[0] === "")) rows.push(row); row = []; }
-      else cell += c;
-    }
-    row.push(cell); if (!(row.length === 1 && row[0] === "")) rows.push(row);
-    return rows;
-  }
   function renderOther(text) {
     const live = $("#live"); banner("");
     if (/\.csv$/i.test(S.cur)) {
-      const rows = csvRows(text), table = el("table", { className: "csvview" });
+      const rows = AppAttach.rows(text), table = el("table", { className: "csvview" });
       rows.forEach((r, i) => table.append(el("tr", {}, ...r.map(c => el(i === 0 ? "th" : "td", {}, c)))));
       live.textContent = ""; live.append(el("p", { className: "dim small" }, rows.length + " rows"), table);
-    } else { live.textContent = ""; live.append(el("p", { className: "dim" }, "No preview for this kind of file.")); }
+    } else { live.textContent = ""; live.append(el("p", { className: "dim" }, isDocument(S.cur) ? "No live view of this kind of file: Build shows it as a PDF." : "No preview for this kind of file.")); }
     S.renderedFor = S.cur; S.lastHtml = live.innerHTML;
   }
   let asked = 0, drawn = 0;                       // live views asked for, and the newest that is on the screen
@@ -474,12 +484,16 @@
     if (late()) return;
     drawn = turn; $("#liveWait").hidden = true;
     const live = $("#live"), top = $("#liveView").scrollTop;
-    live.innerHTML = html; $("#liveView").scrollTop = top;
+    const another = S.renderedFor !== path;
+    live.innerHTML = html; $("#liveView").scrollTop = top; liveBlocks = null;
     const st = api.lastRender; banner(unchanged || st.live ? "" : `${st.kept} blocks are pandoc's own, ${st.rendered} edited block${st.rendered === 1 ? "" : "s"} from the stand-in renderer (the core renders those through pandoc too; math and citations show as typed here)`);
     S.renderedFor = S.cur; S.lastHtml = html;
     if (S.channel) S.channel.postMessage({ html });
     mirror(S.editor.selection());
+    if (another) S.together?.followText();              // while one types the view stays where it is
   }
+  let liveBlocks = null;                          // the blocks of the live view with their lines, worked out when they are first asked for
+  const blocksNow = () => (liveBlocks = liveBlocks || $$("#live [data-pos]").map(node => ({ node, lines: blockLines(node) })).filter(b => b.lines));
   // The lines a block covers. Pandoc's end position of a list runs on to the start of the next block (past the blank line, a heading's line
   // included): so the end is cut at the next sibling's first line and the blank lines at its end are dropped.
   let split = { text: null, lines: [] };          // the lines of the text, worked out once per text: a long one has hundreds of blocks
@@ -497,7 +511,7 @@
   function onSelection(sel) {
     $("#stPos").textContent = sel.line + ":" + (AppCounts.count(S.editor.slice(sel.start, sel.at)).characters + 1);
     countSelection(); S.find?.selected();
-    mirror(sel);
+    S.together?.caretMoved(); mirror(sel);
   }
   // The blocks of the view that the selected lines belong to are marked.
   function mirror(sel) {
@@ -524,7 +538,7 @@
   // a double click on a block puts the caret at its first line in the text
   document.addEventListener("dblclick", e => {
     const n = S.editor && e.target.closest && e.target.closest("#live [data-pos]"), r = n && blockLines(n);
-    if (r) { S.editor.scrollTo(r[0]); S.editor.focus(); }
+    if (r) { S.editor.scrollTo(r[0]); S.editor.focus(); S.together?.rest(); }
   });
 
   // A link in the live view: a place on this page is scrolled to, a file of the project opens in its tab, a web address in another tab. Left alone, a browser would leave Colophon.
@@ -570,6 +584,11 @@
     if (e.put === ed.getText().slice(e.from, e.to)) return;                    // Shift Left at the edge
     ed.replaceRange(e.from, e.to, e.put, e.selFrom, e.selTo);
     S.last = e.last && { ...e.last, id, file: S.cur };
+  }
+  // Image and Table ask first (js/attach.js); the text's own templates in commands.json are for a window without the panel.
+  function place(command, instead = false) {
+    const ed = S.editor, sel = ed.selection(), text = ed.getText(), at = instead ? sel.from : sel.to, e = AppInsert.edit(command, text.slice(0, at) + text.slice(sel.to), at, at, null, indent());
+    ed.replaceRange(at, sel.to, e.put, e.selFrom, e.selTo); S.last = null; ed.focus();
   }
   // [character, LaTeX]: the document stays ASCII-only by default (setting symbolInsert = ascii: `$\\alpha$`, or `\\alpha` when the cursor is already in math)
   const SYMBOLS = {
@@ -623,7 +642,7 @@
     return name === source ? base + "." + f.id.replace(/[^A-Za-z0-9]+/g, "-") + "." + f.extension : name;
   }
   function exportDialog(f) {
-    const source = buildTarget(false), d = $("#dialog"); if (!source) { toast("Nothing to export: open a Markdown file"); return; }
+    const source = buildTarget(false), d = $("#dialog"); if (!source) { toast("Nothing to export: open a document (" + DOCUMENTS + ")"); return; }
     const name = el("input", { type: "text", id: "exportName", value: outName(f, source), spellcheck: false }), cmd = el("pre", { className: "cmd" }), said = el("div", { id: "exportSays", className: "err", role: "alert" });
     const go = el("button", { className: "btn primary", id: "exportGo", textContent: "Export", onclick: () => start() }), close = el("button", { className: "btn", textContent: "Cancel", onclick: () => d.close() });
     const show = () => { cmd.textContent = `pdfmd ${source} ${f.pdfmd.join(" ")} -o ${name.value}`; go.textContent = "Export"; said.textContent = ""; go.disabled = !name.value.trim(); };
@@ -676,11 +695,17 @@
   // Build makes the file that is open, a part of a longer document too. With Shift it makes the whole document: the one the part belongs to, else the
   // main file. Where the open file is no document (a bibliography, metadata) both make the main file.
   // A file that the list lacks is judged by its name: it is newer than the list, or the list of a large folder was cut short.
-  const isDocument = path => { const n = S.project.tree.find(n => n.name === path); return n ? n.kind === "markdown" : /\.(md|markdown)$/i.test(path || ""); };
+  // LaTeX without a \documentclass or a document environment is a chapter or a preamble of another file, which is built instead (the server's `is_document` has the same rule).
+  const DOCUMENTS = "Markdown, Typst, or LaTeX with \\documentclass";
+  const isDocument = path => {
+    const n = S.project.tree.find(n => n.name === path), kind = n ? n.kind : (/\.(?:(md|markdown)|(typ)|(tex))$/i.exec(path || "") || []).slice(1).map((m, i) => m && ["markdown", "typst", "tex"][i]).find(Boolean);
+    return kind === "markdown" || kind === "typst" || kind === "tex" && /^[^%\n]*\\(?:document(?:class|style)\b|begin\s*\{document\})/m.test(S.files[path]?.saved || "");
+  };
   // Which document a part belongs to only pdfmd knows (a folder can hold two): asked when a file is opened, for the words, and again at the build.
   async function learnWhole(path) {
     const f = S.files[path]; if (!f || !isDocument(path)) return;
     f.whole = await api.document(path).catch(() => null);           // an older pdfmd has no answer: the main file then
+    if (f.whole && !S.files[f.whole]) S.heads[f.whole] = asText((await api.peekFile(f.whole).catch(() => null))?.text || "");         // its header names the engine of its parts
     buildHint();
   }
   const buildTarget = whole => ((whole || !isDocument(S.cur)) && ((S.files[S.cur] || {}).whole || S.project.main)) || (isDocument(S.cur) ? S.cur : null);
@@ -688,14 +713,26 @@
     renderHint();
     const one = buildTarget(false), all = buildTarget(true);
     $("#buildBtn").disabled = $("#buildFirst").disabled = !S.building && !one;
-    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
+    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a document first (" + DOCUMENTS + ")" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
+  }
+  // THE ENGINE IN THE DOCUMENT'S HEADER (js/header.js). A part has none of its own: the document that it belongs to decides, for the part alone too.
+  const headOf = target => { const home = S.files[target]?.whole || target; return home && kindOf(home) === "markdown" ? home : null; };
+  const engineOf = home => (home ? AppHeader.engine(home === S.cur ? S.editor.getText() : S.files[home]?.text ?? S.heads[home] ?? "") : "");
+  const engineTitle = names => names.split(",").map(n => S.exports.find(f => f.id === "pdf:" + n)?.title || n).join(", ");
+  // The line is put where it can be seen and undone: in the text of the document, which comes to the front. "" takes it out.
+  async function pinEngine(home, name) {
+    if (S.cur !== home) await openFile(home);
+    const changes = AppHeader.change(S.editor.getText(), name);
+    if (changes.length) S.editor.change(changes);
+    S.engine = ""; showPdf();
+    toast(name ? home + " says pdf-engine: " + name + " now, for every build of it" : home + " names no engine any more");
   }
   // A build or an export runs, or has ended. A window is told (`building` in its state): it asks before it closes over one.
   function busy(on) { S.building = on; if (!on) S.exporting = S.stoppable = false; reportState(); }
   async function runBuild(whole = false) {
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
     busy(true); if (whole) await learnWhole(S.cur);                // from here a second press is no second build
-    const target = buildTarget(whole); if (!target) { busy(false); toast("Nothing to build: open a Markdown file"); return; }
+    const target = buildTarget(whole); if (!target) { busy(false); toast("Nothing to build: open a document (" + DOCUMENTS + ")"); return; }
     const left = await unsaved(); if (left) { busy(false); toast("Not built: " + left); return; }
     S.stoppable = await api.stoppable();
     const log = $("#log"), edits = S.edits; log.textContent = ""; showLog(); $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();
@@ -706,23 +743,51 @@
       outcome(r, r.stopped ? "The build was stopped." : "The PDF was not built."); return;
     }
     $("#stBuild").textContent = "built " + r.output + " in " + r.seconds.toFixed(1) + " s";
-    // built, but another engine had to do it: said above the PDF, which can have the bad formula as raw code
-    const note = $("#pdfNote"); note.replaceChildren(); note.hidden = !r.summary;
-    if (r.summary) { note.append(el("b", {}, r.summary)); if (r.place) note.append(goButton(r.place)); }
     if (!whole) hint("part-only", target);
-    if (r.shown === false) return;          // a PDF outside the project cannot be shown here
-    $("#pdfFrame").src = api.pdfUrl() + "#toolbar=1&view=FitH"; S.builtAt = edits; setView("pdf");
+    if (r.shown === false) return false;          // a PDF outside the project cannot be shown here
+    S.notes[r.output] = { summary: r.summary, place: r.place, engine: r.instead ? r.engine : "", typed: S.edits !== edits };        // `typed`: while it was made, so the text is newer although it was saved before
+    const now = await api.built(target).catch(() => null);
+    finding++; takePdf({ path: r.output, of: target, made: now?.pdf === r.output ? now.made : String(Date.now()), older: S.edits !== edits }); setView("pdf");
+    return true;
+  }
+  // The PDF of the text in front, whoever built it: the one beside the document that Build makes, or of the whole document it belongs to; of two the one made last.
+  let finding = 0;
+  async function findPdf() {
+    const turn = ++finding, targets = [...new Set([buildTarget(false), buildTarget(true)])].filter(Boolean);
+    const found = (await Promise.all(targets.map(async of => { const b = await api.built(of).catch(() => null); return b?.pdf ? { path: b.pdf, of, made: b.made, older: b.older || !!S.notes[b.pdf]?.typed } : null; }))).filter(Boolean);
+    if (turn !== finding) return;               // another file is in front meanwhile, or a build has ended
+    takePdf(found.reduce((a, b) => (a && a.made.padStart(24) >= b.made.padStart(24) ? a : b), null));
+  }
+  function takePdf(pdf) { S.pdf = pdf && { ...pdf, at: S.edits, older: pdf.older || !!(file() && !file().view && isDirty(file())) }; showPdf(); }
+  // The browser loads it when it is looked at, and again only when it is another one or was made anew: it keeps its place otherwise.
+  async function showPdf(again = false) {
+    const frame = $("#pdfFrame"), note = $("#pdfNote"), said = S.pdf && S.notes[S.pdf.path], key = S.pdf ? S.pdf.path + "\n" + S.pdf.made : "";
+    if (S.view === "pdf" && (again || key !== S.pdfShown)) {
+      S.pdfShown = key;
+      if (!key) frame.removeAttribute("src");
+      else { const url = await api.pdfUrl(S.pdf.path); if (S.pdfShown === key) frame.src = url + "#toolbar=1&view=FitH"; }
+    }
+    // built, but another engine had to do it: said above the PDF, which can have the bad formula as raw code
+    note.replaceChildren(); note.hidden = !said?.summary;
+    if (said?.summary) { note.append(el("b", {}, said.summary)); if (said.place) note.append(goButton(said.place)); }
+    const home = said?.engine && S.exports.some(f => f.id === "pdf:" + said.engine) ? headOf(S.pdf.of) : null;
+    if (home && engineOf(home) !== said.engine) note.append(el("button", { className: "btn", textContent: "Always Use " + engineTitle(said.engine) + " Here", title: "Writes pdf-engine: " + said.engine + " into the header of " + home, onclick: () => pinEngine(home, said.engine).catch(e => toast(e.message)) }));
+    showEmpty();
   }
   function buildMenu() {
     const engines = S.exports.filter(f => /^pdf(:|$)/.test(f.id) && !/-cropped/.test(f.id));
     const quick = [["", "Auto"], ["typst", "Typst"], ["lualatex", "LuaLaTeX"], ["xelatex", "XeLaTeX"], ["weasyprint", "WeasyPrint"]];
-    const known = engines.filter(f => quick.some(q => q[0] && f.id === "pdf:" + q[0])).length;
+    const home = headOf(buildTarget(false)), own = engineOf(home), choose = (id, label) => () => { S.engine = id === own ? "" : id; toast("Build engine: " + label); };
+    // the document's own engine stands in for Auto: with it in the header, Auto is that one
+    if (own) { const at = quick.findIndex(q => q[0] === own), row = [own, engineTitle(own) + " (this document\u2019s)"]; if (at < 0) quick.splice(0, 1, row); else { quick[at] = row; quick.shift(); } }
+    const now = S.engine || own;
+    const always = !home || !now ? [] : S.engine && S.engine !== own ? [{ label: "Always Use " + engineTitle(S.engine) + " for This Document", run: () => pinEngine(home, S.engine).catch(e => toast(e.message)) }]
+      : [{ label: "No Longer Always Use " + engineTitle(own) + " Here", run: () => pinEngine(home, "").catch(e => toast(e.message)) }];
     const one = buildTarget(false), all = buildTarget(true);
     const make = [one && { label: "Build " + one, keys: keyLabel("file.build"), run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: keyLabel("file.buildWhole"), run: () => runBuild(true) }, one && isDocument(S.cur) && { label: titleOf("file.pinMain"), check: CHECKED["file.pinMain"](), run: () => pinMain() }].filter(Boolean);
-    showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
-      { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: S.engine === f.id.replace("pdf:", ""), run: () => { S.engine = f.id.replace("pdf:", ""); toast("Build engine: " + f.title); } })) },
+    showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: now === id, run: choose(id, label) })),
+      { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: now === f.id.replace("pdf:", ""), run: choose(f.id.replace("pdf:", ""), f.title) })) }, ...always,
       "-", { label: titleOf("view.log"), keys: keyLabel("view.log"), run: COMMANDS["view.log"] }, ...(one ? [{ label: titleOf("file.export"), sub: exportTree() }] : [])]);
-    void known;
   }
 
   // ---------- side panels -------------------------------------------------------------------------------------------------------
@@ -913,6 +978,7 @@
     if (/^(mark(Brackets|SameWords)|pairMarkOpacity|bracketScanChars)$/.test(key)) setPairs();
     if (key === "textInset" || key === "lineNumberSeparator") spaceText();
     if (key === "autosaveDelayMs") saveSoon();
+    if (key === "scrollTogether") { S.together?.followText(); reportState(); }
     if (key === "mainDocument") api.project().then(p => { S.project = p; showMain(); }, () => {});
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
     if (key === "renderMode") { banner(""); if (setting(key) !== "manual") renderLive(); }
@@ -933,18 +999,19 @@
     if (l === "tab" && window.NATIVE) return;
     if (l === "tab") { window.open(location.pathname + "#preview", "app-preview"); toast("Preview opened in a browser tab; it follows this page"); return; }
     if (l === "focus" && S.layout !== "focus" && flag("focusHint")) toast("Focus mode: press Esc to leave it", 4500);
-    S.layout = l; document.body.dataset.layout = l; $("#resultBtn").setAttribute("aria-pressed", String(resultShown())); api.store.set("layout", l); reportState();
+    S.layout = l; document.body.dataset.layout = l; $("#resultBtn").setAttribute("aria-pressed", String(resultShown())); api.store.set("layout", l); reportState(); S.together?.followText();
   }
   const resultShown = () => S.layout === "split" || S.layout === "preview";
   const stacked = () => S.layout === "split" && matchMedia("(max-width: 700px)").matches;       // a narrow window: the result stands under the text (app.css)
   // What a view says while it has nothing to show, and whether the PDF is older than the text.
-  function showAge() { $("#pdfAge").hidden = S.view !== "pdf" || S.builtAt === null || S.builtAt === S.edits; }
+  const pdfIsOld = () => !!S.pdf && (S.pdf.older || S.pdf.at !== S.edits);
+  function showAge() { $("#pdfAge").hidden = S.view !== "pdf" || !pdfIsOld(); }
   function showEmpty() {
-    const none = !$("#pdfFrame").src; $("#pdfFrame").hidden = none; $("#pdfEmpty").hidden = !none;
+    const none = !S.pdf; $("#pdfFrame").hidden = none; $("#pdfEmpty").hidden = !none;
     $("#pdfEmpty span").textContent = S.building && !S.exporting ? "The PDF is being made…" : "No PDF yet."; $("#buildFirst").hidden = S.building;
     $("#logEmpty").hidden = !!$("#log").textContent; $("#logEmpty").textContent = S.exporting ? "The file is being made…" : S.building ? "The PDF is being made…" : "Nothing has been built yet."; showAge();
   }
-  function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; }
+  function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; showPdf(); S.together?.followText(); }
   // A menu of commands.json, with the commands that this page has and can do where it runs. What the Mac keeps in the Colophon menu stands at the end
   // of another one here (`noAppMenu`).
   function menuItems(id) {
@@ -985,7 +1052,8 @@
   const COMMANDS = {
     "app.about": about, "app.settings": () => setPanel("settings"),
     "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
-    "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true), "file.pinMain": () => pinMain(), "file.print": () => printPdf().catch(e => toast(e.message, 4500)),
+    "file.closeTab": () => (S.tabs.length < 2 && ownWindow() ? COMMANDS["file.closeWindow"]() : S.cur && closeTab(S.cur)),      // the last tab takes the window with it, which asks as it does by its red button
+    "file.closeWindow": () => window.NATIVE.post({ type: "command", command: "closeWindow" }), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true), "file.pinMain": () => pinMain(), "file.print": () => printPdf().catch(e => toast(e.message, 4500)),
     "edit.undo": () => (pdfHere() || S.editor).undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": () => (pdfHere() ? pdfHere().askPage() : goToLine()), "edit.findAll": () => setPanel("search"),
     "edit.find": () => (pdfHere() ? pdfHere().find() : S.find.open()), "edit.replace": () => (pdfHere() ? pdfHere().find() : S.find.open(true)), "edit.findNext": () => (pdfHere() ? pdfHere().next(1) : S.find.go(1)), "edit.findPrevious": () => (pdfHere() ? pdfHere().next(-1) : S.find.go(-1)),
     "edit.findSelection": () => (pdfHere() ? pdfHere().find(String(getSelection())) : S.find.useSelection()),
@@ -993,7 +1061,7 @@
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.preview": () => setLayout(resultShown() ? "editor" : "split"), "view.log": () => { if (!resultShown()) setLayout("split"); setView("log"); },
     "edit.symbol": () => symbolsPicker($("#insertBtn").hidden ? $("#menus [data-menu=insert]") : $("#insertBtn")),
-    "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
+    "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"), "view.scrollTogether": () => { const on = flag("scrollTogether") ? "0" : "1"; S.settings.scrollTogether = on; api.setSetting("scrollTogether", on); applySetting("scrollTogether"); },
     "view.zoomIn": () => (pdfHere() ? pdfHere().zoom(1) : sizeText(S.larger + num("fontSizeStep"))), "view.zoomOut": () => (pdfHere() ? pdfHere().zoom(-1) : sizeText(S.larger - num("fontSizeStep"))), "view.actualSize": () => (pdfHere() ? pdfHere().zoom(0) : sizeText(0)),
     "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
     "view.reload": reload, "view.codeMirror": () => switchEditorKind("codemirror"), "view.plainBox": () => switchEditorKind("plain"),
@@ -1002,15 +1070,16 @@
   // Insert and Format: every command of the table that puts something into the text.
   const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.shift || c.heading) !== undefined; };
   const zooms = id => /^view\.(zoomIn|zoomOut|actualSize)$/.test(id);
-  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { if (S.cur && !file().view) insert(id); }; }
+  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { const by = table.commands[id].shift; if (by && pdfHere()) pdfHere().travel(by); else if (S.cur && !file().view) (S.asks[id] || insert)(id); }; }
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
     "view.split": layoutIs("split"), "view.editorOnly": layoutIs("editor"), "view.previewOnly": layoutIs("preview"), "view.focus": layoutIs("focus"),
     "file.pinMain": () => !!S.project.mainPinned && S.cur === S.project.main, "view.sidePanel": () => S.sideOpen, "view.preview": resultShown, "view.files": panelIs("files"),
-    "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
+    "view.scrollTogether": () => flag("scrollTogether"), "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
   };
-  const ABSENT = { "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
+  const ownWindow = () => !!window.NATIVE && (!window.__colophonHost || !!window.__colophonHost.closeWindow);       // a window that closes when the page asks for it: the Mac's, and a shell that says so
+  const ABSENT = { "file.closeWindow": () => !ownWindow(), "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
   // What a native window asks for by an older name, or has no row in a menu.
   const NAMES = { save: "file.save", render: "view.reload", reload: "view.reload", build: "file.build", buildWhole: "file.buildWhole", newTab: "file.newTab", closeTab: "file.closeTab",
     undo: "edit.undo", redo: "edit.redo", settings: "app.settings", layoutSplit: "view.split", layoutEditor: "view.editorOnly", layoutPreview: "view.previewOnly",
@@ -1031,14 +1100,31 @@
     if (e.key === "Escape" && S.layout === "focus") setLayout("split");
     const key = AppKeys.pressed(e), id = S.keys.get(key) || tabOf(key) || (/[=+]$/.test(key) && S.keys.get(key.replace("shift+", "").replace(/\+$/, "=")));      // the + of Zoom In is the = key with Shift, or a key of its own
     if (!id && pdfHere() && key === keyOf("edit.undo") && !e.target.closest?.("input, textarea")) { e.preventDefault(); e.stopPropagation(); COMMANDS["edit.undo"](); return; }      // no editor has it here
-    if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && (e.target.closest("#editor") || (zooms(id) && pdfHere()))))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
+    if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && (e.target.closest("#editor") || ((zooms(id) || S.commands.commands[id].shift) && pdfHere() && !e.target.closest("input, textarea")))))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
     e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
     if (!e.repeat || zooms(id)) COMMANDS[id]();                                                         // a key that is held down is pressed once (a second Build would be Stop)
   }
-  // Print PDF: the one in front, with its marks, else the one the last build made. A browser prints a PDF in a frame; the Mac's web view cannot, its window does.
+  // A question with its answers as buttons ([word, label], the first is the usual one); "" when it is closed without one.
+  const ask = (title, text, answers) => new Promise(done => {
+    const d = $("#dialog"); let said = ""; d.textContent = "";
+    d.append(el("h2", {}, title), el("div", { className: "dim" }, text), el("div", { className: "buttons" }, el("button", { className: "btn", textContent: "Cancel", onclick: () => d.close() }),
+      ...answers.map(([word, label], i) => el("button", { className: i ? "btn" : "btn primary", textContent: label, onclick: () => { said = word; d.close(); } })).reverse()));
+    const closed = () => { if (d.open) return; d.removeEventListener("close", closed); done(said); };       // while it is open: the event of the dialog before it, which comes late
+    d.addEventListener("close", closed); d.showModal(); d.querySelector(".primary").focus();
+  });
+  // Print PDF: the one in front, with its marks, else the one of the text; it is built first where there is none, or a newer text and the person wants that.
+  // A browser prints a PDF in a frame; the Mac's web view cannot, its window does.
   async function printPdf() {
-    const here = pdfHere(), path = file()?.view === "pdf" ? S.cur : api.pdfPath();
-    if (!path) { toast("There is no PDF to print yet: build one first", 4000); return; }
+    const here = pdfHere(); let path = file()?.view === "pdf" ? S.cur : null;
+    if (!path) {
+      await findPdf(); const target = S.pdf?.of || buildTarget(false);
+      if (!target) { toast("Nothing to print: open a document (" + DOCUMENTS + ")", 4000); return; }
+      const answer = !S.pdf ? await ask("Print " + target, "There is no PDF of it yet.", [["build", "Build and Print"]])
+        : pdfIsOld() ? await ask("Print " + S.pdf.path, "The text is newer than this PDF.", [["build", "Build and Print"], ["as-is", "Print as It Is"]]) : "as-is";
+      if (answer === "build" && S.building) { toast("A build is running: print when it is done", 4000); return; }
+      if (!answer || (answer === "build" && !await runBuild(target !== buildTarget(false)))) return;
+      path = S.pdf.path;
+    }
     if (here?.dirty() && !(await here.save())) { toast("Not printed: the marks in " + path + " are not saved yet", 4500); return; }
     if (window.NATIVE && !window.__colophonHost) { window.NATIVE.post({ type: "print", path }); return; }
     const url = await api.rawUrl(path); if (!url) { toast("The demo has no PDF to print"); return; }
@@ -1050,7 +1136,7 @@
   // Reload: what is on disk is read again (a file with changes that are not saved asks which to keep) and the result beside the text is made anew.
   async function reload() {
     if (await api.live()) await checkDisk();
-    if (S.view === "pdf" && $("#pdfFrame").src) $("#pdfFrame").src = api.pdfUrl() + "#toolbar=1&view=FitH";       // another program may have built it
+    await findPdf(); if (S.view === "pdf" && S.pdf) await showPdf(true);       // another program may have built it
     await renderLive(false, true);
   }
   function cycleTab(d) { if (S.tabs.length > 1) openFile(S.tabs[(S.tabs.indexOf(S.cur) + d + S.tabs.length) % S.tabs.length]); }
@@ -1255,7 +1341,7 @@
     const delay = num("diskCheckMs");
     if (delay > 0) S.diskTimer = setTimeout(async () => { await checkDisk(); scheduleDiskCheck(); }, delay);
   }
-  window.addEventListener("focus", () => { if (S.project) checkDisk(); });
+  window.addEventListener("focus", () => { if (S.project) { checkDisk(); findPdf(); } });
   COMMANDS.checkDisk = () => checkDisk();
   window.appCommand = name => { const c = COMMANDS[NAMES[name] || name]; if (!c) return false; c(); return true; };
   window.appHas = name => (NAMES[name] || name) in COMMANDS;
@@ -1295,14 +1381,10 @@
       decorate: marks => { const now = JSON.stringify(marks); if (now !== marked) { marked = now; tell({ type: "marks", marks }); } },
     };
     // the block that holds the line is put at the top of the view, as far in as the line is
-    function follow() {
-      const v = $("#liveView"); if (first === null) return;
-      let at = null;
-      for (const b of blocks) if (b.lines[0] <= first && (!at || b.lines[0] >= at.lines[0])) at = b;
-      if (first <= 1 || !at) { v.scrollTop = 0; return; }
-      const r = at.node.getBoundingClientRect(), [a, end] = at.lines;
-      v.scrollTop += r.top - v.getBoundingClientRect().top + r.height * Math.min(1, (first - a) / (end - a + 1));
-    }
+    const follow = () => { if (first !== null) AppTogether.show($("#liveView"), blocks, first); };
+    // the other way: the window is told what is at the top when the view was moved here
+    const together = AppTogether.start({ view: $("#liveView"), text: el("div"), blocks: () => blocks, on: () => !busy,
+      editor: () => ({ topPlace: () => null, showPlace: place => { first = place; tell({ type: "top", line: place === Infinity ? 0 : place }); } }) });
     async function draw() {
       if (busy) { again = true; return; }
       busy = true;
@@ -1320,7 +1402,7 @@
         return draw();
       },
       select(from, to) { sel = { from, to }; mirror(sel); },
-      line(n) { first = n; if (!busy) follow(); },
+      line(n) { first = n; together.caretMoved(); if (!busy) follow(); },
     };
     tell({ type: "ready" });
   }
@@ -1338,6 +1420,11 @@
     takeCommands(commands);
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
+    const asks = AppAttach.start({ api, setting, num, ask, toast, dialog: $("#dialog"), document: () => S.cur, place, added: listAnew,
+      selected: () => { const { from, to } = S.editor.selection(); return S.editor.getText().slice(from, to); } });
+    S.asks = { "insert.image": asks.image, "insert.table": asks.table };
+    S.together = AppTogether.start({ view: $("#liveView"), text: $("#editor"), editor: () => S.editor, blocks: blocksNow,
+      on: () => flag("scrollTogether") && S.layout === "split" && S.view === "html" && S.renderedFor === S.cur && !!file() && !file().view });
     S.hintsSeen = await api.hints().catch(() => null);                          // null: an older server, which cannot remember it
     window.appColours = colourText; colourText(window.__colophonColours);
     mountEditor(""); markLook();
@@ -1361,9 +1448,11 @@
     document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
     setLayout(api.store.get("layout", "split")); setView("html"); const open = api.store.get("side", true); setPanel("files"); setSide(open);          // setPanel opens the side and stores that
     showProjectStart(); tellLost();
-    const first = S.project.main || (!S.project.mainCandidates?.length && (S.project.tree.find(n => n.kind === "markdown") || S.project.tree[0])?.name);
+    const front = await openLast();
+    const first = front || S.project.main || (!S.project.mainCandidates?.length && (S.project.tree.find(n => n.kind === "markdown") || S.project.tree[0])?.name);
     const asked = new URLSearchParams(location.search).get("open");          // the Mac app opens the page on the file that was in its editor window
     if (!(asked && await window.appOpen(asked)) && first) await window.appOpen(first);
+    S.tabsKept = ""; keepTabs();
     if (!S.cur) { renderTabs(); refreshAll(); $("#liveWait").hidden = true; }
     $("#stCore").hidden = await api.live(); $("#stCore").textContent = (await api.live()) ? "core: pdfmd --serve" : "core: fixtures (prototype)";             // what the page really runs on
     if (window.NATIVE) window.NATIVE.post({ type: "ready", live: await api.live() });

@@ -200,7 +200,7 @@ enum WebSmoke {
         check("... and loses it", PDFSmoke.wait(5) { menu.update(); return only.state == .off && both.state == .on }, "\(c.state["checked"] ?? "")")
         check("command-9 is called Last Tab here", last.title == "Last Tab", last.title)
         check("the menu bar is the studio's when its window is in front", CommandTable.kind(of: c.window) == "studio" && CommandTable.kind(of: nil) == "text")
-        let table = CommandTable.shared, own = table.commands.keys.filter { id in table.commands[id]!.kinds?.contains("studio") == true && ["pageCommand:", "insertTemplate:", "toggleSidePanel:", "togglePreview:", "showBuildLog:"].contains(table.action(id)?.selector) }.sorted()
+        let table = CommandTable.shared, own = table.commands.keys.filter { id in table.commands[id]!.kinds?.contains("studio") == true && ["pageCommand:", "insertTemplate:", "toggleSidePanel:", "toggleScrollTogether:", "togglePreview:", "showBuildLog:"].contains(table.action(id)?.selector) }.sorted()
         let known = js(c, "JSON.stringify(\(JSONEncoder.quoted(own.joined(separator: " "))).split(' ').filter(id => !window.appHas(id)))") as? String
         check("the page has every one of them", own.count > 20 && known == "[]", known ?? "nil")
 
@@ -357,6 +357,38 @@ enum WebSmoke {
                   && js(live, "window.__app.editor.getText()") as? String == beforeText
                   && js(live, "window.__app.tabs.join('|')") as? String == beforeTabs,
               live.failure ?? "")
+        // a file that is no text: its card, and what its button gives to the system
+        let opensWas = live.openOutside
+        var handed: [String] = []
+        live.openOutside = { handed.append($0.lastPathComponent + ($1 ? " opens" : " in the Finder")) }
+        for name in ["old.docx", "run.command"] { try? Data([0x50, 0x4b, 3, 4, 0, 0, 0xff, 0xfe]).write(to: dir.appendingPathComponent(name)) }
+        for name in ["old.docx", "run.command"] {
+            _ = js(live, "void window.appOpen('\(name)')")
+            _ = PDFSmoke.wait(10) { js(live, "document.querySelector('.notText b')?.textContent") as? String == name }
+            _ = js(live, "document.querySelector('.notText button')?.click()")
+        }
+        _ = js(live, "window.NATIVE.post({type: 'openFile', path: '../../etc/hosts'})")
+        _ = PDFSmoke.wait(5) { handed.count >= 2 }
+        check("a Word file opens in its own app, what could be a program is only shown in the Finder, nothing outside the folder", handed == ["old.docx opens", "run.command in the Finder"], "\(handed)")
+        for name in ["old.docx", "run.command"] { _ = js(live, "void window.appCloseTab('\(name)')"); _ = PDFSmoke.wait(3) { js(live, "window.__app.tabs.includes('\(name)')") as? Bool == false }; try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+        live.openOutside = opensWas
+
+        // Insert Image: the page asks the window for the file
+        let elsewhere = fm.temporaryDirectory.appendingPathComponent("colophon-pick-\(getpid()).png")
+        try? Data([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).write(to: elsewhere)
+        defer { try? fm.removeItem(at: elsewhere) }
+        _ = js(live, "void window.appOpen('parts/10-intro.md')")
+        _ = PDFSmoke.wait(5) { js(live, "window.__app.cur") as? String == "parts/10-intro.md" }
+        let written = "window.__app.editor.getText()", textWas = js(live, written) as? String ?? "?"
+        live.filesAnswer = []
+        _ = js(live, "window.appCommand('insert.image')")
+        check("Insert Image, cancelled in the panel: the text stays", PDFSmoke.wait(5) { js(live, "!document.querySelector('#attachFile')") as? Bool == true } && js(live, written) as? String == textWas)
+        live.filesAnswer = [elsewhere]
+        _ = js(live, "window.appCommand('insert.image')")
+        check("... chosen, it is copied beside the document and linked", PDFSmoke.wait(10) { (js(live, written) as? String ?? "").contains("![](images/10-intro-1.png)") } && fm.contentsEqual(atPath: elsewhere.path, andPath: dir.appendingPathComponent("parts/images/10-intro-1.png").path), "\(js(live, "document.querySelector('#toast').textContent") ?? "") \(js(live, "!!document.querySelector('#attachFile')") ?? "") \(js(live, written) ?? "nil")")
+        live.filesAnswer = nil
+        _ = js(live, "window.__app.editor.setText(\(JSONEncoder.quoted(textWas)), window.__app.cur)")
+
         let same = WebStudioController.open(folder: dir)
         check("the same folder again brings the same window forward", same === live)
         let restartedPage = live.web
@@ -396,7 +428,13 @@ enum WebSmoke {
               PDFSmoke.wait(8) { empty.currentFileURL?.lastPathComponent == "untitled.md" }
               && fm.fileExists(atPath: emptyFolder.appendingPathComponent("untitled.md").path))
         let pid = empty.server?.lastPid
-        empty.window?.close()
+        let keyed = ["studio", "text"].map { kind in CommandTable.shared.commands.filter { $0.value.key == "⌘W" && $0.value.kinds?.contains(kind) != false }.map(\.key) }
+        check("⌘W is Close Tab in the studio, Close elsewhere", keyed == [["file.closeTab"], ["file.close"]], "\(keyed)")
+        _ = js(empty, "window.appCommand('newTab'); 0")
+        check("... with two tabs it closes one", PDFSmoke.wait(8) { js(empty, "window.__app.tabs.length") as? Int == 2 } && js(empty, "window.appCommand('closeTab'); 0") != nil
+              && PDFSmoke.wait(5) { js(empty, "window.__app.tabs.length") as? Int == 1 } && empty.window?.isVisible == true)
+        _ = js(empty, "window.appCommand('closeTab'); 0")
+        check("... and the last one takes the window with it", PDFSmoke.wait(5) { empty.server == nil })
         check("closing the window stops the server", pid != nil && PDFSmoke.wait(5) { kill(pid!, 0) != 0 }, "pid \(pid.map(String.init) ?? "nil")")
         check("intentional close does not restart the server", empty.server == nil)
 

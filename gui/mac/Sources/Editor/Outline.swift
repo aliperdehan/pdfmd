@@ -22,8 +22,12 @@ enum Outline {
 
         var start = 0, line = 1
         let rule = Array("---".utf16), dots = Array("...".utf16)
-        if trimmed(0, end(0)).elementsEqual(rule) {      // front matter: up to the line that closes it, if one does
-            var i = end(0) + 1, n = 2
+        var top = 0, above = 0                           // blank lines may stand above the front matter
+        while top < count, units[top..<end(top)].allSatisfy({ isSpace($0) || $0 == 0xA0 }) { top = end(top) + 1; above += 1 }
+        let below = top < count ? end(top) + 1 : count
+        // front matter: up to the line that closes it, if one does; with a blank line right below, `---` is a horizontal rule
+        if top < count, trimmed(top, end(top)).elementsEqual(rule), below < count, !trimmed(below, end(below)).isEmpty {
+            var i = below, n = above + 2
             while i < count {
                 let e = end(i), t = trimmed(i, e)
                 if t.elementsEqual(rule) || t.elementsEqual(dots) { start = e + 1; line = n + 1; break }

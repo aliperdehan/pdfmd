@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.82"
+let appVersion = "0.5.105"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -65,6 +65,9 @@ enum Settings {
         Item(key: "fontSize", value: 13, label: "Font size", help: "editor font size in points", tab: "Editor"),
         Item(key: "fontSizeStep", value: 1, label: "Zoom step (points)", help: "each Zoom In or Zoom Out changes the size of the text in the window in front by this many points", tab: "Editor"),
         Item(key: "lineHeight", value: 1.3, label: "Line height", help: "the height of every line, as a multiple of the font's own; the letters stand in its middle. 0 = each line is as high as its letters need", tab: "Editor"),
+        Item(key: "tableGridColumns", value: 10, label: "Boxes side by side", help: "how many boxes Insert > Table shows side by side; the table can have more", tab: "Editor"),
+        Item(key: "tableGridRows", value: 8, label: "Boxes below each other", help: "how many boxes Insert > Table shows below each other, with the head; the table can have more", tab: "Editor"),
+        Item(key: "tableAskCells", value: 10000, label: "Ask before a table with more cells than", help: "Insert > Table asks before it puts in more cells than this (0 = never)", tab: "Editor"),
         Item(key: "tabWidth", value: 4, label: "Tab width (characters)", help: "how wide a tab is, in characters: for Tab, Shift Right and Shift Left, and for the tab characters in the text", tab: "Editor"),
         Item(key: "tabSpaces", value: 1, label: "Tab puts in spaces", help: "1 = Tab and Shift Right put in spaces up to the next tab stop, 0 = a tab character (which YAML front matter does not allow). Option-Tab always puts in a tab character", tab: "Editor", kind: .flag),
         Item(key: "wrapLines", value: 1, label: "Wrap long lines", help: "1 = wrap long lines, 0 = scroll sideways", tab: "Editor", kind: .flag),
@@ -88,7 +91,7 @@ enum Settings {
         Item(key: "startupWindow", value: 0, label: "A new editor window starts as", help: "0 = the plain editor; 1 = with the result beside the text (slower to open: pdfmd starts with it)", tab: "Studio", kind: .choice([0, 1])),
         Item(key: "studioPaneMode", value: 0, label: "The result shows", help: "0 = the live view (pdfmd, or pandoc alone where pdfmd cannot run; it follows the typing); 1 = the PDF of the last build (command return). The pane's switch sets it", tab: "Studio", kind: .choice([0, 1])),
         Item(key: "studioPreviewDelayMs", value: 300, label: "Pause before the live view updates (ms)", help: "the live view is made again after the typing has paused this long", tab: "Studio"),
-        Item(key: "studioFollow", value: 1, label: "Live view follows the text", help: "1 = the live view shows the block that the first line on the screen belongs to (pandoc's own page: the same fraction of the way down)", tab: "Studio", kind: .flag),
+        Item(key: "studioFollow", value: 1, label: "Text and live view scroll together", help: "1 = whichever of the two is scrolled, the other one shows the same place at its top (pandoc's own page only follows the text, by the fraction of the way down)", tab: "Studio", kind: .flag),
         Item(key: "mirrorOpacity", value: 30, label: "Marked lines in the text (%)", help: "how strong the ground is behind the lines that belong to the block under the pointer in the live view; 0 = none", tab: "Studio"),
         Item(key: "studioScrollDelayMs", value: 80, label: "Pause before the live view follows a scroll (ms)", help: "the live view follows the text's scrolling after it has paused this long", tab: "Studio"),
         Item(key: "studioRenderTimeout", value: 20, label: "Stop pandoc after (s)", help: "a preview that takes longer than this is stopped (a filter that hangs); 0 = never", tab: "Studio"),
@@ -119,7 +122,7 @@ enum Settings {
         Item(key: "pdfDividerGrabPt", value: 8, label: "Sidebar divider: grab width (pt)", help: "how wide the strip is that catches the mouse to resize the sidebar (the line drawn stays thin)", tab: "PDF"),
         Item(key: "pdfContentsOpenLevels", value: 2, label: "Contents: levels shown", help: "levels of the table of contents open when a file is opened: 1 = only the top entries, 2 = their children too", tab: "PDF"),
         Item(key: "pdfOpenFit", value: 0, label: "Zoom when a file is opened", help: "0 = fit the page's width, 1 = fit the whole page, 2 = actual size (100%)", tab: "PDF", kind: .choice([0, 1, 2])),
-        Item(key: "pdfDisplayMode", value: 1, label: "Page layout", help: "1 = pages one below the other, 0 = one page at a time, 3 = two pages side by side, scrolling, 2 = two pages side by side", tab: "PDF", kind: .choice([1, 0, 3, 2])),
+        Item(key: "pdfDisplayMode", value: 1, label: "Page layout", help: "1 = pages one below the other, 4 = one beside the other, scrolling sideways, 0 = one page at a time, 3 = two pages side by side, scrolling, 2 = two pages side by side", tab: "PDF", kind: .choice([1, 4, 0, 3, 2])),
         Item(key: "pdfZoomStepPercent", value: 25, label: "Zoom step (%)", help: "each Zoom In or Zoom Out changes the size by this many percent", tab: "PDF"),
         Item(key: "pdfZoomMinPercent", value: 10, label: "Smallest zoom (%)", help: "the page cannot be shown smaller than this", tab: "PDF"),
         Item(key: "pdfZoomMaxPercent", value: 1600, label: "Largest zoom (%)", help: "the page cannot be shown larger than this", tab: "PDF"),
@@ -183,6 +186,10 @@ enum Settings {
         Text(key: "htmlPreviewArguments", value: "", label: "pandoc options for the preview", help: "words added to the pandoc command of the preview, as typed in a shell (for example --citeproc --number-sections, or --lua-filter ~/x.lua); the page is made from the text of the window, in its folder", tab: "Studio"),
         Text(key: "htmlPreviewCSS", value: "", label: "Style sheet for the preview", help: "the path of a .css file that is added to the preview's own style (empty = none)", tab: "Studio"),
         Text(key: "newFileName", value: "Untitled", label: "Name of a new document", help: "what a new, unsaved document is called (its window's title, and the name the save panel proposes: a second one is “name 2”). Empty = Untitled", tab: "Editor"),
+        Text(key: "pictureFolder", value: "images", label: "Folder for pictures", help: "the folder beside the document that a picture from elsewhere is copied into (Insert > Image)", tab: "Editor"),
+        Text(key: "pictureName", value: "{document}-{number}", label: "Name of a copied picture", help: "the name of such a copy: {document}, {name} (the picture's own) and {number}", tab: "Editor"),
+        Text(key: "tableFolder", value: "tables", label: "Folder for tables", help: "the folder beside the document that a CSV or Excel file from elsewhere is copied into (Insert > Table)", tab: "Editor"),
+        Text(key: "tableName", value: "{name}", label: "Name of a copied table", help: "the name of such a copy: {document}, {name} (the file's own) and {number}", tab: "Editor"),
         Text(key: "newFileExtension", value: "md", label: "Extension of a new document", help: "the extension a new document gets when it is saved, with or without the dot (md, txt, tex ...); the save panel shows it after the name, with the name selected so typing replaces the name only. A name typed with another extension keeps it. none = no extension; empty = md", tab: "Editor"),
         Text(key: "encodings", value: "utf-16, utf-16le, windows-1251, windows-1252, iso-8859-1, koi8-r, cp866, x-mac-cyrillic, macintosh, windows-1250, windows-1254, shift_jis, gb18030, euc-kr", label: "Encodings to read", help: "the encodings a click on the encoding in the status bar offers for a file that is not UTF-8: IANA names, separated by commas", tab: "Editor"),
         Text(key: "fontName", value: "JetBrains Mono", label: "Font", help: "editor font: a font family (monospaced fonts are listed by --fonts); if it is not installed the system monospaced font is used", tab: "Editor", kind: .fonts),

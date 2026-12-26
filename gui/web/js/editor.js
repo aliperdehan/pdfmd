@@ -10,6 +10,7 @@
 //   setPairs({brackets, words, limit})  (what is marked at the caret, by pairs.js; not in a plain textarea)
 //   showFound(places)  (the matches of the find bar: start and end of each; [] = none; not in a plain textarea)  change([{from,to,insert}])  (in the order of
 //   the text, one step for Undo; the focus stays where it is. quiet above: a textarea neither takes the focus)
+//   topPlace()  showPlace(place)  onScroll(fn)  (the place at the top of the text, a line with a fraction, Infinity at the end, null when all of it is on the screen; js/together.js)
 //   scrollTo(line, column?)  decorate(ranges[{from,to}], cls)  replaceSelection(text, selectInserted)  replaceRange(from, to, text, selFrom, selTo)  undo()  redo()  lineCount()  composing?()  focus()
 (function () {
   "use strict";
@@ -41,6 +42,9 @@
         if (back && back !== ta) back.focus();
       },
       scrollTo(line, column = 1) { const all = ta.value.split("\n"), at = all.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0) + AppPlaces.offset(column, all[line - 1] || ""); ta.setSelectionRange(at, at); ta.blur(); ta.focus(); ta.scrollTop = (line - 3) * parseFloat(getComputedStyle(ta).lineHeight); },
+      topPlace: () => (ta.scrollHeight <= ta.clientHeight + 1 ? null : ta.scrollTop <= 0 ? 1 : ta.scrollTop + ta.clientHeight >= ta.scrollHeight - 1 ? Infinity : 1 + ta.scrollTop / ta.scrollHeight * ta.value.split("\n").length),      // rows that are wrapped count alike: near enough for a plain box
+      showPlace(place) { ta.scrollTop = place === Infinity ? ta.scrollHeight : (place - 1) / ta.value.split("\n").length * ta.scrollHeight; },
+      onScroll(fn) { ta.addEventListener("scroll", fn, { passive: true }); },
       setSyntax() { /* a textarea cannot colour */ },
       setIndent(width) { ta.style.tabSize = width; },
       setPairs() { /* a textarea cannot mark a part of its text */ },

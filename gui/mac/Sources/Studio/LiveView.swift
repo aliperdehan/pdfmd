@@ -20,6 +20,8 @@ final class LiveView: NSView, WKNavigationDelegate, WKScriptMessageHandler {
     var onMarks: (([NSRange]) -> Void)?
     var onLine: ((Int) -> Void)?
     var onOpen: ((String) -> Void)?
+    /// The view was scrolled: the place at its top, a line with a fraction, nil at the end.
+    var onScroll: ((Double?) -> Void)?
     var onDrawn: ((Double, String) -> Void)?
     var onFailure: ((String) -> Void)?
 
@@ -59,7 +61,7 @@ final class LiveView: NSView, WKNavigationDelegate, WKScriptMessageHandler {
         web.stopLoading()
         web.configuration.userContentController.removeScriptMessageHandler(forName: "colophon")
         server.leave(self)
-        onMarks = nil; onLine = nil; onOpen = nil; onDrawn = nil; onFailure = nil
+        onMarks = nil; onLine = nil; onScroll = nil; onOpen = nil; onDrawn = nil; onFailure = nil
     }
 
     private func serverChanged() {
@@ -113,6 +115,7 @@ final class LiveView: NSView, WKNavigationDelegate, WKScriptMessageHandler {
                 return NSRange(location: from, length: to - from)
             })
         case "line": if let n = (said["line"] as? NSNumber)?.intValue, n > 0 { onLine?(n) }
+        case "top": if let n = (said["line"] as? NSNumber)?.doubleValue { onScroll?(n > 0 ? n : nil) }
         case "open": if let name = said["path"] as? String { onOpen?(name) }
         default: break
         }

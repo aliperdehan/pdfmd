@@ -179,16 +179,23 @@ final class Highlighter: NSObject, NSTextStorageDelegate {
         highlightNow()
     }
 
-    /// End offset of a front matter at the very top of the text (0 if there is none): its first line is `open`, it ends with the first line after
+    /// End offset of a front matter at the top of the text (0 if there is none): its first line is `open`, with blank lines above it at most and none
+    /// right below it (that is a horizontal rule); it ends with the first line after
     /// that starts with one of `close`, looked for within `scan` characters (the table's `frontMatter`).
     static func frontMatterEnd(_ ns: NSString, _ fm: SyntaxTable.FrontMatter) -> Int {
         let n = ns.length, open = (fm.open as NSString).length
-        guard n > open, ns.substring(with: NSRange(location: 0, length: open)) == fm.open,
-              ns.character(at: open) == 0x0A || ns.character(at: open) == 0x0D else { return 0 }
         let limit = min(n, open + fm.scan)
+        /// The first place from `i` on that is no space, tab or carriage return.
+        func past(_ i: Int) -> Int { var i = i; while i < limit, [0x20, 0x09, 0x0D, 0xA0].contains(ns.character(at: i)) { i += 1 }; return i }
+        var top = 0
+        while case let end = past(top), end < limit, ns.character(at: end) == 0x0A { top = end + 1 }
+        let start = top + open
+        guard start < limit, ns.substring(with: NSRange(location: top, length: open)) == fm.open else { return 0 }
+        let rest = past(start), next = past(rest + 1)
+        guard rest < limit, ns.character(at: rest) == 0x0A, next < limit, ns.character(at: next) != 0x0A else { return 0 }
         var best = NSNotFound
         for closer in fm.close {
-            let hit = ns.range(of: "\n" + closer, options: .literal, range: NSRange(location: open, length: limit - open))
+            let hit = ns.range(of: "\n" + closer, options: .literal, range: NSRange(location: start, length: limit - start))
             if hit.location != NSNotFound && (best == NSNotFound || hit.location < best) { best = hit.location }
         }
         guard best != NSNotFound else { return 0 }

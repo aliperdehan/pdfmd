@@ -1,5 +1,415 @@
 # Changelog — pdfmd.py
 
+## v3.35.216a — 2026-12-26 — Colophon 0.5.105
+
+Pre-edit state: commit `397bb3aa`.
+
+- **A table can have any number of columns and rows.** The 10 × 8 boxes of Insert Table are only
+  where it starts: the two numbers under them take any size, and the arrow keys and a drag go on
+  past the last box.
+- More cells than `tableAskCells` (10,000; 0 = never) are asked about first, since a slip in a
+  number could make a text that no window can hold.
+- Tests: the page's self-test and `--smoke-insert` (typed, by the arrow keys, by a drag in the
+  page, the question). The drag in the Mac's sheet is not verified by hand.
+
+## v3.35.216 — 2026-12-26 — Colophon 0.5.104
+
+Pre-edit state: commit `677ccbb1`.
+
+- **Insert Image opens the system's file panel**, the Mac's and Windows' own, in the
+  studio and in the Mac's text window. A picture that the project has already is linked
+  where it is, another one is copied to `images/notes-1.png` beside the document; the
+  selected text becomes its caption. Before, the command put in `![](figure.png)`, a file
+  that nobody had.
+- **Insert Table asks for the size**, by a field of boxes as in Word (pointer or arrow keys), or
+  takes a CSV or Excel file: linked, so that every build reads it again, or put in as text.
+- New in the server: `POST /api/attach` (`lib/pdfmd_serve/attach.py`). A page gets the
+  bytes and the name of a chosen file, never its place, so the server looks for the same
+  name and the same bytes in the project; the Mac's text window knows the place and says
+  it. It never writes over a file, takes pictures and table files only, and stays in the
+  project's folder.
+- In a part, the folder and the link are those of the document it belongs to: pdfmd reads a part's
+  pictures from there, and a link from the part's own folder is missing in the PDF.
+- An Excel file, or a CSV in an older encoding, is only linked: pdfmd reads it, the window cannot.
+- Settings, in both windows: `pictureFolder`, `pictureName`, `tableFolder`, `tableName`,
+  `tableGridColumns`, `tableGridRows`.
+- A question that opened right after another one could take the late end of the first as its own
+  answer and close without doing anything.
+- Tests: `tests/test_serve.py` (linked, copied, numbered, a part, paths out of the
+  folder), the page's self-test, `tests/fixtures/attach-cases.json` run by the page and by
+  the Mac (`--smoke-insert`, which also uses a real server), `--smoke-web` with the
+  window's panel answered by the check, and a run in Edge on a real folder up to the
+  finished PDF. The panel itself was not opened by hand.
+
+## v3.35.215e — 2026-12-26 — Colophon 0.5.103
+
+Pre-edit state: commit `a3a7d88a`.
+
+- **A Word file, an archive and the like have a card of their own in the studio** instead of the
+  choice of an encoding, in which they can never be read: the name, one sentence, and in a window
+  "Open in Its Own App". The server had told the two cases apart since 3.35.211; the page had not
+  looked.
+- The Mac's window gives a file to its own app when it is a document, a picture, sound, a film or
+  a font. What could be a program, a script, an archive or a disk image is only shown in the
+  Finder, and a name that leads out of the folder does nothing: a stranger's project must not
+  start a program through one press.
+- For a shell: `openFiles: true` in `__colophonHost`, and the message `{type: "openFile", path}`
+  (`gui/web/README.md`). The Windows shell does not have it yet; there and in a browser the card
+  only says to open the file in its own app.
+- Tests: the page's self-test (Edge, WebKit), `--smoke-web` on a real folder with a `.docx`, a
+  `.command` and a path out of the folder. A real app was not started by the checks.
+
+## v3.35.215d — 2026-12-26 — Colophon 0.5.102
+
+Pre-edit state: commit `3f5eaae6`.
+
+- **An engine can be kept for a document.** When LaTeX failed and Typst made the PDF, the strip
+  above it offers "Always Use Typst Here"; with an engine chosen in the Build menu, the list ends
+  with "Always Use Typst for This Document". Both write `pdf-engine: typst` into the document's
+  header, so the command line and other computers follow it, and the build no longer waits for the
+  engine that fails.
+- The list then says "Typst (this document's)" where Auto was (with the engine in the header, Auto
+  is that one) and offers "No Longer Always Use Typst Here". Another engine can still be taken for
+  once.
+- A part takes its engine from the document it belongs to: the line goes there, and that document
+  comes to the front, where the change can be seen and undone.
+- `js/header.js` reads and changes the line in every form pdfmd takes: `pdf-engine:` by itself, a
+  list, inside `pdfmd-options:` as a block or in braces; nothing else of the header is touched.
+- Tests: `tests/test_web.py` (eleven headers, both ways), the page's self-test in Edge, and real
+  builds with `\fracc` in a file of its own and in a part. Not covered: an engine named in
+  `metadata.yaml` is not shown in the list; the Mac's text window has no such button yet.
+
+## v3.35.215c — 2026-12-26 — Colophon 0.5.101
+
+Pre-edit state: commit `90cc0968`.
+
+- **In the Mac's text window the text follows the live view too**, not only the other way round:
+  the side that is scrolled leads, as in the studio. The caret stays where it was. View > Scroll
+  Together turns it off, for both windows the same words; the setting `studioFollow` keeps its
+  name and is now called "Text and live view scroll together".
+- Text moved by the view does not lead back while it stands there, a line more or less: TextKit
+  guesses the height of rows it has not drawn, and the view would jump by the difference.
+- Tests: `--smoke-live` (to the middle, the end and the top from the view, the view and the caret
+  staying, off and on), `--smoke-studio`, `--smoke-keys`, `tests/test_command_table.py`. The
+  checks' window is never shown, so a real wheel and the smoothness are not verified by hand.
+
+## v3.35.215b — 2026-12-26 — Colophon 0.5.100
+
+Pre-edit state: commit `57a25b1e`.
+
+- **The right-click menu of the Mac's PDF window has the five page layouts of the View menu**,
+  "One beside the other" among them. PDFKit puts four of its own there; they changed that one
+  window only, were undone by the next change of a setting, and the ticks in the two menus
+  could differ. The PDF in the result pane of a text window keeps PDFKit's rows.
+- Tests: `--smoke-pdf` (the rows, one tick, PDFKit's rows gone, Next Page still there). Not
+  verified by hand.
+
+## v3.35.215a — 2026-12-26 — Colophon 0.5.99
+
+Pre-edit state: commit `f3d9ba94`.
+
+- **The studio's text and live view scroll together.** Only the Mac's text window had that, and
+  only one way. The side that is moved leads and the other follows, block by block and by the
+  share of a long block, with the start and the end of both together. The text leads while its
+  caret moves, as with Find and Go to Line. A double click in the view goes to the line and
+  leaves the view where it is, and so does typing. View > Scroll Together, or the setting
+  `scrollTogether` (Live view), turns it off.
+- The editor's contract has three new members (`topPlace`, `showPlace`, `onScroll`), in CodeMirror
+  and the plain text box; the vendored `codemirror.js` was built anew from `entry.js` with the
+  same packages.
+- A PDF in the result does not follow: that is the browser's viewer.
+- Tests: `tests/test_web.py` (places in blocks of known heights, lists, blank lines, a hidden
+  block), the page's self-test, and Edge with a real server and a wheel: 60 parts with tables, code,
+  lists and maths, 20 steps led by either side, the two never more than one part apart; both
+  ends, Go to Line, a double click, typing, another file and back, off and on, the plain box. Not
+  verified by hand; pictures that load late were not tried.
+
+## v3.35.215 — 2026-12-26 — Colophon 0.5.98
+
+Pre-edit state: commit `5344d779`.
+
+- **The studio finds the PDF that is already beside the text.** Its PDF view and Print PDF… knew
+  only what this window had built, so a folder with a finished `report.pdf` said "No PDF yet".
+  Now they take the PDF of the file that Build makes, or of the whole document it belongs to, of
+  two the one made last, whoever made it. The view follows the file in front, loads a PDF only
+  when it is looked at, and again only when it was made anew, so its place is kept.
+- "Older than the text" counts the document and its parts, also when the PDF was built
+  elsewhere, and text that was typed while a build ran. Bibliography, metadata and pictures do
+  not count.
+- A part's own PDF has the document's name and stands beside it (`report.methods.pdf` for
+  `parts/20-methods.md`), as pdfmd's own naming says; the first commit of this version looked for
+  it in `parts/` and lost it at a change of tabs.
+- **Print PDF… asks where it said to build first.** Without a PDF it offers to build and print;
+  with an older one, to build again or to print it as it is.
+- New: `GET /api/built?path=NAME` (`pdf`, `made`, `older`).
+- Tests: `tests/test_serve.py` (parts, a part saved later, a bibliography, a file that is gone, a
+  folder with the PDF's name), `tests/test_web.py`, the page's self-test; a real server with
+  Edge: a report with parts and a PDF from the command line, typing before and during a build,
+  both questions, a PDF made outside while the window was away. Not verified: the system's print
+  panel itself, and the Mac's window by hand. A PDF that `-o` or a setting put elsewhere is not
+  found.
+
+## v3.35.214 — 2026-12-26 — Colophon 0.5.97
+
+Pre-edit state: commit `c0440ce8`.
+
+- **The studio builds a LaTeX or Typst file that is open.** Build made the folder's main Markdown
+  document instead, as only Markdown counted as a document. A `.typ` is built itself now, and a
+  `.tex` with a `\documentclass` or a document environment. Any other `.tex` is a chapter or a
+  preamble, and Build goes on making the main document while it is open. With Shift the whole
+  document is made, as before.
+- **They can be pinned as the main document**, so with `main.tex` pinned Build makes the paper
+  from every chapter. `PUT /api/project` accepts them by the same rule (`is_document`), and
+  `madeFrom` of `GET /api/pdf` names them, so that marks in such a PDF are known to be lost with
+  the next build. Without a pin the main document is still chosen among Markdown files only.
+- The live view of such a file says that Build shows it as a PDF.
+- Tests: `tests/test_serve.py`, `tests/test_web.py` (a class in a comment, the old
+  `\documentstyle`, a document environment alone, a chapter, an empty file); a real server with
+  Edge: a paper, its chapter, a preamble, a Typst file and a report built one after another, then
+  the paper pinned. Not verified: other LaTeX file endings (`.ltx`), which stay plain text.
+
+## v3.35.213 — 2026-12-26 — Colophon 0.5.96
+
+Pre-edit state: commit `af3430b3`.
+
+- **The studio opens a folder with the tabs it had.** Until now every opening began with the main
+  document alone, and what had been open was to be found again in the tree. The files and
+  the one in front are remembered for each folder; a file that is gone, or is no text any
+  more, is left out. A file that the window is asked to open (from an editor window, say)
+  comes on top of them and stands in front. Setting `reopenTabs` (Settings, Editor), on by
+  default.
+- The list lies with pdfmd's data (`studio/tabs/`, one file for each folder, as the pins are):
+  the page's own store belongs to its address, and that has another port each time. New:
+  `GET` and `PUT /api/tabs`. Two windows on one folder write the same list, the later one stays.
+- Tests: `tests/test_serve.py` (two folders, a file that is gone or lies outside, broken lists,
+  refused bodies, no data folder); a real server started three times with Edge on it (Markdown,
+  CSV and PDF tabs, saving in a tab that came back, a file renamed meanwhile, a file asked for),
+  the page's self-test. Not verified by hand, nor in the Mac's window.
+
+## v3.35.212a — 2026-12-26 — Colophon 0.5.95
+
+Pre-edit state: commit `4151f55e`.
+
+- **⌘W in the studio closes the tab, not the window with every tab.** On the Mac Close Tab had
+  ⌥⌘W and ⌘W was the system's Close. Now ⌘W is Close Tab there, as in a text window with
+  tabs, and Close Window has ⇧⌘W. On the last tab ⌘W closes the window, which saves first and
+  asks where it has to, as before.
+- A browser keeps Ctrl+W and ⌘W for its own tabs, so the page's menu shows no key there. The
+  Windows window hands Ctrl+W to the page already; it gets Close Window once the shell says
+  `closeWindow: true` and handles that message.
+- Tests: `tests/test_web.py` (both systems, a browser, a window with and without that word),
+  `--smoke-web` (two tabs, then the last one; the key's place in the studio's menus and in a
+  text window's), the page's self-test in Edge and WebKit. Not verified by hand.
+
+## v3.35.212 — 2026-12-26 — the live view names the authors of a document with a kit
+
+Pre-edit state: commit `ebfe662d`.
+
+- **Fixed: the live view of a document with a kit showed `true` for each author.** A kit makes
+  its own title page, so pdfmd leaves the authors as they are written, `name:` with
+  `affiliation:`, and the live view's small template printed such an entry as `true`. It
+  prints the name now. Documents without a kit were not touched by this.
+- Not covered: an author entry without `name:` (such as `given:` and `family:` alone) still
+  shows `true` with a kit.
+- Tests: `tests/test_serve.py` (with a kit and without one, three ways to write an author; fails
+  on the old code with a kit only), and the report the author saw it in, on a scratch copy.
+
+## v3.35.211 — 2026-12-26 — a Word file is never converted to text
+
+Pre-edit state: commit `55d997fb`.
+
+- **Fixed: "Convert to UTF-8" in Colophon's studio could destroy a Word file.** A file that is
+  not UTF-8 is shown in an encoding, Latin-1 first, where every byte is a letter. So a `.docx`
+  was shown as signs with the button above them, and one press wrote those signs over the
+  file, which no program opens any more. The server now answers `binary` (415) for such a file,
+  both when it is asked for in an encoding and when it is to be written: one that begins as a
+  zip, PDF, old Office, picture or archive file does, or that holds a zero byte without being
+  UTF-16 or UTF-32. The page as it is shows that sentence and leaves the button off.
+- Not changed: a text in an old encoding is read and converted as before, UTF-16 without its
+  mark too when a person chooses that encoding.
+- Tests: `tests/test_serve.py` (a Word file, an old `.doc`, a JPEG and nameless bytes, read in three
+  ways and written; UTF-16 and UTF-32). Seen before on a scratch copy: the `.docx` was broken
+  after the button's request. Not verified by hand: the page's look on such a file.
+
+## v3.35.210m — 2026-12-26 — Colophon 0.5.94
+
+Pre-edit state: commit `42732a99`.
+
+- Changed: the `#` of the 32 pixel logo leans with its sheet again and is a little soft, as in the
+  drawing first sent; it is placed so that its bars smear least. The bars of 3.35.194e lay level
+  and stuck out of the sign. The tile, the three sheets and the 24 pixel drawing stay.
+- Tests: `tests/test_brand.py`; six drawings side by side on light and dark, this one chosen by the
+  author. Not verified by hand: the icon in the Finder and the Dock.
+
+## v3.35.210l — 2026-12-26 — Colophon 0.5.93
+
+Pre-edit state: commit `00f665ca`.
+
+- Mac, sidebar: the outline of a text without headings says "No headings", as the web page
+  does; it was an empty space. It says so only once the text was read.
+- Tests: `--smoke-sidebar`. Not looked at in a window.
+
+## v3.35.210k — 2026-12-26 — Colophon 0.5.92
+
+Pre-edit state: commit `73112848`.
+
+- Mac, PDF window: a title in the table of contents that the sidebar cuts is shown whole
+  over its row as soon as the pointer is on it, as in the Finder. Until now every title
+  had an ordinary tooltip, also the ones that fit, and it came after a wait beside the
+  pointer.
+- Tests: `--smoke-pdf` (a cut title and one that fits). Not looked at in a window.
+
+## v3.35.210j — 2026-12-26
+
+Pre-edit state: commit `9a81d007`.
+
+- Tests: `--smoke-find` waits until the closed search bar has gone, up to 3 s, instead of
+  looking after 0.05 s; under load the window had not been laid out by then and the check
+  failed (one run of 22 checks at once; alone it passed).
+
+## v3.35.210i — 2026-12-26 — Colophon 0.5.91
+
+Pre-edit state: commit `a8c09ac3`.
+
+- Mac, PDF window and result pane: the grey behind the pages is macOS's own colour for it,
+  as in Skim (light `#A1A1A1`, dark `#282828`; until now `#949499` and `#1B1C1D`), and a
+  setting: Settings, Colours, "Behind the pages of a PDF" (`color.pdfDesk`), one for the
+  light and one for the dark look. macOS's grey is a tenth see-through and used to come
+  out as two greys side by side; it is made solid once.
+- The HTML window has the same grey at its edges; it takes a changed setting when the next
+  file is opened.
+- Tests: `--smoke-pdf` (one solid grey in pages, thumbnails and contents, its own colour
+  at once, back). Not looked at in a window.
+
+## v3.35.210h — 2026-12-26 — Colophon 0.5.90
+
+Pre-edit state: commit `07511006`.
+
+- Mac, PDF window: the sidebar goes when its edge is dragged to the window's edge, as in
+  other Mac apps, and Show Sidebar brings it back as wide as it was before the drag. macOS
+  hid it before too, but Colophon did not notice: the menu still said "Hide Sidebar".
+- Tests: `--smoke-pdf` drags the divider with mouse events (wider, a little too narrow, to
+  the edge, shown again). Not looked at in a window.
+
+## v3.35.210g — 2026-12-26 — Colophon 0.5.89
+
+Pre-edit state: commit `34eab5be`.
+
+- Mac, PDF window: View > Page Layout with the five layouts, a tick at the one in use.
+  Four were a setting only; "One beside the other" (`pdfDisplayMode` 4), pages in one row
+  that scrolls sideways, is new. The page being read stays when the layout changes.
+- PDFKit does not scroll in that row when it is told to go to a page (its thumbnails, Next
+  Page and Previous Page do that): the window goes to the page's upper left corner itself,
+  also on a turned page.
+- An unknown number for `pdfDisplayMode`, which only another program could write, ended
+  the app when a PDF was opened; it is now the first layout.
+- Tests: `--smoke-pdf` (menu, ticks, all layouts, the page that stays, going sideways, an
+  unknown number). Not looked at in a window; a click on a thumbnail in the row was not
+  tried.
+
+## v3.35.210f — 2026-12-26 — Colophon 0.5.88
+
+Pre-edit state: commit `d07b21d9`.
+
+- Mac, PDF window: with Fit Width on, showing or hiding the sidebar (or any other change
+  of a setting) switched the fit off, so the page kept its old size and no longer followed
+  the window. PDFKit ends the fit whenever a zoom limit is set, also to the value it has,
+  and Colophon sets both at every change of a setting; the fit is put back now.
+- Tests: `--smoke-pdf` hides and shows the sidebar and looks at the fit and the zoom. Not
+  looked at in a window.
+
+## v3.35.210e — 2026-12-26 — Colophon 0.5.87
+
+Pre-edit state: commit `58988335`.
+
+- Found by clicking through the Mac app in a real window.
+- Mac, the PDF beside the text: the first PDF of a build was shown from the bottom of page
+  1 (a PDF counts from the bottom), now from its top; another PDF begins at its top as
+  well, the same one keeps its place. While a build runs the pane says "Building…" and no
+  longer that there is no PDF; it names the key that is set for Build, not always ⌘↩, and
+  does not say "Starting pdfmd…" where nothing starts.
+- PDF viewer of the page: after a link, Back or a typed page number the bar shows the page
+  that was asked for. It showed the next one when that took up more of the window (page 14
+  said 15).
+- Page: a setting that is on has a tick. The square it had looked like "partly on".
+- Tests: `--smoke-studio`, `--smoke-build`, the page's self-test (the page number fails on
+  the old code). Ticks seen in light and dark; the other repairs were not yet looked at in
+  a window.
+
+## v3.35.210d — 2026-12-26 — Colophon 0.5.86
+
+Pre-edit state: commit `eb8f26e3`.
+
+- Mac: when macOS asks whether Colophon may find devices on the local network, the
+  question now gives the reason: printing looks for printers. It came up within seconds of
+  the first Print PDF… (⌘P), without any reason.
+- Not cleared up: the question called the app "pdfmdedit", the name of its program file,
+  though its description says Colophon. It was seen with a check copy; whether an
+  installed Colophon is named rightly is not known. The new sentence was not seen on a
+  screen yet.
+- Documents: erasing a mark that a PDF already had hides it, its data stays in the file.
+
+## v3.35.210c — 2026-12-26
+
+Pre-edit state: commit `597a62b8`.
+
+- Tests: the line that skips `LivePreview` without Pandoc had slipped to the class put in
+  before it in 3.35.209c, so that test failed on every machine without Pandoc. The page's
+  self-test asked the wrong element whether only words can be selected in a PDF: Firefox
+  calls a child of a locked box "auto", though it is locked. Neither was a fault of the
+  page. `test_web`, `test_serve`, `test_serve_jobs`, `test_outline`, `test_syntax_table`
+  and `test_command_table` were run without Pandoc as well. Firefox itself was not tried
+  here; GitHub's run does.
+
+## v3.35.210b — 2026-12-26 — Colophon 0.5.85
+
+Pre-edit state: commit `2fe65be6`.
+
+- Mac: the menu bar has what macOS programs usually have: Services (what other programs
+  offer for the selected text), Show All, Bring All to Front, and a Help menu. Help holds
+  macOS's own search over all menu rows and nothing else yet.
+- The page and Windows do not show these rows; they are macOS's.
+- Tests: `--smoke-tabs` (the menus of every kind of window, and that macOS knows both
+  menus). Not seen on a screen.
+
+## v3.35.210a — 2026-12-26 — Colophon 0.5.84
+
+Pre-edit state: commit `38d6d82b`.
+
+- PDF viewer: Back and Forward after a link or a page's number was followed, ⌘[ and ⌘]
+  (Ctrl+[ and Ctrl+]). In a PDF window of the Mac they are rows of the View menu; on the
+  page, where the same keys are Shift Left and Right in a text, they act on the PDF when
+  one is in front, and "Back to Page 1" stands over the pages at the lower left. A place
+  is kept as page and height in it, so a zoom in between does no harm.
+- A link to a page that had not been drawn yet went to that page's top; it goes to its
+  place now. Links that name only a height (`FitH`) or a rectangle (`FitR`) do too.
+- The page's number keeps the width of its last page. "23 / 23" is wider than "1 / 23",
+  and in a narrow pane the bar broke into two lines on the way there and pushed the pages
+  down (measured at 106 window widths: 1 before, 0 now).
+- Tests: the page's self-test (a link from page 1 to a place on page 500, back, forward,
+  with a zoom between, the keys, the widths), `--smoke-pdf` (the rows and whether they can
+  be chosen), and a PDF with a table of contents by hand with real mouse and keys in Edge.
+  New: `test_every_script_of_the_page_can_be_read`. Not seen on a screen: the Mac's PDF
+  window.
+
+## v3.35.210 — 2026-12-26 — Colophon 0.5.83
+
+Pre-edit state: commit `f8585a6e`.
+
+- Colophon coloured a YAML header, and left it out of the outline, only when it began on
+  the first line. It follows pdfmd's own rule now, which is Pandoc's: blank lines may
+  stand above the `---`, spaces may follow it, and a `---` with a blank line below it is a
+  horizontal rule. So `# comments` in such a header are no headings any more, and the
+  headings between two rules at the top of a text are back in the outline. The server's
+  outline uses pdfmd's rule itself (`front_line_count`).
+- Not covered: a sentence straight below `---` that is no `key: value` counts as text for
+  pdfmd, while the editors still colour it as a header.
+- Tests: shared examples for the outline (five) and the colours (four), run by Python, the
+  page and the Mac; one check in the page's self-test. New:
+  `test_the_editors_bundle_is_the_one_its_sources_make` builds the page's editor bundle
+  and compares it with the shipped one, because without a new bundle this change did
+  nothing on the page while every other test passed.
+
 ## v3.35.209n — 2026-12-26 — Colophon 0.5.82
 
 Pre-edit state: commit `00cd22d3`.

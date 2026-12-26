@@ -29,6 +29,12 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
     private var lastClick = Date.distantPast
     private static let cellID = NSUserInterfaceItemIdentifier("pdfmdedit.contents.cell")
 
+    /// The colour behind the pages, which is a setting.
+    func colour() {
+        outline.backgroundColor = Palette.desk
+        scroll.backgroundColor = Palette.desk
+    }
+
     override init() {
         super.init()
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("title"))
@@ -39,7 +45,6 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
         outline.style = .plain
         outline.indentationPerLevel = 12
         outline.rowHeight = 22
-        outline.backgroundColor = Desk.color
         outline.autoresizesOutlineColumn = false
         outline.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         outline.dataSource = self
@@ -50,7 +55,7 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = true
-        scroll.backgroundColor = Desk.color
+        colour()
         empty.textColor = .secondaryLabelColor
         empty.alignment = .center
         empty.isHidden = true
@@ -204,9 +209,21 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
 
     // for the self-test
     var rowCount: Int { outline.numberOfRows }
+    /// Whether a row's title is cut, and whether the pointer on it would show it whole.
+    func title(ofRow row: Int) -> (cut: Bool, shownWhole: Bool) {
+        outline.layoutSubtreeIfNeeded()
+        guard let field = (outline.view(atColumn: 0, row: row, makeIfNecessary: true) as? NSTableCellView)?.textField, let cell = field.cell else { return (false, false) }
+        field.layoutSubtreeIfNeeded()
+        return (cell.cellSize.width > field.bounds.width, field.toolTip == nil && field.allowsExpansionToolTips && cell.expansionFrame(withFrame: field.bounds, in: field).width >= cell.cellSize.width - 1)
+    }
     func page(ofRow row: Int) -> Int? {
         guard let item = outline.item(atRow: row) as? PDFOutline else { return nil }
         return pageIndex(of: item)
+    }
+    func rename(firstTo title: String) {
+        guard let item = outline.item(atRow: 0) as? PDFOutline else { return }
+        item.label = title
+        outline.reloadItem(item)
     }
     var emptyMessageShown: Bool { !empty.isHidden }
     var selectedPage: Int? {
@@ -245,6 +262,7 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
             let field = NSTextField(labelWithString: "")
             field.font = .systemFont(ofSize: 12)
             field.lineBreakMode = .byTruncatingTail
+            field.allowsExpansionToolTips = true        // the pointer on a title that is cut shows it whole, over its row
             field.translatesAutoresizingMaskIntoConstraints = false
             cell.addSubview(field)
             cell.textField = field
@@ -255,7 +273,6 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
             ])
         }
         cell.textField?.stringValue = label
-        cell.textField?.toolTip = label   // a narrow sidebar cuts long titles
         return cell
     }
 }

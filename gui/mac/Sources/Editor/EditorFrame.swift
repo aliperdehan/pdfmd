@@ -194,6 +194,7 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
         let running = owner?.builder.running == true, shown = owner?.studio.isShown == true, side = owner?.split?.sidebarShown == true
         let name: String = (owner?.document as? NSDocument)?.displayName ?? "this file"
         buildItem?.title = running ? "Stop" : "Build"
+        owner?.studio.sayNoPDF()
         buildItem?.toolTip = running ? "Stop the build" : "Build \(name)" + key("file.build")
         sideItem?.label = side ? "Hide Sidebar" : "Show Sidebar"
         sideItem?.toolTip = (side ? "Hide the files and the outline" : "Show the files and the outline") + key("view.sidePanel")

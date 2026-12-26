@@ -7,10 +7,11 @@
 The mark is three tilted sheets on a tile; the front sheet carries a `#`
 heading, a bar and text lines.  Below 48 px the front sheet shows the `#`
 alone, in drawings made for their size: `mark-small.svg` for 32 px (it serves
-the other small sizes too) and `mark-24.svg` keep the tilted sheets, and their
-`#` has level bars on whole pixels between slanted uprights, since a bar that
-slopes by less than a pixel smears over two rows.  `mark-16.svg` has no room
-for that: straight sheets, all on whole pixels.  The animated mark of the
+the other small sizes too) and `mark-24.svg` keep the tilted sheets.  At 32 px the
+`#` leans with its sheet, a little soft; at 24 px it has level bars on whole
+pixels between slanted uprights, since a bar that slopes by less than a pixel
+smears over two rows.  `mark-16.svg` has no room for either: straight sheets,
+all on whole pixels.  The animated mark of the
 README is made by scripts/brand_gif.py.  The wordmark pairs an italic `pdf`
 (STIX Two, the default math font) with a bold monospace `md` (JetBrains Mono,
 the default code font): the same pairing as `$\\mathit{pdf}$`md``.
@@ -56,6 +57,12 @@ TILT = (-16, -6, 6)           # back, middle, front, about the tile's centre
 TILE_R = 58                   # corner of the 16 px tile
 MONO_TILT = (-22, -9, 6)      # the one-colour mark is fanned wider
 MONO_GAP = 7
+
+# the # of the 32 px drawing, on the 256 x 256 tile: it leans with its sheet, and is placed so that its bars smear least
+HASH_32 = ("M103.02 162.88 106.83 141.6H98.32V132.08H108.4L111.87 111.92H102.24V102.4H113.55L117.36 81.12H127.22L123.41 102.4H139.31L143.12 "
+           "81.12H152.98L149.17 102.4H157.68V111.92H147.49L144.02 132.08H153.76V141.6H142.34L138.64 162.88H128.78L132.59 141.6H116.58L112.88 162.88Z"
+           "M118.26 132.08H134.16L137.63 111.92H121.73Z")
+HASH_32_AT = "translate(3.125 3.25) scale(.1005859) rotate(5 128 128) translate(-25.6 -20) scale(1.2)"
 
 SMALL_BELOW = 48              # px: below this the front sheet shows the # only, drawn for the size
 # macOS draws the tile at 824 of 1024 px with a margin round it
@@ -196,8 +203,8 @@ def pixel_body(size: int, inset: int = 0) -> str:
     24 and 32 stand in macOS's margin; 16 fills its square, or stands `inset` pixels in from the edge."""
     defs = f'<defs>{fade("t", TILE)}{fade("a", TEAL)}{fade("b", ROSE)}{fade("w", SHEET)}</defs>'
     if size == 32:
-        return (defs + px(3, 3, 26, 26, "url(#t)", 6.5) + small_sheets(32, 14, 19.5, (-19, -8, 5))
-                + small_hash(11, 11, 9, 10, 1, (3, 6), 1.5, (1.2, 5), 1.6))
+        return (defs.replace("</defs>", fade("k", HASH) + "</defs>") + px(3, 3, 26, 26, "url(#t)", 6.5)
+                + small_sheets(32, 14, 19.5, (-19, -8, 5)) + f'<path transform="{HASH_32_AT}" d="{HASH_32}" fill="url(#k)"/>')
     if size == 24:
         return (defs + px(2, 2, 20, 20, "url(#t)", 5) + small_sheets(24, 11.4, 15.4, (-20, -9, 5))
                 + small_hash(8, 8, 7, 8, 1, (2, 5), 1.2, (1, 4), 1.3))

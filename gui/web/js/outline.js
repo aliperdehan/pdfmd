@@ -5,7 +5,9 @@
   "use strict";
   function headings(text) {
     const out = [], lines = text.split(/\r\n|\n/); let from = 0, fence = null;
-    if (/^---\s*$/.test(lines[0])) for (let i = 1; i < lines.length; i++) if (/^(---|\.\.\.)\s*$/.test(lines[i])) { from = i + 1; break; }
+    // the front matter: blank lines may stand above it, and a blank line right below `---` makes that a horizontal rule
+    const top = lines.findIndex(l => l.trim());
+    if (/^---\s*$/.test(lines[top] || "") && (lines[top + 1] || "").trim()) for (let i = top + 1; i < lines.length; i++) if (/^(---|\.\.\.)\s*$/.test(lines[i])) { from = i + 1; break; }
     for (let i = from; i < lines.length; i++) {
       const mark = /^\s{0,3}(`{3,}|~{3,})/.exec(lines[i]);
       if (mark) { if (!fence) fence = mark[1][0]; else if (fence === mark[1][0]) fence = null; continue; }

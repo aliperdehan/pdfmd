@@ -16,12 +16,21 @@
     outsideMarks: ["Mark the changed lines", "A sign at the edge shows what stood there, with Put Back and Keep. Lines that both of you changed are always shown."],
     outsideWholeFilePercent: ["A file counts as rewritten above (%)", "Then no line is marked, and a notice offers the comparison."], outsideMarkOpacity: ["Ground of changed lines (%)", "0: only the sign at their edge."],
     outsideCardLines: ["Rows shown of the other version", "A longer one scrolls."], diskCheckMs: ["Look at the file every (ms)", "0: only when you come back to the window."],
+    pictureFolder: ["Folder for pictures", "Beside the document. A picture that the project has already stays where it is."],
+    pictureName: ["Name of a copied picture", "{document}, {number} and {name}, the picture\u2019s own."],
+    tableFolder: ["Folder for tables", "Beside the document, for a CSV or Excel file from elsewhere."],
+    tableName: ["Name of a copied table", "{name} is the file\u2019s own; {document} and {number} can stand here too."],
+    tableGridColumns: ["Boxes side by side", "In Insert Table; the table can have more columns."],
+    tableGridRows: ["Boxes below each other", "In Insert Table, with the head; the table can have more rows."],
+    tableAskCells: ["Ask before a table with more cells than", "0 never asks."],
+    reopenTabs: ["Open the tabs of the last time", "Otherwise a folder opens with its main document."],
     mainDocument: ["Main document of a folder", "What Build makes with Shift, when no file is pinned.", { keep: "The one it was opened with", newest: "The one saved last" }],
     encodings: ["Encodings to read", "Offered for a file that is not UTF-8. IANA names with commas between them."],
     findSeconds: ["Longest search (s)", "Then it is stopped. 0: never."], findListMost: ["Matches in the find bar's list", "All of them are counted and replaced."],
     statusSliceChars: ["Characters counted at once", "A longer text is counted in steps, so that typing never waits for it."], statusDelayMs: ["Pause before counting a long text (ms)"],
     renderMode: ["Follows the text", "", { auto: "Chosen by the length", instant: "While you type", watch: "When the file is saved", manual: "Only on Reload" }],
     renderAutoMaxLines: ["A text is long above (lines)", "Chosen by the length: a longer one waits for the save."], renderDelayMs: ["Pause in the typing (ms)"],
+    scrollTogether: ["Scroll with the text", "Whichever of the two is moved, the other one follows. Also in the View menu."],
     mirrorSource: ["Mark what belongs together", "A selection marks its part of the live view, and a block under the pointer marks its lines."],
     pdfHighlightColors: ["Highlighter's colours", "As #rrggbb, with commas between them."], pdfPenColors: ["Pen's colours", "Written the same way."], pdfPenWidth: ["Pen (pt)"], pdfHighlightWidth: ["Highlighter where there is no text (pt)"],
     pdfHighlightOpacity: ["Strength of the highlighter (%)"], pdfEraserSize: ["Eraser (pt)", "It takes every mark it touches."],
@@ -35,7 +44,7 @@
   const GROUPS = {
     PDF: [["Highlighter", ["pdfHighlightColors"]], ["Pen and eraser", ["pdfPenColors", "pdfPenWidth", "pdfEraserSize"]]],
     Colours: [["Theme", ["theme", "themeDark", "themeWindow"]]],
-    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["When another program changes the file", ["outsideMarks"]], ["Building", ["mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
+    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["Pictures and tables", ["pictureFolder", "pictureName", "tableFolder", "tableName", "tableGridColumns", "tableGridRows", "tableAskCells"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
   };
   const EVERYDAY = new Set(["fontSize", "tabWidth", "pdfPenWidth", "pdfEraserSize"]), RARE = new Set(["encodings", "editorKind", "lineNumberSeparator", "themeCanvas"]);
 

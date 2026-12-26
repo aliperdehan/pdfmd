@@ -117,6 +117,13 @@ enum PDFSmoke {
         check("fit page", view.scaleFactor > 0.1 && !view.autoScales, String(format: "%.3f", view.scaleFactor))
         c.fitWidth(nil)
         check("fit width follows the window (autoScales)", view.autoScales)
+        let narrow = view.scaleFactor, shownBefore = Settings.flag("pdfThumbnails")
+        Settings.set("pdfThumbnails", shownBefore ? 0 : 1)
+        spin(0.3)
+        check("the sidebar's coming or going leaves it fitted, and the page takes the new width", view.autoScales && abs(view.scaleFactor - narrow) > 0.01, "\(narrow) then \(view.scaleFactor)")
+        Settings.set("pdfThumbnails", shownBefore ? 1 : 0)
+        spin(0.3)
+        check("and back", view.autoScales && abs(view.scaleFactor - narrow) < 0.01, "\(view.scaleFactor)")
 
         // a file fitted to the width (how every file opens), in the middle of a page: a reload of the same file must not move it
         do {
@@ -160,6 +167,13 @@ enum PDFSmoke {
 
         // the place that must survive a reload: page 3, zoom 125%, the point on the page
         c.actualSize(nil); c.zoomIn(nil)
+        do {        // Back and Forward: PDFView keeps the places, the menu's rows say whether there is one
+            let rows = [#selector(PDFWindowController.goBack(_:)), #selector(PDFWindowController.goForward(_:))].map { NSMenuItem(title: "", action: $0, keyEquivalent: "") }
+            func can() -> [Bool] { rows.map { c.validateMenuItem($0) } }
+            func at() -> Int { view.currentPage.map { view.document!.index(for: $0) } ?? -1 }
+            c.go(toPage: 1); c.go(toPage: 4); let there = at(); c.goBack(nil); let back = at(), then = can(); c.goForward(nil)
+            check("Back goes to where one was, Forward on again", there == 3 && back == 0 && then[1] && at() == 3 && !can()[1], "\(there) \(back) \(then) \(at()) \(can())")
+        }
         c.go(toPage: 3)
         spin(0.2)
         // somewhere in the middle of the page (at a page's very top PDFKit cannot place the point in the margin above the page,
@@ -309,6 +323,34 @@ enum PDFSmoke {
             c.resetSidebarWidth(nil)
             spin(0.7)
             check("the sidebar width can be reset", abs(split.arrangedSubviews[0].frame.width - 166) < 1.5 && Settings.number("pdfSidebarWidth") == 0 && abs(c.thumbs.thumbnailSize.width - 130) < 1.5, "sidebar \(split.arrangedSubviews[0].frame.width), thumbnails \(c.thumbs.thumbnailSize.width)")
+            // the divider dragged with the mouse: the events are laid ready, and the split view takes them until the button is let go
+            func drag(to x: CGFloat) {
+                guard let window = c.window, let side = split.arrangedSubviews.first else { return }
+                let y = split.bounds.midY, from = side.frame.maxX + split.dividerThickness / 2
+                func event(_ type: NSEvent.EventType, _ x: CGFloat) -> NSEvent {
+                    NSEvent.mouseEvent(with: type, location: split.convert(NSPoint(x: x, y: y), to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+                }
+                for step in 1...10 { NSApp.postEvent(event(.leftMouseDragged, from + (x - from) * CGFloat(step) / 10), atStart: false) }
+                NSApp.postEvent(event(.leftMouseUp, x), atStart: false)
+                split.mouseDown(with: event(.leftMouseDown, from))
+                spin(0.7)
+            }
+            drag(to: 220)
+            let wide = split.arrangedSubviews[0].frame.width
+            check("the divider can be dragged with the mouse", abs(wide - 220) < 10, "\(wide)")
+            drag(to: 75)
+            let least = split.arrangedSubviews[0].frame.width
+            check("a little below its smallest width it stays there", Settings.flag("pdfThumbnails") && abs(least - 90) < 2, "\(least)")
+            drag(to: 220)
+            drag(to: 10)
+            check("dragged to the edge the sidebar is off, without an empty strip", !Settings.flag("pdfThumbnails") && split.arrangedSubviews.count == 1 && (c.pdfView.superview?.frame.minX ?? 9) < 2,
+                  "\(Settings.flag("pdfThumbnails")) \(split.arrangedSubviews.map(\.frame.width))")
+            c.toggleThumbnails(nil)
+            spin(0.5)
+            check("shown again it is as wide as before", abs(split.arrangedSubviews[0].frame.width - wide) < 2 && split.arrangedSubviews.count == 2, "\(split.arrangedSubviews[0].frame.width)")
+            c.resetSidebarWidth(nil)
+            spin(0.5)
             Settings.set("pdfSidebarMode", 1)
             spin(0.3)
             check("contents mode hides the thumbnails and shows the outline", c.thumbs.isHidden && !c.contents.view.isHidden)
@@ -321,6 +363,10 @@ enum PDFSmoke {
                 spin(0.8)
                 let before = c.contents.selectedPage
                 check("it follows when the page changes", before != nil && before! <= 2 && before! != at, "now \(before.map(String.init) ?? "none")")
+                c.contents.rename(firstTo: "A heading that is a good deal longer than the sidebar is wide when a file is opened for the first time")
+                spin(0.3)
+                let first = c.contents.title(ofRow: 0), second = c.contents.title(ofRow: 1)
+                check("a title that is cut is shown whole under the pointer, one that fits is left alone", first == (true, true) && second == (false, false), "\(first) \(second)")
                 let row = min(5, c.contents.rowCount - 1)
                 c.contents.go(row: row)
                 spin(0.5)
@@ -334,6 +380,77 @@ enum PDFSmoke {
             spin(0.2)
             check("thumbnails again after contents mode", !c.thumbs.isHidden && c.contents.view.isHidden)
         }
+        do {        // the colour behind the pages
+            func hex(_ c: NSColor, _ look: NSAppearance.Name) -> String {
+                var out = ""
+                NSAppearance(named: look)!.performAsCurrentDrawingAppearance { let d = c.usingColorSpace(.sRGB)!; out = Palette.hex(d) + (d.alphaComponent < 1 ? " lets through" : "") }
+                return out
+            }
+            let list = c.contents.view.subviews.compactMap { $0 as? NSScrollView }.first
+            func seen() -> [[String]] { [NSAppearance.Name.aqua, .darkAqua].map { look in [view.backgroundColor, c.thumbs.backgroundColor, list?.backgroundColor].map { hex($0 ?? .clear, look) } } }
+            let plain = seen()
+            check("one solid grey behind the pages, the thumbnails and the contents, another in the dark", plain.allSatisfy { Set($0).count == 1 && $0[0].count == 7 } && plain[0][0] != plain[1][0], "\(plain)")
+            Settings.set("color.pdfDesk", "#102030,#405060")
+            check("its own colour, at once and everywhere", seen() == [["#102030", "#102030", "#102030"], ["#405060", "#405060", "#405060"]], "\(seen())")
+            Settings.set("color.pdfDesk", nil)
+            check("and back", seen() == plain)
+        }
+        do {        // View > Page Layout
+            let app = AppDelegate()
+            app.buildMenus()
+            app.showCommands(for: "pdf")
+            let top = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }.first { $0.title == "Page Layout" }
+            let rows = top?.submenu?.items ?? []
+            check("the menu has the five page layouts", rows.map(\.title) == ["One below the other", "One beside the other", "One at a time", "Two side by side, scrolling", "Two side by side"] && top?.isHidden == false, "\(rows.map(\.title))")
+            app.showCommands(for: "text")
+            check("only for a PDF", top?.isHidden == true)
+            c.fitWidth(nil)
+            c.go(toPage: 2)
+            spin(0.3)
+            let page = view.currentPage
+            let wanted: [(PDFDisplayMode, PDFDisplayDirection)] = [(.singlePageContinuous, .vertical), (.singlePageContinuous, .horizontal), (.singlePage, .vertical), (.twoUpContinuous, .vertical), (.twoUp, .vertical)]
+            for (row, (mode, direction)) in zip(rows, wanted) {
+                c.setPageLayout(row)
+                spin(0.4)
+                let ticked = rows.filter { _ = c.validateMenuItem($0); return $0.state == .on }.map(\.title)
+                let seen = view.currentPage === page
+                check("layout: \(row.title)", view.displayMode == mode && view.displayDirection == direction && ticked == [row.title] && seen && view.autoScales,
+                      "mode \(view.displayMode.rawValue) \(view.displayDirection.rawValue), ticked \(ticked), page \(view.currentPage?.label ?? "none") of \(page?.label ?? "none") \(seen), fits \(view.autoScales) \(view.scaleFactor), the window's own \(view === c.pdfView)")
+            }
+            if let e = NSEvent.mouseEvent(with: .rightMouseDown, location: view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil), modifierFlags: [], timestamp: 0,
+                                          windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0), let menu = view.menu(for: e) {
+                let layouts = menu.items.filter { $0.action == #selector(PDFWindowController.setPageLayout(_:)) }
+                let kits = menu.items.compactMap { $0.action.map(NSStringFromSelector) }.filter { $0.hasPrefix("_setSingle") || $0.hasPrefix("_setDouble") }
+                menu.update()
+                check("the right-click menu has the same five layouts, one ticked", layouts.map(\.title) == rows.map(\.title) && kits.isEmpty && layouts.filter { _ = c.validateMenuItem($0); return $0.state == .on }.count == 1
+                      && menu.items.contains { $0.action == #selector(PDFView.goToNextPage(_:)) }, menu.items.map(\.title).joined(separator: "|"))
+            } else { check("the right-click menu", false) }
+            if let beside = rows.dropFirst().first, view.document?.pageCount ?? 0 > 3 {
+                c.setPageLayout(beside)
+                spin(0.3)
+                let clip = view.documentView?.enclosingScrollView?.contentView, before = clip?.bounds.origin ?? .zero
+                func left(_ n: Int) -> CGFloat { view.document?.page(at: n - 1).map { view.convert($0.bounds(for: view.displayBox), from: $0).minX } ?? .infinity }
+                c.go(toPage: 3)
+                spin(0.3)
+                let third = left(3)
+                view.goToNextPage(nil)
+                spin(0.3)
+                let fourth = left(4), x = clip?.bounds.origin.x ?? 0
+                view.goToPreviousPage(nil)
+                spin(0.3)
+                check("beside each other: going to a page, the next and the one before scroll sideways to it", abs(third) < 20 && abs(fourth) < 20 && abs(left(3)) < 20 && x > before.x + 100,
+                      "\(third) \(fourth) \(left(3)), scrolled \(before.x) to \(x)")
+                view.document?.page(at: 3)?.rotation = 90
+                spin(0.2)
+                c.go(toPage: 4)
+                spin(0.3)
+                check("... also to a turned page", abs(left(4)) < 20, "\(left(4))")
+                view.document?.page(at: 3)?.rotation = 0
+            }
+        }
+        Settings.store.set(9, forKey: "pdfDisplayMode")
+        c.settingsChanged()
+        check("a layout that does not exist is the first one", view.displayMode == .singlePageContinuous && view.displayDirection == .vertical)
         Settings.set("pdfDisplayMode", 0)
         check("page layout setting applied live", view.displayMode == .singlePage)
 

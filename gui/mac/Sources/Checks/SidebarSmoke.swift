@@ -68,6 +68,7 @@ enum SidebarSmoke {
         c.window!.layoutIfNeeded()
         check("opening it leaves the setting alone", Settings.number("sidebarWidth") == 220, "\(Settings.number("sidebarWidth"))")
         check("it has the width of the setting", abs(c.split.sidebarWidth - 220) < 2 && c.content.frame.width <= full - 220, "\(c.split.sidebarWidth), text \(c.content.frame.width) of \(full)")
+        check("a text with headings is not said to have none", side.bare.isHidden)
         check("the outline is there at once", wait(5) { side.outline.numberOfRows == 3 }, "\(side.headings.map(\.title))")
         func names() -> [String] { (0..<side.files.numberOfRows).compactMap { (side.files.item(atRow: $0) as? SidebarController.Node)?.path } }
         let listed = wait(30) { side.server?.state == .ready }
@@ -118,6 +119,9 @@ enum SidebarSmoke {
         side.open("setup.yaml")
         func yaml() -> EditorDocument? { NSDocumentController.shared.documents.compactMap { $0 as? EditorDocument }.first { $0.fileURL?.lastPathComponent == "setup.yaml" } }
         check("a YAML file opens here too", wait(10) { yaml()?.controller?.sidebar.isActive == true }, "\(NSDocumentController.shared.documents.map { $0.displayName ?? "" })")
+        check("a file without headings says so, at the top of the outline", wait(5) { yaml()?.controller?.sidebar.bare.isHidden == false }
+              && { guard let s = yaml()?.controller?.sidebar, let part = s.bare.superview else { return false }; part.layoutSubtreeIfNeeded(); return s.bare.frame.height > 0 && part.bounds.maxY - s.bare.frame.maxY < 40 }(),
+              "\(yaml()?.controller?.sidebar.bare.frame ?? .zero) in \(yaml()?.controller?.sidebar.bare.superview?.bounds ?? .zero)")
         check("a # in it is no heading", yaml()?.controller?.sidebar.headings.isEmpty == true, "\(yaml()?.controller?.sidebar.headings.map(\.title) ?? [])")
         NSDocumentController.shared.documents.first { $0.fileURL?.lastPathComponent == "setup.yaml" }?.close()
 

@@ -1,0 +1,13 @@
+[
+  {"why": "a picture without a caption", "make": "picture", "link": "images/notes-1.png", "chosen": "", "text": "![¦](images/notes-1.png)"},
+  {"why": "the selected text is the caption, in one line", "make": "picture", "link": "a.png", "chosen": " The pot\n  at noon ", "text": "![The pot at noon¦](a.png)"},
+  {"why": "a name with a space or a bracket", "make": "picture", "link": "my figs/a (1).png", "chosen": "", "text": "![¦](<my figs/a (1).png>)"},
+  {"why": "brackets that pair up stay", "make": "picture", "link": "a.png", "chosen": "see [1]", "text": "![see [1]¦](a.png)"},
+  {"why": "brackets that do not are marked", "make": "picture", "link": "a.png", "chosen": "a ] b", "text": "![a \\] b¦](a.png)"},
+  {"why": "a file read at every build", "make": "linked", "link": "tables/m 1.csv", "text": "::: {.csv file=\"tables/m 1.csv\"}\n:::¦"},
+  {"why": "an empty table", "make": "empty", "columns": 2, "rows": 3, "text": "| ¦  |   |\n|---|---|\n|   |   |\n|   |   |"},
+  {"why": "one column", "make": "empty", "columns": 1, "rows": 2, "text": "| ¦  |\n|---|\n|   |"},
+  {"why": "a CSV with a comma in a cell", "make": "filled", "csv": "a,b\n\"1,5\",2\n", "text": "| a | b |\n|---|---|\n| 1,5 | 2 |¦"},
+  {"why": "semicolons, a quote, a bar, a short row, Windows line ends", "make": "filled", "csv": "a;b\r\n\"x|y\";\"say \"\"no\"\"\"\r\n2\r\n\r\n", "text": "| a | b |\n|---|---|\n| x\\|y | say \"no\" |\n| 2 |   |¦"},
+  {"why": "a line break in a cell", "make": "filled", "csv": "a\tb\n\"1\n2\"\t3", "text": "| a | b |\n|---|---|\n| 1 2 | 3 |¦"}
+]

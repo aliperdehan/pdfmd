@@ -301,8 +301,8 @@ enum Smoke {
         check("nor one that a command of another kind of window has", switchItem.keyEquivalent == "s" && Shortcuts.current().refused["window.switchMode"] == "insert.calculation")
         // the menu bar shows the commands of the window in front, and a key stands on one item only
         func visible(_ m: NSMenu) -> [NSMenuItem] { m.items.filter { !$0.isHidden }.flatMap { [$0] + ($0.submenu.map(visible) ?? []) } }
-        for (kind, menus, there, gone) in [("text", "Colophon File Edit View Insert Format Window", "Wrap Lines", "Thumbnails"), ("pdf", "Colophon File Edit View Window", "Thumbnails", "Wrap Lines"),
-                                           ("html", "Colophon File Edit View Window", "Show Source", "Build"), ("studio", "Colophon File Edit View Insert Format Window", "Calculation", "Show Preview")] {
+        for (kind, menus, there, gone) in [("text", "Colophon File Edit View Insert Format Window Help", "Wrap Lines", "Thumbnails"), ("pdf", "Colophon File Edit View Window Help", "Thumbnails", "Wrap Lines"),
+                                           ("html", "Colophon File Edit View Window Help", "Show Source", "Build"), ("studio", "Colophon File Edit View Insert Format Window Help", "Calculation", "Show Preview")] {
             app.showCommands(for: kind)
             let tops = NSApp.mainMenu!.items.filter { !$0.isHidden }, all = visible(NSApp.mainMenu!), titles = all.map(\.title)
             check("\(kind): its menus and commands", tops.compactMap { $0.submenu?.title }.joined(separator: " ") == menus && titles.contains(there) && !titles.contains(gone), "\(tops.compactMap { $0.submenu?.title })")
@@ -310,9 +310,10 @@ enum Smoke {
             func count(_ m: NSMenu) { for i in m.items { if !i.keyEquivalent.isEmpty { keys["\(i.keyEquivalentModifierMask.rawValue) \(i.keyEquivalent)", default: 0] += 1 }; i.submenu.map(count) } }
             count(NSApp.mainMenu!)
             check("\(kind): no key stands on two items, hidden ones included", !keys.isEmpty && keys.values.allSatisfy { $0 == 1 }, "\(keys.filter { $0.value > 1 })")
-            let rows = tops.map { $0.submenu!.items.filter { !$0.isHidden }.map(\.isSeparatorItem) }
+            let rows = tops.filter { $0.submenu !== NSApp.helpMenu }.map { $0.submenu!.items.filter { !$0.isHidden }.map(\.isSeparatorItem) }
             check("\(kind): no line at an end or beside another", rows.allSatisfy { !$0.isEmpty && !$0.first! && !$0.last! && !zip($0, $0.dropFirst()).contains { $0 && $1 } })
         }
+        check("macOS has a menu for its services and one for its search over the menu rows", NSApp.servicesMenu?.supermenu?.title == "Colophon" && NSApp.helpMenu?.supermenu === NSApp.mainMenu, "\(NSApp.servicesMenu?.supermenu?.title ?? "none")")
         // the menus as macOS itself refreshes them before they open: what is off here is off for the person too
         func refreshed(_ kind: String) -> [String] {
             app.showCommands(for: kind)

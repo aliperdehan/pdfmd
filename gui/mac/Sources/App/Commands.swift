@@ -26,6 +26,7 @@ struct CommandTable {
         "app.settings": ("showPreferences:", 0),
         "app.hide": ("hide:", 0),
         "app.hideOthers": ("hideOtherApplications:", 0),
+        "app.showAll": ("unhideAllApplications:", 0),
         "app.quit": ("terminate:", 0),
         "file.new": ("newDocument:", 0),
         "file.newTab": ("newTab:", 0),
@@ -56,6 +57,7 @@ struct CommandTable {
         "edit.nextChange": ("nextOutsideChange:", 0),
         "edit.keepChanges": ("keepOutsideChanges:", 0),
         "edit.putBackChanges": ("putBackOutsideChanges:", 0),
+        "view.scrollTogether": ("toggleScrollTogether:", 0),
         "view.wrap": ("toggleWrap:", 0),
         "view.lineNumbers": ("toggleLineNumbers:", 0),
         "view.statusBar": ("toggleStatusBar:", 0),
@@ -78,6 +80,8 @@ struct CommandTable {
         "view.goToPage": ("goToPage:", 0),
         "view.nextPage": ("goToNextPage:", 0),
         "view.previousPage": ("goToPreviousPage:", 0),
+        "view.back": ("goBack:", 0),
+        "view.forward": ("goForward:", 0),
         "window.minimise": ("performMiniaturize:", 0),
         "window.zoom": ("performZoom:", 0),
         "window.tabBar": ("toggleTabBar:", 0),
@@ -88,8 +92,9 @@ struct CommandTable {
         "window.previousTab": ("selectPreviousTab:", 0),
         "window.switchMode": ("switchMode:", 0),
         "window.equation": ("toggleWindow", 0),
+        "window.front": ("arrangeInFront:", 0),
     ]
-    static let lists: Set = ["file.recent", "file.export", "window.tabs"]
+    static let lists: Set = ["file.recent", "file.export", "window.tabs", "app.services", "view.pdfLayout"]
 
     init(data: Data) throws {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
