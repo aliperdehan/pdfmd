@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.71; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.74; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -394,7 +394,10 @@ the lines, and asks for one of the versions where both changed the same lines.
   opened, so undoing all of them gives the old file back. A PDF that another program changed meanwhile is not written: the marks stay on the
   screen and the new version is offered. One that needs a password or is broken says so and offers the browser's viewer.
   Settings: `pdfHighlightColors`, `pdfPenColors`, `pdfHighlightWidth`, `pdfHighlightOpacity`, `pdfPenWidth`, `pdfEraserSize`.
-- Not built: text notes (they need the embedded font), finding and printing in the viewer, moving a mark, going to a page by its number.
+- Built (Colophon 0.5.72): finding words (Find, Find Next and Previous and Use Selection for Find go to the PDF while one is in front; `js/pdffind.js` says what a match is:
+  capitals and small letters alike, ligatures as their letters, a word divided at a line's end whole), and a page by its number (a click on the number, or Go to Line). A thousand
+  pages are searched in about half a second.
+- Not built: text notes (they need the embedded font), printing from the viewer, moving a mark.
 - Open, the author's call: whether this viewer also takes the place of the browser's in the result pane.
 
 #### Settings

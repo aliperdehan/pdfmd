@@ -82,7 +82,7 @@ The placeholder `APP` stands for the product name (undecided).
   `lib/pdfmd_serve/formats.json`) and a button each for the sidebar and the result; the sidebar (Files and outline, Search, Settings); tabs of open files; the
   result (Live, PDF, Log); five layouts in View (both, editor only, result only, in a browser tab, focus), a resizable splitter, light and dark from the system.
   The menus work by the keys too. Up to 700 px of width the result stands under the text.
-- **A PDF from the files takes marks** (`js/pdfview.js`; its numbers in `js/marks.js`): a highlighter that follows the letters where it starts on text and
+- **A PDF from the files takes marks** (`js/pdfview.js`; its numbers in `js/marks.js`, what its search finds in `js/pdffind.js`): a highlighter that follows the letters where it starts on text and
   paints elsewhere, a pen, an eraser that takes every mark it is dragged across, Undo. They are standard annotations, added after the PDF's own bytes,
   which never change, and are saved after a pause like a text. The PDF a document of the folder makes offers Mark Up a Copy instead. Not yet:
   text notes, find and print. The PDF in the result pane is still the browser's viewer.

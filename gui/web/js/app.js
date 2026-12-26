@@ -736,7 +736,7 @@
   }
   const searchable = n => !["bib", "pdf", "image", "other"].includes(n.kind);      // the files whose text the search reads
   async function renderSide() {
-    const side = $("#side"); side.textContent = "";
+    const side = $("#side"); side.textContent = ""; side.classList.toggle("headed", S.panel === "settings");
     const panel = el("div", { className: "panel" }); side.append(panel);
     if (S.panel === "files") {
       panel.append(el("h3", {}, "Files"));
@@ -817,7 +817,7 @@
     find.setAttribute("aria-label", "Search settings");
     const draw = () => {
       const query = find.value.trim(); S.settingFind = find.value; body.textContent = "";
-      bar.replaceChildren(...tabs.map(t => el("button", { className: !query && t === S.sideTab ? "on" : "", textContent: t, onclick: () => { S.sideTab = t; find.value = ""; draw(); $("#side").scrollTop = 0; } })));
+      bar.replaceChildren(...tabs.map(t => el("button", { className: !query && t === S.sideTab ? "on" : "", textContent: t, onclick: () => { S.sideTab = t; find.value = ""; draw(); body.scrollTop = 0; } })));
       if (query) {
         for (const t of tabs) {
           const hits = rows.filter(s => s.tab === t && AppSettings.found(s, query)), part = el("div");
@@ -839,18 +839,19 @@
       if (S.sideTab === "Editor" && S.hintsSeen) body.append(el("div", { className: "field" }, el("button", { className: "btn", id: "hintsAgain", textContent: "Show the First-Time Explanations Again", disabled: !S.hintsSeen.length,
         onclick: () => { S.hintsSeen = []; api.seeHint(null).catch(() => {}); renderSide(); toast("Each one is shown again when it next matters"); } })));
       const own = rows.filter(s => s.tab === S.sideTab && setting(s.key) !== s.default);
-      if (own.length) body.append(restore(() => { for (const s of own) { api.clearSetting(s.key); S.settings[s.key] = s.default; applySetting(s.key); } }));
+      if (own.length) body.append(restore(() => { for (const s of rows) if (s.tab === S.sideTab) api.clearSetting(s.key); for (const s of own) { S.settings[s.key] = s.default; applySetting(s.key); } }));          // also a value that only happens to be the default
     };
     const restore = run => el("div", { className: "field" }, el("button", { className: "btn", textContent: "Restore Defaults", title: "Everything on this page goes back to what Colophon came with", onclick: () => { run(); renderSide(); } }));
     find.oninput = draw; panel.append(find, bar, body); draw();
   }
   function settingRow(s) {
     const cur = setting(s.key), id = "set-" + s.key.replace(".", "-"), says = AppSettings.sentence(s), err = el("div", { className: "err", role: "alert" }); let input;
-    const commit = async () => { const r = await api.setSetting(s.key, input.type === "checkbox" ? (input.checked ? "1" : "0") : input.value);
+    const commit = async () => { const r = await api.setSetting(s.key, input.type === "checkbox" ? (input.checked ? "1" : "0") : input.value.replace(/\s+/g, " "));
       if (r.error) { err.textContent = r.error; } else { err.textContent = ""; S.settings[s.key] = r.value; if (input.type !== "checkbox") input.value = r.value; applySetting(s.key); } };
     if (s.kind === "flag") input = el("input", { type: "checkbox", checked: cur === "1" });
     else if (s.kind === "choice") input = el("select", {}, ...(s.choices || []).map(c => el("option", { value: c, textContent: AppSettings.nameOf(s, c), selected: c === cur })));
-    else input = el("input", { type: "text", value: cur, className: s.kind === "number" ? "number" : "" });
+    else if (s.kind === "number") input = el("input", { type: "text", value: cur, className: "number" });
+    else { input = el("textarea", { value: cur, rows: cur.length > 28 ? 2 : 1, spellcheck: false, onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); commit(); } } }); }          // one line of text, shown whole: a list of colours is longer than the panel is wide
     input.id = id; input.onchange = commit; const label = el("label", { title: s.key }, AppSettings.label(s)); label.htmlFor = id;
     const help = says ? el("div", { className: "help", id: id + "-help" }, says) : ""; if (help) input.setAttribute("aria-describedby", help.id);
     const row = el("div", { className: "field" + (s.kind === "flag" || s.kind === "number" ? " short" : "") }, label, input, help, err); row.dataset.key = s.key; return row;
@@ -895,8 +896,8 @@
         line.after(err); return;
       }
       api.store.set("shortcuts", Object.keys(own).length ? own : undefined); useKeys(own); tips(); buildHint();
-      const side = $("#side"), at = side.scrollTop;            // the list is drawn anew, at the same place
-      renderSide().then(() => { side.scrollTop = at; const b = $$(".shortcut .key", side).find(k => k.dataset.id === id); if (b) b.focus({ preventScroll: true }); });
+      const side = $("#side"), at = $("#settingRows").scrollTop;            // the list is drawn anew, at the same place
+      renderSide().then(() => { $("#settingRows").scrollTop = at; const b = $$(".shortcut .key", side).find(k => k.dataset.id === id); if (b) b.focus({ preventScroll: true }); });
     }
   }
   function markLook() {
@@ -985,8 +986,9 @@
     "app.about": about, "app.settings": () => setPanel("settings"),
     "file.openFolder": () => window.NATIVE.post({ type: "command", command: "openFolder" }), "file.newTab": () => newFile().catch(e => toast(e.message)),
     "file.closeTab": () => S.cur && closeTab(S.cur), "file.save": save, "file.build": () => runBuild(), "file.buildWhole": () => runBuild(true), "file.pinMain": () => pinMain(),
-    "edit.undo": () => (pdfHere() || S.editor).undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": goToLine, "edit.findAll": () => setPanel("search"),
-    "edit.find": () => S.find.open(), "edit.replace": () => S.find.open(true), "edit.findNext": () => S.find.go(1), "edit.findPrevious": () => S.find.go(-1), "edit.findSelection": () => S.find.useSelection(),
+    "edit.undo": () => (pdfHere() || S.editor).undo(), "edit.redo": () => S.editor.redo(), "edit.goToLine": () => (pdfHere() ? pdfHere().askPage() : goToLine()), "edit.findAll": () => setPanel("search"),
+    "edit.find": () => (pdfHere() ? pdfHere().find() : S.find.open()), "edit.replace": () => (pdfHere() ? pdfHere().find() : S.find.open(true)), "edit.findNext": () => (pdfHere() ? pdfHere().next(1) : S.find.go(1)), "edit.findPrevious": () => (pdfHere() ? pdfHere().next(-1) : S.find.go(-1)),
+    "edit.findSelection": () => (pdfHere() ? pdfHere().find(String(getSelection())) : S.find.useSelection()),
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.preview": () => setLayout(resultShown() ? "editor" : "split"), "view.log": () => { if (!resultShown()) setLayout("split"); setView("log"); },

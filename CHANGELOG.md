@@ -1,5 +1,59 @@
 # Changelog — pdfmd.py
 
+## v3.35.209e — 2026-12-26 — Colophon 0.5.74
+
+Pre-edit state: commit `0bcf2bc6`.
+
+- The page's Settings panel, after a look at it in the Windows window: the names of its
+  pages keep their places (with a scroll bar that takes room, "Colours" went from the
+  first row to the second when a longer page was chosen, under the pointer), and they and
+  the search stay in sight while the rows scroll. A list of colours is shown whole, on two
+  lines where it needs them. Restore Defaults also forgets a stored value that happens to
+  be the default. The words under a refused shortcut have their colour again.
+- The arrow beside Build stands level with it again: a rule for the panel's "Advanced"
+  part (0.5.70) had moved it 6 px down.
+- Mac: a page of the studio window that loads again (Reload, or WebKit after a crash)
+  starts from the settings as they are now, not as they were when the window opened. The
+  same fault as in the Windows window (0.5.73).
+- Tests: six new checks in the page's self-test (310 ok in Edge) and one in `--smoke-web`.
+  With scroll bars of 15 px the names moved at 8 of 41 panel widths before and at none
+  now. Not verified by hand in either window.
+
+## v3.35.209d — 2026-12-26 — Colophon 0.5.73
+
+Pre-edit state: commit `0cd444a9`.
+
+- Windows: a setting of the page that was changed or taken back stays so. The window took
+  its copy of the page's settings once, at its own start, and only put back the keys a
+  page lacked: a setting taken back (Reset, Restore Defaults) returned when the page
+  loaded again, and after opening another folder every setting was as at the window's
+  start. Now the first page of each server gets exactly the copy of that moment, keys the
+  copy does not hold are removed, and a page that loads again keeps what it has.
+- Written and checked on Windows by the session there: `--smoke` 51 of 51 with four new
+  checks (three failed before the repair), `--selftest` 36 of 36. On the Mac only the
+  tests that read the Windows sources ran.
+
+## v3.35.209c — 2026-12-26 — Colophon 0.5.72
+
+Pre-edit state: commit `5a676bd1`.
+
+- Words can be found in a PDF that is open in the page. Find, Find Next, Find Previous and
+  Use Selection for Find go to the PDF while one is in front (before, they searched the
+  text of the document behind it). Capitals and small letters are alike, a ligature is its
+  letters, a word divided at a line's end is whole. The pages are read from the one in the
+  window on; a thousand take about half a second. A PDF of pictures only says that it has
+  no text. What a match is stands in `gui/web/js/pdffind.js`.
+- A page by its number: a click on the number in the bar, or Go to Line (Command-L, Ctrl+L
+  on the page).
+- A very long PDF opened far from its first page (one of 1000 pages at page 976): the page
+  keeps its place when its size changes, and did so at the first layout too, when no page
+  had a size.
+- Tests: twelve checks in the page's self-test (304 ok in Edge), a file of a thousand
+  pages among them; its "turned page" is really turned now (the word that turns it was
+  never filled in). The rules of the search in `test_web`. Tried with 3, 12, 60 and 1000
+  pages, a turned page and a scan. Not verified by hand in the Mac's or the Windows
+  window.
+
 ## v3.35.209b — 2026-12-26 — Colophon 0.5.71
 
 Pre-edit state: commit `0b03c9b9`.
