@@ -175,6 +175,9 @@ internal sealed class WindowFrame
     internal static extern nint SendMessage(nint window, int message, nint word, nint value);
 
     [DllImport("user32.dll")]
+    internal static extern nint GetFocus();
+
+    [DllImport("user32.dll")]
     private static extern bool IsZoomed(nint window);
 
     [DllImport("user32.dll")]

@@ -46,10 +46,7 @@ public partial class MainWindow : Window
 
         Theme.Apply(Theme.IsDark());
         _theme.Changed += OnThemeChanged;
-        Activated += (_, _) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
-        {
-            if (IsActive && Keyboard.FocusedElement is (null or Window)) FocusPage();      // the button of the bar keeps the keys it has
-        });
+        Activated += (_, _) => GivePageTheKeys();
         Tabs.Chosen += path => AskPage("window.appOpen(" + JsonSerializer.Serialize(path) + ")");
         Tabs.CloseAsked += path => AskPage("window.appCloseTab(" + JsonSerializer.Serialize(path) + ")");
         Tabs.Moved += (path, place) => AskPage("window.appMoveTab(" + JsonSerializer.Serialize(path) + "," + place + ")");
@@ -164,6 +161,16 @@ public partial class MainWindow : Window
         else FocusManager.SetFocusedElement(this, Web);
     }
 
+    /// <summary>The page gets the keyboard when the window comes to the front, and again when Windows lets the window be used after a dialog
+    /// of WebView2 (the file picker): it activates the window first, and a page in a window that is still disabled cannot take the keys.
+    /// WPF then believes that the page has them while they are at the frame, so that belief goes first.</summary>
+    private void GivePageTheKeys() => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+    {
+        if (!IsActive) return;
+        if (ReferenceEquals(Keyboard.FocusedElement, Web) && WindowFrame.GetFocus() == new System.Windows.Interop.WindowInteropHelper(this).Handle) Keyboard.ClearFocus();
+        if (Keyboard.FocusedElement is (null or Window)) FocusPage();      // the button of the bar keeps the keys it has
+    });
+
     private void ApplyWebTheme()
     {
         var mode = Theme.IsDark() ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
@@ -180,7 +187,12 @@ public partial class MainWindow : Window
     private void Window_SourceInitialized(object? sender, EventArgs e)
     {
         System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)?.AddHook(
-            (nint _, int message, nint command, nint key, ref bool handled) => { handled |= IsLoneAlt(message, command, key); return 0; });
+            (nint _, int message, nint command, nint key, ref bool handled) =>
+            {
+                if (message == 0x000A && command != 0) GivePageTheKeys();      // WM_ENABLE
+                handled |= IsLoneAlt(message, command, key);
+                return 0;
+            });
         Theme.ApplyTitleBar(this, Theme.IsDark());
         var frame = new WindowFrame(this, TitleBar, MaximiseButton);
         frame.Pressed += ClosePageMenus;
