@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.224e — 2026-12-27
+
+Pre-edit state: commit `5561fab7`.
+
+- **Two Mac checks no longer fail on a busy machine; the app is unchanged.** `--smoke-web`
+  wanted the text to be still unsaved after the server was stopped and started again, but the
+  page saves by itself after a pause (300 ms there, 1 s in the page that takes over), so a slow
+  Mac had saved it before the check looked. Saving by itself is now off while text is typed for
+  the two restart checks, and text that the new page has already saved counts as kept.
+- Proved with a wait of 1.5 s before each stop: the old checks both fail, the new ones both
+  pass.
+- `--smoke-unsaved` waited 10 s for a window to close that may wait 15 s for its page
+  (`studioSaveTimeout`); it waits longer now and says what the window was doing. It failed once
+  on a busy Mac and passed in all later runs, so that this was the cause is likely, not proved.
+
 ## v3.35.224d — 2026-12-26 — Colophon 0.5.120
 
 Pre-edit state: commit `44124882`.

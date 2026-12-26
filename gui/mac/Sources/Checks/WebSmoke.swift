@@ -345,7 +345,7 @@ enum WebSmoke {
         _ = PDFSmoke.wait(8) { quitSaved != nil }
         check("quitting with Save writes the changes and lets the app quit", quitSaved == true && (try? String(contentsOf: dir.appendingPathComponent("report.md")))?.contains("Saved at the quit.") == true, "\(quitSaved.map(String.init) ?? "nil")")
         live.quitAnswer = nil
-        _ = js(live, "window.__app.editor.replaceSelection('Kept during restart. ', false); 0")
+        _ = js(live, "window.__app.settings.autosaveDelayMs = '0'; window.__app.editor.replaceSelection('Kept during restart. ', false); 0")          // else a busy Mac saves it before the server is stopped
         _ = PDFSmoke.wait(5) { (live.state["dirty"] as? Bool) == true }
         let beforeRestart = live.web
         let beforeText = js(live, "window.__app.editor.getText()") as? String
@@ -353,7 +353,8 @@ enum WebSmoke {
         if let pid = live.server?.lastPid { PdfmdBuild.killTree(pid) }
         check("an unexpected server exit restarts while preserving open tabs and unsaved text",
               PDFSmoke.wait(Settings.number("studioServerTimeout") + 15) { live.web !== beforeRestart || live.failure != nil }
-                  && live.web !== beforeRestart && (live.state["dirty"] as? Bool) == true
+                  && live.web !== beforeRestart
+                  && ((live.state["dirty"] as? Bool) == true || (try? String(contentsOf: dir.appendingPathComponent("report.md"), encoding: .utf8)) == beforeText)          // the new page saves by itself again
                   && js(live, "window.__app.editor.getText()") as? String == beforeText
                   && js(live, "window.__app.tabs.join('|')") as? String == beforeTabs,
               live.failure ?? "")
@@ -391,6 +392,8 @@ enum WebSmoke {
 
         let same = WebStudioController.open(folder: dir)
         check("the same folder again brings the same window forward", same === live)
+        _ = js(live, "window.__app.settings.autosaveDelayMs = '0'; window.__app.editor.replaceSelection('Not saved. ', false); 0")
+        _ = PDFSmoke.wait(5) { (live.state["dirty"] as? Bool) == true }
         let restartedPage = live.web
         let replacementPid = live.server?.lastPid
         if let replacementPid { PdfmdBuild.killTree(replacementPid) }
