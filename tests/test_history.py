@@ -230,7 +230,7 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn("Compiled", after)
         self.assertNotIn("My own remark", after)                           # the whole block went, its text too
         self.assertIn("(an agent wrote this)", after)                      # another author's block did not
-        self.assertEqual(len([p for p in (self.directory / ".backups").iterdir() if p.name.startswith("doc.md.bak")]), 1)
+        self.assertEqual(len([p for p in (self.directory / ".backups").iterdir() if p.name.endswith(".md.bak")]), 1)
         again = self.run_pdfmd("doc.md", "--history-to-file")
         self.assertIn("no pdfmd BUILD NOTES block", again.stdout)
         back = self.run_pdfmd("doc.md", "--history-to-notes")

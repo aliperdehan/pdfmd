@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.219 — 2026-12-26 — backup names
+
+Pre-edit state: commit `ad2abc58`.
+
+- **A backup is now called `report.20260924-091500.md.bak`** (`--backup`,
+  `pdfmd-options: backup`, the copy before an edit such as `--fix-tables`): the name, the
+  time, the ending, `.bak`. The old default, `report.md.bak.20260924091500`, ended in a
+  number, so a file manager knew no type, icon or app for it. Now the name ends in `.bak`,
+  the document's type stands right before it, and without the `.bak` it is an ordinary
+  document again.
+- The new form is a preset of its own, `typed`; `format: compact` (or `--backup-format compact`, or
+  `--setup`) brings the old names back. Copies with older names still count: they are listed by
+  `--history`, compared with, and pruned by `keep:` as before.
+- A second copy in the same second is numbered before the ending
+  (`report.20260924-091500-2.md.bak`).
+- The one line about the copies of a build with parts names the document for the new form too, and
+  for `stem`, where it counted the document as one more part.
+- Tests: `test_backup_keep` (the names of a `.md`, a `.tex` with a dot in its name and a
+  file without an ending; older copies count and are pruned), `test_backup_summary`,
+  `test_versions`, `test_backup_pdfs`, `test_history`. Not tried by hand on Windows or
+  Linux.
+
 ## v3.35.218a — 2026-12-26 — Colophon 0.5.110
 
 Pre-edit state: commit `b4e3091f`.

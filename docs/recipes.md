@@ -854,7 +854,7 @@ PDF). Use `--bundle` to carry the original image files as well.
 
 ```sh
 pdfmd report --backup                          # a copy in .backups/ after each successful build (skipped if unchanged)
-pdfmd report --backup-format dashed            # report.md.bak.20261009-151826 (compact, dashed, stem, suffix, short, or a template)
+pdfmd report --backup-format dashed            # report.md.bak.20261009-151826 (typed is the default: report.20261009-151826.md.bak; compact, dashed, stem, suffix, short, or a template)
 pdfmd --init-backups report.md                 # backups + a history file for this document
 pdfmd --init-backups --global --backup-folder ~/backups/reports
 pdfmd --init-backups report.md --global        # for every document

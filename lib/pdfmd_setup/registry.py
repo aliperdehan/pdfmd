@@ -126,7 +126,7 @@ UNSET = {
     "options.office.reference-doc": "one beside the document, else Pandoc's",
     "options.keep-source": "off",
     "options.stamp.packages": "none", "options.stamp.include-output": "off", "options.stamp.pdf-metadata": "on", "options.stamp.partial": "off (a partial build leaves no entry)",
-    "options.backup.format": "compact (report.md.bak.20260924091500)", "options.backup.keep": "all of them", "options.backup.pdfs": "none (only the source is kept)",
+    "options.backup.format": "typed (report.20260924-091500.md.bak)", "options.backup.keep": "all of them", "options.backup.pdfs": "none (only the source is kept)",
     "options.bundle-packages": "off", "options.cache.plots": "off", "options.cache.max-mb": "1000 (1 GB)",
     "options.csv.enabled": "on", "options.csv.rows": "10", "options.csv.cols": "7", "options.table-keep": "the filter's own (10)", "options.table-ascii": "repair", "options.cell-align": "on", "options.table-tag-brackets": "angle, amp", "options.table-align": "the column's own", "options.table-valign": "top (the baseline of the row)", "options.table-height-mode": "grow (the declared height is a minimum)", "options.md-macro": "on", "options.linebreak": "every spelling, inside table cells only", "options.table-captions": "note", "options.table-caption-label": "strip", "options.table-caption-need-label": "on", "options.table-caption-colon-words": "0 (off)", "options.table-caption-words": "the document language's word, and Table", "options.pager": "on",
     "options.table-height-shrink": "off", "options.table-height-shrink-min": "50% of the original size",
@@ -733,7 +733,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "one: .backups, a hidden folder, or a backup/ folder that is already there. Project settings may use "
              "this location or a path inside the document folder. An outside path requires folder trust.", "Backups"),
         text("options.backup.format", "Backup file names",
-             "compact, dashed, stem, suffix, short, or a template with {name} {stem} {ext} and strftime codes.",
+             "typed, compact, dashed, stem, suffix, short, or a template with {name} {stem} {ext} and strftime codes.",
              "Backups"),
         text("options.backup.keep", "Backups kept per document", "The newest n; 0 keeps none; a negative number requests every one (the default). The lowest global count wins. Project values only tighten by default.", "Backups",
              "config", "number"),

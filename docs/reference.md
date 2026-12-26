@@ -4052,8 +4052,8 @@ default kinds because it can be big (`pdfmd-options.bundle-max-mb`, 100 by defau
 
 `pdfmd --history FILE` lists the versions of a file, newest first, as one numbered list: its backups -- in the
 configured folder and in every folder of the spellings pdfmd and its author have used beside it (`.backups`,
-`backup`, `backups`, `.backup`, `_backups`), whichever naming form each file has (`report.md.bak.20261003110005`,
-`report_20261003-110005.md`, `report.md.20261003-110005.bak`, ...) -- the git commits that changed it (the
+`backup`, `backups`, `.backup`, `_backups`), whichever naming form each file has (`report.20261003-110005.md.bak`,
+`report.md.bak.20261003110005`, `report_20261003-110005.md`, ...) -- the git commits that changed it (the
 repository may be above the document's folder), and the compiles and restores recorded in its .hst or BUILD NOTES that
 no backup holds. A backup shows what was compiled when it was taken (read from its own BUILD NOTES, else matched by
 hash in the .hst). The newest 15 are shown; --history-all lists the rest. In a terminal the list is navigable
@@ -4179,7 +4179,7 @@ matter/metadata-file cascade as `stamp:` above, as a bare `true`/
 pdfmd-options:
   backup:
     dir: backup      # relative to the document; default `.backups`
-    format: dashed   # see below; default `compact`
+    format: dashed   # see below; default `typed`
     keep: 30         # newest N plain snapshots; 0 = none, negative = all (the default)
     pdfs: 5          # newest N built PDFs; 0 = none (the default), negative = all (v3.32.42)
 ---
@@ -4188,7 +4188,8 @@ pdfmd-options:
 `format:` (or --backup-format for one run) is a preset or a template:
 
 ```
-compact  report.md.bak.20260924091500      (default)
+typed    report.20260924-091500.md.bak     (default since 3.35.219)
+compact  report.md.bak.20260924091500      (the default before)
 dashed   report.md.bak.20260924-091500
 stem     report_20260924-091500.md         (opens in its own app)
 suffix   report.md.20260924-091500.bak

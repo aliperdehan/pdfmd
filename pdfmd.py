@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.35.218"
+PDFMD_VERSION = "3.35.219"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -265,7 +265,7 @@ names("pdfmd_tables.command", "csv_defaults csv_table_filter_args table_keep_met
 names("pdfmd_office.build", "office_package_folders office_defaults_sources find_office_profile find_reference_doc "
                             "OfficeArguments office_finish run_office_pandoc check_docx_command init_reference")
 names("pdfmd_history.backups", "backup_after_success backup_directory backup_pdf_after_success backup_snapshots "
-                               "backup_summary backup_template document_versions entries_to_notes fill_backup_template "
+                               "backup_summary backup_tails backup_template document_versions entries_to_notes fill_backup_template "
                                "history_command history_interactive history_view_command init_backups_command "
                                "notes_to_entries version_differs version_text")
 names("pdfmd_unicode.fonts_choice", "font_missing system_font_missing default_monofont fallback_font preferred_font "

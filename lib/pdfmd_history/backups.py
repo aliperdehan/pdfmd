@@ -577,6 +577,9 @@ def history_command(args) -> int:
 # convention already in real use in the author's folders (2026-09-24 survey), so
 # any folder can keep the style it already has.
 BACKUP_FORMATS = {
+    # report.20260924-091500.md.bak -- the default since 3.35.219: a file manager sees a .bak, the type stands right before it,
+    # and without the .bak it is an ordinary document again
+    "typed": "{stem}.%Y%m%d-%H%M%S{ext}.bak",
     # report.md.bak.20260924091500 -- LR2/backup, nulabreport/_superseded
     "compact": "{name}.bak.%Y%m%d%H%M%S",
     # report.md.bak.20260924-091500 -- compact with a date/time separator
@@ -647,6 +650,11 @@ def fill_backup_template(template: str, md_path: Path) -> str:
     return template
 
 
+def backup_tails(md_path: Path) -> tuple[str, ...]:
+    """The endings a snapshot's name keeps behind a collision counter, the longest first."""
+    return (md_path.suffix + ".bak", md_path.suffix, ".bak")
+
+
 def backup_name_regex(template: str, md_path: Path) -> re.Pattern:
     """A regex matching every name `template` can produce for md_path,
     including a collision counter before the extension-like tail."""
@@ -655,8 +663,8 @@ def backup_name_regex(template: str, md_path: Path) -> re.Pattern:
     body = "".join(_STRFTIME_PATTERNS.get(part[1], r".+?") if part.startswith("%") and len(part) == 2
                    else re.escape(part) for part in parts)
     # Counter goes where backup_target() puts it: before the source's own
-    # extension, before a trailing .bak, or at the very end.
-    for tail in (re.escape(md_path.suffix), re.escape(".bak")):
+    # extension (with a .bak after it or not), before a trailing .bak, or at the very end.
+    for tail in map(re.escape, backup_tails(md_path)):
         if tail and body.endswith(tail):
             return re.compile(f"^{body[:-len(tail)]}{_COUNTER}{tail}$")
     return re.compile(f"^{body}{_COUNTER}$")
@@ -670,6 +678,7 @@ def backup_name_regex(template: str, md_path: Path) -> re.Pattern:
 def _plain_backup_patterns(md_path: Path) -> list[re.Pattern]:
     name, stem, ext = map(re.escape, (md_path.name, md_path.stem, md_path.suffix))
     return [re.compile(pattern) for pattern in (
+        rf"^{stem}\.\d{{8}}-\d{{6}}{_COUNTER}{ext}\.bak$",               # typed
         rf"^{name}\.bak\.\d{{8}}-?\d{{6}}{_COUNTER}$",                  # compact / dashed
         rf"^{stem}_\d{{8}}-\d{{6}}{_COUNTER}{ext}$",                     # stem
         rf"^{name}\.\d{{8}}-\d{{6}}{_COUNTER}\.bak$",                    # suffix
@@ -841,7 +850,7 @@ def backup_summary(md_path: Path, saved: list[Path], when: datetime | None = Non
         folder = core.display_path(target.parent).rstrip("/\\") + os.sep
         if folder not in folders:
             folders.append(folder)
-    own = bool(saved) and saved[0].name.startswith(md_path.name)
+    own = bool(saved) and (saved[0].name.startswith(md_path.name) or any(form.match(saved[0].name) for form in _plain_backup_patterns(md_path)))
     parts = len(saved) - (1 if own else 0)
     what = f"{md_path.name} + {parts} part{'s' if parts != 1 else ''}" if own else f"{parts} parts"
     return f"BACKUP  {what} -> {', '.join(folders)} ({(when or datetime.now()).strftime('%Y%m%d-%H%M%S')})"

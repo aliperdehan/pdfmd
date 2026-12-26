@@ -150,9 +150,9 @@ class Builds(unittest.TestCase):
             names = sorted(path.name for path in (folder / ".backups").iterdir())
             pdfs = [name for name in names if name.endswith(".pdf")]
             self.assertEqual(len(pdfs), 1, names)                                  # pdfs: 1, two builds
-            sources = [name for name in names if name.startswith("report.md.bak.")]
+            sources = [name for name in names if name.endswith(".md.bak")]
             self.assertEqual(len(sources), 2, names)
-            self.assertEqual(pdfs[0][len("report_"):-len(".pdf")].replace("-", ""), sources[-1][len("report.md.bak."):], "the stamps pair up")
+            self.assertEqual(pdfs[0][len("report_"):-len(".pdf")].replace("-", ""), sources[-1][len("report."):-len(".md.bak")].replace("-", ""), "the stamps pair up")
             self.assertTrue(any(line.startswith("BACKUP  ") and line.endswith(".pdf") for line in outputs[-1].splitlines()), outputs[-1])
 
 

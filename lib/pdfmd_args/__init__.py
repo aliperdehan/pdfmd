@@ -1552,7 +1552,7 @@ def build_parser() -> argparse.ArgumentParser:
     backup_enable = parser.add_mutually_exclusive_group()
     backup_enable.add_argument("--backup", action="store_true", default=None,
                                help="after a successful compile, copy the source to "
-                                    ".backups/<name>.bak.YYYYMMDDHHMMSS beside it (skipped when the "
+                                    ".backups/<name>.YYYYMMDD-HHMMSS.<ext>.bak beside it (skipped when the "
                                     "newest backup is already identical). Off by default; also "
                                     "settable via pdfmd-options.backup in a document's own front "
                                     "matter or a --metadata-file (with dir:/keep: there), which this "
@@ -1561,8 +1561,8 @@ def build_parser() -> argparse.ArgumentParser:
     backup_enable.add_argument("--no-backup", action="store_false", dest="backup", default=None,
                                help="force backups off for this run, overriding pdfmd-options.backup")
     parser.add_argument("--backup-format", default=None, metavar="FORMAT",
-                        help="snapshot name for this run: a preset (compact: report.md.bak."
-                             "20260924091500 [default], dashed: report.md.bak.20260924-091500, stem: "
+                        help="snapshot name for this run: a preset (typed: report.20260924-091500.md.bak "
+                             "[default], compact: report.md.bak.20260924091500, dashed: report.md.bak.20260924-091500, stem: "
                              "report_20260924-091500.md, suffix: report.md.20260924-091500.bak, short: "
                              "report.md.09-24_09-15-00.bak) or a template using {name}/{stem}/{ext} "
                              "plus strftime codes. Overrides pdfmd-options.backup.format")

@@ -46,6 +46,9 @@ class Summary(unittest.TestCase):
                          "BACKUP  2 parts -> " + folders("parts/.backups/") + " (20261024-173319)")
         self.assertEqual(pdfmd.backup_summary(Path("report.md"), many[:2], when),
                          "BACKUP  report.md + 1 part -> " + folders(".backups/", "parts/.backups/") + " (20261024-173319)")
+        for name in ("report.20261024-173319.md.bak", "report_20261024-173319.md"):
+            self.assertIn("  report.md + 3 parts -> ", pdfmd.backup_summary(Path("report.md"), [Path(".backups") / name, *many[1:]], when), name)
+        self.assertIn("  2 parts -> ", pdfmd.backup_summary(Path("report.md"), [Path(".backups/report.old.20261024-173319.md.bak"), many[1]], when))
 
 
 @unittest.skipUnless(PANDOC and ENGINES, "needs Pandoc and a LaTeX engine")

@@ -61,6 +61,38 @@ class Keep(unittest.TestCase):
         self.back_up(4)
         self.assertEqual(len(self.copies()), 4)
 
+    def test_the_default_name_ends_in_the_type_and_bak(self):
+        self.document("true")
+        self.back_up(1)
+        name, = self.copies()
+        self.assertRegex(name, r"^report\.\d{8}-\d{6}\.md\.bak$")
+        taken = datetime(2026, 11, 5, 10, 0, 0)
+        for source, first, second in (("report.md", "report.20261105-100000.md.bak", "report.20261105-100000-2.md.bak"),
+                                      ("my.notes.tex", "my.notes.20261105-100000.tex.bak", "my.notes.20261105-100000-2.tex.bak"),
+                                      ("Makefile", "Makefile.20261105-100000.bak", "Makefile.20261105-100000-2.bak")):
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as tmp:
+                folder, path = Path(tmp), Path(tmp) / source
+                for want in (first, second):
+                    with mock.patch("pdfmd_history.record.datetime") as clock:
+                        clock.now.return_value = taken
+                        target = pdfmd.backup_target(folder, pdfmd.backup_template("typed"), path, options={})
+                    self.assertEqual(target.name, want)
+                    target.write_text(want, encoding="utf-8")
+                every, plain = pdfmd.backup_snapshots(folder, path, pdfmd.backup_template("compact"))
+                self.assertEqual(([one.name for one in every], len(plain)), ([first, second], 2), "read whatever the format is now")
+
+    def test_copies_of_the_older_default_count_and_are_pruned(self):
+        self.document("{enabled: true, keep: 2}")
+        old = self.dir / ".backups" / "report.md.bak.20260924091500"
+        old.parent.mkdir()
+        old.write_text(self.md.read_text(encoding="utf-8"), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            pdfmd.backup_after_success(self.md, [], None, False)
+        self.assertEqual(self.copies(), [old.name], "unchanged since the older copy: no new one")
+        self.back_up(2)
+        self.assertNotIn(old.name, self.copies())
+        self.assertEqual(len(self.copies()), 2)
+
     def test_n_keeps_the_newest_n(self):
         self.document("{enabled: true, keep: 2}")
         self.back_up(4)

@@ -182,7 +182,7 @@ DEFAULT_BACKUP_OPTIONS = {
     # deleted); a negative number keeps every one (the default; v3.32.43: 0 used to mean all, now it means what it says).
     # Never counts or deletes tagged ones -- see backup_snapshots().
     "keep": -1,
-    "format": "compact",
+    "format": "typed",
     # The built PDFs kept beside the sources (v3.32.42): the newest n; 0 keeps none (the default: a build keeps what it always
     # kept, the source); a negative number keeps every one. Same meaning as `keep`.
     "pdfs": 0,
@@ -232,7 +232,7 @@ def backup_target(backup_dir: Path, template: str, md_path: Path, *, options=Non
     counter = 2
     while target.exists() or target.is_symlink():
         head, tail = rendered, ""
-        for candidate in (md_path.suffix, ".bak"):
+        for candidate in core.backup_tails(md_path):
             if candidate and rendered.endswith(candidate):
                 head, tail = rendered[:-len(candidate)], candidate
                 break
