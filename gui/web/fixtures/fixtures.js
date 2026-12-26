@@ -3543,6 +3543,7 @@ window.FIXTURES = {
      "view.pdfPages",
      "view.pdfContents",
      "view.resetPdfSidebar",
+     "view.pdfLayout",
      "view.source",
      "view.reload",
      "view.log",
@@ -3936,6 +3937,12 @@ window.FIXTURES = {
    },
    "view.resetPdfSidebar": {
     "title": "Reset Sidebar Width",
+    "in": [
+     "pdf"
+    ]
+   },
+   "view.pdfLayout": {
+    "title": "Page Layout",
     "in": [
      "pdf"
     ]

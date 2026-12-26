@@ -52,7 +52,7 @@ enum SettingsWords {
         "studioPaneMode": ["Live view", "PDF of the last build"],
         "pdfSidebarMode": ["Thumbnails", "Table of contents"],
         "pdfOpenFit": ["Fit width", "Fit page", "Actual size"],
-        "pdfDisplayMode": ["One below the other", "One at a time", "Two side by side, scrolling", "Two side by side"],
+        "pdfDisplayMode": ["One below the other", "One beside the other", "One at a time", "Two side by side, scrolling", "Two side by side"],
         "pdfInterpolation": ["Low", "None (fastest)", "High (slowest)"],
     ]
 

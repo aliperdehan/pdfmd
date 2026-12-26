@@ -348,6 +348,54 @@ enum PDFSmoke {
             spin(0.2)
             check("thumbnails again after contents mode", !c.thumbs.isHidden && c.contents.view.isHidden)
         }
+        do {        // View > Page Layout
+            let app = AppDelegate()
+            app.buildMenus()
+            app.showCommands(for: "pdf")
+            let top = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }.first { $0.title == "Page Layout" }
+            let rows = top?.submenu?.items ?? []
+            check("the menu has the five page layouts", rows.map(\.title) == ["One below the other", "One beside the other", "One at a time", "Two side by side, scrolling", "Two side by side"] && top?.isHidden == false, "\(rows.map(\.title))")
+            app.showCommands(for: "text")
+            check("only for a PDF", top?.isHidden == true)
+            c.fitWidth(nil)
+            c.go(toPage: 2)
+            spin(0.3)
+            let page = view.currentPage
+            let wanted: [(PDFDisplayMode, PDFDisplayDirection)] = [(.singlePageContinuous, .vertical), (.singlePageContinuous, .horizontal), (.singlePage, .vertical), (.twoUpContinuous, .vertical), (.twoUp, .vertical)]
+            for (row, (mode, direction)) in zip(rows, wanted) {
+                c.setPageLayout(row)
+                spin(0.4)
+                let ticked = rows.filter { _ = c.validateMenuItem($0); return $0.state == .on }.map(\.title)
+                let seen = view.currentPage === page
+                check("layout: \(row.title)", view.displayMode == mode && view.displayDirection == direction && ticked == [row.title] && seen && view.autoScales,
+                      "mode \(view.displayMode.rawValue) \(view.displayDirection.rawValue), ticked \(ticked), page \(view.currentPage?.label ?? "none") of \(page?.label ?? "none") \(seen), fits \(view.autoScales) \(view.scaleFactor), the window's own \(view === c.pdfView)")
+            }
+            if let beside = rows.dropFirst().first, view.document?.pageCount ?? 0 > 3 {
+                c.setPageLayout(beside)
+                spin(0.3)
+                let clip = view.documentView?.enclosingScrollView?.contentView, before = clip?.bounds.origin ?? .zero
+                func left(_ n: Int) -> CGFloat { view.document?.page(at: n - 1).map { view.convert($0.bounds(for: view.displayBox), from: $0).minX } ?? .infinity }
+                c.go(toPage: 3)
+                spin(0.3)
+                let third = left(3)
+                view.goToNextPage(nil)
+                spin(0.3)
+                let fourth = left(4), x = clip?.bounds.origin.x ?? 0
+                view.goToPreviousPage(nil)
+                spin(0.3)
+                check("beside each other: going to a page, the next and the one before scroll sideways to it", abs(third) < 20 && abs(fourth) < 20 && abs(left(3)) < 20 && x > before.x + 100,
+                      "\(third) \(fourth) \(left(3)), scrolled \(before.x) to \(x)")
+                view.document?.page(at: 3)?.rotation = 90
+                spin(0.2)
+                c.go(toPage: 4)
+                spin(0.3)
+                check("... also to a turned page", abs(left(4)) < 20, "\(left(4))")
+                view.document?.page(at: 3)?.rotation = 0
+            }
+        }
+        Settings.store.set(9, forKey: "pdfDisplayMode")
+        c.settingsChanged()
+        check("a layout that does not exist is the first one", view.displayMode == .singlePageContinuous && view.displayDirection == .vertical)
         Settings.set("pdfDisplayMode", 0)
         check("page layout setting applied live", view.displayMode == .singlePage)
 

@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.210g — 2026-12-26 — Colophon 0.5.89
+
+Pre-edit state: commit `34eab5be`.
+
+- Mac, PDF window: View > Page Layout with the five layouts, a tick at the one in use.
+  Four were a setting only; "One beside the other" (`pdfDisplayMode` 4), pages in one row
+  that scrolls sideways, is new. The page being read stays when the layout changes.
+- PDFKit does not scroll in that row when it is told to go to a page (its thumbnails, Next
+  Page and Previous Page do that): the window goes to the page's upper left corner itself,
+  also on a turned page.
+- An unknown number for `pdfDisplayMode`, which only another program could write, ended
+  the app when a PDF was opened; it is now the first layout.
+- Tests: `--smoke-pdf` (menu, ticks, all layouts, the page that stays, going sideways, an
+  unknown number). Not looked at in a window; a click on a thumbnail in the row was not
+  tried.
+
 ## v3.35.210f — 2026-12-26 — Colophon 0.5.88
 
 Pre-edit state: commit `d07b21d9`.

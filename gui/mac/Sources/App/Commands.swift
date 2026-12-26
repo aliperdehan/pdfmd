@@ -93,7 +93,7 @@ struct CommandTable {
         "window.equation": ("toggleWindow", 0),
         "window.front": ("arrangeInFront:", 0),
     ]
-    static let lists: Set = ["file.recent", "file.export", "window.tabs", "app.services"]
+    static let lists: Set = ["file.recent", "file.export", "window.tabs", "app.services", "view.pdfLayout"]
 
     init(data: Data) throws {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],

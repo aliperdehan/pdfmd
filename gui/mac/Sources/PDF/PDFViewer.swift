@@ -148,6 +148,26 @@ enum Desk {
     }
 }
 
+/// PDFKit scrolls to a place also where the pages stand beside each other, but "go to this page", which its thumbnails, Next Page and Previous Page
+/// use, only counts there and moves nothing: such a page is gone to by its upper left corner.
+final class PagesView: PDFView {
+    private var beside: Bool { displayDirection == .horizontal && displayMode == .singlePageContinuous }
+
+    override func go(to page: PDFPage) {
+        guard beside else { return super.go(to: page) }
+        let b = page.bounds(for: displayBox), turned = ((page.rotation % 360) + 360) % 360
+        go(to: PDFDestination(page: page, at: CGPoint(x: turned < 180 ? b.minX : b.maxX, y: turned == 0 || turned == 270 ? b.maxY : b.minY)))
+    }
+
+    private func turn(by step: Int) {
+        guard let document, let currentPage, let page = document.page(at: document.index(for: currentPage) + step) else { return }
+        go(to: page)
+    }
+
+    override func goToNextPage(_ sender: Any?) { beside ? turn(by: 1) : super.goToNextPage(sender) }
+    override func goToPreviousPage(_ sender: Any?) { beside ? turn(by: -1) : super.goToPreviousPage(sender) }
+}
+
 /// The split view with a divider that is easy to catch: the slot is `grab` points wide (a setting), painted like the sidebar, with a
 /// hairline on its page side, exactly where the sidebar ends and the pages begin. A double click on it asks for the default width.
 final class SidebarSplit: NSSplitView {
@@ -175,7 +195,7 @@ final class SidebarSplit: NSSplitView {
 /// The window: thumbnails on the left, the pages on the right, the toolbar (sidebar, zoom, fit, search) above, and the page
 /// and zoom in the subtitle.
 final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitViewDelegate, PDFDocumentDelegate, NSMenuItemValidation {
-    private(set) var pdfView = PDFView()
+    private(set) var pdfView: PDFView = PagesView()
     private let pages = NSView()   // holds the PDFView (two of them for a moment during a reload)
     private(set) var thumbs = PDFThumbnailView()
     private let side = NSView()
@@ -342,13 +362,24 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         ])
     }
 
+    /// The values of `pdfDisplayMode`: PDFKit's four, and 4. A table, because `PDFDisplayMode(rawValue:)` takes any number and PDFView then ends the app.
+    private static let layouts: [Int: (PDFDisplayMode, PDFDisplayDirection)] = [
+        0: (.singlePage, .vertical), 1: (.singlePageContinuous, .vertical), 2: (.twoUp, .vertical), 3: (.twoUpContinuous, .vertical), 4: (.singlePageContinuous, .horizontal)]
+
     private func configure(_ view: PDFView) {
         view.displaysPageBreaks = true
         view.backgroundColor = Desk.color
         let gutter = CGFloat(max(0, Settings.number("pdfPageSideGutterPt")))   // PDFKit's own gap left and right of the pages, which kept the divider off the page
         let m = view.pageBreakMargins
         view.pageBreakMargins = NSEdgeInsets(top: m.top, left: gutter, bottom: m.bottom, right: gutter)
-        view.displayMode = PDFDisplayMode(rawValue: Settings.int("pdfDisplayMode")) ?? .singlePageContinuous
+        let (mode, direction) = Self.layouts[Settings.int("pdfDisplayMode")] ?? (.singlePageContinuous, .vertical)
+        if view.displayMode != mode || view.displayDirection != direction {     // the page being read stays; asked before, since the change itself moves the pages
+            let page = view.currentPage
+            view.displayMode = mode
+            view.displayDirection = direction
+            view.layoutDocumentView()
+            if let page { view.go(to: page) }
+        }
         view.interpolationQuality = PDFInterpolationQuality(rawValue: Settings.int("pdfInterpolation")) ?? .low
         applyZoomLimits(view)
     }
@@ -429,7 +460,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         var leavingThumbs: PDFThumbnailView?
         if keepingPlace, overlap > 0, window?.isVisible == true, old.document != nil {
             let hadFocus = window?.firstResponder === old
-            let fresh = PDFView()
+            let fresh = PagesView()
             configure(fresh)
             pin(fresh, below: old)
             pages.layoutSubtreeIfNeeded()
@@ -556,6 +587,9 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
     @objc func toggleAutoReload(_ sender: Any?) {
         Settings.set("pdfAutoReload", Settings.flag("pdfAutoReload") ? 0 : 1)   // every PDF window follows (settingsChanged)
     }
+
+    /// View > Page Layout: a row's tag is the value of the setting.
+    @objc func setPageLayout(_ sender: NSMenuItem) { Settings.set("pdfDisplayMode", sender.tag) }
 
     @objc func showPages(_ sender: Any?) { showSidebar(mode: 0) }
     @objc func showContents(_ sender: Any?) { showSidebar(mode: 1) }
@@ -765,6 +799,8 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
             return Settings.flag("pdfThumbnails")
         case #selector(showPages(_:)):
             item.state = Settings.flag("pdfThumbnails") && Settings.int("pdfSidebarMode") != 1 ? .on : .off
+        case #selector(setPageLayout(_:)):
+            item.state = Settings.int("pdfDisplayMode") == item.tag ? .on : .off
         case #selector(showContents(_:)):
             item.state = Settings.flag("pdfThumbnails") && Settings.int("pdfSidebarMode") == 1 ? .on : .off
         case #selector(goBack(_:)):

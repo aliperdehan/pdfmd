@@ -420,6 +420,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return ExportTable.makeMenu()
         case "app.services":  // the system fills it, by what is selected
             NSApp.servicesMenu = menu
+        case "view.pdfLayout":  // the choices of the setting, in its order and words
+            guard let item = Settings.items.first(where: { $0.key == "pdfDisplayMode" }), case .choice(let values) = item.kind else { return nil }
+            for (value, name) in zip(values, SettingsWords.names[item.key] ?? []) {
+                let row = NSMenuItem(title: name, action: #selector(PDFWindowController.setPageLayout(_:)), keyEquivalent: "")
+                row.tag = Int(value)
+                menu.addItem(row)
+            }
         case "file.recent":   // the system fills it
             menu.addItem(NSMenuItem(title: "Clear Menu", action: Selector(("clearRecentDocuments:")), keyEquivalent: ""))
         case "window.tabs":
