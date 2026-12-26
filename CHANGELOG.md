@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.209b — 2026-12-26 — Colophon 0.5.71
+
+Pre-edit state: commit `0b03c9b9`.
+
+- The Mac's studio window keeps the page's own settings, its layout and whether the side
+  panel is open. They were forgotten with every window: the page has them in the browser's
+  store, which starts empty there. The window keeps them (`studioPage`), hands them to the
+  page before it loads (`window.__colophonKept`) and is told of each change. Only
+  settings, the layout and the side panel are taken, each at most 10,000 bytes of JSON (a
+  constant: it only stops nonsense).
+- A closed side panel stays closed at the next start, everywhere. The page opened the
+  Files panel first, which stores that the side is open, and only then read what had been
+  stored.
+- Tests: `--smoke-web` opens a second window and finds the setting and the closed side
+  panel there, takes a setting back, and refuses other names and what is no JSON. Not
+  verified by hand in a window on the screen.
+
 ## v3.35.209a — 2026-12-26 — Colophon 0.5.70
 
 Pre-edit state: commit `18e2939c`.

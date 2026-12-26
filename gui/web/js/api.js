@@ -5,9 +5,13 @@
   "use strict";
   const F = window.FIXTURES;
   const later = (v, ms = 0) => new Promise(r => setTimeout(() => r(structuredClone(v)), ms));
+  // What a window keeps for the page (`window.__colophonKept`, the Mac's: its browser store starts empty with every window, as the address does): the settings, the
+  // layout, the side panel. The window is told of each change; the rest stays in the browser's store.
+  const kept = window.__colophonKept, isKept = k => !!kept && /^(set\.[A-Za-z.]+|layout|side)$/.test(k);
   const store = {
-    get: (k, d) => { try { const v = localStorage.getItem("app." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set: (k, v) => { try { if (v === undefined) localStorage.removeItem("app." + k); else localStorage.setItem("app." + k, JSON.stringify(v)); } catch { /* private mode */ } },
+    get: (k, d) => { if (isKept(k)) return k in kept ? kept[k] : d; try { const v = localStorage.getItem("app." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set: (k, v) => { if (isKept(k)) { if (v === undefined) delete kept[k]; else kept[k] = v; window.NATIVE?.post({ type: "keep", key: k, value: v === undefined ? null : JSON.stringify(v) }); return; }
+      try { if (v === undefined) localStorage.removeItem("app." + k); else localStorage.setItem("app." + k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
 
   // ---- the stand-in for the core's live render --------------------------------------------------------------------------------
@@ -116,9 +120,9 @@
     { key: "mirrorSource", kind: "flag", default: "1", tab: "Live view", help: "1 = a selection in the source marks the part of the preview that it makes, and a block under the pointer marks its source lines" },
   ];
   // the colours follow the syntax table, so that a role added there has its row; the themes are what the page carries
-  const kept = F.settingsSchema.filter(s => !EXTRA.some(e => e.key === s.key) && !/^(color|category)\./.test(s.key)).map(s => (/^theme(Dark)?$/.test(s.key) ? { ...s, kind: "choice", choices: Object.keys(F.themes) } : s));
+  const shared = F.settingsSchema.filter(s => !EXTRA.some(e => e.key === s.key) && !/^(color|category)\./.test(s.key)).map(s => (/^theme(Dark)?$/.test(s.key) ? { ...s, kind: "choice", choices: Object.keys(F.themes) } : s));
   const groups = ["attributes", "characters", "commands", "comments", "keywords", "numbers", "strings", "types", "values", "variables", "text"], colour = (key, what) => ({ key: "color." + key, kind: "text", default: "", tab: "Colours", help: `colour of ${what}: #RRGGBB or #LIGHT,#DARK (empty = the theme's)` });
-  const schema = [...EXTRA, ...kept, ...F.syntaxes.roles.flatMap(r => [colour(r.key, r.help || r.key), { key: "category." + r.key, kind: "choice", choices: groups, default: r.category, tab: "Colours", help: `the theme category that colours ${r.help || r.key} (text = no colouring)` }]), colour("lineNumbers", "the line numbers")];
+  const schema = [...EXTRA, ...shared, ...F.syntaxes.roles.flatMap(r => [colour(r.key, r.help || r.key), { key: "category." + r.key, kind: "choice", choices: groups, default: r.category, tab: "Colours", help: `the theme category that colours ${r.help || r.key} (text = no colouring)` }]), colour("lineNumbers", "the line numbers")];
   // The other rows are the Mac app's: the page obeys its own and those of the colours, and shows no switch that does nothing.
   const OURS = k => EXTRA.some(e => e.key === k) || /^(theme|color\.|category\.)/.test(k);
   const bySchema = Object.fromEntries(schema.map(s => [s.key, s]));

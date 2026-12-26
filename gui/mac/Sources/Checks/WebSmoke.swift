@@ -60,6 +60,23 @@ enum WebSmoke {
         check("... and nothing outside the folder is a file of the project", WebStudioController.projectFile(for: URL(string: "http://127.0.0.1:1/../../etc/hosts")!, folder: dir, current: nil) == nil, "")
     }
 
+    /// What one sets in the page is there in the next window, although that one's browser store is a new one.
+    static func kept(_ check: (String, Bool, String) -> Void) {
+        func page() -> WebStudioController { let c = WebStudioController.open(); _ = PDFSmoke.wait(15) { c.loaded && ((c.state["tabs"] as? Int) ?? 0) > 0 }; return c }
+        let was = WebStudioController.Kept.values, first = page()
+        _ = js(first, "window.api.setSetting('textInset', '9'); window.api.store.set('side', false); window.api.store.set('openDirs', {a: true}); 0")
+        check("the window keeps a setting of the page", PDFSmoke.wait(5) { WebStudioController.Kept.values["set.textInset"] == "\"9\"" && WebStudioController.Kept.values["side"] == "false" }, "\(WebStudioController.Kept.values)")
+        check("... and nothing that belongs to one folder", WebStudioController.Kept.values["openDirs"] == nil, "")
+        first.close()
+        let second = page()
+        check("... for the next window", js(second, "window.__app.settings.textInset + ' ' + document.body.dataset.side") as? String == "9 off", "\(js(second, "window.__app.settings.textInset + ' ' + document.body.dataset.side") ?? "nil")")
+        _ = js(second, "window.api.clearSetting('textInset'); 0")
+        check("a setting taken back is forgotten", PDFSmoke.wait(5) { WebStudioController.Kept.values["set.textInset"] == nil }, "")
+        second.close()
+        check("other names, and what is no JSON, are refused", !WebStudioController.Kept.put("theme", "1") && !WebStudioController.Kept.put("set.a'b", "1") && !WebStudioController.Kept.put("set.a", "1; alert(1)") && !WebStudioController.Kept.put("set.a", "\"" + String(repeating: "x", count: WebStudioController.Kept.longest) + "\""), "")
+        Settings.store.set(was, forKey: WebStudioController.Kept.key)
+    }
+
     static func run() {
         NSApplication.shared.setActivationPolicy(.accessory)
         var failures = 0
@@ -69,6 +86,8 @@ enum WebSmoke {
         }
         guard let root = WebStudioController.webRoot() else { print("FAIL no web root"); exit(1) }
         check("the page is found", FileManager.default.fileExists(atPath: root.appendingPathComponent("index.html").path), root.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+        WebStudioController.unthrottled = true
+        kept(check)
         check("settings are isolated at check entry", Settings.checking && Settings.store !== UserDefaults.standard && !PdfmdTool.persistDiscovery)
         check("the server announcement refuses non-loopback HTTP and other schemes",
               StudioServer.announced(in: #"{"url":"http://example.invalid:8123/"}"#) == nil

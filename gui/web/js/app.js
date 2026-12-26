@@ -1345,7 +1345,7 @@
     drag($("#splitSide"), ev => { const w = Math.max(160, Math.min(520, ev.clientX)); document.documentElement.style.setProperty("--side", w + "px"); });
     drag($("#splitWork"), ev => { const r = $("#work").getBoundingClientRect(); const p = Math.max(20, Math.min(80, (stacked() ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width) * 100)); document.documentElement.style.setProperty("--split", p + "%"); });
     document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
-    setLayout(api.store.get("layout", "split")); setView("html"); setPanel("files"); setSide(api.store.get("side", true));
+    setLayout(api.store.get("layout", "split")); setView("html"); const open = api.store.get("side", true); setPanel("files"); setSide(open);          // setPanel opens the side and stores that
     showProjectStart(); tellLost();
     const first = S.project.main || (!S.project.mainCandidates?.length && (S.project.tree.find(n => n.kind === "markdown") || S.project.tree[0])?.name);
     const asked = new URLSearchParams(location.search).get("open");          // the Mac app opens the page on the file that was in its editor window

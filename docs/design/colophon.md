@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.70; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.71; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -710,8 +710,9 @@ GUI, by pip and by a Homebrew cask in the pdfmd repository (`Casks/`, beside the
 
 ### Web studio polish
 Partly built: the page was redrawn in Colophon 0.5.56 (see "The page redrawn").
-- The page's preferences (layout and its settings) start fresh in the Mac window, because they are stored per address and the
-  port changes. Keep them on the server or through the bridge, as the Windows shell does.
+- Built (Colophon 0.5.71): the Mac's window keeps the page's settings, its layout and whether the side panel is open (`studioPage` in its
+  settings store, given to the page as `window.__colophonKept`; the page tells of each change). Its shortcuts and colours are those of the Mac's
+  Settings window. What belongs to one folder (which folders are unfolded) starts anew.
 - Ideas for the native result pane: when there is no room, move the window left first, then split what there is; show a
   short PDF at the top, not in the middle.
 
@@ -943,8 +944,6 @@ Read from the code; not run unless said.
 - The editor reads the whole file on the main thread at every change notification, and the status bar asks the disk for
   the file's size at every refresh (a wait on a stalled share or a cloud file that is not downloaded).
 - Two block observers in `EditorView.swift` are never removed.
-- In the Mac's studio window the page's own settings (layout, `autosaveDelayMs` and the like) last until the window closes: its
-  storage is not kept there. The Windows shell keeps them; on the Mac they belong into the Settings window (step 9).
 - Tool discovery takes the first `N.N.N` anywhere in the output of `pdfmd --version`, error output included; it should
   match `pdfmd N.N.N`.
 - Every live render repeats pdfmd's metadata discovery (and the main-file ranking when no path is sent); cache it for a
