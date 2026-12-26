@@ -1,20 +1,6 @@
 # Design: Colophon, the GUI, its API and what is planned around it (draft 1, public-safe body)
-True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
-True as of pdfmd 3.35.82 (2026-12-17, the Windows trial shell in `gui/win/`).
-True as of pdfmd 3.35.13 (2026-12-13, one-shot CLI builds).
-True as of pdfmd 3.34.631 (2026-12-08, Studio Origin matching).
-True as of pdfmd 3.34.599 (2026-12-07, authored heading IDs in the live preview).
-True as of pdfmd 3.34.589 (2026-12-07, backup pruning note).
-True as of pdfmd 3.34.532 (2026-12-05, backup destination checks).
-True as of pdfmd 3.34.509 (2026-12-04; Studio ranks the content it checked).
-True as of pdfmd 3.34.477 (2026-12-04; Studio origin and restart budget).
-True as of pdfmd 3.34.476 (2026-12-04; Studio ranking candidate checks).
-True as of pdfmd 3.34.461 (2026-12-04; older Pandoc titleless preview).
-Marks: [exists] found in the checkout by that script; [docs] documented (gui/mac/README.md, gui/web/README.md,
-gui/win/README.md, docs/reference.md); [entry] only in an old entry, never re-checked.
-History: notes entries 3do (the master diary), 3ez, 3fu (a code and window review of the Mac app), 3fw (CotEditor's history
-read against Colophon), 3fh, D81, D119, D129, D150, D155, N140, N141, N156/D158, N157, D159, D160, D161, D162, N163, N166.
-Read them only for the story; this file is meant to be enough to build from.
+True as of pdfmd 3.35.210 and Colophon 0.5.93 (2026-12-26: read as a whole against the work since 3.35.92; the parts nobody touched since were not tried again).
+Marks: [exists] found in the checkout; [docs] documented (gui/mac/README.md, gui/web/README.md, gui/win/README.md, docs/reference.md).
 The name "Colophon" is probably going to be given up: another well-maintained project holds it, and the author would leave
 it to them. The app, the command (`colophon`) and the bundle id keep their names until a new one is chosen (Decisions
 pending).
@@ -26,11 +12,11 @@ destinations follow the containment and trust rules in [security.md](security.md
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
   because bypassing pdfmd is much faster. It is early alpha (0.5.93; one version for the Mac app, the Windows shell and
-  the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
+  the page, see AGENTS.md). The author has not worked in it yet: nothing new is built before they have tried it (2026-12-26). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
-  table; Cmd+Enter builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a result pane
-  beside the text (the page's live view, or the last PDF); syntax colours from ONE JSON table shared with the web page and Swift
+  table; Cmd+Enter builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a sidebar with the folder's
+  files and the outline; a result pane beside the text (the page's live view, or the last PDF); syntax colours from ONE JSON table shared with the web page and Swift
   (`gui/web/syntax/syntaxes.json`)); (2) the PDF VIEWER (PDFKit, sidebar pages/contents, auto-reload, as smooth as
   Skim on a 3,993-page file); (3) the HTML/SVG viewer; (4) the WEB STUDIO (WKWebView around `gui/web`, a project view
   with file tree, outline, tabs, live preview, backed by `pdfmd --serve`). Also the equation popup (menu-bar item and
@@ -52,7 +38,7 @@ destinations follow the containment and trust rules in [security.md](security.md
   - The HTTP layer can buffer request bytes or send `100 Continue` while handling headers. The Origin check requires a
     parseable URL, the HTTP scheme and the expected local authority; a failed check returns `origin` (403). A request
     target that cannot be parsed returns `request-target` (400) through the HTTP handler or the direct API.
-  - Studio checks open files on a timer and offers to keep dirty tabs or reload them. An empty folder offers to create its
+  - What another program changes in an open file is merged and marked ("Changes made by another program"). An empty folder offers to create its
     first file. When the ranking leaves a tie, Studio offers to choose the main file, which pins it (D207 #32). The ranking reads only canonical, in-project, regular UTF-8 files outside the API's private
     folders, and takes the front matter, the generated-file check and the modification time from one checked read.
 - The one-shot CLI accepts `--api POST /api/build` with a project file and an optional engine and wraps the JSON build
@@ -109,16 +95,15 @@ destinations follow the containment and trust rules in [security.md](security.md
   ("GUI kits", "Data-only themes"). Themes are data; kits that change the layout are code. "New project from a kit" is in
   [kits.md](kits.md).
 
-## 3. The Windows shell (built, not verified by hand)
-`gui/win/` holds a trial shell (WPF and WebView2, .NET 10, from PR #38, landed by cherry-pick with the contributor's
+## 3. The Windows shell
+`gui/win/` holds a thin shell (WPF and WebView2, .NET 10, from PR #38, landed by cherry-pick with the contributor's
 authorship, 3.35.66 to 3.35.70; the last two commits were written by Beam 1.0 and their trailers say so, D119). It is a
-thin shell around `pdfmd --serve`, not a port of the Swift app: the window is the page, with no toolbar or pane of its own.
-Build, the log and the PDF are the page's own: the page asks the window to run pdfmd and shows the PDF it names through
-`/api/raw`, by a host hook that only the Windows shell sets (3.35.80; the server's build job is to replace it with the same
-shape). The key that opens a folder is a setting of the shell. Every layout of the page has a way back without a native
+thin layer around `pdfmd --serve`, not a port of the Swift app: under the title bar the window is the page.
+Build, the log and the PDF are the page's own, and the server runs the build as in a browser (Colophon 0.5.65). The tabs stand in the
+title bar, which the shell draws in the page's colours; the page owns their list. The key that opens a folder is a setting of the shell. Every layout of the page has a way back without a native
 menu (3.35.81): the button of the open panel, or View, Sidebar, closes the sidebar, and focus mode says that Esc
 leaves it (setting `focusHint`, on) and can show a Leave button in the corner (setting `focusLeaveButton`, off, so nothing
-is drawn over the text). The shell is not in the wheel; the page's host hook is, and does nothing without the shell. It
+is drawn over the text). The shell is not in the wheel. It
 has its own README and checks (`colophon-win.exe --selftest` and `--smoke`). The page's own settings (layout, side panel,
 its settings rows) are kept between runs by the shell, because the page keeps them in browser storage and the storage
 belongs to the server's port, which is random at every start: the shell copies every change of an `app.` key into
@@ -147,13 +132,14 @@ attributes at save, wrong glyphs after a font update, the empty untitled documen
 ## 5. Product risks and audience (D150)
 Open and free, no monetisation; no public debut before 4.0 (D142); an audience, if any, goes through a stable Colophon
 Studio, so robustness comes before features. The author's personal wish is to replace CotEditor and Skim for their own
-writing: the plain mode can already be tried on real reports; the studio mode is not ready.
+writing. Whether Colophon does that is not known: the author has seen pictures and a few minutes of it, and has written nothing in it.
 
 ## 6. Open work
 The TODO lines of this file point at the headings below. What needs eyes on a screen is under "Checks by hand".
 
 ### The redesign
-Not built. Approved on 2026-12-24 and built in the steps under "Order of work"; details may still change while it is built.
+Partly built. Approved on 2026-12-24; of the steps under "Order of work" 1 to 9 are built, 8 without text notes, and 10 is settled. Paused on 2026-12-26
+until the author has tried it: what they find comes before anything below that is not built.
 
 **Why.** The author writes reports in CotEditor while an AI agent edits the same files, reads PDFs in Skim and marks them
 in Edge, and has never written a report in Colophon. The redesign has to win that work. It must also stay useful to
@@ -215,7 +201,7 @@ editor's preview pane already does. Nothing native is laid over the page.
 | Strip under the text | outside changes, or the problems of a failed build | only when there are any |
 | Status bar | lines, words, line; syntax, encoding, line ending | a setting |
 
-- Built on the Mac so far (Colophon 0.5.0, `EditorFrame.swift`): the bar with the file's name, its folder or the build state
+- Built on the Mac (Colophon 0.5.0, `EditorFrame.swift`): the bar with the file's name, its folder or the build state
   under it, Build (Stop while it runs; its menu has the whole document, the log and the exports) and the result button;
   text and result in the system's split view (`NSSplitViewController`), where a pane keeps its width and the text takes the
   rest. The sidebar (Colophon 0.5.2, `Sidebar.swift`): the files as pdfmd lists them and under them the outline, each part with
@@ -268,19 +254,18 @@ Built in Colophon 0.5.56, its Export As in 0.5.58.
 #### The main document stays
 Partly built (3.35.202, Colophon 0.5.59; the first-time line in 3.35.205, Colophon 0.5.61); a bare `pdfmd` does not follow the pin yet.
 - Colophon keeps the main document it opened the folder with, until the person chooses another one. A new file or a save changes nothing.
-  A bare `pdfmd` in a folder without a pin goes on taking the newest of equals. Open: should it pass over an empty file?
+  A bare `pdfmd` in a folder without a pin goes on taking the newest of equals. An empty file is to be passed over with a note (agreed; not built).
 - The setting `mainDocument`: `keep` (default), or `newest` (pdfmd's rule is asked again each time, as before).
 - Any readable Markdown file of the folder can be pinned: with the pin at its row in Files, or "Pin as the Main Document" in File and beside Build
   for the open file. A second time takes the pin away, and pdfmd's rule chooses anew. The pin stands above the setting and is remembered
   after Colophon is closed, in pdfmd's data folder (`studio/main/`, one file for each folder), never in the folder itself. When the pinned file is
   gone, the page says so once and the next one holds; when it comes back, it is the main document again.
 - `GET /api/project` says `mainPinned`, `mainByRule` (what pdfmd's rule takes now) and `mainPinLost`; `PUT` with `main` pins, with null it unpins.
-- A bare `pdfmd` follows the pin too. Not built; agreed on 2026-12-26 as the default, with a way to turn it off, so that a document written
-  in Colophon and then built from the terminal is the same one. Today the command does not know the pin. Open: its place in the ranking.
-  Proposed: a pin is the person's own word about this folder, so it comes before the whole ranking (`priority`, names, newest) and after
-  everything typed (`pdfmd NAME`, `--newest`, `--all`); it counts only in the very folder it was made for; the build says "pinned in Colophon", and
-  `--which` too; a pinned file that is gone is passed over with a note. Only a pin is shared: "the one the folder was opened with" ends with the
-  window. Naming the file (`pdfmd report`) stays the recommended way in any case.
+- A bare `pdfmd` follows the pin too, by default and with a way to turn it off (agreed on 2026-12-26; not built, today the command does not know the pin).
+  Its rank is the one it has in Colophon: after everything typed (`pdfmd NAME`, `--newest`, `--all`), before the whole ranking (`priority`, names, newest). It counts
+  only in the very folder it was made for; the build and `--which` say "pinned in Colophon"; a pinned file that is gone is passed over with a note. Only a
+  pin is shared: "the one the folder was opened with" ends with the window. Open: the name of the way out; `--ignore-colophon-pin` was thought too long, proposed
+  are `--no-pin` for one run and the key `follow-pin: false` for good. Naming the file (`pdfmd report`) stays the recommended way in any case.
 - What is not obvious is explained once to each person, the first time it matters: one line above the text, with a button that changes it and
   Got It, no window over the work. It stays with its file until a button is pressed; a notice about changes from outside goes before it. The
   sentence names the key in force, the person's own when they changed it, and the menu when there is none. Each line is a row of `HINTS` in
@@ -345,10 +330,10 @@ the lines, and asks for one of the versions where both changed the same lines.
 - A PDF that another engine made because the first one failed is a success with a strip: "Built with typst, because lualatex
   failed: ...", Go to Line, Show Log (built, 3.35.102: `notice` in the record; the Mac's strip in orange, the page above the
   PDF). Without it a formula that stands in the PDF as raw code passed as "Built".
-- Offering to pin the engine is wished for (the author); where and when is open, to be settled after the steps under way. What
-  exists: `pdfmd-options: {pdf-engine: typst}` in a document, the page's Build menu (until the page is closed), the Mac's
-  setting "pdfmd options for a build". A first idea: the orange strip and the Build menu offer "Always use Typst for this
-  document", which writes that key into the document's header.
+- Pinning the engine: drawn, not built, the author's answer is open. When another engine had to step in, the strip offers "Always Use Typst Here"; the Build
+  menu's engine list ends with "Always Use Typst for This Document". Both write `pdf-engine: typst` into the document's header, so the command line and other
+  people's machines follow it too. Once it stands there the list says "Typst (this document's)" and offers the way back. Today: `pdfmd-options: {pdf-engine: typst}`
+  written by hand, the Build menu's choice (until the page is closed), the Mac's setting "pdfmd options for a build".
 - Build is Cmd-Enter (Ctrl+Enter) in every window, with Shift the whole document; Cmd-R (Ctrl+R) reloads in every window
   (agreed; built on the Mac and in the page, Colophon 0.4.35). Every new key is chosen for both systems at once.
 - Build makes the file that is open, in the studio as in the Mac's editor window. For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
@@ -373,7 +358,8 @@ the lines, and asks for one of the versions where both changed the same lines.
 #### PDF viewing and markup
 "PDF annotations" below holds the file format and the traps; this adds the tools, after Edge's rather than Skim's
 (agreed).
-- Select, Highlight, Pen, Text, Eraser, four colours, Undo. Each tool remembers its colour.
+- Select, Highlight, Pen, Text, Eraser, colours, Undo. Each tool remembers its colour. The colours are the user's own: today the lists `pdfHighlightColors` and
+  `pdfPenColors` in the settings, written as `#RRGGBB`; wanted beside them in the bar is a free choice of colour (agreed; not built).
 - One highlighter: started on text it follows the letters, started anywhere else (a picture, a scan) it paints freely.
 - The eraser is a disc (`pdfEraserSize`, 16 pt across) that takes every whole mark it touches, on a click or while it is
   dragged, however fast; one drag is one undo step, and no tool selects text by the way. A text note is typed in place, without a box or a dialogue.
@@ -408,13 +394,15 @@ the lines, and asks for one of the versions where both changed the same lines.
   without it the browser jumps to the end of the page, and the highlighter would mark all of it.
 - Built (Colophon 0.5.84): Back and Forward after a link or a page's number (⌘[ and ⌘], Ctrl+[ and Ctrl+]; the same keys are Shift Left and Right in a text). On the page
   "Back to Page 1" stands over the pages at the lower left, once there is a way back: in the bar it would break the bar into two lines and move the pages.
-- Not built: text notes (they need the embedded font).
-- Open, the author's call: whether this viewer also takes the place of the browser's in the result pane.
+- Not built: text notes. Their font is embedded in the PDF: Noto Sans by default, fetched or shipped where it is missing, and a setting, as are size and colour (agreed,
+  2026-12-26). Letters and signs the font lacks (it has Cyrillic with the Kazakh letters; signs such as ≠ and ≈ are to be checked) come from a second font, never as empty boxes.
+- Open, the author's call: whether this viewer also takes the place of the browser's in the result pane, where the page shows the PDF of the last build. (Recommended:
+  yes. The same look everywhere, search and Back work there, and the place on the page can be kept after a build; the marking tools stay out, as the next build replaces that PDF.)
 
 #### A clean copy without the erased marks
-Not built, a proposal of 26 December 2026. File > Export a Clean Copy… would write the PDF anew without the marks that were erased, for giving it away; the
-original stays as it is. The first time somebody erases a mark the file already had, one line would say that it is hidden and not removed, and name this command.
-Open: whether the author wants it, and what writes the file (the server has no PDF library; the Mac has PDFKit, the page has pdf.js, which only adds).
+Not built, agreed on 2026-12-26. File > Export a Clean Copy… writes the PDF anew without the marks that were erased, for giving it away; the
+original stays as it is. The first time somebody erases a mark the file already had, one line says that it is hidden and not removed, and names this command.
+Open: what writes the file (the server has no PDF library; the Mac has PDFKit, the page has pdf.js, which only adds).
 
 #### Settings
 The same table and keys. The window gets a sentence in plain words per row instead of the command line's "1 = ...", a
@@ -422,7 +410,7 @@ search field, and the numbers behind an Advanced disclosure in each tab. The com
 
 Built on the Mac (Colophon 0.5.68): the pages stand in a list at the left with the search field over it, in place of eleven tabs, so the window keeps its size; "Performance"
 is gone, its numbers stand behind Advanced on the pages they belong to. `SettingsWords.swift` holds the sentences, the names in the menus, the groups and what counts as
-advanced. The colours of the line numbers and of the lines that another program changed have rows. Drawn and checked without a window; not yet seen on a screen.
+advanced. The colours of the line numbers and of the lines that another program changed have rows. Seen on the real screen on 26 December 2026.
 
 Built in the page (Colophon 0.5.70, for the browser, Windows and the Mac's studio window): the panel keeps its place at the side, where a change is seen at once in the text. It has
 the same search, sentences, named choices and Advanced as the Mac's window (`gui/web/js/settings.js`), two colour wells per role in place of a text field, and Restore Defaults on a page where
@@ -464,11 +452,11 @@ The author's five checks for the page redrawn and for the Settings window (26 De
 4. A last pass that only removes things.
 5. An empty state is never shown while something is still loading.
 
-#### To measure before building on it
+#### Measured
 - Step 4: the time from opening the sidebar to a filled one, with the server starting cold. Measured on 25 December 2026: 0.2 s
   to the server's address, 0.02 s to the list of files, 0.05 s for the login shell the app starts it in. So the server starts
   when the sidebar is first opened, not before.
-- Step 8: that pdf.js writes highlights, ink and text that Edge, Preview and PDFKit show, and what it adds to the wheel.
+- Step 8: measured, see "PDF viewing and markup"; pdf.js adds about 430 KB, compressed, to the wheel.
 - Step 10: a text control for Windows, measured on 25 December 2026 (a throwaway WPF program, .NET 10, Windows 10, a slow
   two-core PC, one run each; the 50 MB file is Markdown with 261,242 lines). No wrap / wrap; "one key" is not the same work
   in all three, so it ranks nothing:
@@ -491,8 +479,7 @@ The author's five checks for the page redrawn and for the Settings window (26 De
   measured again on the PC). Of the native controls AvalonEdit is the best one; its work per key at 50 MB is smaller than CodeMirror's, but it cannot
   open a very long line and opens big files more slowly. Decided: CodeMirror stays. Not measured: input methods (AvalonEdit has an open report on Korean, #437) and a real screen reader (#173).
 
-This replaces "Studio window of panels" and "Web studio polish" where they differ, and answers the GUI default under
-"Decisions pending": the page is the base, the native windows are optional.
+This replaces "Studio window of panels" and "Web studio polish" where they differ.
 
 ### Typing like CotEditor
 Built, Colophon 0.5.23 to 0.5.48; the commands in the last point below are agreed by nobody. It is the parity seen every
@@ -586,7 +573,8 @@ Built: on the page in Colophon 0.5.54, in the Mac's own editor in 0.5.55 (`Edito
 ### Menus and Help
 Partly built.
 - Built (Colophon 0.5.85): a Help menu, which holds macOS's own search over all menu rows and nothing else yet; Services, Show All and Bring All to Front.
-  Open: what else stands in Help (a page about the keys, pdfmd's guides).
+- Not built: the list of keys in Help (agreed on 2026-12-26), made from `commands.json` and the user's own changes. What else stands there waits for the
+  documentation site; the texts that `pdfmd --doc` shows (reference, recipes, agents) are the candidates.
 - Built: each kind of window has its own menus (editor, PDF, HTML, studio; Colophon 0.4.38).
 
 ### PDF viewer: links, layouts and Print
@@ -891,7 +879,12 @@ Text boxes and floating shapes come later, perhaps drawn by LibreOffice and crop
 survive).
 
 ### Pasting pictures and files
-Not built; the direction is agreed (2026-11-18).
+Not built; the direction is agreed (2026-11-18), a file beside the text. Open: its folder and its name.
+- Obsidian, with its settings untouched, puts `Pasted image 20260718230326.png` (the moment, to the second) into the vault's top folder and writes
+  `![[Pasted image 20260718230326.png]]`. pdfmd builds that form, by looking the name up; GitHub, Pandoc and most other programs show it as plain text.
+- Proposed, both settings: the folder (`images` beside the text by default) and the name (`{document}-{number}`, so `notes-1.png`; a pattern with the time gives
+  Obsidian's names). The link is `![](images/notes-1.png)`, which every program reads. In a folder that is an Obsidian vault, Obsidian's own
+  folder setting and `![[...]]` instead.
 - By default a paste writes an attachment file. The inline form is a reference-style data URI: `![cap][img1]` in the
   text and `[img1]: data:...` with its attributes at the end of the file.
 - Compression only when asked, for SVG, BMP and TIFF; SVG stays readable by default. BMP and TIFF become PNG on paste.
@@ -941,8 +934,8 @@ Partly built: the pickers in the status bar ("Typing like CotEditor").
   shell's server start first.
 
 ### Windows shell: what is left
-Not verified by hand. Try it on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin
-layout). The title bar has the colours of the page since Colophon 0.5.52. Run `gui-win.yml` once on GitHub (it has never run; it can be started by hand only once it is on `main`).
+Partly verified by hand (the settings panel, search, printing and marks in a PDF, selecting text; 26 December 2026). Left to try on screen: open a folder, edit, save, the
+close prompt, another program's changes, light and dark, a non-Latin layout. `gui-win.yml` has never run on GitHub: it can be started by hand only once it is on `main`.
 
 ### Untested edge cases in the Swift code
 Not verified. Touching selection ranges in LF-only text, a failed preview-cache removal that is never retried, editing
@@ -976,7 +969,8 @@ For features Colophon does not have yet (or has only from AppKit), these are the
 - Printing, scripting, file browser and inspector, settings, themes and key bindings.
 
 ### Checks by hand
-Everything here needs a real window; none is ticked. Work on scratch copies, restore any permission changed, say which
+Everything here needs a real window. On 26 December 2026 the PDF window, the Settings window, the menus, Insert, a build, the live view and the studio were
+clicked through (0.5.85); not seen in a window: 0.5.87 and later, the first-time line, an export, dark mode, merging, Print PDF… from a text. None of the lines below is ticked. Work on scratch copies, restore any permission changed, say which
 build was tried. They are run with computer use when the author says. Nothing has to be installed for them: a copy of
 `build.noindex/Colophon.app` with a bundle id of its own (signed again after the change) runs from any folder and keeps
 its settings apart from the real ones. Add a line here whenever a batch leaves a hand check.
@@ -1026,10 +1020,8 @@ a GUI". Whether they share one server and UI codebase is open (repos.md).
    2027-04-10). The generic candidates offered earlier were rejected (D207 #24); the author thinks of names like "pdfmd
    Studio"; it must be original and checked on GitHub and PyPI. The distribution name need not equal the command.
    Recommendation: choose before writing the docs wiki.
-2. The GUI default. Settled (D207): the native plain editor stays and the web UI is the project mode; `gui/` stays the
-   folder until the name is chosen; a source build now, a notarised cask later. A later direction, to be confirmed: the web
-   studio is the default GUI and the native editor and PDF viewer are opt-in kits, the JSON core stays in the core, and an
-   agent or CLI-only preset carries no GUI ([container.md](container.md), "GUI kits").
+2. The GUI default. Settled by the redesign: the page is the base, the native windows are optional; a source build now, a notarised cask later. An agent or
+   CLI-only preset carries no GUI ([container.md](container.md), "GUI kits").
 3. Settled (3.35.104): the page belongs to Colophon and lives in `gui/web`, the server `lib/pdfmd_serve` is core; both ship
    in the wheel.
 4. Do the three GUI plans share a server and UI codebase (section 7)?
