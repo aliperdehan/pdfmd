@@ -350,8 +350,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         view.pageBreakMargins = NSEdgeInsets(top: m.top, left: gutter, bottom: m.bottom, right: gutter)
         view.displayMode = PDFDisplayMode(rawValue: Settings.int("pdfDisplayMode")) ?? .singlePageContinuous
         view.interpolationQuality = PDFInterpolationQuality(rawValue: Settings.int("pdfInterpolation")) ?? .low
-        view.minScaleFactor = CGFloat(Settings.number("pdfZoomMinPercent")) / 100
-        view.maxScaleFactor = CGFloat(Settings.number("pdfZoomMaxPercent")) / 100
+        applyZoomLimits(view)
     }
 
     /// The sidebar's width: the one last dragged to, or the one the thumbnail width setting gives (the sidebar is as wide as a
@@ -392,10 +391,13 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         }
     }
 
-    /// PDFView forgets its zoom limits when it is given a document, so they are set again then.
-    private func applyZoomLimits() {
-        pdfView.minScaleFactor = CGFloat(Settings.number("pdfZoomMinPercent")) / 100
-        pdfView.maxScaleFactor = CGFloat(Settings.number("pdfZoomMaxPercent")) / 100
+    /// PDFView forgets its zoom limits when it is given a document, so they are set again then. Setting one, also to the value it has, ends "fit to the
+    /// width": that is put back.
+    private func applyZoomLimits(_ view: PDFView) {
+        let fits = view.autoScales
+        view.minScaleFactor = CGFloat(Settings.number("pdfZoomMinPercent")) / 100
+        view.maxScaleFactor = CGFloat(Settings.number("pdfZoomMaxPercent")) / 100
+        if fits { view.autoScales = true }
     }
 
     /// The first fit when a file is opened: the page's width, the whole page, or the page's real size.
@@ -455,7 +457,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         doc.delegate = self
         view.document = doc
         contents.use(doc, keepOpen: keepingPlace, levels: Settings.int("pdfContentsOpenLevels"))
-        applyZoomLimits()
+        applyZoomLimits(view)
         if keepingPlace {
             // The exact zoom first, the place next, and only then "fit to the width" again: PDFView works out a fitted zoom
             // after the document is set, and a place set before that moves when it lands (the view kept scrolling).

@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.210f — 2026-12-26 — Colophon 0.5.88
+
+Pre-edit state: commit `d07b21d9`.
+
+- Mac, PDF window: with Fit Width on, showing or hiding the sidebar (or any other change
+  of a setting) switched the fit off, so the page kept its old size and no longer followed
+  the window. PDFKit ends the fit whenever a zoom limit is set, also to the value it has,
+  and Colophon sets both at every change of a setting; the fit is put back now.
+- Tests: `--smoke-pdf` hides and shows the sidebar and looks at the fit and the zoom. Not
+  looked at in a window.
+
 ## v3.35.210e — 2026-12-26 — Colophon 0.5.87
 
 Pre-edit state: commit `58988335`.

@@ -117,6 +117,13 @@ enum PDFSmoke {
         check("fit page", view.scaleFactor > 0.1 && !view.autoScales, String(format: "%.3f", view.scaleFactor))
         c.fitWidth(nil)
         check("fit width follows the window (autoScales)", view.autoScales)
+        let narrow = view.scaleFactor, shownBefore = Settings.flag("pdfThumbnails")
+        Settings.set("pdfThumbnails", shownBefore ? 0 : 1)
+        spin(0.3)
+        check("the sidebar's coming or going leaves it fitted, and the page takes the new width", view.autoScales && abs(view.scaleFactor - narrow) > 0.01, "\(narrow) then \(view.scaleFactor)")
+        Settings.set("pdfThumbnails", shownBefore ? 1 : 0)
+        spin(0.3)
+        check("and back", view.autoScales && abs(view.scaleFactor - narrow) < 0.01, "\(view.scaleFactor)")
 
         // a file fitted to the width (how every file opens), in the middle of a page: a reload of the same file must not move it
         do {
