@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.210m — 2026-12-26 — Colophon 0.5.94
+
+Pre-edit state: commit `42732a99`.
+
+- Changed: the `#` of the 32 pixel logo leans with its sheet again and is a little soft, as in the
+  drawing first sent; it is placed so that its bars smear least. The bars of 3.35.194e lay level
+  and stuck out of the sign. The tile, the three sheets and the 24 pixel drawing stay.
+- Tests: `tests/test_brand.py`; six drawings side by side on light and dark, this one chosen by the
+  author. Not verified by hand: the icon in the Finder and the Dock.
+
 ## v3.35.210l — 2026-12-26 — Colophon 0.5.93
 
 Pre-edit state: commit `00f665ca`.
