@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.217b — 2026-12-26
+
+Pre-edit state: commit `33b94ad7`.
+
+- Two checks failed on GitHub's Macs only. `test_colophon_lost_edits` compiles a piece of the studio
+  with stand-ins for AppKit, and its `NSWorkspace` lacked `activateFileViewerSelecting`, which the
+  studio calls since a program or a script is only shown in the Finder.
+- `gui.yml` puts the checkout's `pdfmd` on the PATH: the check of Insert Image and Insert Table asks
+  a real `pdfmd --serve`, and that machine had none. Reproduced here with an empty shell set-up:
+  it fails without a pdfmd and passes with the one of the checkout.
+
 ## v3.35.217a — 2026-12-26
 
 Pre-edit state: commit `9408b0aa`.

@@ -41,7 +41,7 @@ class WKNavigationAction {
     var targetFrame: Frame? = Frame()
     init(_ url: String, _ kind: Kind) { request = URLRequest(url: URL(string: url)!); navigationType = kind }
 }
-class NSWorkspace { static let shared = NSWorkspace(); func open(_ url: URL) {} }
+class NSWorkspace { static let shared = NSWorkspace(); func open(_ url: URL) {}; func activateFileViewerSelecting(_ files: [URL]) {} }
 enum NSSound { static func beep() {} }
 class Studio {
     let web = WKWebView()

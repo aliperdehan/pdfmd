@@ -1,8 +1,8 @@
 # Colophon, the Mac app in gui/mac/: builds it as gui/mac/build.sh does (swift build -c release and the app bundle; nothing is launched or
 # installed) and runs its in-binary checks that never show a window. Started by hand, and on a pull request that changes gui/mac/; not part
 # of a release (publish.yml), as nothing of gui/mac/ ships in the wheel.
-# Left out: the checks that put a window on screen (--smoke-web, --smoke-tabs, --live-*) and the ones that need Pandoc, TeX or an installed
-# pdfmd (--smoke-studio, --smoke-live, --smoke-export, --smoke-cli, --smoke-build, --smoke-pdf); --smoke-pop skips its TeX renders when there is no TeX.
+# Left out: the checks that put a window on screen (--smoke-web, --smoke-tabs, --live-*) and the ones that need Pandoc or TeX
+# (--smoke-studio, --smoke-live, --smoke-export, --smoke-cli, --smoke-build, --smoke-pdf); --smoke-pop skips its TeX renders when there is no TeX.
 name: gui
 
 on:
@@ -31,7 +31,9 @@ jobs:
           set -euo pipefail
           app=build.noindex/Colophon.app/Contents/MacOS/pdfmdedit
           work="$RUNNER_TEMP/colophon"
-          mkdir -p "$work"
+          mkdir -p "$work/bin"
+          ln -s "$GITHUB_WORKSPACE/scripts/pdfmd" "$work/bin/pdfmd"      # Insert Image and Insert Table ask a real pdfmd --serve
+          export PATH="$work/bin:$PATH"
           "$app" --version
           printf '# Title\n\nSome *text*, `code` and $x^2$.\n\n```\nfence\n```\n' > "$work/small.md"
           "$app" --gen 1 "$work/gen.md"           # a generated document of 1 MB: the settings check jumps to its middle
