@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.209i — 2026-12-26 — Colophon 0.5.78
+
+Pre-edit state: commit `70ea7c38`.
+
+- Selecting text in a PDF stays where the pointer is. Past the end of a short line,
+  between two lines or beside the page the selection jumped to the end of the page (or,
+  dragged back to front, took the wrong end), so the highlighter could mark a whole page
+  by a small slip. An empty box now follows the end of the selection, as in pdf.js's own
+  viewer, and only the words can be selected, not the toolbar or the layers over the page.
+- Tests: two checks in the page's self-test, on an upright and on a turned page (332 ok in
+  Edge). With a real mouse in Edge: eleven drags, within a line, past its end, back to
+  front, over blank paper and off the page on every side; seven of them went wrong before.
+  Not tried by hand in the Mac's or the Windows window.
+
 ## v3.35.209h — 2026-12-26 — Colophon 0.5.77
 
 Pre-edit state: commit `327f4bcd`.

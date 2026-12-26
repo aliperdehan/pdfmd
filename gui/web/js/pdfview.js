@@ -84,7 +84,7 @@
       field.setAttribute("aria-label", `Page, 1 to ${pages.length}`); pageSays.replaceWith(field); field.select(); field.onblur = back;
       field.onkeydown = e => { if (e.key !== "Enter" && e.key !== "Escape") return; e.preventDefault(); e.stopPropagation(); const n = parseInt(field.value, 10); list.focus({ preventScroll: true }); back(); if (e.key === "Enter" && n) list.scrollTop = pages[Math.min(pages.length, Math.max(1, n)) - 1].box.offsetTop - 12; };
     }
-    function drop(p) { p.task?.cancel(); p.task = null; p.drawn = 0; p.canvas?.remove(); p.canvas = null; p.words?.cancel(); p.words = null; p.text.replaceChildren(); p.links.replaceChildren(); p.found.replaceChildren(); }
+    function drop(p) { p.task?.cancel(); p.task = null; p.drawn = 0; p.canvas?.remove(); p.canvas = null; p.words?.cancel(); p.words = null; p.text.replaceChildren(); p.links.replaceChildren(); p.found.replaceChildren(); p.blank = null; }
     // pdf.js leaves out of the drawing what its storage calls deleted: that is how an erased mark of the file goes from the page. It is read when the
     // drawing (or the saving) starts, so it holds only what that one is to know.
     function tell(entries) { const s = doc.annotationStorage; for (const [k] of [...s]) s.remove(k); entries.forEach((e, i) => s.setValue(ENTRY + i, e)); }
@@ -101,7 +101,7 @@
         const task = p.task = p.page.render({ canvas, viewport: v, transform: k === 1 ? null : [k, 0, 0, k, 0, 0], annotationMode: root.pdfjs.AnnotationMode.ENABLE_STORAGE });
         await task.promise; if (p.drawn !== key) return;
         p.canvas?.remove(); p.canvas = canvas; p.box.prepend(canvas); p.shown = new Set(gone.keys()); overlay(p);
-        if (!p.words) { p.words = new root.pdfjs.TextLayer({ textContentSource: p.page.streamTextContent(), container: p.text, viewport: p.page.getViewport({ scale: 1 }) }); await p.words.render(); showFound(p); await own(p); }
+        if (!p.words) { p.words = new root.pdfjs.TextLayer({ textContentSource: p.page.streamTextContent(), container: p.text, viewport: p.page.getViewport({ scale: 1 }) }); await p.words.render(); p.text.append(p.blank = el("div", { className: "blank" })); showFound(p); await own(p); }
       } catch (e) { if (p.drawn === key) p.drawn = 0; if (!/Cancel|Abort/.test(e.name || "")) console.warn(e); }
     }
     // What the file has on this page already: its marks, for the eraser, and its links.
@@ -163,6 +163,24 @@
         }
       }
     }
+
+    // ---- selecting text ----
+    // The pieces of a page's text lie apart from each other, and between them the browser takes the nearest one in the file's order, often the page's last. So while the
+    // text is selected an empty box fills the page, right behind (or before) the piece where the selection ends: over blank paper the end stays there. (After pdf.js's viewer.)
+    let held = false, before = null; const restful = () => { held = false; before = null; for (const p of near) if (p.blank) { p.text.append(p.blank); p.text.classList.remove("selecting"); } };
+    const gecko = /Firefox\//.test(navigator.userAgent);          // Firefox needs the box, but not that it moves
+    function selecting() {
+      const s = root.getSelection(); if (!held || !s?.rangeCount) return;
+      const range = s.getRangeAt(0); for (const p of near) if (p.blank) p.text.classList.toggle("selecting", range.intersectsNode(p.text));
+      if (gecko) return;
+      const start = before && (range.compareBoundaryPoints(Range.END_TO_END, before) === 0 || range.compareBoundaryPoints(Range.START_TO_END, before) === 0);          // the end that moves is the first one
+      let at = start ? range.startContainer : range.endContainer; if (at.nodeType === 3) at = at.parentNode;
+      if (!start && range.endOffset === 0) do { while (!at.previousSibling) { at = at.parentNode; if (!at || !list.contains(at)) return; } at = at.previousSibling; } while (!at.childNodes.length);
+      const p = pages.find(x => x.blank && x.text !== at && x.text.contains(at)); if (p && at !== p.blank) at.parentNode.insertBefore(p.blank, start ? at : at.nextSibling);
+      before = range.cloneRange();
+    }
+    list.addEventListener("pointerdown", e => { if (!e.button && e.target.closest?.(".textLayer")) { held = true; before = null; } });
+    document.addEventListener("selectionchange", selecting); document.addEventListener("pointerup", restful); document.addEventListener("pointercancel", restful);
 
     // ---- the marks over a page ----
     let way = null;
@@ -325,7 +343,7 @@
     return {
       box, ready, dirty, save, undo, zoom: step, setTool, find, next, askPage, get found() { return { hits, at, says: foundSays.textContent }; }, get tool() { return tool; }, get marks() { return [...marks.values()]; }, get chosen() { return chosen; }, get pages() { return pages; }, get scale() { return scale; }, canUndo: () => done.length > 0,
       shown() { if (doc) { resize(); nearby(); } },
-      close() { closed = true; clearTimeout(timer); clearTimeout(resize.t); document.removeEventListener("pointerup", outside); watch.disconnect(); pages.forEach(drop); doc?.destroy(); box.remove(); },
+      close() { closed = true; clearTimeout(timer); clearTimeout(resize.t); document.removeEventListener("pointerup", outside); document.removeEventListener("selectionchange", selecting); document.removeEventListener("pointerup", restful); document.removeEventListener("pointercancel", restful); watch.disconnect(); pages.forEach(drop); doc?.destroy(); box.remove(); },
     };
   }
   root.AppPdf = { open, load };
