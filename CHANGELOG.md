@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.215b — 2026-12-26 — Colophon 0.5.100
+
+Pre-edit state: commit `57a25b1e`.
+
+- **The right-click menu of the Mac's PDF window has the five page layouts of the View menu**,
+  "One beside the other" among them. PDFKit puts four of its own there; they changed that one
+  window only, were undone by the next change of a setting, and the ticks in the two menus
+  could differ. The PDF in the result pane of a text window keeps PDFKit's rows.
+- Tests: `--smoke-pdf` (the rows, one tick, PDFKit's rows gone, Next Page still there). Not
+  verified by hand.
+
 ## v3.35.215a — 2026-12-26 — Colophon 0.5.99
 
 Pre-edit state: commit `f3d9ba94`.

@@ -154,6 +154,30 @@ final class PagesView: PDFView {
         go(to: page)
     }
 
+    /// The page layouts, in the setting's order and words: the rows of View > Page Layout and of the right-click menu.
+    static func layoutRows() -> [NSMenuItem] {
+        guard let item = Settings.items.first(where: { $0.key == "pdfDisplayMode" }), case .choice(let values) = item.kind else { return [] }
+        return zip(values, SettingsWords.names[item.key] ?? []).map { value, name in
+            let row = NSMenuItem(title: name, action: #selector(PDFWindowController.setPageLayout(_:)), keyEquivalent: "")
+            row.tag = Int(value) ?? 0
+            return row
+        }
+    }
+
+    /// PDFKit's right-click menu has four layouts of its own, which change this window alone until the settings are read again and lack "One beside
+    /// the other": the five of the View menu take their place. A PDFKit that calls its rows otherwise gets them at the end.
+    private static let ownLayouts: Set = ["_setSinglePage:", "_setSinglePageScrolling:", "_setDoublePage:", "_setDoublePageScrolling:"]
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let menu = super.menu(for: event), window?.windowController is PDFWindowController else { return super.menu(for: event) }
+        let own = menu.items.filter { $0.action.map { Self.ownLayouts.contains(NSStringFromSelector($0)) } ?? false }
+        var at = own.first.map(menu.index(of:)) ?? menu.items.count
+        if own.isEmpty { menu.addItem(.separator()); at += 1 }
+        own.forEach(menu.removeItem)
+        for (i, row) in Self.layoutRows().enumerated() { menu.insertItem(row, at: at + i) }
+        return menu
+    }
+
     override func goToNextPage(_ sender: Any?) { beside ? turn(by: 1) : super.goToNextPage(sender) }
     override func goToPreviousPage(_ sender: Any?) { beside ? turn(by: -1) : super.goToPreviousPage(sender) }
 }

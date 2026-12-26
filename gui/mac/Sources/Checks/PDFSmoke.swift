@@ -417,6 +417,14 @@ enum PDFSmoke {
                 check("layout: \(row.title)", view.displayMode == mode && view.displayDirection == direction && ticked == [row.title] && seen && view.autoScales,
                       "mode \(view.displayMode.rawValue) \(view.displayDirection.rawValue), ticked \(ticked), page \(view.currentPage?.label ?? "none") of \(page?.label ?? "none") \(seen), fits \(view.autoScales) \(view.scaleFactor), the window's own \(view === c.pdfView)")
             }
+            if let e = NSEvent.mouseEvent(with: .rightMouseDown, location: view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil), modifierFlags: [], timestamp: 0,
+                                          windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0), let menu = view.menu(for: e) {
+                let layouts = menu.items.filter { $0.action == #selector(PDFWindowController.setPageLayout(_:)) }
+                let kits = menu.items.compactMap { $0.action.map(NSStringFromSelector) }.filter { $0.hasPrefix("_setSingle") || $0.hasPrefix("_setDouble") }
+                menu.update()
+                check("the right-click menu has the same five layouts, one ticked", layouts.map(\.title) == rows.map(\.title) && kits.isEmpty && layouts.filter { _ = c.validateMenuItem($0); return $0.state == .on }.count == 1
+                      && menu.items.contains { $0.action == #selector(PDFView.goToNextPage(_:)) }, menu.items.map(\.title).joined(separator: "|"))
+            } else { check("the right-click menu", false) }
             if let beside = rows.dropFirst().first, view.document?.pageCount ?? 0 > 3 {
                 c.setPageLayout(beside)
                 spin(0.3)
