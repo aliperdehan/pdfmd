@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.224a — 2026-12-26 — Colophon 0.5.118
+
+Pre-edit state: commit `759f21cf`.
+
+- Save in the page copes again with a page that has no project yet: the new question for
+  a text without a place (0.5.117) read the project before it was there. Only
+  `test_web` met it, on every system of GitHub; it was not run before the push.
+
 ## v3.35.224 — 2026-12-26 — --show-config and trusted files
 
 Pre-edit state: commit `10e96332`.

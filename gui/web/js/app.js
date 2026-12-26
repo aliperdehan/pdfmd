@@ -334,7 +334,7 @@
   // The text, when it is all there is: a plain editor window can take it as it is. null: there are pictures or other files, which need a place.
   window.appOnlyText = async () => { await saveAll(); S.project = await api.project(); return S.tabs.length === 1 && !file().view && S.project.tree.length === 1 ? S.editor.getText() : null; };
   async function save() {
-    if (S.project.unsaved) { askPlace(); return; }
+    if (S.project?.unsaved) { askPlace(); return; }
     const path = S.cur, f = file(); if (f?.pdf) { if (await f.pdf.save()) toast("Saved " + path); return; }
     if (!f || f.view) return;
     const text = f.text = S.editor.getText();
