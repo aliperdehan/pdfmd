@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.209c — 2026-12-26 — Colophon 0.5.72
+
+Pre-edit state: commit `5a676bd1`.
+
+- Words can be found in a PDF that is open in the page. Find, Find Next, Find Previous and
+  Use Selection for Find go to the PDF while one is in front (before, they searched the
+  text of the document behind it). Capitals and small letters are alike, a ligature is its
+  letters, a word divided at a line's end is whole. The pages are read from the one in the
+  window on; a thousand take about half a second. A PDF of pictures only says that it has
+  no text. What a match is stands in `gui/web/js/pdffind.js`.
+- A page by its number: a click on the number in the bar, or Go to Line (Command-L, Ctrl+L
+  on the page).
+- A very long PDF opened far from its first page (one of 1000 pages at page 976): the page
+  keeps its place when its size changes, and did so at the first layout too, when no page
+  had a size.
+- Tests: twelve checks in the page's self-test (304 ok in Edge), a file of a thousand
+  pages among them; its "turned page" is really turned now (the word that turns it was
+  never filled in). The rules of the search in `test_web`. Tried with 3, 12, 60 and 1000
+  pages, a turned page and a scan. Not verified by hand in the Mac's or the Windows
+  window.
+
 ## v3.35.209b — 2026-12-26 — Colophon 0.5.71
 
 Pre-edit state: commit `0b03c9b9`.

@@ -692,6 +692,30 @@ const plainOf = v => JSON.parse(JSON.stringify(v));
 
 
 @unittest.skipUnless(NODE and shutil.which("pandoc"), "needs node and Pandoc")
+@unittest.skipUnless(NODE, "needs Node.js")
+class WordsInAPdf(unittest.TestCase):
+    def test_a_match_is_what_a_person_reads(self):
+        """js/pdffind.js: where a query stands in the pieces that pdf.js gives, as [piece, letter, piece, letter]."""
+        code = r"""
+const assert = require("assert"); require(process.argv[1]);
+const {all} = globalThis.AppPdfFind, lines = (...text) => text.map(str => ({str, hasEOL: true}));
+const is = (items, query, ...places) => assert.deepStrictEqual(all(items, query), places, query);
+is(lines("One small paper"), "SMALL  Paper", [0, 4, 0, 15]);
+is(lines("The \ufb01rst hyphen-", "ated word"), "first hyphenated word", [0, 4, 1, 9]);
+is(lines("a well-", "known fact"), "well-known", [0, 2, 1, 5]);
+is(lines("a well-", "known fact"), "wellknown", [0, 2, 1, 5]);
+is(lines("Table 1-", "Results"), "1- results", [0, 6, 1, 7]);
+is(lines("\u049a\u0430\u0437\u0430\u049b  \u0442\u0456\u043b\u0456", "\u0436\u04d9\u043d\u0435"), "\u049b\u0430\u0437\u0430\u049b \u0442\u0456\u043b\u0456 \u0416\u04d8\u041d\u0415", [0, 0, 1, 4]);
+is(lines("aaaaa"), "aa", [0, 0, 0, 2], [0, 2, 0, 4]);
+is([{str: "foo"}, {str: " "}, {str: "bar", hasEOL: true}, {str: "", hasEOL: true}, {str: "baz"}], "foo bar baz", [0, 0, 4, 3]);
+is(lines("soft\u00adly"), "softly", [0, 0, 0, 7]);
+is(lines("a\u{1d499}b"), "xb", [0, 1, 0, 4]);
+is(lines("x y"), "  "); is(lines("x y"), ""); is([], "x"); is(lines("x"), "xx");
+"""
+        done = subprocess.run([NODE, "-e", code, str(WEB / "js" / "pdffind.js")], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+
 class LivePreview(unittest.TestCase):
     def test_reverting_to_original_renders_that_exact_source(self):
         script = r'''

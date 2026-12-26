@@ -155,7 +155,7 @@ is low priority.
 - [ ] Add dedicated calculator and kit syntaxes to Colophon’s shared JSON syntax table [colophon.md: Syntax table and syntax chooser]
 - [ ] Add `.hst` entry and kit previews in Colophon, and decide whether YAML needs a diagram preview [colophon.md: Previews of `.hst` and kit files]
 - [ ] Colophon: an inspector sidebar (document, outline, warnings), a syntax popup, a split editor with an outline popup in each pane [colophon.md: Inspector, syntax popup and split editor]
-- [ ] Colophon: text notes in a PDF, with an embedded font that has Cyrillic and Kazakh letters; find, print, a page by its number and moving a mark in the page's PDF viewer [colophon.md: PDF viewing and markup; PDF annotations]
+- [ ] Colophon: text notes in a PDF, with an embedded font that has Cyrillic and Kazakh letters; printing and moving a mark in the page's PDF viewer [colophon.md: PDF viewing and markup; PDF annotations]
 - [ ] Source jump: a click in the render opens the source line (SyncTeX, Typst's `typst-ide` jump, our own block map for other engines); later [colophon.md: Source jump]
 - [ ] Colophon: check that a login launch opens no untitled window (only a real login shows it); a non-activating equation popup (showing it may lift every editor window) [colophon.md: Equation popup; Checks by hand]
 - [ ] A `.calc` file kind: `::: {.calc file=NAME.calc}` imports it as it is and it works with the document like any calc block; a syntax map in Colophon, carried by `--merge` and `--check` [calc.md: The `.calc` file kind]

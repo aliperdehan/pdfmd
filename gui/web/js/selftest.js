@@ -739,10 +739,11 @@
     if (!coming) window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 0);         // a page that no window shows gets no frames, and pdf.js draws in them
     check("frames to draw in" + (coming ? "" : ": none here, a timer takes their place"), true);
     for (const turned of ["", "/Rotate 90"]) {
-      const content = "BT /F1 24 Tf 72 700 Td (Hello from a small paper) Tj ET", objects = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
-        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]${turned}/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>", `<</Length ${content.length}>>\nstream\n${content}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
-      let text = "%PDF-1.7\n"; const at = objects.map((o, i) => { const n = text.length; text += `${i + 1} 0 obj\n${o}\nendobj\n`; return n; }), xref = text.length;
-      text += `xref\n0 6\n0000000000 65535 f \n${at.map(n => String(n).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`;
+      const pdfOf = count => {
+        const content = "BT /F1 24 Tf 72 700 Td (Hello from a small paper) Tj ET", pages = Array.from({ length: count }, (_, i) => i + 5), objects = ["<</Type/Catalog/Pages 2 0 R>>", `<</Type/Pages/Kids[${pages.map(n => n + " 0 R").join(" ")}]/Count ${count}>>`,
+          `<</Length ${content.length}>>\nstream\n${content}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", ...pages.map(() => `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]${turned}/Contents 3 0 R/Resources<</Font<</F1 4 0 R>>>>>>`)];
+        let text = "%PDF-1.7\n"; const at = objects.map((o, i) => { const n = text.length; text += `${i + 1} 0 obj\n${o}\nendobj\n`; return n; }), xref = text.length;
+        return text + `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.map(n => String(n).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`; }, text = pdfOf(1);
       const file = Uint8Array.from(text, c => c.charCodeAt(0)), sent = [], room = document.createElement("div"), kept = {}, wait = async f => { for (let i = 0; i < 400 && !f(); i++) await sleep(25); return !!f(); };
       room.style.cssText = "position:fixed;inset:0;display:flex;z-index:99;background:#fff"; document.body.append(room);
       const pdf = AppPdf.open({ path: "small.pdf", bytes: async () => file.slice(), setting: k => (k === "autosaveDelayMs" ? 0 : S.settings[k]), toast() {}, changed() {}, openCopy() {}, reopen() {}, plain() {}, store: { get: (k, d) => kept[k] ?? d, set: (k, v) => { kept[k] = v; } },
@@ -762,13 +763,24 @@
       check("and one Undo brings them back", pdf.marks.length === 3); check("no tool moved the page", Math.abs(top() - page.top) < .5, top() + " / " + page.top);
       await pdf.save(); const s = sent[0] || { tail: "" };
       check("a save sends what follows the PDF's own bytes, and nothing of them", s.keep === file.length && s.hash === "h" && /\/Subtype *\/Highlight/.test(s.tail) && (s.tail.match(/\/Subtype *\/Ink/g) || []).length === 2 && /%%EOF\s*$/.test(s.tail) && !s.tail.includes("%PDF-") && !pdf.dirty(), s.tail.slice(0, 200));
+      { const bar = $(".pdfFind", pdf.box), field = $("input", bar), low = () => $$(".pdfFound i", pdf.box).map(n => n.getBoundingClientRect()), key = (k, more) => field.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...more }));
+        const hid = bar.hidden; pdf.find("a  SMALL paper"); await wait(() => /of/.test(pdf.found.says)); const w = words.getBoundingClientRect(), f = low()[0];
+        check("words are found in a PDF, in any case, and marked where they stand", hid && !bar.hidden && pdf.found.says === "1 of 1" && !!f && f.left > w.left - 6 && f.right < w.right + 6 && f.top > w.top - 6 && f.bottom < w.bottom + 6 && (turned ? w.bottom - f.bottom < 2 && f.top > w.top + 20 && f.height < w.height * .7 : f.left > w.left + 20 && w.right - f.right < 2 && f.width < w.width * .7), pdf.found.says + JSON.stringify([f, w]));
+        field.value = "l"; field.oninput(); await wait(() => pdf.found.says === "1 of 4"); key("Enter"); const two = pdf.found.says; key("Enter", { shiftKey: true }); key("Enter", { shiftKey: true }); check("Enter goes on, with Shift back, and round the end", two === "2 of 4" && pdf.found.says === "4 of 4" && $$(".pdfFound .now", pdf.box).length === 1, two + pdf.found.says);
+        field.value = "qqzz"; field.oninput(); await wait(() => pdf.found.says === "Not found"); check("... and says when there is none", pdf.found.says === "Not found" && !low().length); key("Escape"); check("Esc closes it", bar.hidden && !low().length); }
+      { const says = $(".pageNo", pdf.box); says.click(); const field = $("input.pageNo", pdf.box); field.value = "7"; field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); check("a click on the page's number asks for one", says.isConnected && !field.isConnected && says.textContent === "1 / 1", says.textContent); }
       const pane = $(".pdfPages", pdf.box); check("at the width of the window no page needs a bar below it", pane.scrollWidth <= pane.clientWidth, pane.scrollWidth + " / " + pane.clientWidth);
       const stray = $$("body > canvas").filter(c => c.getClientRects().length); check("what pdf.js measures letters in takes no room in the page", !stray.length, stray.length);
       const wide = pdf.scale; pdf.zoom(1); check("Larger is larger", pdf.scale > wide); pdf.zoom(1); pdf.zoom(1); pane.scrollLeft = 60; pane.scrollTop = 60;
       { const b = $(".pdfPage", pdf.box), v = pane.getBoundingClientRect(), x = v.left + v.width * .6, y = v.top + v.height * .6, place = () => { const r = b.getBoundingClientRect(); return [(x - r.left) / r.width, (y - r.top) / r.height]; }, was = place(), old = pdf.scale;
         pane.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -40, clientX: x, clientY: y })); const now = place();
         check("Ctrl and the wheel zoom at the pointer", pdf.scale > old && Math.abs(now[0] - was[0]) < .004 && Math.abs(now[1] - was[1]) < .004, JSON.stringify([was, now, old, pdf.scale])); }
-      pdf.close(); room.remove();
+      pdf.close();
+      if (!turned) {          // a thousand pages: the first one is in front, and a match far below is gone to
+        const many = Uint8Array.from(pdfOf(1000), c => c.charCodeAt(0)), long = AppPdf.open({ path: "long.pdf", bytes: async () => many, setting: k => S.settings[k], toast() {}, changed() {}, store: { get: (k, d) => d, set() {} }, api: { pdfState: async () => null } });
+        room.append(long.box); await long.ready; long.shown(); await sleep(150); const first = $(".pageNo", long.box).textContent; long.find("paper"); await wait(() => /1000$/.test(long.found.says)); long.next(-1); await wait(() => $(".pageNo", long.box).textContent.startsWith("1000"));
+        check("a PDF of a thousand pages opens at its first, and the search goes to its last", first === "1 / 1000" && long.found.says === "1000 of 1000" && $(".pageNo", long.box).textContent === "1000 / 1000", first + ", " + long.found.says + ", " + $(".pageNo", long.box).textContent); long.close(); }
+      room.remove();
     }
     window.requestAnimationFrame = frames;
   } catch (e) { check("no exception", false, e && e.stack || String(e)); }
