@@ -1,5 +1,34 @@
 # Changelog — pdfmd.py
 
+## v3.35.223 — 2026-12-26 — the studio without a folder — Colophon 0.5.117
+
+Pre-edit state: commit `3452ee07`.
+
+- **The studio opens without a folder.** Switch to Studio on a text that was never saved
+  asked for a folder first. It now opens at once with the text; live view, Build and
+  pictures work from the start. The first Save opens the system's panel with the title as
+  the name, and the same window goes on in the folder chosen. An unsaved text no longer
+  becomes a tab of the project that the studio was last on.
+- Closing and quitting ask. Don't Save takes the text away; an empty one goes without a
+  question. A text that was open when Colophon crashed opens again at the next start.
+  Switch back to a plain window: the text is unsaved there as before; with pictures it
+  asks for its place first.
+- **`pdfmd --serve-new`**, which it uses: the text waits as `untitled.md` in a folder of
+  its own in pdfmd's data folder (`studio/unsaved/`), never in a cloud. The JSON line names
+  the `folder`; `/api/project` says `unsaved: true`.
+- **`pdfmd --api POST /api/unsaved '{"file": "/full/path/report.md"}'`**, from that folder,
+  copies the text with the pictures, tables and other texts put in; what a build made,
+  backups and empty texts stay behind. Nothing there is written over, except the text
+  itself with `"replace": true`: a picture whose name is taken gets a number, also in the
+  links of the text. A copy that breaks off half way is taken back. Over HTTP it is
+  refused: it writes outside the project, and the page shows other people's text.
+  `DELETE /api/unsaved` takes the folder away, and refuses for any other project.
+- Left out: the Windows shell. The undo steps end at the first save.
+- Tests: `test_serve.Unsaved` and `CommandLine` with a real server; the page's self-test;
+  `--smoke-unsaved` (new, also on GitHub): first save, a taken picture name, closing,
+  quitting, a crash, back to a plain window. Not verified by hand on the screen: the
+  save panel and the question at closing.
+
 ## v3.35.222 — 2026-12-26 — .tsv blocks
 
 Pre-edit state: commit `965704f9`.

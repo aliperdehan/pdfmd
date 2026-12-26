@@ -522,7 +522,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.UNCLOSED_CLI["mode"] = args.unclosed_comment
     core.GFM_CLI.update({"scripts": args.gfm_scripts, "math": args.gfm_math})
     core.ASCII_CLI["missing"] = args.ascii_missing
-    if args.serve is not None:
+    if args.serve is not None or args.serve_new:
         raise SystemExit(core.serve_command(args))
     if args.api is not None:
         raise SystemExit(core.api_command(list(args.api), profile=args.profile))

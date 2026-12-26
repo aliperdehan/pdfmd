@@ -310,7 +310,31 @@
     S.tabs = (last?.open || []).filter(path => S.files[path]);
     return S.tabs.includes(last?.front) ? last.front : S.tabs[0];
   }
+  // A text that has no place yet (`pdfmd --serve-new`) is kept in a folder of its own. Its first save asks where it belongs: the native window has the system's
+  // panel, has pdfmd copy the text and what was put in, and this window goes on there (appMoved).
+  const homeless = () => !!S.project?.unsaved && (S.project.tree.some(t => !S.files[t.name]) || S.tabs.some(p => S.files[p]?.view || (p === S.cur ? S.editor.getText() : S.files[p].text).trim()));
+  // What the panel proposes: the title of the text, without what no system takes in a file name (which is 255 bytes long at most).
+  function proposedName(path, text) {
+    const front = /^---\n([\s\S]*?)\n(?:---|\.\.\.)(?:\n|$)/.exec(text), titled = front && /^title:[ \t]*(\S.*)$/m.exec(front[1]), head = /^#[ \t]+(\S.*)$/m.exec(front ? text.slice(front[0].length) : text);
+    let name = (titled || head || ["", ""])[1].replace(/^(["'])(.*)\1$/, "$2").replace(/[ \t]*\{[^{}]*\}[ \t]*$|[ \t]+#+$/g, "").replace(/[*_`$]/g, "").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").replace(/^[ .]+|[ .]+$/g, "");
+    while (new TextEncoder().encode(name).length > 200) name = name.replace(/\s*\S*$/, "") || Array.from(name).slice(0, 50).join("");
+    return name ? name + /\.[^.]*$|$/.exec(path)[0] : path;
+  }
+  function askPlace() {
+    if (window.NATIVE) window.NATIVE.post({ type: "place" });
+    else toast("This text has no place yet. It is kept in " + S.project.root + ".", 6000);
+  }
+  // The native window asks before its panel: everything is written to the folder first. {path, name}: the text the panel is about, or null when something could not be written.
+  window.appPlace = async () => {
+    await saveAll();
+    if (!S.tabs.length || anyDirty()) return null;
+    const path = file()?.view ? S.tabs.find(p => !S.files[p].view) || S.tabs[0] : S.cur;
+    return { path, name: S.files[path].view ? path : proposedName(path, S.files[path].text) };
+  };
+  // The text, when it is all there is: a plain editor window can take it as it is. null: there are pictures or other files, which need a place.
+  window.appOnlyText = async () => { await saveAll(); S.project = await api.project(); return S.tabs.length === 1 && !file().view && S.project.tree.length === 1 ? S.editor.getText() : null; };
   async function save() {
+    if (S.project.unsaved) { askPlace(); return; }
     const path = S.cur, f = file(); if (f?.pdf) { if (await f.pdf.save()) toast("Saved " + path); return; }
     if (!f || f.view) return;
     const text = f.text = S.editor.getText();
@@ -1161,13 +1185,13 @@
     S.tabs = others; renderTabs(); return true;
   };
   // The native window hands over the text of an unsaved new file: a new tab of the project that holds it (unsaved, so the dot shows).
-  window.appAdopt = async text => { try { await newFile(); S.editor.replaceSelection(text, false); return true; } catch (e) { toast("Could not take the text over: " + (e.message || e)); return false; } };
+  window.appAdopt = async text => { try { if (!(S.project.unsaved && file() && !file().view && !S.editor.getText())) await newFile(); S.editor.replaceSelection(text, false); return true; } catch (e) { toast("Could not take the text over: " + (e.message || e)); return false; } };
   // The native window saves the current file before it leaves for the plain editor: {saved: the file has nothing unsaved now, dirty: some tab has}.
   window.appSave = async () => { await save(); const f = file(); return { saved: !f || S.editor.getText() === f.saved, dirty: anyDirty() }; };
   // The native window before the app quits: whether anything is unsaved now (the state it was told may be a key press late), and saving
   // every tab that has changes ({dirty: some tab still has them}: a save was refused, the window then keeps the app from quitting).
   // Lines that wait for a choice count as unsaved: the other program's version of them would go with the window. So does the text of a file that is gone.
-  window.appDirty = () => anyDirty() || S.tabs.some(p => S.files[p]?.lost || outsideOf(p).both || unsavedMarks(p));
+  window.appDirty = () => homeless() || anyDirty() || S.tabs.some(p => S.files[p]?.lost || outsideOf(p).both || unsavedMarks(p));
   const saveMarks = () => Promise.all(S.tabs.filter(unsavedMarks).map(p => S.files[p].pdf.save()));
   // The native windows call this before they close or quit: what the pause in the typing would save is saved now. true = something is left that only the person can settle.
   window.appSettle = async () => {
@@ -1204,6 +1228,21 @@
       saveSoon();                                   // what the old server could not take any more
     }
     return nativeState();
+  };
+  // The folder of a saved text takes over from the one it waited in: `names` says what each file is called there. The texts are read from the disk, where a link may
+  // have changed with the name of its picture; what was not taken along (a PDF that a build made) loses its tab.
+  window.appMoved = async (checkpoint, names) => {
+    const tabs = [];
+    for (const [old, was] of checkpoint.tabs) {
+      const path = names[old]; if (!path) continue;
+      if (was.view) { tabs.push([path, { view: was.view, text: "", saved: "", sel: 0, original: "" }, null, []]); continue; }
+      const text = asText((await api.readFile(path)).text);
+      tabs.push([path, { text, saved: text, original: text, sel: Math.min(was.sel || 0, text.length) }, api.fileVersion(path), []]);
+    }
+    S.project = await api.project();
+    const cur = names[checkpoint.cur] || (tabs[0] || [])[0];
+    if (cur) toast("Saved " + cur);
+    return window.appRestoreTabs({ cur, tabs });
   };
   async function saveAll() {
     for (const p of [...S.tabs]) {

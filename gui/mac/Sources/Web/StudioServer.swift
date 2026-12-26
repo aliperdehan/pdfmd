@@ -9,14 +9,15 @@ import Foundation
 final class StudioServer {
     struct Failure: Error { let message: String }
 
-    let folder: URL
+    /// The project's folder. For a text without a place yet it is pdfmd that makes one (`--serve-new`) and names it when it says where it listens.
+    private(set) var folder: URL?
     private var process: Process?
     private var stopped = false
     private let guardProcess = NSLock()
     /// The shell that was started (kept after `stop`, for the self-test).
     private(set) var lastPid: pid_t?
 
-    init(folder: URL) { self.folder = folder }
+    init(folder: URL?) { self.folder = folder }
 
     /// The project folder of a file: its own folder, or the folder above it when it sits in `parts/` (pdfmd builds a file of `parts/` as a part
     /// of the report beside that folder).
@@ -31,13 +32,13 @@ final class StudioServer {
         return whole.hasPrefix(head) ? String(whole.dropFirst(head.count)) : file.lastPathComponent
     }
 
-    /// The first loopback HTTP URL announced by pdfmd. The login shell may print other lines before it.
-    static func announced(in text: String) -> URL? {
+    /// The first loopback HTTP URL announced by pdfmd, and the folder where it says one. The login shell may print other lines before it.
+    static func announced(in text: String) -> (url: URL, folder: URL?)? {
         for line in text.split(whereSeparator: \.isNewline) where line.hasPrefix("{") {
             if let data = line.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let s = o["url"] as? String, let u = URL(string: s),
                u.scheme?.lowercased() == "http", let host = u.host?.lowercased(),
-               ["127.0.0.1", "::1", "[::1]", "localhost"].contains(host) { return u }
+               ["127.0.0.1", "::1", "[::1]", "localhost"].contains(host) { return (u, (o["folder"] as? String).map { URL(fileURLWithPath: $0) }) }
         }
         return nil
     }
@@ -58,12 +59,12 @@ final class StudioServer {
     private func launch(command: String, exited: @escaping (Int32) -> Void, done: @escaping (Result<URL, Failure>) -> Void) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        p.arguments = ["-lic", #"eval "$PDFMD_CMD --serve \"\$@\"""#, "pdfmd", folder.path]
+        p.arguments = folder.map { ["-lic", #"eval "$PDFMD_CMD --serve \"\$@\"""#, "pdfmd", $0.path] } ?? ["-lic", #"eval "$PDFMD_CMD --serve-new""#]
         var env = ProcessInfo.processInfo.environment
         env["PDFMD_CMD"] = command
         env["PDFMD_SERVE_PARENT"] = String(ProcessInfo.processInfo.processIdentifier)   // pdfmd stops when this process is gone
         p.environment = env
-        p.currentDirectoryURL = folder
+        p.currentDirectoryURL = folder ?? FileManager.default.temporaryDirectory
         let out = Pipe(), err = Pipe()
         p.standardOutput = out
         p.standardError = err
@@ -81,7 +82,9 @@ final class StudioServer {
             let chunk = h.availableData
             guard !chunk.isEmpty else { return }
             lock.lock(); printed += String(decoding: chunk, as: UTF8.self); let text = printed; lock.unlock()
-            if let u = StudioServer.announced(in: text) { answer(.success(u)) }
+            guard let told = StudioServer.announced(in: text) else { return }
+            lock.lock(); if let own = told.folder { self.folder = own }; lock.unlock()
+            answer(.success(told.url))
         }
         err.fileHandleForReading.readabilityHandler = { h in
             let chunk = h.availableData

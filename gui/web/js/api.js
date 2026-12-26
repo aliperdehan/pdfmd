@@ -197,6 +197,7 @@
     fileIcons: async () => { try { const r = await fetch("fileicons.json"); return r.ok ? await r.json() : F.fileIcons; } catch { return F.fileIcons; } },      // the icons of the file list, the Mac's too
     lastTabs: () => call("GET", "/api/tabs"),                           // {open: [files], front}: what was open in this folder
     keepTabs: (open, front) => call("PUT", "/api/tabs", { open, front }),
+    dropUnsaved: () => call("DELETE", "/api/unsaved"),                  // a text without a place yet: its folder goes, when it was saved elsewhere or nobody wants it
     hints: async () => (await call("GET", "/api/hints")).seen,
     seeHint: id => call("PUT", "/api/hints", { seen: id }),             // null: none was read
     pdfState: p => call("GET", "/api/pdf?path=" + encodeURIComponent(p)),               // {size, hash, madeFrom}: madeFrom, the document whose build replaces it
@@ -244,7 +245,7 @@
   const demoBuilt = Object.create(null);
   const fixture = {
     project: () => later(F.project),                                   // GET /project
-    lastTabs: () => later({ open: [], front: null }), keepTabs: () => later({}),                         // the demo opens as it is
+    lastTabs: () => later({ open: [], front: null }), keepTabs: () => later({}), dropUnsaved: () => later({}),      // the demo opens as it is
     hints: () => later(store.get("hints", [])),                                                       // GET /hints: the first-time explanations this person has read
     pdfState: () => later(null), savePdf: () => later(null), copyPdf: () => later(null),       // /api/pdf: the demo keeps no marks
     seeHint: id => { store.set("hints", id ? [...store.get("hints", []), id] : []); return later({}); },  // PUT /hints {seen}

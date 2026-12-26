@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.116; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.117; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -463,7 +463,12 @@ Inserting:
 Larger:
 - Agreed (26 December 2026; its look may still change): one row at the top of the studio, not two: the sidebar button, the tabs, Insert, Build and the result button in it, Live and PDF in the head of the result. On the Mac it is the window's title
   bar, as the Windows shell already draws the tabs there.
-- Agreed (26 December 2026), not built: the studio opens without a folder. Today an unsaved text leads to a panel that asks for one. It opens at once with the text, and the first save asks where it belongs.
+- Partly built (3.35.223, Colophon 0.5.117): the studio opens without a folder, at once with the text, and the first save asks where it belongs. Before, an unsaved text led to a panel that asked for a folder.
+  - pdfmd (`lib/pdfmd_serve/unsaved.py`): `--serve-new` serves a new text from a folder of its own in the data folder, never in a cloud, so the live view, a build and pasted pictures work at once.
+    `--api POST /api/unsaved` copies the text and what was put in to its place; not over HTTP, since the page shows other people's text and must not write outside its folder. `DELETE /api/unsaved` takes the folder away.
+  - The Mac (`Web/Unsaved.swift`): Save opens the system's panel with the title as the name. The same window then goes on in the folder there, by the way that a restarted server takes (the undo steps end there).
+    Closing and quitting ask; Don't Save takes the folder away; a text that was open in a crash opens again at the next start. Back in a plain window the text is unsaved as before; with pictures it asks for its place first.
+  - Not built: the same in the Windows shell. A bare browser has no such panel and always starts in a folder.
 - The Mac's PDF window has no marking tools; they are in the studio's viewer. Agreed (26 December 2026): a switch in that window (Mark Up) between PDFKit, for reading, and our own viewer, which will grow more.
 - Agreed (26 December 2026): another file in the result's place, such as a manual or a book beside the text: Open Beside the Text in the file list. Only there, not in the sidebar. After our viewer is in the result pane.
 

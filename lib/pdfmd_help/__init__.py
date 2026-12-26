@@ -64,7 +64,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
              ("--crop", "--no-crop", "--crop-pad", "--crop-ignore-bottom", "--crop-page", "--image-dpi", "--image-quality",
               "--image-background", "--page-numbers", "--no-page-numbers", "--page-folder", "--no-page-folder")),
     "excerpts": ("local source records, citation resolution and detachment", ("--excerpts",)),
-    "serve": ("the local server and JSON API behind the web UI (for the Mac app, a browser, or your own tools)", ("--serve", "--api")),
+    "serve": ("the local server and JSON API behind the web UI (for the Mac app, a browser, or your own tools)", ("--serve", "--serve-new", "--api")),
     "cache": ("faster rebuilds", ("--cache", "--cache-location", "--cache-plots", "--clear-cache", "--cache-info", "--no-cache", "--seed-labels", "--seed-calc")),
     "setup": ("installing, configuring and checking pdfmd itself", (
         "--typst-dir", "--diagram-dir", "--emoji-dir",

@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
         }
         if waiting && paths.isEmpty { NSDocumentController.shared.newDocument(nil) }
+        if !launchedWithFiles, NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").count < 2 { WebStudioController.reopenUnsaved() }
         if CommandLine.arguments.contains("--web") { WebStudioController.open() }   // the web studio at launch (a Mac window around gui/web)
         NSApp.activate(ignoringOtherApps: true)
         PopController.shared.settingsChanged()   // the menu-bar icon and the shortcut, when the setting says so
@@ -162,14 +163,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// The mode switch (its key is the setting `keySwitchMode`): the window is REPLACED, not just another one raised.
     /// Plain text -> studio: the editor's file is saved and opened in the studio of its project (the file's folder, the one above for a file
-    /// of `parts/`), and the editor window closes. An unsaved new file has no folder: its text becomes a new unsaved tab of the studio's project
-    /// (the folder the studio was last on, else one the author picks), and the editor closes once the page has taken the text.
+    /// of `parts/`), and the editor window closes. An unsaved new file has no folder: its text opens in the studio as it is, whose first save
+    /// asks where it belongs (Unsaved.swift), and the editor closes once the page has taken the text.
     /// Studio -> plain text: the page saves the file it is on, which opens in an editor window, and the studio window closes.
     /// A PDF or HTML window is not converted: it only gets the studio of its folder beside it.
     @objc func switchMode(_ sender: Any?) {
         if let studio = NSApp.keyWindow?.windowController as? WebStudioController { backToPlain(from: studio); return }
         guard let doc = NSApp.keyWindow?.windowController?.document as? NSDocument else {
-            if let folder = rememberedStudioFolder() ?? pickStudioFolder() { WebStudioController.open(folder: folder) }
+            if let folder = rememberedStudioFolder() { WebStudioController.open(folder: folder) } else { WebStudioController.openUnsaved() }
             return
         }
         guard let editor = doc as? EditorDocument else {
@@ -205,16 +206,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return true
     }
 
-    /// The text of an unsaved new file goes to the studio as a new tab; the editor window closes when the page has it.
+    /// The text of an unsaved new file goes to a studio of its own; the editor window closes when the page has it.
     private func moveUntitledToStudio(_ doc: EditorDocument) {
         let text = doc.controller?.currentString() ?? doc.text
-        guard let folder = rememberedStudioFolder() ?? pickStudioFolder() else { return }
-        if text.isEmpty {
-            WebStudioController.open(folder: folder, done: { ok in AppDelegate.finishHandover(doc, sent: text, taken: ok) })
-            return
-        }
-        let studio = WebStudioController.open(folder: folder)
-        studio.adopt(text: text) { ok in AppDelegate.finishHandover(doc, sent: text, taken: ok) }
+        WebStudioController.openUnsaved(text: text) { ok in AppDelegate.finishHandover(doc, sent: text, taken: ok) }
     }
 
     /// The end of that hand-over. The editor window closes only when the studio took the text AND the window still holds that very text:
@@ -235,9 +230,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return false
     }
 
+    /// A text without a place goes back as it came, unsaved. One with pictures or other files needs a place first, where the plain window opens it.
+    static func plainWindow(from studio: WebStudioController) {
+        studio.onlyText { text in
+            guard let text else {
+                studio.askPlace(closing: true) { saved in
+                    guard saved, let file = studio.savedAt else { return }
+                    NSDocumentController.shared.openDocument(withContentsOf: file, display: true) { _, _, error in if let error { NSApp.presentError(error) } }
+                }
+                return
+            }
+            guard let doc = (try? NSDocumentController.shared.openUntitledDocumentAndDisplay(!Settings.checking)) as? EditorDocument else { return }
+            if doc.windowControllers.isEmpty { doc.makeWindowControllers() }
+            if !text.isEmpty, let view = doc.controller?.parts.textView, view.shouldChangeText(in: NSRange(location: 0, length: 0), replacementString: text) {
+                view.textStorage?.replaceCharacters(in: NSRange(location: 0, length: 0), with: text)
+                view.didChangeText()
+            }
+            guard (doc.controller?.currentString() ?? "") == text else { return }          // the studio keeps what did not arrive
+            studio.handedBack()
+        }
+    }
+
     /// Back from the studio: the page saves its file, the file opens in an editor window, the studio closes (it asks first when another
     /// tab of it has changes that are not saved).
     private func backToPlain(from studio: WebStudioController) {
+        if studio.unsaved { AppDelegate.plainWindow(from: studio); return }
         guard let url = studio.currentFileURL, FileManager.default.fileExists(atPath: url.path) else {
             if let w = AppDelegate.lastDocumentWindow() { w.makeKeyAndOrderFront(nil) } else { NSDocumentController.shared.newDocument(nil) }
             studio.window?.performClose(nil)

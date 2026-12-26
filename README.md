@@ -2119,6 +2119,12 @@ and a text over `serve-max-file-mb` (50 MB) is not opened (413); for both, 0 = n
 app sets it to its own process id), stops by itself when that process is gone (the app crashed), instead of idling on its port. A server
 started from a terminal, under `nohup` or by a script is not watched.
 
+`pdfmd --serve-new` does the same on a new text that has no place yet: `untitled.md` in a folder of its own in pdfmd's data folder
+(`studio/unsaved/`), which the JSON line names (`folder`). From that folder `pdfmd --api POST /api/unsaved '{"file": "/full/path/report.md"}'`
+copies the text to its place with the pictures, tables and other texts put in beside it, but not what a build made of it. A file that is there is
+never written over (`"replace": true` does it for the text itself): a picture whose name is taken gets a number, also in the text. The server refuses
+this request over HTTP, because it writes outside the project. `DELETE /api/unsaved` takes the folder away.
+
 The JSON is a public contract for other programs too, and `pdfmd --api METHOD PATH [JSON]` answers one request on stdout without a server
 (`JSON` may be `-` to read it from standard input; the exit status is 1 for an error answer):
 

@@ -134,7 +134,7 @@ is low priority.
 
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
 - [ ] A bare `pdfmd` follows Colophon's pin, `--no-pin` turns it off; it passes over an empty file with a note [colophon.md: The main document stays]
-- [ ] Colophon, from the author's first use: one row at the top, Mark Up in the PDF window, a start without a folder, a file beside the text; linking a table's original file in the Windows shell [colophon.md: What the first use showed]
+- [ ] Colophon, from the author's first use: one row at the top, Mark Up in the PDF window, a file beside the text; a start without a folder and linking a table's original file in the Windows shell [colophon.md: What the first use showed]
 - [ ] Colophon: "Always Use Typst Here" in the strip of the Mac's text window too [colophon.md: Build and its problems]
 - [ ] Colophon: Export a Clean Copy without the erased marks, with a hint once [colophon.md: A clean copy without the erased marks]
 - [ ] The smaller faults of the Mac editor and the server (file reads on the main thread) [colophon.md: Known faults]

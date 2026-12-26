@@ -49,7 +49,7 @@ FLAGS: dict[str, str | Omitted] = {
     "presentation": "options.presentation",
     "slide_level": Omitted("document", "the document's own slide-level:"),
     "newest": RUN, "include_never": RUN, "which": CMD,
-    "serve": CMD, "api": CMD,
+    "serve": CMD, "serve_new": CMD, "api": CMD,
     "batch": RUN, "report": RUN, "recursive": RUN, "out": RUN,
     "quiet": "options.chatter",
     "log": "options.log",

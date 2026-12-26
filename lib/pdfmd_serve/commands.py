@@ -163,6 +163,11 @@ def serve_live_filters(source: Path, metadata_files: list[Path]) -> Iterator[lis
                 ["-M", "pdfmd-live-verbose=true"] if core.VERBOSE_OUTPUT else [])
 
 
+def unsaved_place() -> Path:
+    """Where a text waits that nobody has saved yet, one folder for each (unsaved.py)."""
+    return core.data_root() / "studio" / "unsaved"
+
+
 def serve_core(folder: Path):
     """The JSON core of `--serve` and `--api` for the project folder ``folder`` (which becomes the working folder: pdfmd's
     discovery reads it)."""
@@ -170,6 +175,7 @@ def serve_core(folder: Path):
     from pdfmd_filters.hidden import preview_heading_ids
     from pdfmd_result.api import build_command
     from .core import MAX_FILE_MB, MAX_FILES
+    from .unsaved import is_unsaved
     options = core.config_options()         # read before the folder becomes the working one: the setup's own settings, not a project's
 
     def limit(name, default, scale=1):
@@ -203,7 +209,8 @@ def serve_core(folder: Path):
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
                 max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),
                 build_command=build_command, document_of=serve_document_of, pdf_of=serve_pdf_of, pins=core.data_root() / "studio" / "main",
-                hints=core.data_root() / "studio" / "hints.json", tabs=core.data_root() / "studio" / "tabs")
+                hints=core.data_root() / "studio" / "hints.json", tabs=core.data_root() / "studio" / "tabs",
+                unsaved=unsaved_place() if is_unsaved(unsaved_place(), folder) else None)
 
 
 def page_folder() -> Path:
@@ -217,8 +224,10 @@ def page_folder() -> Path:
 
 
 def serve_command(args) -> int:
-    """`pdfmd --serve [FOLDER]`: the local server of the web UI. One JSON line on stdout says where it is."""
-    folder = Path(args.serve or ".").expanduser()
+    """`pdfmd --serve [FOLDER]`: the local server of the web UI. One JSON line on stdout says where it is. `--serve-new`: on a new text that has
+    no place yet."""
+    from .unsaved import new_folder
+    folder = new_folder(unsaved_place()) if args.serve_new else Path(args.serve or ".").expanduser()
     if not folder.is_dir():
         print(f"--serve takes a folder (the project): {folder} is not one", file=sys.stderr)
         return 2
@@ -252,6 +261,21 @@ def _build_answer(project, raw, profile):
         return failure("path", str(error))
 
 
+def _keep_answer(folder: Path, raw) -> tuple[int, dict]:
+    """The first save of an unsaved text. Only here, not over HTTP: it writes outside the project."""
+    from .core import API_VERSION, ApiError, filesystem_error, parse_body
+    from .unsaved import is_unsaved, keep
+
+    try:
+        if not is_unsaved(unsaved_place(), folder):
+            raise ApiError(409, "saved", "this folder is a project of its own, not an unsaved text")
+        status, answer = 200, keep(folder.resolve(), parse_body(raw or b"") or {}, document_of=serve_document_of, write_bytes=core.atomic_write_bytes)
+    except (ApiError, OSError) as error:
+        error = filesystem_error(error) if isinstance(error, OSError) else error
+        status, answer = error.status, {"error": error.message, "code": error.code, **error.extra}
+    return status, {**answer, "api": API_VERSION}
+
+
 def api_command(words: list[str], *, profile=None) -> int:
     """`pdfmd --api METHOD PATH [JSON]`: answer from the working folder, as JSON or the requested source PDF on stdout.
     JSON may be `-` for standard input. Exit 1 when the answer is an error."""
@@ -268,7 +292,8 @@ def api_command(words: list[str], *, profile=None) -> int:
         answer = _build_answer(project, body, profile)
         print(json.dumps(answer))
         return 0 if answer["ok"] else 1
-    status, answer = project.handle(words[0], words[1], body)
+    keeps = words[0].upper() == "POST" and words[1].rstrip("/") == "/api/unsaved"
+    status, answer = _keep_answer(Path.cwd(), body) if keeps else project.handle(words[0], words[1], body)
     if not isinstance(answer, dict):
         with answer.file:
             answer.write_to(sys.stdout.buffer)

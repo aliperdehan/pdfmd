@@ -341,7 +341,7 @@ enum Smoke {
         Settings.set("keySwitchMode", nil); app.showCommands(for: "text")
         check("the setting removed: the default again", switchItem.keyEquivalent == "s")
         check("a file of parts/ belongs to the project above", StudioServer.projectFolder(of: URL(fileURLWithPath: "/x/LR8/parts/40-calculations.md")).path == "/x/LR8" && StudioServer.projectFolder(of: URL(fileURLWithPath: "/x/LR8/report.md")).path == "/x/LR8")
-        check("the server's JSON line is found among other output", StudioServer.announced(in: "Last login\nnoise {\n{\"api\": 1, \"url\": \"http://127.0.0.1:5/?t=a\"}\n")?.absoluteString == "http://127.0.0.1:5/?t=a")
+        check("the server's JSON line is found among other output", StudioServer.announced(in: "Last login\nnoise {\n{\"api\": 1, \"url\": \"http://127.0.0.1:5/?t=a\"}\n")?.url.absoluteString == "http://127.0.0.1:5/?t=a")
         print(failures == 0 ? "TABS SMOKE OK" : "TABS SMOKE FAILED (\(failures))")
         exit(failures == 0 ? 0 : 1)
     }

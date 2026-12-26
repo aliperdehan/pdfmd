@@ -472,6 +472,14 @@
       await window.appOpen(other); $("#buildMore").click(); check("the menu beside Build has it ticked", clickMenuHas("✓ Pin as the Main Document")); window.appCloseMenus();
       window.appCommand("file.pinMain"); await sleep(60); check("the command takes the pin away again", S.project.main === was && !S.project.mainPinned); await window.appOpen(cur); }
 
+    // a text that has no place yet: Save writes no file by itself but asks where, and the panel gets a name made of the title
+    { const cur = S.cur, was = S.editor.getText(), native = window.NATIVE, posted = [], pause = S.settings.autosaveDelayMs; S.settings.autosaveDelayMs = "0"; S.project.unsaved = true;
+      window.NATIVE = { post: m => posted.push(m.type) }; window.appCommand("file.save"); await sleep(60); window.NATIVE = native;
+      check("Save asks for the place of a text that has none", posted.includes("place") && window.appDirty(), posted.join());
+      const names = []; for (const text of ["# One *two*: a/b {#x}\n\nt\n", "---\ntitle: \"Pot & pan\"\n---\n\n# Other\n", "no title\n"]) { S.editor.setText(text, cur); names.push((await window.appPlace()).name); }
+      check("... and proposes the title as its name", names.join("|") === "One two- a-b.md|Pot & pan.md|" + cur, names.join("|"));
+      delete S.project.unsaved; S.editor.setText(was, cur); await window.appSaveAll(); S.settings.autosaveDelayMs = pause; }
+
     // the line that explains something once: it names the key in force, goes for good when it was read, and Settings brings it back
     { const box = $("#hint"), was = { project: window.api.project, build: window.api.build, seen: S.hintsSeen }, main = S.project.main, cur = S.cur, other = S.project.tree.find(n => n.kind === "markdown" && n.name !== main && !n.name.includes("/")).name, words = () => box.querySelector("span").textContent, press = label => [...box.querySelectorAll("button")].find(b => b.textContent === label).click(), whole = S.files[other]?.whole;
       const shown = () => !box.hidden && box.getClientRects().length === 1, mainStaysNow = async () => { window.appCommand("file.save"); await sleep(80); }; S.hintsSeen = []; await window.appOpen(other); S.files[other].whole = null; window.api.project = async () => ({ ...S.project, mainByRule: main }); await mainStaysNow();

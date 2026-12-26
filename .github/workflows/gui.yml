@@ -45,6 +45,7 @@ jobs:
           "$app" --smoke-sidebar ../../tests/fixtures/outline-cases.json
           "$app" --smoke-merge ../../tests/fixtures/merge-cases.json
           "$app" --smoke-outside
+          "$app" --smoke-unsaved                  # a text without a place, against a real pdfmd --serve-new
           "$app" --smoke "$work/small.md"
           "$app" --smoke-prefs "$work/gen.md"
           "$app" --smoke-untitled

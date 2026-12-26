@@ -451,6 +451,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="the web UI's local server for the project FOLDER (default: the working folder): 127.0.0.1, a random port, "
                              "a token. Prints one JSON line {api, url, port, token, root}; open the url. "
                              "/api/excerpts manages local excerpts; /api/source serves their PDFs. Live preview skips excerpt records and bibliography files outside the project. Stops with Ctrl-C")
+    parser.add_argument("--serve-new", action="store_true",
+                        help="like --serve, on a new text that has no place yet: it waits in a folder of its own in pdfmd's data folder "
+                             "(studio/unsaved/), which the JSON line names (folder). From there, --api POST /api/unsaved "
+                             "'{\"file\": \"/full/path/report.md\"}' copies the text and what was put in to its place")
     parser.add_argument("--api", nargs="+", metavar="METHOD PATH [JSON]",
                         help="one request of the web UI's API for the project in the working folder, on stdout: "
                              "`pdfmd --api GET /api/project`, `pdfmd --api GET '/api/file?path=report.md'`, "

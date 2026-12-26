@@ -344,7 +344,7 @@ class Core:
                  heading_ids: Optional[Callable] = None,
                  max_files: int | None = None, max_file_bytes: int | None = None,
                  build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pdf_of: Optional[Callable] = None, pins: Path | None = None, hints: Path | None = None,
-                 tabs: Path | None = None):
+                 tabs: Path | None = None, unsaved: Path | None = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -371,6 +371,7 @@ class Core:
         self.session_hints: list[str] = []
         self.tabs = tabs                        # the folder that remembers the files that were open in each project; None: until the server ends
         self.session_tabs: dict = {}
+        self.unsaved = unsaved                  # the place of the texts that nobody has saved yet, when this folder is one of them (unsaved.py)
         self.opened_main: str | None = None     # the main document since the folder was opened
         self.opened_why = ""
 
@@ -542,10 +543,25 @@ class Core:
         ranked, pinned = self._ranked(), self._pinned()
         main, why, candidates = self._main(query.get("main") == "newest", ranked)
         tree, cut = self.tree()
-        return 200, {"name": self.root.name, "root": self.display(self.root), "main": main, "mainWhy": why,
+        from .unsaved import NAME
+        return 200, {"name": NAME if self.unsaved else self.root.name, **({"unsaved": True} if self.unsaved else {}), "root": self.display(self.root), "main": main, "mainWhy": why,
                      "mainPinned": main is not None and main == pinned, "mainByRule": ranked[0], **({"mainPinLost": pinned} if pinned and not self._there(pinned) else {}),
                      "mainCandidates": candidates, "discovered": self.discover(self.root, self.root / main if main else None),
                      "tree": tree, **({"treeTruncated": self.max_files} if cut else {})}
+
+    def drop_unsaved(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`DELETE /api/unsaved`: takes the folder of an unsaved text away, with what was remembered of it. Any other folder is refused."""
+        from .unsaved import drop
+        with self.lock:
+            if self.job is not None:
+                self.job.stop()
+            if self.unsaved is not None and Path.cwd().resolve() == self.root:
+                os.chdir(self.unsaved)          # Windows removes no folder that is a program's working one
+            drop(self.unsaved or self.root, self.root)
+            for file in (self._pin_file(), self._folder_file(self.tabs)):
+                if file is not None:
+                    file.unlink(missing_ok=True)
+        return 200, {"dropped": True}
 
     def choose_main(self, query: dict, body: dict) -> tuple[int, dict]:
         """`PUT /api/project {main}` pins a document of the project (`is_document`) as its main one; null takes the pin away, and pdfmd's rule chooses anew."""
@@ -1049,6 +1065,7 @@ ROUTES: dict = {
     ("POST", "/api/attach"): Core.attach,
     ("GET", "/api/tabs"): Core.read_tabs,
     ("PUT", "/api/tabs"): Core.keep_tabs,
+    ("DELETE", "/api/unsaved"): Core.drop_unsaved,
     ("GET", "/api/hints"): Core.read_hints,
     ("PUT", "/api/hints"): Core.see_hint,
     ("POST", "/api/render"): Core.render,

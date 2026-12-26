@@ -46,15 +46,23 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     var failure: String?
     /// The URL the page was loaded from, once the server has answered.
     var pageURL: URL?
-    private var closed = false
-    private var ready = false
-    private var restarting = false
+    private(set) var closed = false
+    private(set) var ready = false
+    var restarting = false
+    /// The text has no place yet, and how it gets one (Unsaved.swift).
+    var unsaved = false
+    var placing = false
+    var moving: Move?
+    var savedAt: URL?
+    var failedPlace: String?
+    /// The answer to the panel that asks where a text belongs, for the checks.
+    var placeAnswer: ((String) -> URL?)?
     private var recentRestarts: [TimeInterval] = []
     private var restoringTabs = false
     private var replacement: (web: WKWebView, url: URL)?
     private var pendingReady: [(Bool) -> Void] = []
     private var startupDeadline: DispatchWorkItem?
-    private var serveCommand: String?
+    private(set) var serveCommand: String?
     private var settingsWatch: NSObjectProtocol?
     private var look: WindowLook?
 
@@ -110,13 +118,15 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         controller.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys()); window.__colophonColours = \(Palette.forPage()); window.__colophonKept = \(Kept.script)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
-    convenience init(hash: String = "", folder: URL? = nil, file: String? = nil, serveCommand: String? = nil) {
-        let web = Self.makeWeb(project: folder != nil)
+    convenience init(hash: String = "", folder: URL? = nil, file: String? = nil, serveCommand: String? = nil, unsaved: Bool = false) {
+        let web = Self.makeWeb(project: folder != nil || unsaved)
         self.init(web: web)
         attach(to: web)
-        if let folder {
+        if folder != nil || unsaved {
             self.folder = folder
-            web.loadHTMLString("<body style='font:15px -apple-system;padding:2em;color:gray'>Starting <code>pdfmd --serve</code> for \(Self.escaped(folder.lastPathComponent))…</body>", baseURL: nil)
+            self.unsaved = unsaved
+            let name = unsaved ? "a new text" : folder?.lastPathComponent ?? ""
+            web.loadHTMLString("<body style='font:15px -apple-system;padding:2em;color:gray'>Starting <code>pdfmd --serve</code> for \(Self.escaped(name))…</body>", baseURL: nil)
             self.serveCommand = serveCommand
             startServer(firstFile: file)
         } else if let root = WebStudioController.webRoot() {
@@ -186,8 +196,8 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
     }
 
-    private func startServer(firstFile: String? = nil) {
-        guard let folder else { return }
+    func startServer(firstFile: String? = nil) {
+        guard folder != nil || unsaved else { return }
         let s = StudioServer(folder: folder)
         server = s
         let wait = Settings.number("studioServerTimeout")
@@ -223,6 +233,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             guard let self, let s, self.server === s, !self.closed else { return }
             switch result {
             case .success(let url):
+                if self.unsaved, let own = s.folder { self.folder = own; Self.remember(own) }
                 if self.restarting {
                     let page = Self.makeWeb(project: true)
                     self.attach(to: page)
@@ -244,7 +255,19 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         }
     }
 
+    /// The studio of the folder that is set now takes over from the page that is shown, as after a restart.
+    func startAgain() {
+        restarting = true
+        ready = false
+        startServer()
+    }
+
     private func serverFailed(_ message: String) {
+        var message = message
+        if let moving {             // the text is where it was saved to, only its window did not come up again
+            moving.server?.stop(); self.moving = nil; restarting = false
+            message += "\n\nThe text is saved: \(savedAt?.path ?? "")"
+        }
         startupDeadline?.cancel()
         server?.stop()
         server = nil
@@ -269,7 +292,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         callbacks.forEach { $0(ok) }
     }
 
-    private func whenReady(_ done: @escaping (Bool) -> Void) {
+    func whenReady(_ done: @escaping (Bool) -> Void) {
         if closed || failure != nil { done(false) }
         else if ready { done(true) }
         else { pendingReady.append(done) }
@@ -352,6 +375,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         func next() {
             guard !queue.isEmpty else { done(true); return }
             let c = queue.removeFirst()
+            if c.unsaved { c.settleUnsaved { gone in if gone { next() } else { done(false) } }; return }
             c.askDirty { dirty in
                 guard dirty else { next(); return }
                 switch c.askQuit() {
@@ -376,7 +400,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
 
     private var projectName: String { (state["project"] as? String) ?? folder?.lastPathComponent ?? window?.title ?? "the studio" }
 
-    private func askQuit() -> QuitChoice {
+    func askQuit() -> QuitChoice {
         if let answer = quitAnswer { return answer }
         showWindow(nil); window?.makeKeyAndOrderFront(nil)
         let a = NSAlert()
@@ -407,6 +431,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         if m["type"] as? String == "keep" { if let name = m["key"] as? String, Kept.put(name, m["value"] as? String) { Self.giveScript(to: ucc) }; return }
         messages.append(m)
         if m["type"] as? String == "command", m["command"] as? String == "closeWindow" { window?.performClose(nil); return }      // Close Window, and Close Tab on the last tab
+        if m["type"] as? String == "place" { askPlace { _ in }; return }        // Save, for a text that has no place yet
         if m["type"] as? String == "print" {          // a web view cannot print a PDF; only a file of the folder is
             guard let folder, let window, let path = m["path"] as? String, let name = Self.projectFile(for: URL(fileURLWithPath: "/" + path), folder: folder, current: nil) else { return }
             PDFPrint.start(folder.appendingPathComponent(name), in: window)
@@ -458,13 +483,16 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
                 self.serverFailed("Could not collect the studio's unsaved tabs for the restart.")
                 return
             }
-            page.callAsyncJavaScript("return await window.appRestoreTabs(checkpoint)", arguments: ["checkpoint": checkpoint ?? NSNull() as Any], in: nil, in: .page) { [weak self, weak page] result in
+            let move = self.moving
+            page.callAsyncJavaScript(move == nil ? "return await window.appRestoreTabs(checkpoint)" : "return await window.appMoved(checkpoint, names)",
+                                     arguments: ["checkpoint": checkpoint ?? NSNull() as Any, "names": move?.names ?? [:]], in: nil, in: .page) { [weak self, weak page] result in
                 guard let self, let page, let replacement = self.replacement, replacement.web === page, !self.closed else { return }
                 guard case .success(let value) = result, let state = value as? [String: Any] else {
                     self.serverFailed("Could not restore the studio's open tabs after the restart.")
                     return
                 }
                 self.web.configuration.userContentController.removeScriptMessageHandler(forName: "colophon")
+                if let move { self.moving = nil; Self.takeAway(self.web, move.folder) { move.server?.stop() } }
                 self.web = page
                 self.pageURL = replacement.url
                 self.replacement = nil
@@ -472,7 +500,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
                 self.restarting = false
                 self.loaded = true
                 self.window?.contentView = page
-                self.window?.subtitle = "Studio server restarted"
+                self.window?.subtitle = move == nil ? "Studio server restarted" : ""
                 self.updateState(state)
                 self.markReady()
             }
@@ -646,6 +674,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
 
     /// Closing the window with unsaved changes asks first (the page would lose them without a word).
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if unsaved { settleUnsaved { _ in }; return false }
         guard (state["dirty"] as? Bool) == true else { return true }
         if let answer = dialogAnswer { return answer }
         // the page saves what it can first; the window closes by itself then, or asks
@@ -665,7 +694,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         }
         return false
     }
-    private var settling = false
+    var settling = false
 
     func windowWillClose(_ notification: Notification) {
         closed = true
@@ -674,6 +703,8 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         WebStudioController.all.removeAll { $0 === self }
         server?.stop()
         server = nil
+        moving?.server?.stop()
+        moving = nil
         replacement?.web.stopLoading()
         replacement?.web.configuration.userContentController.removeScriptMessageHandler(forName: "colophon")
         replacement = nil

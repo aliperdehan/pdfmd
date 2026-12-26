@@ -105,6 +105,7 @@ if let i = args.firstIndex(of: "--smoke-merge"), i + 1 < args.count { MergeSmoke
 if args.contains("--smoke-outside") { OutsideSmoke.run() }
 if let i = args.firstIndex(of: "--smoke-live"), i + 1 < args.count { LiveSmoke.run(args[i + 1]) }
 if args.contains("--smoke-cli") { CLISmoke.run(); exit(0) }
+if args.contains("--smoke-unsaved") { UnsavedSmoke.run() }
 if args.contains("--smoke-export") { ExportSmoke.run(); exit(0) }
 if args.contains("--smoke-studio") { StudioSmoke.run(); exit(0) }
 if args.contains("--smoke-html") { HTMLSmoke.run(); exit(0) }

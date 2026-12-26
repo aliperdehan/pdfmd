@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 import pdfmd as _pdfmd  # noqa: E402,F401  (binds the shared excerpt commands)
-from pdfmd_serve import API_VERSION, ApiError, Core, Server  # noqa: E402
+from pdfmd_serve import API_VERSION, ApiError, Core, Server, unsaved  # noqa: E402
 
 PANDOC = shutil.which("pandoc")
 WEB = ROOT / "gui" / "web"
@@ -808,6 +808,112 @@ class Handlers(Folder):
             with self.subTest(wide=encoding):
                 (self.root / "wide.txt").write_bytes(data)
                 self.assertEqual(self.get("/api/file?path=wide.txt&encoding=" + encoding)[1].get("text"), data.decode(encoding))
+
+
+class Unsaved(unittest.TestCase):
+    """A text that nobody has saved yet waits in a folder of its own, and its first save takes it and what was put in to the place chosen."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name).resolve()
+        self.place, self.home = self.base / "data" / "unsaved", self.base / "Thesis"
+        self.home.mkdir()
+        self.folder = unsaved.new_folder(self.place)
+
+    def put(self, name, data):
+        path = self.folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
+
+    def keep(self, document_of=lambda path: None, **body):
+        return unsaved.keep(self.folder, {"file": str(self.home / "report.md"), **body}, document_of=document_of, write_bytes=lambda path, data: path.write_bytes(data))
+
+    def refused(self, **body):
+        with self.assertRaises(ApiError) as caught:
+            self.keep(**body)
+        return caught.exception.code
+
+    def text(self, name="report.md"):
+        return (self.home / name).read_text(encoding="utf-8")
+
+    def test_the_text_goes_with_what_was_put_in(self):
+        self.put("untitled.md", "# A\r\n\n![](images/untitled-1.png) and [b](untitled-2.md)\n")
+        self.put("untitled-2.md", "back to [a](untitled.md), not my-untitled.md or untitled.md.txt\n")
+        self.put("untitled-3.md", "")
+        self.put("images/untitled-1.png", b"one")
+        for made in ("untitled.pdf", "untitled.docx", "untitled-2.html", "untitled.20260924-091500.md.bak", ".DS_Store"):
+            self.put(made, "made")
+        answer = self.keep()
+        self.assertEqual((answer["folder"], answer["file"]), (str(self.home), "report.md"))
+        self.assertEqual(answer["names"], {"untitled.md": "report.md", "untitled-2.md": "untitled-2.md", "images/untitled-1.png": "images/untitled-1.png"})
+        self.assertEqual(sorted(path.relative_to(self.home).as_posix() for path in self.home.rglob("*") if path.is_file()),
+                         ["images/untitled-1.png", "report.md", "untitled-2.md"], "not what a build made, a backup or an empty text")
+        self.assertEqual((self.home / "report.md").read_bytes(), (self.folder / "untitled.md").read_bytes(), "the bytes stay, each line end too")
+        self.assertEqual(self.text("untitled-2.md"), "back to [a](report.md), not my-untitled.md or untitled.md.txt\n")
+        self.assertTrue(self.folder.is_dir(), "it is only taken away when it is told so")
+
+    def test_nothing_there_is_written_over(self):
+        for name, data in (("images/a b.png", b"theirs"), ("images/same.png", b"same"), ("data/t.csv", b"x,y\n")):
+            (self.home / name).parent.mkdir(exist_ok=True)
+            (self.home / name).write_bytes(data)
+        self.put("untitled.md", 'one ![](images/a b.png) ![](images/a%20b.png) ![](images/same.png) ![](./images/a%20b.png)\n\n::: {.csv file="data/t.csv"}\n:::\n')
+        self.put("images/a b.png", b"mine")
+        self.put("images/same.png", b"same")
+        self.put("data/t.csv", b"1,2\n")
+        self.keep()
+        self.assertEqual(self.text(), 'one ![](images/a b-2.png) ![](images/a%20b-2.png) ![](images/same.png) ![](./images/a%20b-2.png)\n\n::: {.csv file="data/t-2.csv"}\n:::\n')
+        self.assertEqual([(self.home / name).read_bytes() for name in ("images/a b.png", "images/a b-2.png", "images/same.png", "data/t.csv", "data/t-2.csv")],
+                         [b"theirs", b"mine", b"same", b"x,y\n", b"1,2\n"])
+
+    def test_a_place_that_is_taken_or_wrong_is_refused(self):
+        self.put("untitled.md", "mine")
+        (self.home / "report.md").write_text("theirs", encoding="utf-8")
+        self.assertEqual(self.refused(), "exists")
+        self.assertEqual(self.text(), "theirs")
+        self.keep(replace=True)
+        self.assertEqual(self.text(), "mine")
+        for body, code in (({"file": "report.md"}, "body"), ({"file": ""}, "body"), ({"file": str(self.home / "no" / "x.md")}, "no_folder"), ({"file": str(self.home)}, "body"),
+                           ({"file": str(self.folder / "x.md")}, "body"), ({"path": "none.md"}, "no_file"), ({"path": "../../../Thesis/report.md"}, "outside")):
+            self.assertEqual(self.refused(**body), code, body)
+
+    def test_a_save_that_breaks_off_leaves_nothing(self):
+        self.put("untitled.md", "mine")
+        self.put("images/a.png", b"one")
+        (self.home / "report.md").write_text("theirs", encoding="utf-8")
+
+        def full(path, data):
+            if path.suffix == ".png":
+                raise OSError(28, "No space left on device")
+            path.write_bytes(data)
+
+        for name in ("report.md", "new.md"):
+            with self.assertRaises(OSError):
+                unsaved.keep(self.folder, {"file": str(self.home / name), "replace": True}, document_of=lambda path: None, write_bytes=full)
+        self.assertEqual([path.name for path in self.home.iterdir() if path.is_file()], ["report.md"])
+        self.assertEqual(self.text(), "theirs")
+
+    def test_a_part_has_its_pictures_beside_its_document(self):
+        parts, document = self.home / "parts", self.home / "thesis.md"
+        parts.mkdir()
+        document.write_text("", encoding="utf-8")
+        self.put("untitled.md", "![](images/a.png)\n")
+        self.put("images/a.png", b"one")
+        answer = self.keep(document_of=lambda path: document, file=str(parts / "10-start.md"))
+        self.assertEqual((answer["folder"], answer["file"], answer["names"]["images/a.png"]), (str(self.home), "parts/10-start.md", "images/a.png"))
+        self.assertTrue((self.home / "images" / "a.png").is_file())
+
+    def test_only_an_unsaved_text_can_be_taken_away(self):
+        core = Core(self.folder, unsaved=self.place, tabs=self.base / "tabs", pins=self.base / "pins")
+        project = core.handle("GET", "/api/project")[1]
+        self.assertEqual((project["name"], project["unsaved"]), ("Untitled", True))
+        core.handle("PUT", "/api/tabs", {"open": ["untitled.md"], "front": "untitled.md"})
+        self.assertEqual(core.handle("POST", "/api/unsaved", {"file": str(self.home / "x.md")})[0], 405, "the page cannot write outside the folder")
+        self.assertEqual(core.handle("DELETE", "/api/unsaved")[0], 200)
+        self.assertEqual((self.folder.exists(), self.place.is_dir(), list((self.base / "tabs").iterdir())), (False, True, []))
+        self.assertEqual(Core(self.home).handle("DELETE", "/api/unsaved")[1]["code"], "saved")
+        self.assertNotIn("unsaved", Core(self.home).handle("GET", "/api/project")[1])
+        self.assertTrue(self.home.is_dir())
 
 
 class ExcerptHandlers(Folder):
@@ -2092,6 +2198,43 @@ class CommandLine(unittest.TestCase):
         finally:
             process.terminate()
             process.communicate(timeout=30)
+
+    def test_a_new_text_is_served_from_a_folder_of_its_own_until_it_is_saved(self):
+        data, home = self.folder / "data", self.folder / "Thesis"
+        home.mkdir()
+        env = {**os.environ, "XDG_DATA_HOME": str(data), "LOCALAPPDATA": str(data)}
+        process = subprocess.Popen([sys.executable, str(ROOT / "pdfmd.py"), "--serve-new"], cwd=self.folder, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, encoding="utf-8", env=env)
+        try:
+            info = json.loads(process.stdout.readline())
+            folder = Path(info["folder"])
+            self.assertEqual((folder.parent.name, folder.is_relative_to(data), (folder / "untitled.md").read_bytes()), ("unsaved", True, b""))
+
+            def ask(method, path, body=None):
+                connection = http.client.HTTPConnection("127.0.0.1", info["port"], timeout=30)
+                connection.request(method, path, body=body, headers={"Authorization": "Bearer " + info["token"], "Content-Type": "application/json"})
+                answer = connection.getresponse()
+                status, text = answer.status, answer.read()
+                connection.close()
+                return status, json.loads(text)
+
+            self.assertTrue(ask("GET", "/api/project")[1]["unsaved"])
+            (folder / "untitled.md").write_text("# New\n", encoding="utf-8")
+            place = json.dumps({"file": str(home / "report.md")})
+            self.assertEqual(ask("POST", "/api/unsaved", place)[0], 405)
+            words = [sys.executable, str(ROOT / "pdfmd.py"), "--api", "POST", "/api/unsaved", place]
+            kept = subprocess.run(words, cwd=folder, capture_output=True, text=True, timeout=120, env=env, encoding="utf-8")
+            self.assertEqual((kept.returncode, json.loads(kept.stdout)["names"]), (0, {"untitled.md": "report.md"}), kept.stderr)
+            self.assertEqual((home / "report.md").read_text(encoding="utf-8"), "# New\n")
+            again = subprocess.run(words, cwd=folder, capture_output=True, text=True, timeout=120, env=env, encoding="utf-8")
+            self.assertEqual((again.returncode, json.loads(again.stdout)["code"]), (1, "exists"))
+            self.assertEqual(ask("DELETE", "/api/unsaved")[0], 200)
+            self.assertFalse(folder.exists())
+        finally:
+            process.terminate()
+            process.communicate(timeout=30)
+        other = subprocess.run(words, cwd=home, capture_output=True, text=True, timeout=120, env=env, encoding="utf-8")
+        self.assertEqual(json.loads(other.stdout)["code"], "saved", "a project is no unsaved text")
 
     @unittest.skipUnless(os.name == "posix", "a watched process is seen on POSIX only")
     def test_serve_ends_with_the_process_named_by_pdfmd_serve_parent(self):
