@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.209e — 2026-12-26 — Colophon 0.5.74
+
+Pre-edit state: commit `0bcf2bc6`.
+
+- The page's Settings panel, after a look at it in the Windows window: the names of its
+  pages keep their places (with a scroll bar that takes room, "Colours" went from the
+  first row to the second when a longer page was chosen, under the pointer), and they and
+  the search stay in sight while the rows scroll. A list of colours is shown whole, on two
+  lines where it needs them. Restore Defaults also forgets a stored value that happens to
+  be the default. The words under a refused shortcut have their colour again.
+- The arrow beside Build stands level with it again: a rule for the panel's "Advanced"
+  part (0.5.70) had moved it 6 px down.
+- Mac: a page of the studio window that loads again (Reload, or WebKit after a crash)
+  starts from the settings as they are now, not as they were when the window opened. The
+  same fault as in the Windows window (0.5.73).
+- Tests: six new checks in the page's self-test (310 ok in Edge) and one in `--smoke-web`.
+  With scroll bars of 15 px the names moved at 8 of 41 panel widths before and at none
+  now. Not verified by hand in either window.
+
 ## v3.35.209d — 2026-12-26 — Colophon 0.5.73
 
 Pre-edit state: commit `0cd444a9`.

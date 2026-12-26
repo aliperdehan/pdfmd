@@ -99,8 +99,14 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             }
         }
         // the page's own row of menus is not needed: the menu bar has them (`pageCommand`)
-        config.userContentController.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys()); window.__colophonColours = \(Palette.forPage()); window.__colophonKept = \(Kept.script)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        giveScript(to: config.userContentController)
         return WKWebView(frame: .zero, configuration: config)
+    }
+
+    /// What the page finds at its start. Given anew when a kept value changes: a page that loads again (Reload, or WebKit after a crash) starts from the newest.
+    private static func giveScript(to controller: WKUserContentController) {
+        controller.removeAllUserScripts()
+        controller.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys()); window.__colophonColours = \(Palette.forPage()); window.__colophonKept = \(Kept.script)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     convenience init(hash: String = "", folder: URL? = nil, file: String? = nil, serveCommand: String? = nil) {
@@ -397,7 +403,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             return
         }
         guard message.webView === web else { return }
-        if m["type"] as? String == "keep" { if let name = m["key"] as? String { Kept.put(name, m["value"] as? String) }; return }
+        if m["type"] as? String == "keep" { if let name = m["key"] as? String, Kept.put(name, m["value"] as? String) { Self.giveScript(to: ucc) }; return }
         messages.append(m)
         if m["type"] as? String == "state" {
             updateState(m)

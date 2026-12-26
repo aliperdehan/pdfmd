@@ -72,6 +72,10 @@ enum WebSmoke {
         check("... for the next window", js(second, "window.__app.settings.textInset + ' ' + document.body.dataset.side") as? String == "9 off", "\(js(second, "window.__app.settings.textInset + ' ' + document.body.dataset.side") ?? "nil")")
         _ = js(second, "window.api.clearSetting('textInset'); 0")
         check("a setting taken back is forgotten", PDFSmoke.wait(5) { WebStudioController.Kept.values["set.textInset"] == nil }, "")
+        _ = js(second, "window.api.setSetting('textInset', '7'); 0"); _ = PDFSmoke.wait(5) { WebStudioController.Kept.values["set.textInset"] == "\"7\"" }
+        _ = js(second, "window.beforeReload = 1; location.reload(); 0")
+        let again = "window.beforeReload || !window.__app ? '' : window.__app.settings.textInset + ' ' + document.body.dataset.side"
+        check("a page that loads again starts from the newest", PDFSmoke.wait(15) { js(second, again) as? String == "7 off" }, "\(js(second, again) ?? "nil")")
         second.close()
         check("other names, and what is no JSON, are refused", !WebStudioController.Kept.put("theme", "1") && !WebStudioController.Kept.put("set.a'b", "1") && !WebStudioController.Kept.put("set.a", "1; alert(1)") && !WebStudioController.Kept.put("set.a", "\"" + String(repeating: "x", count: WebStudioController.Kept.longest) + "\""), "")
         Settings.store.set(was, forKey: WebStudioController.Kept.key)
