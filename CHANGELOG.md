@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.215e — 2026-12-26 — Colophon 0.5.103
+
+Pre-edit state: commit `a3a7d88a`.
+
+- **A Word file, an archive and the like have a card of their own in the studio** instead of the
+  choice of an encoding, in which they can never be read: the name, one sentence, and in a window
+  "Open in Its Own App". The server had told the two cases apart since 3.35.211; the page had not
+  looked.
+- The Mac's window gives a file to its own app when it is a document, a picture, sound, a film or
+  a font. What could be a program, a script, an archive or a disk image is only shown in the
+  Finder, and a name that leads out of the folder does nothing: a stranger's project must not
+  start a program through one press.
+- For a shell: `openFiles: true` in `__colophonHost`, and the message `{type: "openFile", path}`
+  (`gui/web/README.md`). The Windows shell does not have it yet; there and in a browser the card
+  only says to open the file in its own app.
+- Tests: the page's self-test (Edge, WebKit), `--smoke-web` on a real folder with a `.docx`, a
+  `.command` and a path out of the folder. A real app was not started by the checks.
+
 ## v3.35.215d — 2026-12-26 — Colophon 0.5.102
 
 Pre-edit state: commit `3f5eaae6`.

@@ -11,8 +11,8 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.102; one version for the Mac app, the Windows shell and
-  the page, see AGENTS.md). The author has not worked in it yet: nothing new is built before they have tried it (2026-12-26). [docs]
+  because bypassing pdfmd is much faster. It is early alpha (0.5.103; one version for the Mac app, the Windows shell and
+  the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
   table; Cmd+Enter builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a sidebar with the folder's
@@ -930,7 +930,7 @@ Not built; the core is agreed (2026-11-18). `pdfmd --import x.docx` makes a fold
 and tracked changes, and the original kept as the reference document; the preview is the DOCX build through LibreOffice.
 Text boxes and floating shapes come later, perhaps drawn by LibreOffice and cropped to a PDF picture (lossy, but they
 survive).
-Until then the studio says that a Word file is no text (3.35.211; before, "Convert to UTF-8" destroyed it). Next: the page offers Open in Its Own App and Show as PDF (LibreOffice makes it).
+Until then the studio says that a Word file is no text (3.35.211; before, "Convert to UTF-8" destroyed it). Such a file has a card of its own with Open in Its Own App (Colophon 0.5.103; the Mac opens documents, pictures, sound and fonts, and only shows in the Finder what could be a program; the Windows shell needs `openFiles`). Next: Show as PDF (LibreOffice makes it).
 
 ### Pasting pictures and files
 Not built; agreed (2026-11-18, the folder and the name on 2026-12-26).

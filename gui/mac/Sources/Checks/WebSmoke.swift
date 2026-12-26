@@ -357,6 +357,22 @@ enum WebSmoke {
                   && js(live, "window.__app.editor.getText()") as? String == beforeText
                   && js(live, "window.__app.tabs.join('|')") as? String == beforeTabs,
               live.failure ?? "")
+        // a file that is no text: its card, and what its button gives to the system
+        let opensWas = live.openOutside
+        var handed: [String] = []
+        live.openOutside = { handed.append($0.lastPathComponent + ($1 ? " opens" : " in the Finder")) }
+        for name in ["old.docx", "run.command"] { try? Data([0x50, 0x4b, 3, 4, 0, 0, 0xff, 0xfe]).write(to: dir.appendingPathComponent(name)) }
+        for name in ["old.docx", "run.command"] {
+            _ = js(live, "void window.appOpen('\(name)')")
+            _ = PDFSmoke.wait(10) { js(live, "document.querySelector('.notText b')?.textContent") as? String == name }
+            _ = js(live, "document.querySelector('.notText button')?.click()")
+        }
+        _ = js(live, "window.NATIVE.post({type: 'openFile', path: '../../etc/hosts'})")
+        _ = PDFSmoke.wait(5) { handed.count >= 2 }
+        check("a Word file opens in its own app, what could be a program is only shown in the Finder, nothing outside the folder", handed == ["old.docx opens", "run.command in the Finder"], "\(handed)")
+        for name in ["old.docx", "run.command"] { _ = js(live, "void window.appCloseTab('\(name)')"); _ = PDFSmoke.wait(3) { js(live, "window.__app.tabs.includes('\(name)')") as? Bool == false }; try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+        live.openOutside = opensWas
+
         let same = WebStudioController.open(folder: dir)
         check("the same folder again brings the same window forward", same === live)
         let restartedPage = live.web

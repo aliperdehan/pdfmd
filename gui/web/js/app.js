@@ -137,6 +137,7 @@
     if (!path) return;
     v.textContent = ""; v.className = kind === "pdf" ? "pdf" : "";
     if (kind === "foreign") { await showForeign(path, v); return; }
+    if (kind === "binary") { showBinary(path, v); return; }
     const url = await api.rawUrl(path);
     if (path !== S.cur) return;                  // another tab was chosen meanwhile
     if (url && kind === "pdf" && !S.files[path].plain) { const pdf = S.files[path].pdf || openPdf(path, url); v.append(pdf.box); pdf.shown(); return; }
@@ -152,6 +153,12 @@
     return f.pdf;
   }
   const pdfHere = () => file()?.pdf || null, unsavedMarks = p => !!S.files[p]?.pdf?.dirty();
+  // A Word file, an archive: no text in any encoding. A window can hand it to its own app; a page in a browser cannot.
+  const opensFiles = () => !!window.NATIVE && (!window.__colophonHost || !!window.__colophonHost.openFiles);
+  function showBinary(path, v) {
+    const open = el("button", { type: "button", className: "btn", textContent: "Open in Its Own App", onclick: () => window.NATIVE.post({ type: "openFile", path }) });
+    v.append(el("div", { className: "notText" }, el("b", {}, path.split("/").pop()), el("span", {}, "This file is not text, so it cannot be shown or edited here." + (opensFiles() ? "" : " Open it in its own app.")), opensFiles() ? open : ""));
+  }
   // A file that is not UTF-8 is shown as it reads in an encoding, not in the editor: pdfmd builds UTF-8 text only, so it can be converted here.
   async function showForeign(path, v) {
     const f = S.files[path], names = setting("encodings").split(",").map(s => s.trim()).filter(Boolean); if (!names.includes(f.encoding)) names.unshift(f.encoding);
@@ -180,9 +187,9 @@
     let kind = S.files[path]?.view || kindOf(path), likely = "";
     if (!S.files[path] && kind !== "image" && kind !== "pdf") {
       try { const text = asText((await api.readFile(path)).text); S.files[path] = opened({ text, saved: text, sel: Math.min(S.left[path] || 0, text.length), original: text }); }
-      catch (e) { if (e.status !== 415 || !api.readAs) throw e; kind = "foreign"; likely = e.answer?.likely; }
+      catch (e) { if (e.status !== 415 || !api.readAs) throw e; kind = e.code === "binary" ? "binary" : "foreign"; likely = e.answer?.likely; }
     }
-    if (kind === "image" || kind === "pdf" || kind === "foreign") {
+    if (["image", "pdf", "foreign", "binary"].includes(kind)) {
       if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
       S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: likely || "iso-8859-1" } : {}) };
       if (!S.tabs.includes(path)) S.tabs.push(path);

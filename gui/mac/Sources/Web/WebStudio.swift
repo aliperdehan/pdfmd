@@ -1,4 +1,5 @@
 import Cocoa
+import UniformTypeIdentifiers
 import WebKit
 
 /// The web studio window: the page of `gui/web` (the project UI that will also run in a browser, served by `pdfmd --serve`) in a WKWebView,
@@ -411,6 +412,12 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             PDFPrint.start(folder.appendingPathComponent(name), in: window)
             return
         }
+        if m["type"] as? String == "openFile" {
+            guard let folder, let path = m["path"] as? String, let name = Self.projectFile(for: URL(fileURLWithPath: "/" + path), folder: folder, current: nil) else { return }
+            let file = folder.appendingPathComponent(name).resolvingSymlinksInPath()
+            openOutside(file, Self.isDocument(file))
+            return
+        }
         if m["type"] as? String == "state" {
             updateState(m)
             // Older pages only post state. A loaded file also proves those pages can accept a handoff.
@@ -513,6 +520,15 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         guard var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url.absoluteString }
         c.fragment = nil
         return c.string ?? url.absoluteString
+    }
+
+    /// Gives a file to its own app; what could be a program, a script or a disk image is only shown in the Finder. The checks put their own in.
+    var openOutside: (URL, _ document: Bool) -> Void = { file, document in
+        if document { NSWorkspace.shared.open(file) } else { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+    }
+    static func isDocument(_ file: URL) -> Bool {
+        guard let type = UTType(filenameExtension: file.pathExtension), !type.conforms(to: .executable), !type.conforms(to: .script) else { return false }
+        return [UTType.compositeContent, .spreadsheet, .presentation, .audiovisualContent, .image, .font, .epub].contains { type.conforms(to: $0) }
     }
 
     /// The file of the project a link of the live view points at, as the page names it (relative to `folder`), or nil when there is no

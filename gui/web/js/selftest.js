@@ -713,6 +713,13 @@
       utf8 = false; no.answer.likely = "windows-1251"; await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.md"), 1); delete S.files["old.md"];
       await window.appOpen("old.md"); await sleep(50); check("where the server names a likely encoding, it is read in that first", pre() === "Отчёт" && $("#foreignEncoding").value === "windows-1251", pre());
       await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.md"), 1); delete S.files["old.md"]; Object.assign(api, kept); window.appCommand("checkDisk"); await sleep(50); }
+    // a file that is no text at all
+    { const back = S.cur, kept = { readFile: api.readFile, readAs: api.readAs }, native = window.NATIVE, host = window.__colophonHost, sent = [];
+      api.readAs = async () => { throw new Error("no"); }; api.readFile = async p => { if (p !== "old.docx") return kept.readFile(p); throw Object.assign(new Error("not a text file"), { status: 415, code: "binary", answer: {} }); };
+      const again = async () => { if (S.tabs.includes("old.docx")) { await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.docx"), 1); delete S.files["old.docx"]; } await window.appOpen("old.docx"); await sleep(40); };
+      window.NATIVE = null; await again(); check("a Word file has a card of its own, no choice of an encoding", S.cur === "old.docx" && /This file is not text/.test($(".notText")?.textContent) && !$("#foreignEncoding") && !$(".notText button") && $("#editor").hidden && !window.appDirty(), $("#viewer").textContent);
+      window.NATIVE = { post: m => { if (m.type === "openFile") sent.push(m.path); } }; window.__colophonHost = { openFiles: true }; await again(); $(".notText button")?.click(); check("... and a window opens it in its own app", sent.join() === "old.docx", sent.join());
+      Object.assign(window, { NATIVE: native, __colophonHost: host }); await window.appOpen(back); S.tabs.splice(S.tabs.indexOf("old.docx"), 1); delete S.files["old.docx"]; Object.assign(api, kept); window.appCommand("checkDisk"); await sleep(40); }
     // Go to Line: the key, an answer that is no place, a column with an emoji before it; the text comes back as it was
     { const keep = S.editor.getText(), last = S.editor.lineCount();
       S.editor.setText("one\ntwo \u{1F600} x\n" + "more\n".repeat(90) + "end", S.cur);
