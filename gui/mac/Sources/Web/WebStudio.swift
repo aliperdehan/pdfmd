@@ -115,7 +115,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     /// What the page finds at its start. Given anew when a kept value changes: a page that loads again (Reload, or WebKit after a crash) starts from the newest.
     private static func giveScript(to controller: WKUserContentController) {
         controller.removeAllUserScripts()
-        controller.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys()); window.__colophonColours = \(Palette.forPage()); window.__colophonKept = \(Kept.script)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonFrame = \(room); window.__colophonKeys = \(ownKeys()); window.__colophonColours = \(Palette.forPage()); window.__colophonKept = \(Kept.script)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     convenience init(hash: String = "", folder: URL? = nil, file: String? = nil, serveCommand: String? = nil, unsaved: Bool = false) {
@@ -126,7 +126,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             self.folder = folder
             self.unsaved = unsaved
             let name = unsaved ? "a new text" : folder?.lastPathComponent ?? ""
-            web.loadHTMLString("<body style='font:15px -apple-system;padding:2em;color:gray'>Starting <code>pdfmd --serve</code> for \(Self.escaped(name))…</body>", baseURL: nil)
+            web.loadHTMLString("<body style='font:15px -apple-system;padding:4em 2em 2em;color:gray'>Starting <code>pdfmd --serve</code> for \(Self.escaped(name))…</body>", baseURL: nil)
             self.serveCommand = serveCommand
             startServer(firstFile: file)
         } else if let root = WebStudioController.webRoot() {
@@ -134,14 +134,19 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             if !hash.isEmpty, let u = URL(string: url.absoluteString + "#" + hash) { url = u }
             web.loadFileURL(url, allowingReadAccessTo: root)
         } else {
-            web.loadHTMLString("<body style='font:15px -apple-system;padding:2em'><h2>The web studio's page was not found</h2><p>Expected <code>Resources/web/index.html</code> in the app (or run with <code>--web-root PATH</code>).</p>", baseURL: nil)
+            web.loadHTMLString("<body style='font:15px -apple-system;padding:4em 2em 2em'><h2>The web studio's page was not found</h2><p>Expected <code>Resources/web/index.html</code> in the app (or run with <code>--web-root PATH</code>).</p>", baseURL: nil)
         }
     }
 
     private init(web: WKWebView) {
         self.web = web
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 840), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: true)
-        window.title = "Colophon Web Studio"
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 840), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: true)
+        window.title = "Colophon Web Studio"        // for the Window menu and VoiceOver; the page's bar stands in its place
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        Self.showBar(in: window)
+        Self.room = Self.room(in: window)
+        Self.giveScript(to: web.configuration.userContentController)
         window.tabbingMode = .disallowed        // its tabs are the project's, inside the page; the system's tab bar is for documents
         window.isReleasedWhenClosed = false
         window.contentView = web
@@ -165,6 +170,36 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         page.configuration.userContentController.add(WeakHandler(self), name: "colophon")
         page.navigationDelegate = self
         page.uiDelegate = self
+    }
+
+    /// The room of the window's buttons in the page's bar, as `appFrame` takes it.
+    private static var room = "null"
+
+    /// An empty toolbar makes the title bar as high as the page's bar and puts the window's buttons in its middle. In a full screen macOS would lay it over the page's bar, so it goes.
+    private static func showBar(in window: NSWindow) {
+        let bar = NSToolbar(identifier: "pdfmdedit.studio")
+        bar.allowsUserCustomization = false
+        window.toolbar = bar
+        window.toolbarStyle = .unifiedCompact
+        window.titlebarSeparatorStyle = .none
+    }
+
+    private static func room(in window: NSWindow) -> String {
+        let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }.map { $0.convert($0.bounds, to: nil) }
+        guard let first = buttons.map(\.minX).min(), let last = buttons.map(\.maxX).max() else { return "null" }
+        let height = window.frame.height - window.contentLayoutRect.height, wide = window.frame.width
+        return first < wide / 2 ? "{left: \(last + first), height: \(height)}" : "{right: \(wide - first + wide - last), height: \(height)}"       // a system read from right to left has them on the right
+    }
+
+    func windowWillEnterFullScreen(_ notification: Notification) { window?.toolbar = nil; tellRoom("null") }
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) { Self.showBar(in: window); tellRoom(Self.room) }
+    func windowWillExitFullScreen(_ notification: Notification) { window.map(Self.showBar); tellRoom(Self.room) }
+    private func tellRoom(_ room: String) { web.evaluateJavaScript("window.appFrame && (window.appFrame(\(room)), 0)", completionHandler: nil) }
+
+    /// The title bar shows no words, so the page says them too.
+    private func say(_ message: String, stays: Bool = false) {
+        window?.subtitle = message
+        if !message.isEmpty { web.evaluateJavaScript("window.appSay && (window.appSay(\(JSONEncoder.quoted(message)), \(stays)), 0)", completionHandler: nil) }
     }
 
     @discardableResult
@@ -226,7 +261,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
                     return
                 }
                 self.recentRestarts.append(now)
-                self.window?.subtitle = "The studio server stopped (status \(status)). Restarting…"
+                self.say("The studio server stopped (status \(status)). Restarting…")
                 self.startServer()
             }
         }) { [weak self, weak s] result in
@@ -279,9 +314,9 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         }
         if restoringTabs { web.evaluateJavaScript("window.appResume?.()", completionHandler: nil); restoringTabs = false }
         if restarting {
-            window?.subtitle = message
+            say(message, stays: true)
         } else {
-            web.loadHTMLString("<body style='font:15px -apple-system;padding:2em'><h2>The studio could not start</h2><pre style='white-space:pre-wrap'>\(Self.escaped(message))</pre>", baseURL: nil)
+            web.loadHTMLString("<body style='font:15px -apple-system;padding:4em 2em 2em'><h2>The studio could not start</h2><pre style='white-space:pre-wrap'>\(Self.escaped(message))</pre>", baseURL: nil)
         }
         finishWaiting(false)
     }
@@ -431,6 +466,12 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         if m["type"] as? String == "keep" { if let name = m["key"] as? String, Kept.put(name, m["value"] as? String) { Self.giveScript(to: ucc) }; return }
         messages.append(m)
         if m["type"] as? String == "command", m["command"] as? String == "closeWindow" { window?.performClose(nil); return }      // Close Window, and Close Tab on the last tab
+        if m["type"] as? String == "bar" {         // an empty place of the page's bar, which is the title bar
+            if m["twice"] as? Bool == true {
+                switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize" { case "None": break; case "Minimize": window?.performMiniaturize(nil); default: window?.performZoom(nil) }
+            } else if let event = NSApp.currentEvent, NSEvent.pressedMouseButtons & 1 == 1 { window?.performDrag(with: event) }
+            return
+        }
         if m["type"] as? String == "place" { askPlace { _ in }; return }        // Save, for a text that has no place yet
         if m["type"] as? String == "print" {          // a web view cannot print a PDF; only a file of the folder is
             guard let folder, let window, let path = m["path"] as? String, let name = Self.projectFile(for: URL(fileURLWithPath: "/" + path), folder: folder, current: nil) else { return }
@@ -500,7 +541,8 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
                 self.restarting = false
                 self.loaded = true
                 self.window?.contentView = page
-                self.window?.subtitle = move == nil ? "Studio server restarted" : ""
+                if self.window?.styleMask.contains(.fullScreen) == true { self.tellRoom("null") }
+                self.say(move == nil ? "Studio server restarted" : "")
                 self.updateState(state)
                 self.markReady()
             }

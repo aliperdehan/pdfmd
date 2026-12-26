@@ -20,7 +20,7 @@
   try {
     for (let i = 0; i < 40 && !(S.cur && $("#live").children.length); i++) await sleep(50);
     S.settings.autosaveDelayMs = "0";           // nothing is saved by itself here, except where that is what is checked
-    check("starts on the main file, with its tab", S.cur === "report.md" && $$(".tab").length === 1);
+    check("starts on the main file, with its tab", S.cur === "report.md" && $$("#tabs .tab").length === 1);
     check("the editor is CodeMirror and holds the file", S.editor.kind === "codemirror" && S.editor.getText().includes("# Introduction") && S.editor.lineCount() > 40);
     check("the live view shows the pandoc render with source positions", $$("#live [data-pos]").length > 10 && $("#live h1").textContent === "Introduction");
     // the colours: the syntax table's roles, on the text the table's rules colour (a heading, a front matter key, a fenced block that rules do not reach into)
@@ -213,7 +213,7 @@
       const odd = press("l5"); await sleep(10); check("an address that starts another program is not followed, and it says so", odd && /not opened: x-app/.test($("#toast").textContent), $("#toast").textContent);
       const none = press("l2"); await sleep(120); check("a file that is not there is named", none && /Not in this folder: nowhere\.md/.test($("#toast").textContent), $("#toast").textContent);
       const file = press("l1"); await sleep(150); check("a file of the project opens in its tab, and the page stays", file && S.cur === "notes.md" && location.href === here, S.cur);
-      await window.appOpen(was); $$(".tab").length > 1 && window.appCommand("tab2"); await sleep(60); if (S.cur === "notes.md") window.appCommand("closeTab"); await sleep(60); await window.appOpen(was); live.innerHTML = kept; $("#liveView").scrollTop = 0; await sleep(60); }
+      await window.appOpen(was); $$("#tabs .tab").length > 1 && window.appCommand("tab2"); await sleep(60); if (S.cur === "notes.md") window.appCommand("closeTab"); await sleep(60); await window.appOpen(was); live.innerHTML = kept; $("#liveView").scrollTop = 0; await sleep(60); }
 
     // render modes and the unfinished bold
     S.editor.setText(S.editor.getText()); const end = S.editor.getText().length; S.editor.setSelection(end); S.editor.replaceSelection("\n\nThis is **not finished", false);
@@ -226,7 +226,7 @@
     S.editor.replaceSelection(" more", false); await sleep(400);
     check("watch: the preview waits for a save", /Save to update/.test($("#liveBanner").textContent) && !$("#live").textContent.includes("not finished more"));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ...MOD, bubbles: true })); await sleep(300);
-    check("save renders it, the dot goes", $("#live").textContent.includes("not finished more") && !$(".tab .dot"), $(".tab").textContent);
+    check("save renders it, the dot goes", $("#live").textContent.includes("not finished more") && !$("#tabs .tab .dot"), $("#tabs .tab").textContent);
     S.settings.renderMode = "manual"; S.editor.replaceSelection("!", false); await sleep(400);
     check("manual: the banner names the shortcut", /manual/.test($("#liveBanner").textContent));
     S.settings.renderMode = "auto";
@@ -240,8 +240,8 @@
 
     // tabs
     $$("#side .row").find(r => r.textContent.includes("notes.md")).click(); await sleep(150);
-    check("a second file opens in a second tab, with its text", S.cur === "notes.md" && $$(".tab").length === 2 && S.editor.getText().startsWith("# Lab notes"));
-    check("the first tab keeps its edits and shows its dot", S.files["report.md"].text !== S.files["report.md"].saved && $$(".tab")[0].textContent.includes("●"), $$(".tab")[0].textContent);
+    check("a second file opens in a second tab, with its text", S.cur === "notes.md" && $$("#tabs .tab").length === 2 && S.editor.getText().startsWith("# Lab notes"));
+    check("the first tab keeps its edits and shows its dot", S.files["report.md"].text !== S.files["report.md"].saved && $$("#tabs .tab")[0].textContent.includes("●"), $$("#tabs .tab")[0].textContent);
     window.appCommand("tab1"); await sleep(150);
     const onFirst = S.cur === "report.md";
     window.appCommand("tab2"); await sleep(150);
@@ -264,9 +264,9 @@
     {
       const words = () => parseInt($("#stWords").textContent), was = words(), take = S.editor.getText, text = take(), kept = { ...S.settings }; let taken = 0;
       S.settings.statusSliceChars = "20"; S.settings.statusDelayMs = "60"; S.settings.autosaveDelayMs = "0"; S.editor.getText = () => { taken++; return take(); };
-      S.editor.replaceRange(0, 0, "three more words "); const atOnce = [words(), taken, !!$(".tab.on .dot")];
+      S.editor.replaceRange(0, 0, "three more words "); const atOnce = [words(), taken, !!$("#tabs .tab.on .dot")];
       await sleep(400); const later = words();
-      S.editor.undo(); await sleep(400); const back = [words(), !!$(".tab.on .dot")];
+      S.editor.undo(); await sleep(400); const back = [words(), !!$("#tabs .tab.on .dot")];
       S.editor.getText = take; Object.assign(S.settings, kept);
       check("a long text is counted after a pause, and no key copies it", atOnce[0] === was && atOnce[1] === 0 && atOnce[2] && later === was + 3, JSON.stringify([was, atOnce, later]));
       check("... and undo to the saved text takes the dot away", back[0] === was && !back[1] && take() === text, JSON.stringify(back));
@@ -278,10 +278,10 @@
     const point = n => n.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, clientY: n.getBoundingClientRect().top + 3 }));
     const notesWas = window.FIXTURES.files["notes.md"].text;
     S.editor.setText(textOf()); await disk(textOf());
-    check("a text that is the file's has no marks and no dot", S.editor.getText() === textOf() && !outside().length && !$(".tab.on .dot"));
+    check("a text that is the file's has no marks and no dot", S.editor.getText() === textOf() && !outside().length && !$("#tabs .tab.on .dot"));
     S.editor.setSelection(S.editor.getText().indexOf("Row 8.") + 4);
     await disk(textOf({ 3: "Row three.", 5: "Row 5.\nA new row.", 7: null }));
-    check("a change of the file is taken and marked", S.editor.getText() === textOf({ 3: "Row three.", 5: "Row 5.\nA new row.", 7: null }) && JSON.stringify(outside().map(m => m.old)) === '[["Row 3."],[],["Row 7."]]' && !$(".tab.on .dot"), JSON.stringify(outside()));
+    check("a change of the file is taken and marked", S.editor.getText() === textOf({ 3: "Row three.", 5: "Row 5.\nA new row.", 7: null }) && JSON.stringify(outside().map(m => m.old)) === '[["Row 3."],[],["Row 7."]]' && !$("#tabs .tab.on .dot"), JSON.stringify(outside()));
     check("... with the caret where it was, and a count in the status bar", S.editor.selection().from === S.editor.getText().indexOf("Row 8.") + 4 && $("#stOutside").textContent === "3 changes from outside" && !$("#stOutside").hidden, $("#stOutside").textContent);
     S.editor.undo(); await sleep(60);
     const undone = S.editor.getText() === textOf() && !outside().length;
@@ -293,9 +293,9 @@
     point(bars[0]); await sleep(60);
     check("a click on the bar opens the old line under the new one", cardsNow().length === 1 && $("pre", cardsNow()[0]).textContent === "Row 3." && cardsNow()[0].getBoundingClientRect().top >= $$("#editor .cm-line").find(l => l.textContent === "Row three.").getBoundingClientRect().bottom - 1, cardsNow().map(c => c.textContent).join("|"));
     press(cardsNow()[0], "Put Back"); await sleep(60);
-    check("Put Back is an edit that undo takes back with its mark", S.editor.getText().includes("Row 3.\n") && outside().length === 2 && !!$(".tab.on .dot"));
+    check("Put Back is an edit that undo takes back with its mark", S.editor.getText().includes("Row 3.\n") && outside().length === 2 && !!$("#tabs .tab.on .dot"));
     S.editor.undo(); await sleep(60);
-    check("... and the window is the file again", S.editor.getText().includes("Row three.") && outside().length === 3 && !$(".tab.on .dot"));
+    check("... and the window is the file again", S.editor.getText().includes("Row three.") && outside().length === 3 && !$("#tabs .tab.on .dot"));
     window.appCommand("edit.nextChange"); await sleep(120);
     check("Next Change goes to the next place and opens it", S.editor.selection().from === S.editor.getText().indexOf("Row three.") && cardsNow().length === 1, S.editor.selection().from);
     window.appCommand("edit.putBackChanges"); await sleep(60);
@@ -309,9 +309,9 @@
     check("where both changed a line, yours stays and the other one stands under it at once", S.editor.getText().includes("My row 6.") && !S.editor.getText().includes("Their") && S.editor.getText().includes("Row twelve.") && S.editor.getText().startsWith("Top. Row 1.") && cardsNow().length === 1 && $("pre", cardsNow()[0]).textContent === "Their row 6.", JSON.stringify(outside()));
     check("... and the notice says so", !$("#outsideNotice").hidden && $("#outsideNotice").textContent.includes("same lines") && $("#outsideNotice button").textContent === "Show", $("#outsideNotice").textContent);
     S.settings.autosaveDelayMs = "80"; S.editor.replaceSelection("", false); S.editor.replaceRange(0, 0, "x"); await sleep(400);
-    check("nothing is saved by itself while a line waits for a choice", window.FIXTURES.files["notes.md"].text.includes("Their row 6.") && !!$(".tab.on .dot"));
+    check("nothing is saved by itself while a line waits for a choice", window.FIXTURES.files["notes.md"].text.includes("Their row 6.") && !!$("#tabs .tab.on .dot"));
     press(cardsNow()[0], "Use This"); await sleep(500);
-    check("Use This puts the other line in; then the pause saves the file, and the dot goes", S.editor.getText().includes("Their row 6.") && window.FIXTURES.files["notes.md"].text === S.editor.getText() && !$(".tab.on .dot") && $("#outsideNotice").hidden, window.FIXTURES.files["notes.md"].text.slice(0, 80));
+    check("Use This puts the other line in; then the pause saves the file, and the dot goes", S.editor.getText().includes("Their row 6.") && window.FIXTURES.files["notes.md"].text === S.editor.getText() && !$("#tabs .tab.on .dot") && $("#outsideNotice").hidden, window.FIXTURES.files["notes.md"].text.slice(0, 80));
     S.settings.autosaveDelayMs = "0";
     window.appCommand("edit.keepChanges"); await sleep(30);
     await disk([...Array(30)].map((_, i) => "Another text " + i).join("\n") + "\n");
@@ -357,7 +357,7 @@
       files[name].text = textOf({ 1: "Their newer row 1." }); refused(); window.appCommand("file.closeTab"); await sleep(300);
       check("closing asks again when the other version is another one now", asked.length === 2 && S.tabs.includes(name) && files[name].text.startsWith("Their newer") && both()[0]?.theirs[0] === "Their newer row 1.", JSON.stringify([asked.length, S.tabs, both()]));
 
-      await fresh(); away(); await look(); const clean = !$(".tab.on .dot"); yes = () => false; window.appCommand("file.closeTab"); await sleep(60);
+      await fresh(); away(); await look(); const clean = !$("#tabs .tab.on .dot"); yes = () => false; window.appCommand("file.closeTab"); await sleep(60);
       check("closing the tab of a file that is gone asks, also without changes: the text is nowhere else", clean && asked.length === 1 && S.tabs.includes(name) && window.appDirty() && /only in this tab/.test(notice()), JSON.stringify([asked, notice()]));
       S.editor.replaceRange(0, 0, "Typed. "); wait(true); await sleep(200); const kept = files[name].text === textOf(); api.peekFile = real.peek; await look(); await soon(() => !window.appDirty());
       check("a file that is back is saved by itself, and not before", kept && files[name].text === "Typed. " + textOf() && !notice() && !window.appDirty(), JSON.stringify([kept, window.appDirty(), files[name].text.slice(0, 20), notice()]));
@@ -413,18 +413,18 @@
     check("a CSV file opens as text with its table beside it", S.cur === "tables/results.csv" && !!$("#live table.csvview") && $$("#live table.csvview tr").length === 3 && $$("#live table.csvview td")[3].textContent === "3,1", $("#live").textContent.slice(0, 60));
     dirRow("photos").click(); await sleep(150);
     fileRow("bench.jpg").click(); await sleep(300);
-    check("a picture opens in the viewer, in place of the editor", S.cur === "photos/bench.jpg" && !$("#viewer").hidden && $("#editor").hidden && $$(".tab").length === 4, $("#viewer").textContent.slice(0, 40));
-    $$(".tab")[3].querySelector(".x").click(); await sleep(150);
-    $$(".tab")[2].querySelector(".x").click(); await sleep(150);
-    check("closing them brings the editor back on the other file", $("#viewer").hidden && !$("#editor").hidden && $$(".tab").length === 2 && S.cur === "notes.md", S.cur);
-    $$(".tab")[1].querySelector(".x").click(); await sleep(150);
-    check("closing a tab goes back to the other", S.cur === "report.md" && $$(".tab").length === 1);
+    check("a picture opens in the viewer, in place of the editor", S.cur === "photos/bench.jpg" && !$("#viewer").hidden && $("#editor").hidden && $$("#tabs .tab").length === 4, $("#viewer").textContent.slice(0, 40));
+    $$("#tabs .tab")[3].querySelector(".x").click(); await sleep(150);
+    $$("#tabs .tab")[2].querySelector(".x").click(); await sleep(150);
+    check("closing them brings the editor back on the other file", $("#viewer").hidden && !$("#editor").hidden && $$("#tabs .tab").length === 2 && S.cur === "notes.md", S.cur);
+    $$("#tabs .tab")[1].querySelector(".x").click(); await sleep(150);
+    check("closing a tab goes back to the other", S.cur === "report.md" && $$("#tabs .tab").length === 1);
 
     // search, checks, history
     $("#rail [data-panel=search]").click(); const q = $("#side input[type=search]"); q.value = "quench"; on(q, "input"); await sleep(500);
     check("search finds the word in several files", $$("#side .hit").length >= 3, String($$("#side .hit").length));
     $$("#side .hit").find(h => h.textContent.startsWith("notes.md")).click(); await sleep(150);
-    check("a hit opens its file at its line", S.cur === "notes.md" && $$(".tab").length === 2);
+    check("a hit opens its file at its line", S.cur === "notes.md" && $$("#tabs .tab").length === 2);
     check("Checks and History have no control on the screen while they show samples", $$("#rail button").filter(b => b.offsetParent).map(b => b.dataset.panel).join() === "files,search,settings", $$("#rail button").filter(b => b.offsetParent).map(b => b.dataset.panel).join());
     $("#rail [data-panel=checks]").click(); await sleep(60);
     check("checks list the sample items", $$("#side .item").length === 2 && $("#checkBadge").textContent === "2");
@@ -620,7 +620,7 @@
         check("the window is told that a build runs, and that it has ended", during === true && last().building === false && sent.length > seen, String(during)); }
       check("then the page's own row of tabs is gone", $("#tabs").getClientRects().length === 0);
       const css = getComputedStyle($("#topbar")), dot = document.createElement("i"); document.body.append(dot); const shown = c => { dot.style.color = c; return getComputedStyle(dot).color; };
-      check("the window is told the colours of the top row", shown(last().look.back) === css.backgroundColor && shown(last().look.text) === css.color && shown(last().look.line) === css.borderBottomColor && last().look.dark === (document.documentElement.dataset.look === "dark"), JSON.stringify(last().look));
+      check("the window is told the colours of the top row", shown(last().look.back) === css.backgroundColor && shown(last().look.text) === css.color && shown(last().look.line) === shown(css.getPropertyValue("--line").trim()) && last().look.dark === (document.documentElement.dataset.look === "dark"), JSON.stringify(last().look));
       const look = document.documentElement.dataset.look, back = last().look.back; document.documentElement.dataset.look = look === "dark" ? "light" : "dark"; await sleep(20);
       check("... and again when they change", last().look.back !== back && last().look.dark === (look !== "dark"), JSON.stringify(last().look)); document.documentElement.dataset.look = look; dot.remove(); await sleep(20);
       await window.appOpen("notes.md"); S.editor.setSelection(0, 0); S.editor.replaceSelection("new ", false); await window.appOpen("report.md"); await sleep(60);
@@ -664,6 +664,38 @@
     // the bar's buttons
     { const result = $("#resultBtn"), side = $("#sideBtn"), pressed = b => b.getAttribute("aria-pressed"); result.click(); const off = S.layout + pressed(result); result.click(); side.click(); const closed = document.body.dataset.side + pressed(side); side.click();
       check("the result and the sidebar have one button each", off === "editorfalse" && S.layout + pressed(result) === "splittrue" && closed === "offfalse" && document.body.dataset.side + pressed(side) === "ontrue", off + closed); }
+    // one row at the top, and in the Mac's window it is the title bar
+    { const box = q => $(q).getBoundingClientRect(), native = window.NATIVE, sent = [], given = window.__colophonFrame || null, was = [...S.tabs], front = S.cur;
+      const bar = box("#topbar"), inBar = r => r.top >= bar.top && r.bottom <= bar.bottom;
+      check("the tabs stand in the bar, between the menus and Build, and the text begins under it", inBar(box("#tabs")) && box("#tabs").right <= box("#buildBtn").left && box("#editorPane").top === bar.bottom, [box("#editorPane").top, bar.bottom].join());
+      { const level = q => { const r = box(q), s = getComputedStyle($(q)); return (r.top + parseFloat(s.paddingTop) + r.bottom - parseFloat(s.paddingBottom)) / 2; }; check("the name on a tab stands level with the buttons beside it", Math.abs(level("#tabs .on") - level("#buildBtn")) <= 1, [level("#tabs .on"), level("#buildBtn")].join()); }
+      if ($("#menus").offsetParent) { $("#menuBtn").style.display = "flex"; $("#menuBtn").click(); const names = menuTexts(); closeAll(); $("#menuBtn").style.display = ""; check("a narrow window has the menus in one", names.join() === $$("#menus .menu").map(b => b.textContent).join(), names.join()); }
+      window.appCommand("view.sidePanel"); check("without the sidebar the parts of the row still begin where the text and the result do", Math.abs(box("#resultHead").left - box("#previewPane").left) <= 1 && box("#textHead").left === box("#editorPane").left && box("#sideBtn").right <= (box("#menus").width ? box("#menus").left : box("#tabs").left + 8), [box("#resultHead").left, box("#previewPane").left].join()); window.appCommand("view.sidePanel");
+      { const near = (a, b) => Math.abs(a - b) <= 1, side = box("#editorPane").left, middle = box("#previewPane").left;
+        check("each pane has its own part of the bar", near(box("#sideHead").right, side) && near(box("#textHead").left, box("#editorPane").left) && near(box("#resultHead").left, middle) && box("#previewPane").top === bar.bottom && box("#side").top === bar.bottom, [box("#sideHead").right, side, box("#resultHead").left, middle].join());
+        check("the tab in front and the text are one sheet", box("#tabs .on").bottom === bar.bottom && getComputedStyle($("#tabs .on")).backgroundColor === getComputedStyle($("#editor")).backgroundColor, box("#tabs .on").bottom);
+        { const menus = $("#menus"), had = menus.hidden, first = S.tabs[0]; menus.hidden = true; await window.appOpen(first); window.appCommand("view.split"); const corner = () => getComputedStyle($("#editorPane")).borderTopLeftRadius;
+          check("without menus the first tab stands on the text's edge, and runs straight down into it", box("#tabs .tab").left === box("#editorPane").left && corner() === "0px", [box("#tabs .tab").left, box("#editorPane").left, corner()].join());
+          await window.appOpen("notes.md"); if (S.tabs[0] !== "notes.md") check("... with another tab in front the text has its round corner", corner() !== "0px", corner()); menus.hidden = had; await window.appOpen(front); }
+        { const real = api.createFile; let made = ""; api.createFile = async name => { made = name; throw new Error("not in this check"); }; $("#newTabBtn").click(); await sleep(10); api.createFile = real; check("+ after the tabs makes a new one", made.startsWith("untitled") && Math.abs(box("#newTabBtn").left - box("#tabs .tab:last-child").right) < 14, made); }
+        window.appCommand("view.sidePanel"); window.appCommand("view.editorOnly"); const seen = q => $(q).getClientRects().length > 0; check("without the sidebar and the result their buttons stay", seen("#sideBtn") && !seen("#rail") && seen("#resultBtn") && seen("#buildBtn") && !seen("#viewSeg") && box("#tabs").left < box("#sideBtn").right + 30 + $("#menus").offsetWidth, [box("#sideBtn").right, box("#tabs").left].join());
+        window.appCommand("view.previewOnly"); check("... and with the result alone the tabs do", seen("#tabs .on") && seen("#viewSeg") && box("#resultHead").right <= innerWidth); window.appCommand("view.sidePanel"); window.appCommand("view.split"); }
+      window.NATIVE = { post: m => { if (m.type === "bar") sent.push(m.twice); } };
+      const hit = (el, detail = 1) => el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0, detail })), free = $("#topbar .grow");
+      window.appFrame(null); hit(free); const quiet = sent.length === 0, left = box("#sideBtn").left;
+      window.appFrame({ left: 84, height: 40 }); hit(free); hit(free, 2); hit($("#topbar .tab")); hit($("#insertBtn").hidden ? $("#menus .menu") : $("#insertBtn")); closeAll();
+      check("in a window without a title bar an empty place of it moves the window, a tab or a button does not", quiet && sent.join() === "false,true", sent.join());
+      check("... and it leaves room for the window's buttons", left < 84 && box("#sideBtn").left === 84 && box("#topbar").height === 40, box("#sideBtn").left);
+      window.appCommand("view.focus"); await sleep(20); const strip = box("#topbar"), text = box("#editorPane"); check("... in focus mode too, over an empty strip", strip.height === 40 && text.top === 40 && getComputedStyle($("#buildBtn")).visibility === "hidden", [strip.height, text.top].join());
+      window.appCommand("view.split"); window.appFrame({ right: 90, height: 40 }); check("... on the right where the system has them there", Math.round(innerWidth - box("#resultBtn").right) === 90);
+      window.appFrame(given); window.NATIVE = native;
+      for (let i = 0; i < 14; i++) { S.files["many" + i + ".md"] = { text: "", saved: "", sel: 0, original: "" }; S.tabs.push("many" + i + ".md"); } await window.appOpen("many13.md"); await sleep(40);
+      const row = box("#tabs"), on = box("#tabs .on"); check("with many tabs the bar keeps its buttons, and the tab in front is in sight", box("#resultBtn").right <= innerWidth && box("#buildBtn").left >= row.right && on.left >= row.left - 1 && on.right <= row.right + 1, [row.left, row.right, on.left, on.right].map(Math.round).join());
+      { const long = "a-chapter-with-quite-a-long-name-about-the-kinetics.md", names = ["a.md", long, "b-" + long, "c-" + long, "d-" + long, "e-" + long]; for (const n of names) S.files[n] = { text: "", saved: "", sel: 0, original: "" }; S.tabs = [...names]; const hid = $("#menus").hidden; $("#menus").hidden = true; await window.appOpen("c-" + long); window.appCommand("view.editorOnly"); await sleep(40);
+        const cut = i => { const n = $$("#tabs .tab .name")[i]; return n.scrollWidth > n.clientWidth + 1; }; check("tabs that do not fit: the long names behind are cut, the short one and the one in front are whole", !cut(0) && cut(1) && !cut(3) && cut(5) && box("#newTabBtn").right <= box("#resultHead").left, names.map((n, i) => cut(i)).join());
+        S.settings.tabNameMin = "0"; await window.appOpen("a.md"); await sleep(20); check("... or none, by the setting", !cut(1) && !cut(5)); delete S.settings.tabNameMin; $("#menus").hidden = hid; window.appCommand("view.split"); for (const n of names) if (n !== "a.md") delete S.files[n]; }
+      { const near = (a, b) => Math.abs(a - b) <= 1; window.appCommand("view.split"); $("#viewSeg [data-view=html]").click(); check("Live and PDF are tabs on the edge of the result's sheet", near(box("#viewSeg .on").left, box("#previewPane").left) && box("#viewSeg .on").bottom === box("#previewPane").top && getComputedStyle($("#viewSeg .on")).backgroundColor === getComputedStyle($("#previewBody")).backgroundColor, [box("#viewSeg .on").left, box("#previewPane").left].join()); }
+      S.tabs = [...was]; await window.appOpen(front); delete S.files["a.md"]; S.tabs = was; for (let i = 0; i < 14; i++) delete S.files["many" + i + ".md"]; await window.appOpen(front); window.appCommand("checkDisk"); await sleep(30); }
     // selecting a file or a tab moves nothing
     { const places = () => ["#topbar", "#rail", "#side", "#tabs", "#editorPane", "#previewHead", "#previewBody", "#status"].map(q => { const r = $(q).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }).join(" "), before = places(), seen = new Set();
       for (const v of ["pdf", "html"]) { $(`#viewSeg [data-view=${v}]`).click(); seen.add(places()); } for (const p of ["files", "search", "settings", "files"]) { $(`#rail [data-panel=${p}]`).click(); await sleep(30); seen.add(places()); }
@@ -673,11 +705,11 @@
     const wide = q => Math.round($(q).getBoundingClientRect().width), room = {};
     for (const l of ["editor", "preview", "split"]) { window.appCommand({ editor: "view.editorOnly", preview: "view.previewOnly", split: "view.split" }[l]); await sleep(20); room[l] = [wide("#editorPane"), wide("#previewPane"), wide("#work")]; }
     check("layouts switch", document.body.dataset.layout === "split");
-    check("alone, the editor or the preview has the whole width; beside each other both have some", room.editor[0] === room.editor[2] && room.preview[1] === room.preview[2] && room.split[0] > 100 && room.split[1] > 100, JSON.stringify(room));
+    check("alone, the editor or the preview has the whole width; beside each other both have some", room.editor[2] - room.editor[0] < 10 && room.preview[2] - room.preview[1] < 10 && room.split[0] > 100 && room.split[1] > 100, JSON.stringify(room));
     window.appCommand("view.focus"); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(20);
     check("focus mode ends with Esc", document.body.dataset.layout === "split");
     window.appCommand("view.focus"); await sleep(20);
-    check("focus mode draws nothing over the text by default, and says how to leave", getComputedStyle($("#leaveFocus")).display === "none" && !$("#toast").hidden && /Esc/.test($("#toast").textContent) && $("#topbar").offsetParent === null);
+    check("focus mode draws nothing over the text by default, and says how to leave", getComputedStyle($("#leaveFocus")).display === "none" && !$("#toast").hidden && /Esc/.test($("#toast").textContent) && (document.body.classList.contains("framed") ? $$("#topbar > *").every(e => getComputedStyle(e).visibility === "hidden") : $("#topbar").offsetParent === null));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(20);
     S.settings.focusLeaveButton = "1"; document.body.dataset.focusButton = "on"; window.appCommand("view.focus"); await sleep(20);
     check("with the setting on, focus mode shows a button that leaves it", getComputedStyle($("#leaveFocus")).display !== "none");

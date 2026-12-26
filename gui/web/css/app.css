@@ -2,23 +2,23 @@
    the window is light or dark (`data-look`): one background plane, one hairline, one radius. Nothing is drawn twice (no card, no shadow between panels). */
 :root {
   color-scheme: light;
-  --bg: #ffffff; --bg2: #f6f6f7; --fg: #1d1d1f; --dim: #6e6e73; --line: #dcdce0; --accent: #0a64d8; --accent-fg: #fff;
+  --bg: #ffffff; --bg2: #eeeef0; --fg: #1d1d1f; --dim: #6a6a70; --line: #dedee2; --accent: #0a64d8; --accent-fg: #fff;
   --hover: rgba(0,0,0,.06); --active: rgba(10,100,216,.12); --warn: #b25e00; --bad: #c4261d; --good: #1b7f3a;
   --add: #e6f6e9; --del: #fde8e6;
   --ed-bg: #ffffff; --ed-fg: #1d1d1f; --ed-dim: #8a8a90; --ed-line: rgba(0,0,0,.04); --ed-sel: rgba(10,100,216,.22);
-  --ed-head: #0b4aa8; --ed-link: #0a64d8; --ed-code: #a1345b; --ed-mirror: rgba(255,196,0,.35); --ed-size: 13.5px;
+  --ed-head: #0b4aa8; --ed-link: #0a64d8; --ed-code: #a1345b; --ed-mirror: rgba(255,196,0,.35); --ed-size: 13.5px; --chosen: rgba(0,0,0,.075); --raised: #ffffff;
   --pv-bg: var(--ed-bg); --pv-fg: #1d1d1f; --mirror: rgba(255,196,0,.28);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --r: 4px; --bar: 36px; --side: 240px; --split: 50%;
+  --r: 7px; --sheet: 11px; --gap: 7px; --foot: 10px; --bar: 36px; --side: 240px; --split: 50%;
 }
 :root[data-look="dark"] {
   color-scheme: dark;
-  --bg: #2a2a2a; --bg2: #202020; --fg: #e6e6e6; --dim: #a0a0a0; --line: #3c3c3c; --accent: #4c9aff; --accent-fg: #06101e;
+  --bg: #2a2a2a; --bg2: #1d1d1e; --fg: #e6e6e6; --dim: #a0a0a0; --line: #353537; --accent: #4c9aff; --accent-fg: #06101e;
   --hover: rgba(255,255,255,.07); --active: rgba(76,154,255,.18); --warn: #e8a24a; --bad: #ff6b60; --good: #5bd17a;
   --add: #1d3324; --del: #3a2222;
   --ed-bg: #2a2a2a; --ed-fg: #e6e6e8; --ed-dim: #7c7c84; --ed-line: rgba(255,255,255,.05); --ed-sel: rgba(76,154,255,.3);
   --ed-head: #7db4ff; --ed-link: #6fb0ff; --ed-code: #f08fb0; --ed-mirror: rgba(255,196,0,.28);
-  --pv-fg: #e6e6e6; --mirror: rgba(255,196,0,.22);
+  --pv-fg: #e6e6e6; --mirror: rgba(255,196,0,.22); --chosen: rgba(255,255,255,.1); --raised: #4b4b4e;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; } /* a rule with its own display (#viewer) would show it again, empty but taking room */
@@ -38,59 +38,91 @@ select, input[type=text], input[type=number], input[type=search], textarea { bac
 .badge:empty { display: none; }
 
 /* the grid: the bar over (sidebar | splitter | work), status at the bottom; the hairlines are the grid's own borders */
-#app { height: 100%; display: grid; grid-template-columns: min(var(--side), 40vw) 1px minmax(0, 1fr); grid-template-rows: var(--bar) minmax(0, 1fr) 24px; grid-template-areas: "top top top" "side ssplit work" "stat stat stat"; }
-#topbar { grid-area: top; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--bg2); }
-#menus { display: flex; } .menu { padding: 4px 9px; } .menu[aria-expanded=true], #insertBtn[aria-expanded=true] { background: var(--hover); }
-#sideBtn, #resultBtn, #rail button { flex: none; display: flex; align-items: center; justify-content: center; width: 32px; height: 26px; padding: 0; color: var(--dim); }
-#sideBtn[aria-pressed=true], #resultBtn[aria-pressed=true], #rail button.on { color: var(--accent); }
+#app { height: 100%; display: grid; background: var(--bg2); grid-template-columns: min(var(--side), 40vw) 1px minmax(0, 1fr); grid-template-rows: var(--bar) minmax(0, 1fr) 24px; grid-template-areas: "top top top" "side ssplit work" "stat stat stat"; }
+/* The bar has the columns of what is under it: a part over the sidebar, one over the text and one over the result, and the lines between the panes run through it to the top. */
+#topbar { grid-area: top; display: grid; grid-template-columns: minmax(max-content, calc(min(var(--side), 40vw) + 1px)) minmax(0, 1fr); background: var(--bg2); }
+#workHead { display: grid; grid-template-columns: minmax(0, calc(var(--split) + var(--gap) / 2)) minmax(max-content, 1fr); min-width: 0; padding-right: var(--gap); }
+#sideHead, #textHead, #resultHead, #previewHead { display: flex; align-items: center; gap: 6px; min-width: 0; } #sideHead, #textHead, #resultHead { padding: 0 8px; }
+#resultHead { padding-left: 0; padding-right: 1px; } #textHead .grow { min-width: 24px; }
+/* without the sidebar its button lies over the beginning of the text's part, so that this part still begins and ends where the text does */
+body[data-side=off] #topbar { position: relative; grid-template-columns: minmax(0, 1fr); } body[data-side=off] #sideHead { position: absolute; inset: 0 auto 0 0; } body[data-side=off] #textHead { padding-left: calc(max(8px, var(--frame-left, 0px)) + 40px - var(--gap)); }
+body[data-side=off]:not(.preview-only, [data-layout=focus]) :is(#workHead, #work) { padding-left: var(--gap); }
+ body[data-side=off] #rail { display: none; }
+body[data-layout=editor] #workHead { grid-template-columns: minmax(0, 1fr) max-content; } body[data-layout=editor] #previewHead { display: none; }
+body[data-layout=preview] #workHead { grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr); }
+#menus { display: flex; flex: none; } .menu { padding: 4px 9px; } .menu[aria-expanded=true], #insertBtn[aria-expanded=true] { background: var(--hover); }
+#sideBtn, #resultBtn, #rail button { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 26px; padding: 0; border-radius: 8px; color: var(--dim); }
+#menuBtn { display: none; flex: none; align-items: center; height: 26px; padding: 0 5px 0 9px; } #menuBtn[aria-expanded=true] { background: var(--hover); }
+@media (max-width: 1100px) { #menus { display: none; } #menus:not([hidden]) + #menuBtn { display: flex; } }        /* a narrow window: one menu with the menus in it */
+#sideBtn:hover, #resultBtn:hover, #rail button:hover { color: var(--fg); } #rail button.on { background: var(--hover); color: var(--fg); }
 #insertBtn { display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 9px; }
 .btn { border: 1px solid var(--line); background: var(--bg); padding: 4px 11px; }
 .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.08); } .btn:disabled { opacity: .45; filter: none; }
 .split-btn { display: flex; flex: none; } .split-btn .btn:first-child { border-radius: var(--r) 0 0 var(--r); min-width: 74px; } .split-btn .more { display: flex; align-items: center; border-radius: 0 var(--r) var(--r) 0; border-left-color: color-mix(in srgb, var(--accent-fg) 35%, transparent); padding: 0 3px; }
-.seg { display: flex; flex: none; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--bg); }
-.seg button { border-radius: 0; padding: 2px 9px; } .seg button.on { background: var(--active); color: var(--accent); }
+.seg { display: flex; flex: none; gap: 1px; padding: 2px; border-radius: 9px; background: var(--chosen); }
+.seg button { border-radius: 7px; padding: 2px 10px; color: var(--dim); } .seg button.on { background: var(--raised); color: var(--fg); box-shadow: 0 .5px 1.5px rgba(0,0,0,.22); }
 #sidebar { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg2); }
-#rail { flex: none; display: flex; align-items: center; gap: 2px; height: 33px; padding: 0 6px; border-bottom: 1px solid var(--line); }
+#rail { flex: 1; display: flex; align-items: center; gap: 2px; min-width: 0; }
 #side { flex: 1; min-height: 0; overflow: auto; }
 #splitSide { grid-area: ssplit; }
-.splitter { background: var(--line); position: relative; cursor: col-resize; z-index: 3; }
+.splitter { position: relative; cursor: col-resize; z-index: 3; }      /* the gap between two sheets; a bar shows in it while it is held */
 .splitter::after { content: ""; position: absolute; inset: 0 -3px; } /* a wider grab area, the line itself stays 1px */
-.splitter:hover, .splitter.drag { background: var(--accent); }
-#work { grid-area: work; display: grid; grid-template-columns: var(--split) 1px minmax(0, 1fr); min-width: 0; min-height: 0; }
-#editorPane, #previewPane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.splitter::before { content: ""; position: absolute; inset: var(--sheet) calc(50% - 1.5px); border-radius: 2px; } .splitter:hover::before, .splitter.drag::before { background: var(--accent); }
+/* the text and the result are two sheets on the ground that the row, the sidebar and the status bar are part of */
+#work { grid-area: work; display: grid; grid-template-columns: calc(var(--split) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; padding-right: var(--gap); background: var(--bg2); }
+#editorPane, #previewPane { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--sheet); }
+body.first-tab:not([data-side=off]) #editorPane, body.first-tab[data-layout=preview]:not([data-side=off]) #previewPane { border-top-left-radius: 0; }      /* the first tab runs straight down into its sheet */
 #editorPane { grid-column: 1; } #splitWork { grid-column: 2; } #previewPane { grid-column: 3; } /* named, else what is left moves into the first column when another is hidden */
-#status { grid-area: stat; display: flex; gap: 14px; align-items: center; padding: 0 10px; border-top: 1px solid var(--line); background: var(--bg2); font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; }
+#status { grid-area: stat; display: flex; gap: 14px; align-items: center; padding: 0 10px; background: var(--bg2); font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; }
 
 body[data-layout=editor] #work { grid-template-columns: minmax(0,1fr) 0 0; } body[data-layout=editor] #previewPane, body[data-layout=editor] #splitWork { display: none; }
 body[data-layout=preview] #work { grid-template-columns: 0 0 minmax(0,1fr); } body[data-layout=preview] #editorPane, body[data-layout=preview] #splitWork { display: none; }
 body[data-layout=focus] #work { grid-template-columns: minmax(0,1fr) 0 0; } body[data-layout=focus] #previewPane, body[data-layout=focus] #splitWork { display: none; }
-body[data-layout=focus] #app, body.preview-only #app { grid-template-columns: 0 0 minmax(0,1fr); grid-template-rows: 0 minmax(0,1fr) 0; }
+body[data-layout=focus] #app, body.preview-only #app { grid-template-columns: 0 0 minmax(0,1fr); grid-template-rows: 0 minmax(0,1fr) 0; } body.preview-only #app { grid-template-rows: var(--bar) minmax(0,1fr) 0; } body.preview-only #topbar, body.preview-only #workHead { grid-template-columns: minmax(0,1fr) !important; }
 body[data-layout=focus] #topbar, body[data-layout=focus] #sidebar, body[data-layout=focus] #status, body[data-layout=focus] #splitSide { display: none; }
+body[data-layout=focus] #work, body.preview-only #work { padding-right: 0; } body[data-layout=focus] #editorPane, body.preview-only #previewPane { border-radius: 0; } body.preview-only #workHead { padding-right: 0; }
 body[data-layout=focus] #editor { max-width: 760px; margin: 0 auto; width: 100%; }
 body[data-side=off] #app { grid-template-columns: 0 0 minmax(0, 1fr); }
 body[data-side=off] #sidebar, body[data-side=off] #splitSide { display: none; }
 #leaveFocus { display: none; position: fixed; bottom: 14px; right: 18px; z-index: 20; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg2); color: var(--dim); opacity: .45; }
 #leaveFocus:hover, #leaveFocus:focus-visible { opacity: 1; color: var(--accent); }
 body[data-layout=focus][data-focus-button=on] #leaveFocus { display: block; }
-body.preview-only #topbar, body.preview-only #sidebar, body.preview-only #status, body.preview-only #splitSide, body.preview-only #editorPane, body.preview-only #splitWork { display: none; }
+body.preview-only #sideHead, body.preview-only #textHead, body.preview-only .split-btn, body.preview-only #resultBtn, body.preview-only #sidebar, body.preview-only #status, body.preview-only #splitSide, body.preview-only #editorPane, body.preview-only #splitWork { display: none; }
 body.preview-only #work { grid-template-columns: 0 0 minmax(0,1fr); }
+body.result #topbar { display: none; } body.result #app { grid-template-rows: 0 minmax(0,1fr) 0; }      /* beside a native text: the view alone, without the row */
 /* a narrow window: the result under the text, not beside it */
 @media (max-width: 700px) {
-  body[data-layout=split] #work { grid-template-columns: minmax(0,1fr); grid-template-rows: var(--split) 1px minmax(0,1fr); }
+  body[data-layout=split] #work { grid-template-columns: minmax(0,1fr); grid-template-rows: calc(var(--split) - var(--gap) / 2) var(--gap) minmax(0,1fr); }
   body[data-layout=split] #editorPane { grid-area: 1 / 1; } body[data-layout=split] #splitWork { grid-area: 2 / 1; cursor: row-resize; } body[data-layout=split] #previewPane { grid-area: 3 / 1; }
-  body[data-layout=split] #splitWork::after { inset: -3px 0; } .menu { padding: 4px 6px; } #stWords, #stChars, #stKind { display: none; }
+  body[data-layout=split] #workHead { grid-template-columns: minmax(0, 1fr) max-content; } body[data-layout=split] #splitWork::after { inset: -3px 0; } body[data-layout=split] #splitWork::before { inset: calc(50% - 1.5px) var(--sheet); } .menu { padding: 4px 6px; } #newTabBtn, #tabs .x, body:not([data-side=off]) #tabs { display: none !important; } #stWords, #stChars, #stKind { display: none; }
 }
 /* `#result`, beside a native window's text: that window has the switch for the PDF, and the ground is the text's own, whatever the theme */
 body.result { --pv-bg: var(--ed-bg); --pv-fg: var(--ed-fg); --bg2: var(--hover); background: var(--ed-bg); }
 body.result #previewHead { display: none; }
 
-/* tabs of open files, then the editor, on one plane */
-#tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--bg2); height: 33px; flex: none; }
-.tab { display: flex; align-items: center; gap: 6px; padding: 0 8px 0 12px; border-right: 1px solid var(--line); cursor: pointer; white-space: nowrap; color: var(--dim); }
-.tab.on { background: var(--ed-bg); color: var(--fg); }
-.tab .x { display: flex; visibility: hidden; border-radius: 4px; } .tab:hover .x, .tab.on .x { visibility: visible; } .tab .x:hover { background: var(--hover); }
+/* tabs of open files, in the bar; what does not fit is scrolled to */
+#tabs { display: flex; flex: 0 1 auto; align-self: stretch; align-items: flex-end; margin: 0 calc(-1 * var(--foot)); padding: 0 var(--foot); min-width: 0; overflow: auto hidden; scrollbar-width: none; } #tabs::-webkit-scrollbar { display: none; }
+body:not([data-side=off]) #menus[hidden] ~ #tabs { margin-left: -8px; padding-left: 0; }      /* nothing before the first tab: it stands on the text's edge */
+.tab { position: relative; display: flex; flex: none; align-items: center; align-self: center; gap: 5px; height: 26px; margin: 0 2px; padding: 0 11px; border-radius: 8px; cursor: pointer; white-space: nowrap; color: var(--dim); }
+.tab:hover { color: var(--fg); background: var(--hover); } .tab .name { overflow: hidden; text-overflow: ellipsis; } #tabs .tab.long:not(.on) { flex: 0 1 auto; min-width: var(--least); } #tabs .tab.on { max-width: 100%; }      /* no room for all: the long names of the others are cut first, then the row is scrolled */
+.tab.on { align-self: flex-end; height: calc(var(--bar) - 6px); margin: 0; padding: 0 7px 6px 13px; border-radius: var(--sheet) var(--sheet) 0 0; background: var(--ed-bg); color: var(--ed-fg); }      /* the tab in front and the text under it are one sheet, and its feet run out into the text */
+.tab.on::before, .tab.on::after { content: ""; position: absolute; bottom: 0; width: var(--foot); height: var(--foot); } .tab.on::before { right: 100%; background: radial-gradient(circle at 0 0, transparent calc(var(--foot) - .5px), var(--ed-bg) var(--foot)); }
+.tab.on::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent calc(var(--foot) - .5px), var(--ed-bg) var(--foot)); } body:not([data-side=off]) #menus[hidden] ~ #tabs .tab.on:first-child::before { display: none; }
+.tab .x { display: flex; padding: 1px; border-radius: 50%; color: var(--dim); } .tab .x:hover { background: var(--hover); color: var(--fg); }
+.tab:not(.on) .x { position: absolute; right: 4px; visibility: hidden; background: linear-gradient(var(--hover), var(--hover)), var(--bg2); } .tab:not(.on):hover .x { visibility: visible; }      /* over the end of the name: a tab is no wider for a cross that is not seen */
+/* Live and PDF are the tabs of the result's sheet. Where the row is not over that sheet (the result alone, or under the text) the chosen one is only tinted. */
+#viewSeg { display: flex; flex: none; align-self: stretch; align-items: flex-end; } #previewHead { align-self: stretch; } #viewSeg .tab.on { padding: 0 13px 6px; } #viewSeg .tab.on:first-child::before { display: none; }
+#viewSeg [data-view=html].on { background: var(--pv-bg); color: var(--pv-fg); --ed-bg: var(--pv-bg); } body.first-view[data-layout=split] #previewPane { border-top-left-radius: 0; }
+body:not([data-layout=split]) #viewSeg .tab.on { align-self: center; height: 26px; margin: 0 2px; padding: 0 11px; border-radius: 8px; background: var(--chosen); color: var(--fg); } body:not([data-layout=split]) #viewSeg .tab::before, body:not([data-layout=split]) #viewSeg .tab::after { display: none; }
+@media (max-width: 700px) { #viewSeg .tab.on { align-self: center; height: 26px; margin: 0 2px; padding: 0 11px; border-radius: 8px; background: var(--chosen) !important; color: var(--fg) !important; } #viewSeg .tab::before, #viewSeg .tab::after { display: none; } body.first-view[data-layout=split] #previewPane { border-top-left-radius: var(--sheet); } }
+#newTabBtn { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border-radius: 8px; color: var(--dim); } #newTabBtn:hover { color: var(--fg); }
 .tab .dot { color: var(--accent); }
+#editor .cm-editor .cm-content { padding: 16px 0 40px; } #editor textarea.plain { padding-top: 16px; }
+/* The Mac's window: the bar is its title bar (`appFrame` in app.js). It leaves room for the window's buttons and drags the window; in focus mode a strip of the text's colour is left for them. */
+body.framed #topbar { -webkit-user-select: none; user-select: none; } body.framed #sideHead { padding-left: max(8px, var(--frame-left, 0px)); } body.framed #resultHead { padding-right: max(1px, var(--frame-right, 0px) - var(--gap)); }
+body.framed[data-layout=focus] #app { grid-template-rows: var(--bar) minmax(0, 1fr) 0; }
+body.framed[data-layout=focus] #topbar { display: grid; background: var(--ed-bg); } body.framed[data-layout=focus] #topbar > * { visibility: hidden; }
 #find { container-type: inline-size; padding: 5px 8px; border-bottom: 1px solid var(--line); background: var(--bg2); }
 #find .row { position: static; margin: 0; padding: 0; cursor: default; background: none; display: grid; grid-template-columns: 22px minmax(0, 1fr) 258px; gap: 4px 6px; align-items: start; } #find .row + .row { margin-top: 4px; } #find .frame { grid-column: 2; }
 #find .frame { display: flex; align-items: flex-start; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); } #find .frame:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; } #find .frame:has([aria-invalid=true]) { border-color: var(--bad); }
@@ -108,7 +140,7 @@ body.result #previewHead { display: none; }
 #viewer img { max-width: 100%; height: auto; } #viewer iframe { width: 100%; height: 100%; border: 0; background: #fff; } #viewer > .dim { padding: 24px; }
 /* a PDF with its tools (js/pdfview.js): the bar, one line of words, the pages on a ground of the window's own colour */
 #viewer.pdf { padding: 0; align-items: stretch; overflow: hidden; } .pdfBox { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--fg); }
-.pdfBar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-height: 36px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--bg2); } .pdfBar .seg button { display: flex; padding: 4px 7px; }
+.pdfBar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-height: 36px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--ed-bg); color: var(--ed-fg); } .pdfBar input { color: var(--fg); } .pdfBar .seg button { display: flex; padding: 4px 7px; }
 .pdfBar .zooms { display: flex; align-items: center; gap: 2px; margin-left: auto; white-space: nowrap; } .pdfBar .pageNo { min-width: 34px; margin-right: 4px; text-align: right; } .pdfBar > button, .zooms button { display: flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 3px; } .pdfBar .zoom { min-width: 48px; font-variant-numeric: tabular-nums; } .pdfBar .pageNo { font-variant-numeric: tabular-nums; }
 .swatches { display: flex; gap: 2px; } .swatches button { display: flex; padding: 4px; } .swatches i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 45%, transparent); } .swatches button.on i { outline: 2px solid var(--accent); outline-offset: 1.5px; }
 .pdfBar input.pageNo { width: 44px; height: 24px; padding: 0 4px; font-size: 12px; } .pdfFind { display: flex; flex: none; align-items: center; gap: 4px; padding: 5px 8px; border-bottom: 1px solid var(--line); background: var(--bg2); } .pdfFind input { flex: 1; min-width: 60px; max-width: 320px; }
@@ -137,7 +169,7 @@ body.result #previewHead { display: none; }
 #live table.csvview { border-collapse: collapse; font-size: 13px; } #live table.csvview td, #live table.csvview th { border: 1px solid var(--line); padding: 3px 8px; } #live table.csvview th { background: var(--bg2); }
 .row.dir { font-weight: 500; }
 
-#previewHead { display: flex; flex: none; align-items: center; gap: 8px; padding: 0 8px; height: 33px; border-bottom: 1px solid var(--line); background: var(--bg2); } #previewHead label { white-space: nowrap; }
+#previewHead label { white-space: nowrap; }
 #previewBody { flex: 1; min-height: 0; position: relative; background: var(--pv-bg); }
 /* what a view says while it has nothing to show; the wait for the live view is said only when it lasts */
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--dim); } #liveWait { animation: said .2s .5s both; } @keyframes said { from { opacity: 0; } }
@@ -149,7 +181,7 @@ body.result #previewHead { display: none; }
 .outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg2); font: 13px/1.4 var(--sans); } #log .outcome div { flex-basis: 100%; }
 .banner { position: sticky; top: 0; z-index: 2; padding: 5px 14px; font-size: 11.5px; background: var(--active); color: var(--accent); border-bottom: 1px solid var(--line); }
 #live { max-width: 46em; margin: 0 auto; padding: 22px 28px 60px; color: var(--pv-fg); font: 15px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif; }
-#live h1 { font-size: 1.5em; border-bottom: 1px solid var(--line); padding-bottom: .15em; margin: 1.4em 0 .5em; } #live h2 { font-size: 1.2em; } #live h3 { font-size: 1.05em; }
+#live h1 { font-size: 1.5em; line-height: 1.25; margin: 1.4em 0 .5em; } #live > :first-child, #live > :first-child > :first-child { margin-top: 0; } #live h2 { font-size: 1.2em; } #live h3 { font-size: 1.05em; }
 #live #title-block-header { margin-bottom: 1.6em; text-align: center; }
 #live #title-block-header h1 { border: 0; }
 #live #title-block-header p { margin: .25em 0; }
@@ -163,7 +195,7 @@ body[data-file=off] #status > :not(.grow, #stBuild, #stCore) { visibility: hidde
 #live .cmt { color: var(--dim); opacity: .65; font: italic .85em var(--mono); }
 #live .pending { color: var(--dim); } /* an unfinished **bold is closed for display and shown dimmed until it is really closed */
 #live [data-pos] { border-radius: 3px; transition: background .12s; } #live .mirror { background: var(--mirror); box-shadow: 0 0 0 3px var(--mirror); } #live tr.mirror { box-shadow: none; }
-#live math { font-size: 1.05em; }
+#live math { font-size: 1.12em; }
 .cm-mirror { background: var(--ed-mirror); }
 #outsideNotice:not([hidden]) { flex-wrap: nowrap; padding: 6px 10px; background: var(--bg2); font-size: 12px; } #outsideNotice span { flex: 1; }
 /* what another program changed: a bar beside the lines, a light ground under them, and the other version in a card */
@@ -183,9 +215,8 @@ body[data-file=off] #status > :not(.grow, #stBuild, #stCore) { visibility: hidde
 
 /* side panels */
 .panel { padding: 8px 0; } .panel h3 { margin: 10px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); font-weight: 600; }
-.row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 6px; padding: 2px 8px; border-radius: var(--r); cursor: pointer; } .row:hover { background: var(--hover); } .row.on { background: var(--active); }
+.row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 6px; padding: 2px 8px; border-radius: var(--r); cursor: pointer; } .row:hover { background: var(--hover); } .row.on { background: var(--chosen); }
 .row .pin { flex: none; width: 18px; height: 18px; padding: 1px; margin-left: auto; border: 0; border-radius: 3px; background: none; cursor: pointer; opacity: 0; } .row .meta + .pin { margin-left: 0; } .row:hover .pin, .row .pin:focus-visible, .row.main .pin { opacity: .55; } .row .pin:hover, .row .pin.on { opacity: 1; } .row .pin.on .i { color: var(--accent); }
-.row.on::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--accent); }
 .row .i { color: var(--dim); } .row.on > .i { color: var(--fg); } .row > .i.tinted { color: var(--tint); } .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row .meta { margin-left: auto; color: var(--dim); font-size: 11px; }
 .panel input[type=search] { width: calc(100% - 24px); margin: 4px 12px 8px; }
 .hit { padding: 4px 12px; cursor: pointer; } .hit:hover { background: var(--hover); } .hit .where { color: var(--dim); font-size: 11px; } .hit mark { background: var(--mirror); color: inherit; }

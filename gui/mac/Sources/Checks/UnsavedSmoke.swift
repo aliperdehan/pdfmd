@@ -74,7 +74,7 @@ enum UnsavedSmoke {
         let e = opened(""), third = e.folder!
         e.quitAnswer = .cancel
         _ = e.windowShouldClose(e.window!)
-        check("an empty one closes without a question", PDFSmoke.wait(long) { e.closed } && !fm.fileExists(atPath: third.path), "\(e.settling ? "still waits for the page" : "") \(e.state)")
+        check("an empty one closes without a question", PDFSmoke.wait(long) { e.closed } && !fm.fileExists(atPath: third.path), "closed: \(e.closed)\(e.settling ? ", still waits for the page" : ""); in its folder: \((try? fm.contentsOfDirectory(atPath: third.path)) ?? []); \(e.state)")
         let f = opened("Kept at the quit.\n"), fourth = f.folder!
         f.quitAnswer = .save
         f.placeAnswer = { _ in home.appendingPathComponent("quit.md") }

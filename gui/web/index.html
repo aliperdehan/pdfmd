@@ -4,35 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Colophon</title>
-<meta name="colophon-version" content="0.5.122">
+<meta name="colophon-version" content="0.5.123">
 <script src="js/look.js"></script>
 <link rel="stylesheet" href="css/icons.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<!-- One bar (the menus on the left, the buttons on the right), the sidebar, the text, the result. Nothing here is logic: api.js is the
+<!-- One bar, a part of it over each pane (the sidebar's, the text's with the menus and tabs, the result's with Build; in the Mac's window it is the title bar), the sidebar, the text, the result. Nothing here is logic: api.js is the
      only thing that knows where data comes from (pdfmd's server, or fixtures/fixtures.js in the demo). The icons are css/icons.css's. -->
 <div id="app">
   <header id="topbar">
+    <div id="sideHead">
     <button id="sideBtn" data-tip="view.sidePanel" aria-label="Sidebar"><i class="i i-sidebar"></i></button>
-    <div id="menus">
-      <button class="menu" data-menu="file">File</button>
-      <button class="menu" data-menu="edit">Edit</button>
-      <button class="menu" data-menu="insert">Insert</button>
-      <button class="menu" data-menu="view">View</button>
-      <button class="menu" data-menu="format">Format</button>
-      <button class="menu" data-menu="help">Help</button>
-    </div>
-    <span class="grow"></span>
-    <button id="insertBtn" hidden>Insert<i class="i i-down"></i></button>
-    <div class="split-btn">
-      <button id="buildBtn" class="btn primary">Build</button><button id="buildMore" class="btn primary more" title="What to build, the engine, the log and Export As" aria-label="More about building"><i class="i i-down"></i></button>
-    </div>
-    <button id="resultBtn" data-tip="view.preview" aria-label="Result"><i class="i i-result"></i></button>
-  </header>
-
-  <button id="leaveFocus" title="Leave focus mode (Esc)">Leave focus mode</button>
-  <aside id="sidebar">
     <nav id="rail">
       <button data-panel="files" title="Files and outline" aria-label="Files and outline"><i class="i i-files"></i></button>
       <button data-panel="search" title="Search all files" aria-label="Search all files"><i class="i i-search"></i></button>
@@ -42,13 +25,49 @@
       <span class="grow"></span>
       <button data-panel="settings" title="Settings" aria-label="Settings"><i class="i i-settings"></i></button>
     </nav>
+    </div>
+    <div id="workHead">
+    <div id="textHead">
+    <div id="menus">
+      <button class="menu" data-menu="file">File</button>
+      <button class="menu" data-menu="edit">Edit</button>
+      <button class="menu" data-menu="insert">Insert</button>
+      <button class="menu" data-menu="view">View</button>
+      <button class="menu" data-menu="format">Format</button>
+      <button class="menu" data-menu="help">Help</button>
+    </div>
+    <button id="menuBtn">Menu<i class="i i-down"></i></button>
+    <div id="tabs"></div>
+    <button id="newTabBtn" data-tip="file.newTab" aria-label="New Tab"><i class="i i-plus"></i></button>
+    <span class="grow"></span>
+    <button id="insertBtn" hidden>Insert<i class="i i-down"></i></button>
+    </div>
+    <div id="resultHead">
+      <div id="previewHead">
+        <div id="viewSeg">
+          <button class="tab" data-view="html">Live</button>
+          <button class="tab" data-view="pdf">PDF</button>
+          <button class="tab" data-view="log" hidden>Log</button>
+        </div>
+        <span id="pdfAge" class="small dim" hidden>Older than the text</span>
+      </div>
+    <span class="grow"></span>
+    <div class="split-btn">
+      <button id="buildBtn" class="btn primary">Build</button><button id="buildMore" class="btn primary more" title="What to build, the engine, the log and Export As" aria-label="More about building"><i class="i i-down"></i></button>
+    </div>
+    <button id="resultBtn" data-tip="view.preview" aria-label="Result"><i class="i i-result"></i></button>
+    </div>
+    </div>
+  </header>
+
+  <button id="leaveFocus" title="Leave focus mode (Esc)">Leave focus mode</button>
+  <aside id="sidebar">
     <div id="side"></div>
   </aside>
   <div class="splitter v" id="splitSide" title="Drag to resize"></div>
 
   <main id="work">
     <section id="editorPane">
-      <div id="tabs"></div>
       <div id="projectEmpty" class="project-start" hidden>
         <span>This folder is empty.</span>
         <button type="button" class="btn" id="createFirstFile">Create Markdown File</button>
@@ -66,15 +85,6 @@
     </section>
     <div class="splitter v" id="splitWork" title="Drag to resize"></div>
     <section id="previewPane">
-      <div id="previewHead">
-        <div class="seg" id="viewSeg">
-          <button data-view="html">Live</button>
-          <button data-view="pdf">PDF</button>
-          <button data-view="log" hidden>Log</button>
-        </div>
-        <span class="grow"></span>
-        <span id="pdfAge" class="small dim" hidden>Older than the text</span>
-      </div>
       <div id="previewBody">
         <div id="liveView" class="view"><div id="liveBanner" class="banner" hidden></div><article id="live"></article><div id="liveWait" class="empty">Making the live view…</div></div>
         <div id="pdfView" class="view" hidden><div id="pdfNote" class="outcome" hidden></div><div id="pdfEmpty" class="empty"><span>No PDF yet.</span><button type="button" class="btn" id="buildFirst">Build</button></div><iframe id="pdfFrame" title="PDF" hidden></iframe></div>

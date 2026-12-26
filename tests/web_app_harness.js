@@ -1,7 +1,7 @@
 const fs = require("fs"), vm = require("vm"), assert = require("assert"), path = require("path");
 const nodes = new Map();
 const element = () => ({textContent: "", hidden: false, dataset: {}, children: [], append() {}, replaceChildren(...kids) { this.children = kids; }, get firstChild() { return this.children[0]; }, setAttribute() {}, removeAttribute(name) { delete this[name]; },
-  addEventListener(name, run) { (this.on = this.on || {})[name] = run; }, classList: {add() {}, remove() {}}, style: {}});
+  addEventListener(name, run) { (this.on = this.on || {})[name] = run; }, classList: {add() {}, remove() {}, toggle() {}}, style: {}});
 const document = {body: element(), addEventListener() {}, querySelector(s) { if (!nodes.has(s)) nodes.set(s, element()); return nodes.get(s); }, querySelectorAll: () => [], createElement: element};
 const window = {addEventListener() {}};
 const context = {window, document, location: {hash: "", search: ""}, navigator: {platform: process.env.PLATFORM || "test"}, api: {project: async () => context.S.project, document: async () => null, built: async () => null}, console, clearTimeout() {}, setTimeout() {}, confirm: () => true};

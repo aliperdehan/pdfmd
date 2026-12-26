@@ -1,5 +1,51 @@
 # Changelog — pdfmd.py
 
+## v3.35.224h — 2026-12-27 — Colophon 0.5.123
+
+Pre-edit state: commit `1505e095`.
+
+**One row at the top of the studio.** The window had four layers of controls: the system's
+title bar, the row with Build, the tabs, and a head of its own for the sidebar and for the
+result. Now there is one row, in the columns of what is under it: Files, Search and
+Settings over the sidebar, the tabs over the text, Live, PDF and Build over the result. In
+the Mac's window the row is the title bar. In a browser the menus stand in it too, as one
+menu when the window is at most 1100 px wide. The Windows shell draws the tabs in its own
+title bar, as before.
+
+The look follows. The text and the result are two sheets with round corners and a gap
+between them, on one ground that is a tone darker; the lines between the parts are gone,
+and buttons, fields and rows are rounder. The tab in front is one piece with its sheet,
+and the first tab stands on the sheet's edge. Live and PDF are tabs of the result's sheet
+instead of a switch. Blue is left for Build and the focus, what is chosen is grey, there
+is some air above the first line, and the headings of the live view have no rules. A PDF's
+own bar has the sheet's colour.
+
+Tabs are as wide as their names, and a + after the last one opens a new one. When they do
+not fit, the long names of the tabs behind are cut first, down to about ten characters
+(new setting `tabNameMin`, 0 = never), and then the row is scrolled, with a mouse wheel
+too. The tab in front keeps its whole name and is always in sight, and the buttons keep
+their places. The tabs also stay when only the result is shown.
+
+On the Mac the page draws the row and the window tells it how much room the three buttons
+of the window take, also on the right, where the system has them in languages read from
+right to left. An empty place of the row moves the window; a double press does what the
+system's setting says (zoom, Dock or nothing). In focus mode a strip in the text's colour
+is left for the buttons. In a full screen the room is given back. The title bar showed
+that the studio's server had stopped or started again; the page says so now. The window's
+title is kept for the Window menu and VoiceOver.
+
+Tests: the page's self-test (the parts of the row against the panes, with and without the
+sidebar and the result, the tab and its edge, +, long names with and without the setting,
+Live and PDF, the one menu, the room for the window's buttons on both sides, moving, focus
+mode, fourteen tabs), `--smoke-web` (the page has the whole window, the window's buttons
+stand in the middle of the row, a press on a tab reaches the page, full screen and back).
+The live view beside a plain text window shows no row (`--smoke-live`). `--smoke-unsaved`
+failed twice at "an empty one closes without a question" while all the checks ran
+together, once before this change, and passed twelve times in a row since; the cause is
+not known, and the check now says whether the window stayed open or the folder did. Not
+verified by hand: dragging, the double press, a real full screen, and the Windows window,
+whose row under the title bar has the new look.
+
 ## v3.35.224g — 2026-12-27 — Colophon 0.5.122
 
 Pre-edit state: commit `a9802a55`.

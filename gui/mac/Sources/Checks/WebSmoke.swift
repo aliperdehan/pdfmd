@@ -185,6 +185,22 @@ enum WebSmoke {
         c.reloadFile(nil)
         check("Reload: the live view is rendered at once", PDFSmoke.wait(5) { (js(c, "document.querySelector('#live').textContent.includes('A new paragraph') ") as? Bool) == true })
 
+        // one row: the page's bar is the title bar
+        if let w = c.window, let frame = w.contentView?.superview {
+            w.layoutIfNeeded()
+            let box = { (q: String) -> [Double] in js(c, "(() => { const r = document.querySelector('\(q)').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; })()") as? [Double] ?? [0, 0, 0, 0] }
+            let bar = box("#topbar"), side = box("#sideBtn"), tab = box("#tabs .on"), close = w.standardWindowButton(.closeButton)!, zoom = w.standardWindowButton(.zoomButton)!
+            let last = zoom.convert(zoom.bounds, to: nil), middle = w.frame.height - close.convert(close.bounds, to: nil).midY
+            check("the page has the whole window, and no title is drawn", c.web.frame.height == w.frame.height && w.titleVisibility == .hidden && w.titlebarAppearsTransparent, "\(c.web.frame.height) of \(w.frame.height)")
+            check("the window's buttons stand in the middle of the page's bar, beside its first button", abs(middle - (bar[2] + bar[3]) / 2) <= 1 && last.maxX + 4 <= side[0] && side[0] < last.maxX + 24, "middle \(middle), bar \(bar), buttons to \(last.maxX), first \(side)")
+            let there = frame.hitTest(NSPoint(x: (tab[0] + tab[1]) / 2, y: w.frame.height - (tab[2] + tab[3]) / 2))
+            check("a press on a tab reaches the page, not a title bar", there?.isDescendant(of: c.web) == true, String(describing: there))
+            c.windowWillEnterFullScreen(Notification(name: NSWindow.willEnterFullScreenNotification))
+            check("in a full screen nothing lies over the bar, and the room of the buttons is given back", w.toolbar == nil && PDFSmoke.wait(5) { box("#sideBtn")[0] < 20 }, "\(box("#sideBtn"))")
+            c.windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification))
+            check("... and taken again afterwards", w.toolbar != nil && PDFSmoke.wait(5) { box("#sideBtn")[0] == side[0] }, "\(box("#sideBtn"))")
+        } else { check("the studio has a window", false) }
+
         // the studio's own commands stand in the menu bar and the page does them; its own row of menus is not shown in this window
         check("the page shows no second row of menus", js(c, "document.querySelector('#menus').offsetParent === null") as? Bool == true)
         func item(_ id: String) -> NSMenuItem { let i = NSMenuItem(title: id, action: #selector(WebStudioController.pageCommand(_:)), keyEquivalent: ""); i.identifier = NSUserInterfaceItemIdentifier(id); return i }
@@ -454,7 +470,7 @@ enum WebSmoke {
         if !fails.isEmpty {   // what the page shows, for the failure
             print("  live view ends: \((js(t, "document.querySelector('#live').textContent.slice(-120)") as? String) ?? "")")
             print("  banner: \((js(t, "document.querySelector('#liveBanner').textContent") as? String) ?? "")  mode: \((js(t, "window.__app.settings.renderMode") as? String) ?? "")")
-            print("  tabs: \((js(t, "[...document.querySelectorAll('.tab')].map(x=>x.textContent).join('|')") as? String) ?? "")  side: \((js(t, "document.querySelector('#side').textContent.slice(0,200)") as? String) ?? "")")
+            print("  tabs: \((js(t, "[...document.querySelectorAll('#tabs .tab')].map(x=>x.textContent).join('|')") as? String) ?? "")  side: \((js(t, "document.querySelector('#side').textContent.slice(0,200)") as? String) ?? "")")
         }
         check("the page's self-test passes in WebKit", report.contains("SELFTEST OK"), report.components(separatedBy: "\n").last(where: { $0.hasPrefix("SELFTEST") }) ?? "no report")
         t.window?.close()

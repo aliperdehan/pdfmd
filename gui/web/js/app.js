@@ -283,13 +283,18 @@
   const waits = p => !!(S.files[p]?.conflict || S.files[p]?.lost || outsideOf(p).both);      // something about this file is left to the person
   const hostTabs = () => !!(window.__colophonHost && window.__colophonHost.tabs === true);     // the window draws the tabs (Windows, in its title bar); the list stays here
   function renderTabs() {
-    const box = $("#tabs"); box.textContent = ""; box.hidden = hostTabs();
+    const box = $("#tabs"), at = box.scrollLeft, least = num("tabNameMin"); box.textContent = ""; box.hidden = $("#newTabBtn").hidden = hostTabs();
+    document.body.classList.toggle("first-tab", !box.hidden && $("#menus").hidden && !!S.cur && S.tabs[0] === S.cur);
+    box.style.setProperty("--least", `calc(${least} * .85ch + 22px)`);          // .85: most letters are narrower than the figure that `ch` measures
     for (const p of S.tabs) {
       const f = S.files[p], on = p === S.cur;
-      const tab = el("div", { className: "tab" + (on ? " on" : ""), title: f.conflict ? p + " changed on disk" : p }, p, (f.view ? unsavedMarks(p) : isDirty(f)) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", title: "Close" }, icon("close")));
-      tab.addEventListener("click", e => { if (e.target.closest(".x")) closeTab(p); else if (!on) openFile(p); });
+      const tab = el("div", { className: "tab" + (on ? " on" : "") + (least > 0 && p.length > least ? " long" : ""), title: f.conflict ? p + " changed on disk" : p }, el("span", { className: "name" }, p), (f.view ? unsavedMarks(p) : isDirty(f)) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", title: "Close" }, icon("close")));
+      tab.dataset.path = p; tab.addEventListener("click", e => { if (e.target.closest(".x")) closeTab(p); else if (!on) openFile(p); });
       box.append(tab);
     }
+    box.scrollLeft = at; const front = box.querySelector(".on");
+    if (front && front.dataset.path !== renderTabs.front) { const b = box.getBoundingClientRect(), t = front.getBoundingClientRect(); box.scrollLeft += t.left < b.left ? t.left - b.left : Math.max(0, t.right - b.right + parseFloat(getComputedStyle(box).paddingRight)); }      // the tab that came to the front is seen
+    renderTabs.front = front?.dataset.path;
     renderNotice();
     reportState();
     showEnds();
@@ -1009,6 +1014,7 @@
     if (key === "textInset" || key === "lineNumberSeparator") spaceText();
     if (key === "autosaveDelayMs") saveSoon();
     if (key === "scrollTogether") { S.together?.followText(); reportState(); }
+    if (key === "tabNameMin") renderTabs();
     if (key === "fileIcons" && S.panel === "files") renderSide();
     if (key === "mainDocument") api.project().then(p => { S.project = p; showMain(); }, () => {});
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
@@ -1042,7 +1048,7 @@
     $("#pdfEmpty span").textContent = S.building && !S.exporting ? "The PDF is being made…" : "No PDF yet."; $("#buildFirst").hidden = S.building;
     $("#logEmpty").hidden = !!$("#log").textContent; $("#logEmpty").textContent = S.exporting ? "The file is being made…" : S.building ? "The PDF is being made…" : "Nothing has been built yet."; showAge();
   }
-  function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; showPdf(); S.together?.followText(); }
+  function setView(v) { S.view = v; document.body.classList.toggle("first-view", v === "html"); $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; showPdf(); S.together?.followText(); }
   // A menu of commands.json, with the commands that this page has and can do where it runs. What the Mac keeps in the Colophon menu stands at the end
   // of another one here (`noAppMenu`).
   function menuItems(id) {
@@ -1091,7 +1097,7 @@
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.preview": () => setLayout(resultShown() ? "editor" : "split"), "view.log": () => { if (!resultShown()) setLayout("split"); setView("log"); },
-    "edit.symbol": () => symbolsPicker($("#insertBtn").hidden ? $("#menus [data-menu=insert]") : $("#insertBtn")),
+    "edit.symbol": () => symbolsPicker([$("#insertBtn"), $("#menus [data-menu=insert]"), $("#menuBtn")].find(b => b.offsetParent) || $("#topbar")),
     "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"), "view.scrollTogether": () => { const on = flag("scrollTogether") ? "0" : "1"; S.settings.scrollTogether = on; api.setSetting("scrollTogether", on); applySetting("scrollTogether"); },
     "view.zoomIn": () => (pdfHere() ? pdfHere().zoom(1) : sizeText(S.larger + num("fontSizeStep"))), "view.zoomOut": () => (pdfHere() ? pdfHere().zoom(-1) : sizeText(S.larger - num("fontSizeStep"))), "view.actualSize": () => (pdfHere() ? pdfHere().zoom(0) : sizeText(0)),
     "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
@@ -1394,6 +1400,19 @@
   function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
   function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: window.appDirty(), building: !!S.building, checked: Object.keys(CHECKED).filter(id => CHECKED[id]()),
     ...(hostTabs() ? { open: S.tabs.map(p => ({ path: p, dirty: S.files[p].view ? unsavedMarks(p) : isDirty(S.files[p]), conflict: waits(p) })), look: topColours() } : {}) }; }
+  // The Mac's window has no title bar of its own: the page's bar is it. {left, right: the room its buttons take, height}; null in a full screen, where they are away.
+  window.appFrame = room => {
+    const style = document.documentElement.style; document.body.classList.toggle("framed", !!room);
+    for (const [name, value] of [["--frame-left", room?.left], ["--frame-right", room?.right], ["--bar", room?.height]]) if (value > 0) style.setProperty(name, value + "px"); else style.removeProperty(name);
+  };
+  // An empty place of the bar moves the window; two presses do what the system says they do (zoom, or into the Dock).
+  $("#topbar").addEventListener("mousedown", e => {
+    const free = !e.target.closest("button, .tab, #pdfAge");
+    if (!free || e.button || !window.NATIVE || !document.body.classList.contains("framed")) return;
+    e.preventDefault(); window.NATIVE.post({ type: "bar", twice: e.detail === 2 });
+  });
+  $("#tabs").addEventListener("wheel", e => { if (!e.deltaX && e.deltaY && !e.ctrlKey) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  window.appSay = (message, stays) => toast(message, stays ? 2 ** 31 - 1 : 6000);        // what the window has to say: its title bar shows no words
   // The colours of the top row, for a window that draws its title bar in them. They change with the look alone.
   function topColours() {
     const look = document.documentElement.dataset.look;
@@ -1473,11 +1492,13 @@
       on: () => flag("scrollTogether") && S.layout === "split" && S.view === "html" && S.renderedFor === S.cur && !!file() && !file().view });
     S.hintsSeen = await api.hints().catch(() => null);                          // null: an older server, which cannot remember it
     window.appColours = colourText; colourText(window.__colophonColours);
-    mountEditor(""); markLook();
+    mountEditor(""); markLook(); if (window.__colophonFrame) window.appFrame(window.__colophonFrame);
     $("#createFirstFile").onclick = () => newFile().catch(e => toast(e.message));
     $("#chooseMain").onclick = chooseMain;
     $$("#menus .menu").forEach(b => { b.onclick = () => showAt(b, menuItems(b.dataset.menu)); b.onmouseenter = () => { if (opener && opener !== b && opener.dataset.menu) b.onclick(); }; });
     $("#sideBtn").onclick = COMMANDS["view.sidePanel"]; $("#resultBtn").onclick = COMMANDS["view.preview"]; $("#buildFirst").onclick = () => runBuild();
+    $("#newTabBtn").onclick = () => COMMANDS["file.newTab"]();
+    $("#menuBtn").onclick = e => showAt(e.currentTarget, $$("#menus .menu").map(b => ({ label: b.textContent, sub: menuItems(b.dataset.menu) })));
     $("#insertBtn").onclick = e => showAt(e.currentTarget, menuItems("insert"));
     $$("#rail button[data-panel]").forEach(b => b.onclick = () => (S.sideOpen && S.panel === b.dataset.panel ? setSide(false) : setPanel(b.dataset.panel)));
     $("#side").addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea, select") && !String(getSelection())) e.preventDefault(); });

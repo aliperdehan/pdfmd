@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.122; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.123; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -235,9 +235,9 @@ editor's preview pane already does. Nothing native is laid over the page.
 
 #### The page redrawn
 Built in Colophon 0.5.56, its Export As in 0.5.58.
-- One row at the top: the sidebar button, the menus, then Build with its menu and the result button. In the Mac's window, whose
-  menus are in the menu bar, an Insert button stands before Build. No title: the tabs name the file, the window the project.
-- No formatting toolbar and no rail. The sidebar has a head with Files, Search and Settings; Symbol... is a row of Insert.
+- One row at the top: the sidebar button, the menus, the tabs, then Build with its menu and the result button. In the Mac's window, whose
+  menus are in the menu bar, an Insert button stands before Build, and the row is the window's title bar. No title: the tabs name the file, the window the project.
+- No formatting toolbar and no rail. Files, Search and Settings stand in the row, over the sidebar; Symbol... is a row of Insert.
 - The result button shows or hides the result; the other layouts (result alone, focus, a browser tab) are in View. Up to
   700 px of width the result stands under the text, not beside it.
 - The result has Live and PDF, and Log once there is one. "Older than the text" stands beside them when the PDF is. When the live
@@ -461,8 +461,21 @@ Inserting:
   command itself does it. Not built: the button in the Windows shell, whose panel knows the place too.
 - Citation offers the entries of the document's bibliography while a key is typed, by key, author and title. Later.
 Larger:
-- Agreed (26 December 2026; its look may still change): one row at the top of the studio, not two: the sidebar button, the tabs, Insert, Build and the result button in it, Live and PDF in the head of the result. On the Mac it is the window's title
-  bar, as the Windows shell already draws the tabs there.
+- Built (Colophon 0.5.123; its look may still change): one row at the top of the studio. It has the columns of what is under it: over the sidebar its button, Files, Search and Settings; over the text the menus (in
+  a browser and on Windows) or Insert (on the Mac) and the tabs; over the result Live, PDF, Build and the result button. No pane has a head of its own.
+  - A first try, the tabs moved up and the heads of the sidebar and the result left where they were, was refused: two rows of boxes in one colour. So were a flush box, curved feet a little way in from the edge, and a button as the shape of a tab: the empty piece before the first tab was what disturbed.
+  - Look: the text and the result are two sheets with round corners (`--sheet`) and a gap (`--gap`) on one ground (`--bg2`), a tone darker than they are, in the dark deeper; the row, the sidebar and the status bar are that
+    ground, without lines. Dragging the gap resizes. The tab in front is one piece with its sheet: the first one stands on the sheet's edge and runs straight down into it, any other runs out into it with
+    round feet. Live and PDF are tabs of the result's sheet in the same shape. Where the row is not over that sheet (the result alone, or below the text in a narrow window) the chosen one is only tinted.
+    Blue is for Build and the focus; what is chosen is grey. The live view's headings have no rules.
+  - Tabs are as wide as their names, and + stands after the last one (New Tab). When they do not fit, the long names of those behind are cut first, down to about `tabNameMin` characters (10; 0 = never); then the row is
+    scrolled. The tab in front keeps its whole name and is in sight, + and the buttons keep their places. A tab's tip has the full path.
+  - Without the sidebar its button lies over the beginning of the text's part. A window up to 1100 px wide has one menu, Menu, with the menus in it; up to 700 px the tabs are shown only without the sidebar, which lists the files.
+  - On the Mac the row is the window's title bar. The page draws it; the window only says how much room its three buttons take (`appFrame`), moves when an empty place of the row is dragged and
+    zooms at a double press (`{type: "bar"}`). An empty compact toolbar makes the title bar as high as the row, so the buttons stand in its middle. In a full screen macOS lays a toolbar
+    over the page, so it goes for that time. The window's title is kept for the Window menu and VoiceOver.
+  - What stood in the title bar as words (the server started again, or could not) the page says as its own message (`appSay`). In focus mode a strip of the text's colour stays for the window's buttons.
+  - The Windows shell draws the tabs in its own title bar with this row under it, as before.
 - Partly built (3.35.223, Colophon 0.5.117): the studio opens without a folder, at once with the text, and the first save asks where it belongs. Before, an unsaved text led to a panel that asked for a folder.
   - pdfmd (`lib/pdfmd_serve/unsaved.py`): `--serve-new` serves a new text from a folder of its own in the data folder, never in a cloud, so the live view, a build and pasted pictures work at once.
     `--api POST /api/unsaved` copies the text and what was put in to its place; not over HTTP, since the page shows other people's text and must not write outside its folder. `DELETE /api/unsaved` takes the folder away.
