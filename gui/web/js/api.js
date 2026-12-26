@@ -115,7 +115,10 @@
     { key: "renderMode", kind: "choice", choices: ["auto", "instant", "watch", "manual"], default: "auto", tab: "Live view", help: "when the live view follows the text: instant = after every pause in the typing, watch = when the file is saved, manual = on Reload, auto = instant for files up to renderAutoMaxLines lines, else watch" },
     { key: "mirrorSource", kind: "flag", default: "1", tab: "Live view", help: "1 = a selection in the source marks the part of the preview that it makes, and a block under the pointer marks its source lines" },
   ];
-  const schema = [...EXTRA, ...F.settingsSchema.filter(s => !EXTRA.some(e => e.key === s.key)).map(s => (/^theme(Dark)?$/.test(s.key) ? { ...s, kind: "choice", choices: Object.keys(F.themes) } : s))];
+  // the colours follow the syntax table, so that a role added there has its row; the themes are what the page carries
+  const kept = F.settingsSchema.filter(s => !EXTRA.some(e => e.key === s.key) && !/^(color|category)\./.test(s.key)).map(s => (/^theme(Dark)?$/.test(s.key) ? { ...s, kind: "choice", choices: Object.keys(F.themes) } : s));
+  const groups = ["attributes", "characters", "commands", "comments", "keywords", "numbers", "strings", "types", "values", "variables", "text"], colour = (key, what) => ({ key: "color." + key, kind: "text", default: "", tab: "Colours", help: `colour of ${what}: #RRGGBB or #LIGHT,#DARK (empty = the theme's)` });
+  const schema = [...EXTRA, ...kept, ...F.syntaxes.roles.flatMap(r => [colour(r.key, r.help || r.key), { key: "category." + r.key, kind: "choice", choices: groups, default: r.category, tab: "Colours", help: `the theme category that colours ${r.help || r.key} (text = no colouring)` }]), colour("lineNumbers", "the line numbers")];
   // The other rows are the Mac app's: the page obeys its own and those of the colours, and shows no switch that does nothing.
   const OURS = k => EXTRA.some(e => e.key === k) || /^(theme|color\.|category\.)/.test(k);
   const bySchema = Object.fromEntries(schema.map(s => [s.key, s]));
@@ -241,6 +244,7 @@
     settings: () => later(Object.fromEntries(schema.map(s => [s.key, store.get("set." + s.key, s.default)]))),                                  // GET /settings
     validate,                                                          // (client-side: the same schema, the same test cases as pdfmd's)
     setSetting: (key, raw) => { const r = validate(key, raw); if (r.value != null) store.set("set." + key, r.value); return later(r); },          // PUT /settings/KEY
+    clearSetting: key => store.set("set." + key, undefined),                    // back to the default, also when a later version has another one
     history: () => later(F.history),                                   // GET /history
     diff: id => later(F.history.diff[id] || null),                     // GET /history/ID/diff
     checks: () => later(F.checks),                                     // GET /checks  (pdfmd --check --json, S1)

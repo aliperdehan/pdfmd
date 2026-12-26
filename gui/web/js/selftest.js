@@ -95,7 +95,7 @@
     S.editor.setSelection(4); typeKey("Backspace");
     check("Backspace among the spaces takes them at once", S.editor.getText().startsWith("- one\n    "), S.editor.getText().slice(0, 30));
     const panel = S.panel; $("#rail [data-panel=settings]").click(); await sleep(30);
-    const rowOf = async key => { $$("#side .stabs button").find(b => b.textContent === "Editor").click(); await sleep(30); return $$("#side .field").find(f => f.querySelector("label").textContent.trim() === key).querySelector("input"); };
+    const rowOf = async key => { $$("#side .stabs button").find(b => b.textContent === "Editor").click(); await sleep(30); return $(`#side .field[data-key="${key}"] input`); };
     const choose = async (key, value) => { const input = await rowOf(key); if (input.type === "checkbox") input.checked = value; else input.value = value; input.onchange(); await sleep(30); };
     await choose("tabSpaces", false); await choose("tabWidth", "8"); S.editor.setSelection(0);
     typeKey("Tab");
@@ -445,9 +445,23 @@
     // settings: the schema, platforms, validation
     $("#rail [data-panel=settings]").click(); await sleep(60);
     const tabs = $$("#side .stabs button").map(b => b.textContent);
-    check("settings: the Popup tab (Mac only) is not offered in the browser, nor the Mac-only rows of other tabs", tabs.includes("Editor") && tabs.includes("Live view") && !tabs.includes("Popup") && !S.schema.filter(x => x.platforms.length === 1 && x.tab !== "Popup").some(x => $$("#side .field label").some(l => l.textContent.startsWith(x.key))), tabs.join());
+    check("settings: the Popup tab (Mac only) is not offered in the browser, nor the Mac-only rows of other tabs", tabs.includes("Editor") && tabs.includes("Live view") && !tabs.includes("Popup") && !S.schema.filter(x => x.platforms.length === 1 && x.tab !== "Popup").some(x => $(`#side .field[data-key="${x.key}"]`)), tabs.join());
     { const shown = tabs.filter(t => t !== "Shortcuts").flatMap(t => { $$("#side .stabs button").find(b => b.textContent === t).click(); return $$("#side .field .help").map(h => h.textContent); });
       check("... and no row speaks of a Mac", shown.length > 20 && !shown.some(h => /this Mac|Finder|the Dock/.test(h)), shown.filter(h => /this Mac|Finder|the Dock/.test(h)).join(" | ")); }
+    { const own = S.schema.filter(x => x.platforms.includes("browser")), bare = own.filter(x => AppSettings.label(x) === x.key || /[0-9a-z] = /.test(AppSettings.sentence(x)) || (x.kind === "choice" && !/^(theme|category)/.test(x.key) && x.choices.some(c => AppSettings.nameOf(x, c) === c))).map(x => x.key);
+      check("every setting has a name, a sentence for a person and names for its choices", !bare.length, bare.join()); const gone = Object.keys(AppSettings.words).filter(k => !own.some(x => x.key === k)); check("no words for a setting that is gone", !gone.length, gone.join());
+      const go = t => $$("#side .stabs button").find(b => b.textContent === t).click(), seen = k => !!$(`#side .field[data-key="${k}"]`)?.checkVisibility(), find = async q => { const f = $("#settingFind"); f.value = q; f.oninput(); await sleep(10); }, wide = () => $("#side").scrollWidth <= $("#side").clientWidth;
+      go("Editor"); const calm = seen("fontSize") && !seen("findSeconds"), at = $('#side .field[data-key=markBrackets]').getBoundingClientRect().top; $("#side .more").open = true; await sleep(20);
+      check("the numbers wait behind Advanced, which moves nothing above it", calm && seen("findSeconds") && at === $('#side .field[data-key=markBrackets]').getBoundingClientRect().top); check("no row is wider than the panel", wide()); $("#side .more").open = false; await sleep(20);
+      await find("PAUSE typing"); check("the search looks on every page, behind Advanced too", seen("autosaveDelayMs") || seen("renderDelayMs"), $("#settingRows").textContent.slice(0, 200)); check("... and not at the rest", !seen("fontSize") && !$("#side .stabs .on"));
+      await find("findListMost"); check("... by the key of the command line too", seen("findListMost") && $$("#side .field").length === 1); await find("qqzz"); check("... and says when there is none", $("#settingRows").textContent === "No setting for “qqzz”");
+      if (tabs.includes("Shortcuts")) { await find("italic"); check("... and finds a shortcut and a colour", !!$(".shortcut .key[data-id='format.italic']") && (!tabs.includes("Colours") || seen("color.italic"))); }
+      go("Editor"); check("a page chosen ends the search", $("#settingFind").value === "" && seen("fontSize"));
+      if (tabs.includes("Colours")) { go("Colours"); const row = () => $('#side .field[data-key="color.heading"]'), well = $("input[type=color]", row()), top = row().getBoundingClientRect().top, back = $(".link", row()), hid = getComputedStyle(back).visibility; well.value = "#102030"; await well.onchange();
+        check("a colour is chosen in its row, and nothing moves", S.settings["color.heading"].startsWith("#102030,#") && hid === "hidden" && getComputedStyle(back).visibility === "visible" && row().getBoundingClientRect().top === top && wide(), S.settings["color.heading"]);
+        back.click(); await sleep(20); check("Reset takes the theme's again", S.settings["color.heading"] === "" && api.store.get("set.color.heading", null) === null && getComputedStyle(back).visibility === "hidden" && well.value !== "#102030"); }
+      go("Editor"); const before = S.settings.textInset; await api.setSetting("textInset", "9"); S.settings.textInset = "9"; go("Editor"); const restore = $$("#side .btn").find(b => b.textContent === "Restore Defaults"); restore?.click(); await sleep(30);
+      check("Restore Defaults puts a page back", !!restore && S.settings.textInset === "6" && api.store.get("set.textInset", null) === null, S.settings.textInset); S.settings.textInset = before; S.settings.autosaveDelayMs = "0"; go("Editor"); }
     check("validation (flag, number, choice)", api.validate("lineNumbers", "maybe").error && api.validate("lineNumbers", "ON").value === "1" && api.validate("lineNumberMinDigits", "x").error && api.validate("editorKind", "PLAIN").value === "plain" && api.validate("editorKind", "vim").error);
 
     // the text fills its pane: a hidden element that still takes room (the picture viewer once did) leaves it half of it
@@ -605,10 +619,10 @@
     else {
       check("the text is drawn in the theme", drawn() === wanted(dark ? "Anura (Dark)" : "Anura"), drawn());
       window.appCommand("settings"); await sleep(20); $$(".stabs button").find(b => b.textContent === "Colours").click(); await sleep(20);
-      const pick = $$("#side .field").find(f => f.querySelector("label").textContent.startsWith(dark ? "themeDark" : "theme") && f.querySelector("select")).querySelector("select");
+      const pick = $(`#side .field[data-key=${dark ? "themeDark" : "theme"}] select`);
       pick.value = "Lakritz"; pick.onchange(); await sleep(40);
       check("another theme in the settings changes it at once", pick.options.length > 10 && drawn() === wanted("Lakritz"), drawn());
-      const ground = () => getComputedStyle(document.body).backgroundColor, tick = on => { const box = $$("#side .field").find(f => f.querySelector("label").textContent.startsWith("themeWindow")).querySelector("input"); box.checked = on; box.onchange(); };
+      const ground = () => getComputedStyle(document.body).backgroundColor, tick = on => { const box = $("#side .field[data-key=themeWindow] input"); box.checked = on; box.onchange(); };
       check("a dark theme makes the whole window dark", ground() === asHex("#2a2a2a") && getComputedStyle(document.documentElement).colorScheme === "dark", ground());
       if (!dark) { tick(false); await sleep(40); check("... unless the setting leaves the window with the system", ground() === asHex("#ffffff") && drawn() === wanted("Lakritz"), ground()); tick(true); await sleep(40); }
       pick.value = dark ? "Anura (Dark)" : "Anura"; pick.onchange(); await sleep(40);

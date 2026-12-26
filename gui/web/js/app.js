@@ -765,15 +765,7 @@
       if (S.historyLane === "edits") for (const e of h.edits) panel.append(el("div", { className: "item", onclick: () => diffDialog(e, h) }, el("div", { className: "t" }, e.title), el("div", { className: "s" }, `${e.id} · ${e.when.slice(0, 16).replace("T", " ")} · ${e.files.join(", ")} · +${e.plus} −${e.minus}`)));
       else for (const b of h.builds) panel.append(el("div", { className: "item", onclick: () => { setView("log"); toast("Build record " + b.id + (b.ok ? "" : ": " + b.why)); } }, el("div", { className: "t" }, el("span", { className: b.ok ? "ok" : "bad" }, b.ok ? "✓ " : "✗ "), b.title), el("div", { className: "s" }, `${b.id} · ${b.when.slice(0, 16).replace("T", " ")} · ${b.seconds} s` + (b.why ? " · " + b.why : ""))));
     } else if (S.panel === "settings") {
-      const tabs = [...new Set(S.schema.filter(s => s.platforms.includes(PLATFORM)).map(s => s.tab).filter(t => t !== "Colours" || !window.__colophonColours)), ...(window.__colophonKeys ? [] : ["Shortcuts"])];      // the Mac's Settings window has these two
-      if (!tabs.includes(S.sideTab)) S.sideTab = tabs[0];
-      panel.append(el("div", { className: "stabs" }, ...tabs.map(t => el("button", { className: t === S.sideTab ? "on" : "", textContent: t, onclick: () => { S.sideTab = t; renderSide(); } }))));
-      const hidden = S.schema.filter(s => s.tab === S.sideTab && !s.platforms.includes(PLATFORM)).length;
-      for (const s of S.schema.filter(s => s.tab === S.sideTab && s.platforms.includes(PLATFORM))) panel.append(settingRow(s));
-      if (S.sideTab === "Shortcuts") shortcutRows(panel);
-      if (S.sideTab === "Editor" && S.hintsSeen) panel.append(el("div", { className: "field" }, el("button", { className: "btn", id: "hintsAgain", textContent: "Show the First-Time Explanations Again", disabled: !S.hintsSeen.length,
-        onclick: () => { S.hintsSeen = []; api.seeHint(null).catch(() => {}); renderSide(); toast("Each one is shown again when it next matters"); } })));
-      if (hidden) panel.append(el("div", { className: "dim small", style: "padding:10px 12px" }, hidden + " setting(s) of this tab only mean something in the Mac app and are not shown here (their stored values are kept)."));
+      settingsPanel(panel);
     }
   }
   // The files as the folders hold them: folders first, then files (as the Finder lists them); a folder opens and closes, and the choice is
@@ -816,23 +808,69 @@
   }
   function row(label, name, on, run, meta = "", indent = 0) { const r = el("div", { className: "row" + (on ? " on" : ""), style: "padding-left:" + (12 + indent) + "px" }, name ? icon(name) : "", el("span", { className: "name" }, label), meta ? el("span", { className: "meta" }, meta) : ""); r.onclick = run; return r; }
   const headings = AppOutline.headings;
+  // ---------- the settings (their words and groups: js/settings.js) ----------
+  // A search over all pages, the pages, and one of them: its groups, its numbers behind Advanced, the way back to the defaults.
+  function settingsPanel(panel) {
+    const rows = S.schema.filter(s => s.platforms.includes(PLATFORM) && !(s.tab === "Colours" && window.__colophonColours)), keys = !window.__colophonKeys;          // the Mac's Settings window has the colours and the shortcuts
+    const tabs = [...new Set(rows.map(s => s.tab)), ...(keys ? ["Shortcuts"] : [])]; if (!tabs.includes(S.sideTab)) S.sideTab = tabs[0];
+    const find = el("input", { type: "search", id: "settingFind", placeholder: "Search settings", value: S.settingFind || "", autocomplete: "off" }), bar = el("div", { className: "stabs" }), body = el("div", { id: "settingRows" });
+    find.setAttribute("aria-label", "Search settings");
+    const draw = () => {
+      const query = find.value.trim(); S.settingFind = find.value; body.textContent = "";
+      bar.replaceChildren(...tabs.map(t => el("button", { className: !query && t === S.sideTab ? "on" : "", textContent: t, onclick: () => { S.sideTab = t; find.value = ""; draw(); $("#side").scrollTop = 0; } })));
+      if (query) {
+        for (const t of tabs) {
+          const hits = rows.filter(s => s.tab === t && AppSettings.found(s, query)), part = el("div");
+          part.append(el("h3", {}, t), ...hits.map(s => (/^color\./.test(s.key) ? colourRow(s) : settingRow(s)))); const n = t === "Shortcuts" ? shortcutRows(part, query) : hits.length;
+          if (n) body.append(part);
+        }
+        if (!body.firstChild) body.append(el("div", { className: "dim none" }, "No setting for “" + query + "”"));
+        return;
+      }
+      if (S.sideTab === "Shortcuts") { shortcutRows(body); if (Object.keys(S.own).length) body.append(restore(() => { api.store.set("shortcuts", undefined); useKeys({}); tips(); buildHint(); })); return; }
+      const page = AppSettings.page(rows, S.sideTab);
+      for (const g of page.groups) body.append(g.title ? el("h3", {}, g.title) : "", ...g.rows.map(settingRow));
+      if (page.colours.length) body.append(el("h3", { className: "wells" }, "Colours", el("span", {}, "Light"), el("span", {}, "Dark"), el("span")), ...page.colours.map(colourRow));
+      if (page.rare.length) {
+        const more = el("details", { className: "more", open: S.settingMore === S.sideTab, ontoggle: () => { S.settingMore = more.open ? S.sideTab : S.settingMore === S.sideTab ? "" : S.settingMore; } }, el("summary", {}, "Advanced"));
+        const kinds = page.rare.filter(s => /^category\./.test(s.key)); more.append(...page.rare.filter(s => !kinds.includes(s)).map(settingRow));
+        if (kinds.length) more.append(el("h3", {}, "Coloured as the theme's"), ...kinds.map(settingRow)); body.append(more);
+      }
+      if (S.sideTab === "Editor" && S.hintsSeen) body.append(el("div", { className: "field" }, el("button", { className: "btn", id: "hintsAgain", textContent: "Show the First-Time Explanations Again", disabled: !S.hintsSeen.length,
+        onclick: () => { S.hintsSeen = []; api.seeHint(null).catch(() => {}); renderSide(); toast("Each one is shown again when it next matters"); } })));
+      const own = rows.filter(s => s.tab === S.sideTab && setting(s.key) !== s.default);
+      if (own.length) body.append(restore(() => { for (const s of own) { api.clearSetting(s.key); S.settings[s.key] = s.default; applySetting(s.key); } }));
+    };
+    const restore = run => el("div", { className: "field" }, el("button", { className: "btn", textContent: "Restore Defaults", title: "Everything on this page goes back to what Colophon came with", onclick: () => { run(); renderSide(); } }));
+    find.oninput = draw; panel.append(find, bar, body); draw();
+  }
   function settingRow(s) {
-    const cur = setting(s.key); let input;
-    const err = el("div", { className: "err" });
+    const cur = setting(s.key), id = "set-" + s.key.replace(".", "-"), says = AppSettings.sentence(s), err = el("div", { className: "err", role: "alert" }); let input;
     const commit = async () => { const r = await api.setSetting(s.key, input.type === "checkbox" ? (input.checked ? "1" : "0") : input.value);
       if (r.error) { err.textContent = r.error; } else { err.textContent = ""; S.settings[s.key] = r.value; if (input.type !== "checkbox") input.value = r.value; applySetting(s.key); } };
-    if (s.kind === "flag") { input = el("input", { type: "checkbox", checked: cur === "1" }); input.onchange = commit; }
-    else if (s.kind === "choice") { input = el("select", {}, ...(s.choices || []).map(c => el("option", { value: c, textContent: c, selected: c === cur }))); input.onchange = commit; }
-    else { input = el("input", { type: "text", value: cur }); input.onchange = commit; }
-    const label = el("label", {}, input.type === "checkbox" ? input : "", s.key, s.platforms.length < 4 ? el("span", { className: "plat" }, s.platforms.join(", ")) : "");
-    return el("div", { className: "field" }, label, input.type === "checkbox" ? "" : input, el("div", { className: "help" }, s.help), err);
+    if (s.kind === "flag") input = el("input", { type: "checkbox", checked: cur === "1" });
+    else if (s.kind === "choice") input = el("select", {}, ...(s.choices || []).map(c => el("option", { value: c, textContent: AppSettings.nameOf(s, c), selected: c === cur })));
+    else input = el("input", { type: "text", value: cur, className: s.kind === "number" ? "number" : "" });
+    input.id = id; input.onchange = commit; const label = el("label", { title: s.key }, AppSettings.label(s)); label.htmlFor = id;
+    const help = says ? el("div", { className: "help", id: id + "-help" }, says) : ""; if (help) input.setAttribute("aria-describedby", help.id);
+    const row = el("div", { className: "field" + (s.kind === "flag" || s.kind === "number" ? " short" : "") }, label, input, help, err); row.dataset.key = s.key; return row;
+  }
+  // One role of the colouring: its colour while the window's system is light and while it is dark, and the way back to the theme's.
+  function colourRow(s) {
+    const role = s.key.slice(6), row = el("div", { className: "field wells" }, el("label", { title: s.key }, AppSettings.label(s))), now = dark => { const c = AppColours.resolve(S.syntaxes, api.themes, setting, dark); return (role === "lineNumbers" ? c.numbers : c.roles[role]) || c.text || (dark ? "#e6e6e8" : "#1d1d1f"); };
+    const wells = [false, true].map(dark => { const w = el("input", { type: "color", value: now(dark), title: dark ? "Dark" : "Light" }); w.setAttribute("aria-label", AppSettings.label(s) + (dark ? ", dark" : ", light")); return w; });
+    const back = el("button", { className: "link", textContent: "Reset", title: "Back to the theme's colour", onclick: () => { api.clearSetting(s.key); S.settings[s.key] = ""; applySetting(s.key); wells.forEach((w, i) => { w.value = now(!!i); }); back.style.visibility = "hidden"; } });
+    const own = () => { back.style.visibility = setting(s.key) ? "" : "hidden"; };         // its place is kept
+    for (const w of wells) w.onchange = async () => { const r = await api.setSetting(s.key, wells.map(x => x.value).join(",")); if (r.value) { S.settings[s.key] = r.value; applySetting(s.key); own(); } };
+    row.append(...wells, back); row.dataset.key = s.key; own(); return row;
   }
   // A row for each command of the page: a click on its key waits for a new one (Esc leaves it, Delete takes it away).
-  function shortcutRows(panel) {
-    let menu = ""; const err = el("div", { className: "err", role: "alert" });
+  function shortcutRows(panel, query = "") {
+    let menu = "", shown = 0; const err = el("div", { className: "err", role: "alert" });
     for (const id of keyIds().filter(ownKey)) {
       const home = S.commands.menus.find(m => m.items.includes(id)).title;
-      if (home !== menu) panel.append(el("h3", {}, menu = home));
+      if (query && !query.toLowerCase().split(/\s+/).every(w => (home + " " + titleOf(id) + " shortcut").toLowerCase().includes(w))) continue;
+      shown++; if (home !== menu && !query) panel.append(el("h3", {}, menu = home));
       const key = el("button", { className: "key", textContent: AppKeys.label(keyOf(id), MAC) || "–", title: "Click, then press the new shortcut. Esc leaves it as it is, Delete takes it away." });
       key.dataset.id = id; key.setAttribute("aria-label", "Shortcut of " + titleOf(id) + ": " + key.textContent);
       const line = el("div", { className: "shortcut" }, el("span", {}, titleOf(id)), key);
@@ -847,6 +885,7 @@
       key.onblur = e => S.waiting && S.waiting(e);
       panel.append(line);
     }
+    return shown;
     function choose(id, text, line) {
       const own = { ...S.own }; if (text === undefined || (text !== "none" && AppKeys.parse(text) === AppKeys.keyOf(S.commands.commands[id], MAC))) delete own[id]; else own[id] = text;
       const now = force(own).refused, bad = Object.keys(now).find(i => i === id || !(i in S.force.refused));         // another own choice is not pushed out either
@@ -930,7 +969,7 @@
   function about() {
     const d = $("#dialog"); d.textContent = "";
     d.append(el("h2", {}, "Colophon " + $("meta[name=colophon-version]").content), el("div", {}, "Your files, the text and the PDF side by side. What it builds, pdfmd builds."),
-      el("div", { className: "dim" }, "An early alpha: Settings still show sample data, and Export shows the command instead of running it."),
+      el("div", { className: "dim" }, "An early alpha."),
       el("div", { className: "buttons" }, el("button", { className: "btn primary", textContent: "Close", onclick: () => d.close() })));
     d.showModal();
   }
