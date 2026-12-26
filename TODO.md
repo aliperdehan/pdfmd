@@ -134,7 +134,8 @@ is low priority.
 
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
 - [ ] A bare `pdfmd` follows Colophon's pin, `--no-pin` turns it off; it passes over an empty file with a note [colophon.md: The main document stays]
-- [ ] Colophon: pin the engine in the document, after the author's answer to the drawing [colophon.md: Build and its problems]
+- [ ] Colophon, from the author's first use: ⌘W closes the tab, the tabs come back, the PDF beside the text, `.tex` and `.typ` built, scrolling together; then Image and Table with a panel; then one row at the top, a start without a folder, Mark Up in the PDF window, a file beside the text [colophon.md: What the first use showed]
+- [ ] Colophon: pin the engine in the document, as drawn [colophon.md: Build and its problems]
 - [ ] Colophon: Export a Clean Copy without the erased marks, with a hint once [colophon.md: A clean copy without the erased marks]
 - [ ] The smaller faults of the Mac editor and the server (file reads on the main thread) [colophon.md: Known faults]
 - [ ] Colophon: the list of keys and pdfmd's own texts (`--doc`, `--help`) in the Help menu [colophon.md: Menus and Help]
@@ -164,7 +165,7 @@ is low priority.
 - [ ] A `.calc` file kind: `::: {.calc file=NAME.calc}` imports it as it is and it works with the document like any calc block; a syntax map in Colophon, carried by `--merge` and `--check` [calc.md: The `.calc` file kind]
 - [ ] Add reader-aware Colophon previews for Pandoc text formats such as rst, Org and Textile, selected by extension, `--from` or a YAML key [colophon.md: Previews for other text formats]
 - [ ] Audit opt-in dialect constructs across Pandoc writers, the native tier and `--check` before deciding which enter the `pdfmd` preset, including `rst-constructs` [flavour.md: Dialect audit before a construct joins the `pdfmd` preset]
-- [ ] Colophon: a syntax chooser button like CotEditor's, reading CotEditor's syntax files and the JSON table [colophon.md: Syntax table and syntax chooser]
+- [ ] Colophon: a syntax chooser, rules for kits, HTML and Typst, CotEditor's rules for the rest, plain text when nothing fits [colophon.md: Syntax table and syntax chooser]
 - [ ] Colophon: two full-screen plain-text windows side by side; check what happens when the left one minimises (CotEditor has a bug there) [colophon.md: Checks by hand]
 - [ ] Investigate dedicated reveal.js and Quarto slide routes and what presentation support to add to the existing `.pptx` writer [routes.md: Slides beyond Beamer]
 - [ ] Word output of raw LaTeX `multicols`: no columns today, and a table inside an unfenced environment is lost with a warning; decide what it should do [routes.md: Columns written as raw LaTeX in Word output]

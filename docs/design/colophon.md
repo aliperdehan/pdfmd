@@ -1,5 +1,5 @@
 # Design: Colophon, the GUI, its API and what is planned around it (draft 1, public-safe body)
-True as of pdfmd 3.35.210 and Colophon 0.5.93 (2026-12-26: read as a whole against the work since 3.35.92; the parts nobody touched since were not tried again).
+True as of pdfmd 3.35.212 and Colophon 0.5.94 (2026-12-26: read as a whole against the work since 3.35.92; the parts nobody touched since were not tried again).
 Marks: [exists] found in the checkout; [docs] documented (gui/mac/README.md, gui/web/README.md, gui/win/README.md, docs/reference.md).
 The name "Colophon" is probably going to be given up: another well-maintained project holds it, and the author would leave
 it to them. The app, the command (`colophon`) and the bundle id keep their names until a new one is chosen (Decisions
@@ -330,7 +330,7 @@ the lines, and asks for one of the versions where both changed the same lines.
 - A PDF that another engine made because the first one failed is a success with a strip: "Built with typst, because lualatex
   failed: ...", Go to Line, Show Log (built, 3.35.102: `notice` in the record; the Mac's strip in orange, the page above the
   PDF). Without it a formula that stands in the PDF as raw code passed as "Built".
-- Pinning the engine: drawn, not built, the author's answer is open. When another engine had to step in, the strip offers "Always Use Typst Here"; the Build
+- Pinning the engine: agreed as drawn (2026-12-26), not built. When another engine had to step in, the strip offers "Always Use Typst Here"; the Build
   menu's engine list ends with "Always Use Typst for This Document". Both write `pdf-engine: typst` into the document's header, so the command line and other
   people's machines follow it too. Once it stands there the list says "Typst (this document's)" and offers the way back. Today: `pdfmd-options: {pdf-engine: typst}`
   written by hand, the Build menu's choice (until the page is closed), the Mac's setting "pdfmd options for a build".
@@ -424,6 +424,27 @@ New numbers, all settings: `autosaveDelayMs` 1000, `outsideWholeFilePercent` 60,
 An assistant panel at the side, for Claude or another provider through its API and the user's own key (agreed as a later
 step; [agents.md](agents.md), "In-app Claude panel"). Its edits arrive as changes by another program, so they are
 reviewed the same way. An MCP server for outside assistants stands on the same JSON API.
+
+#### What the first use showed
+Not built. The author's first hours in 0.5.94, 26 December 2026; what was liked stays as it is (the keys on a selection, building, how the project is found, pinning, the Mac's text window).
+Small and clear, first:
+- In the studio ⌘W (Ctrl+W) closes the tab, ⇧⌘W the window; with one tab left it closes the window. Today ⌘W closes the window with every tab. The studio opens a folder with the tabs it had.
+- The studio knows only the PDF it has built itself. It is to take the one beside the text, as the Mac's text window does (`printable`), for the PDF view and for Print PDF…, and to
+  say when it is older than the text. Without any PDF, Print offers to build one and print it; the live view is not printed, it has no pages.
+- A `.tex` or `.typ` that is open is built itself ("Previews for other text formats").
+- The right-click menu of the Mac's PDF window has PDFKit's four layouts; it gets the five of View > Page Layout, "One beside the other" among them.
+- In the studio the result does not follow the text; in the Mac's text window it does (`follow` in `app.js`, only for the native window). Proposed, not yet agreed: both sides scroll
+  together, the one under the pointer leads, and View turns it off. A double click in the result already goes to the line in the text, a single click only selects.
+Inserting:
+- Image opens the file panel. A picture inside the project is linked where it is, another one is copied as a pasted one is; selected text becomes the caption. Cancelling leaves the text alone.
+- Table opens a grid to pick rows and columns, as in Word, and From CSV…, which puts in a `::: {.csv file="…"}` block or, if chosen, the table itself.
+- Citation offers the entries of the document's bibliography while a key is typed, by key, author and title. Later.
+Larger:
+- One row at the top of the studio, not two: the sidebar button, the tabs, Insert, Build and the result button in it, Live and PDF in the head of the result. On the Mac it is the window's title
+  bar, as the Windows shell already draws the tabs there. A drawing first.
+- The studio opens without a folder. Today an unsaved text leads to a panel that asks for one. Proposed: it opens at once with the text, and the first save asks where it belongs.
+- The Mac's PDF window has no marking tools; they are in the studio's viewer. Proposed: a Mark Up button there puts our viewer into the same window, while reading stays with PDFKit.
+- Another file in the result's place, such as a manual or a book beside the text: Open Beside the Text in the file list. Only there, not in the sidebar. After our viewer is in the result pane.
 
 #### Strict builds
 Not built (the author, 25 December 2026: at some point, not first). pdfmd's `--strict` as a choice beside Build: a build in
@@ -679,7 +700,7 @@ CotEditor, Xcode-like) as files like themes, `colophon shortcuts list|set|reset|
 Shortcuts tab generated from the table.
 
 ### Markdown keys, commenting and inserts
-Not built in the native editor (the page has Bold, Italic and an Insert menu that toggle).
+Partly built: Bold, Italic, Comment, Insert and Format work in the page and on the Mac (Colophon 0.5.3), also on a selection. Image and Table with a panel: "What the first use showed".
 - Cmd-/ comments exactly the SELECTION when it lies inside one line, whole lines when it covers lines or is empty, and
   toggles off (CotEditor comments whole lines only, which was found frustrating). The syntax is a setting: `<!-- -->` or
   Obsidian's `%% %%` (pdfmd hides a pair; a lone opener hides to the end only in a vault, see [flavour.md](flavour.md);
@@ -728,15 +749,19 @@ popup with the common formats first, an engine popup under PDF, the pdfmd comman
 ### History panel
 Not built. The author's wish of 26 December 2026, which goes before the older points below where they differ:
 - A version is kept by itself: every so many minutes when something changed (1, 15, 30 or any number), and before every build. Each of these is a setting.
-- The user can take a version, or a file, out of the history for good, and say what never enters it. Pictures and other binaries stay out by default.
+- The user can take a version, or a file, out of the history for good, and say what never enters it.
+- The pictures the document uses go in (2026-12-26; they were to stay out at first), so that a deleted one comes back with its version. Git keeps bytes that are
+  the same only once, whatever the names (tried: three copies of a picture, one object). A picture above a size stays out and is named once; the size is a setting. Other
+  binaries stay out.
 - Built PDFs do not go in with the texts: they are kept only from builds, the newest N, older ones packed together as `.tar.xz` (gzip saves hardly anything, measured below).
 - The viewer is like the one in Google Docs: the versions by time at the side, the text with its changes marked, Restore This Version, names for the ones that matter.
-- The versions live in a branch of the user's own repository (agreed; a separate store was refused as a nuisance), proposed name `pdfmd/history`. It takes every commit that
+- The versions live in a branch of the user's own repository (agreed; a separate store was refused as a nuisance), named `pdfmd/history` (agreed): beside the user's `main` and GitHub's `origin/main`. Git
+  allows no branch of that name where one called `pdfmd` exists; another name is then taken and said. It takes every commit that
   pdfmd and Colophon make by themselves: every N minutes, before a build, before `-o` replaces a file, before anything that cannot be undone. The user commits to
   `main` when they want to; the two are never mixed. Without a repository `.backups/` is the fallback.
 - How, so that nobody's work is disturbed: the commit is made with an index of its own (`GIT_INDEX_FILE`, `git commit-tree`, `git update-ref`), so the branch the
   user is on, their staging area and their files are not touched, their hooks do not run, and it works during a merge or a rebase.
-- What goes in: the document, its parts and its settings files, not the whole folder; never what `.gitignore` names, nor binaries.
+- What goes in: the document, its parts and its settings files, not the whole folder; never what `.gitignore` names, nor binaries other than its pictures.
 - To know: `git push --all` and `--mirror` send this branch along, an ordinary `git push` does not. Taking a version out for good means writing the branch anew and
   clearing git's leftovers; a copy that was pushed stays where it went. The viewer has to say so.
 - What exists today: `backup:` in pdfmd (off by default; a copy of the source, and with `pdfs: N` of the PDF, after each good build). The page's History panel
@@ -784,11 +809,12 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
 - The source and preview mirror is the live view's reason to exist: do not trade it for a reader without positions.
 - Not built: a faithful `pdfmd -t html` engine for the Mac's result pane as a setting (about 3 s), and more than one result
   per window.
-- Much later, maybe: inline rendering (Obsidian or Quarto style, source shown only on the caret's line), the author's
-  dislike noted; Quarto could serve it.
+- Later, wanted since 2026-12-26 for people who come from Obsidian and Quarto: the text rendered where it is written, with the source shown only on the caret's line. A choice in
+  View, never the default (the author keeps source and result apart). In the page first, where CodeMirror can draw over the text; it needs a design of its own.
 
 ### Previews for other text formats
-Not built. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by
+Not built. Tried on 2026-12-26: `pdfmd x.tex` and `pdfmd x.typ` make their PDF, but the studio's Build makes the folder's main Markdown file while one of them is open
+(`isDocument` in `app.js` knows Markdown only), and their live view says "No preview". For them the result is the PDF, built again after a save. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by
 file extension, by `--from` or by a YAML key. Pandoc reads a small rst file to HTML in 0.09 s, so the live view can
 follow. Also a later note: `.tex`, `.typ` and HTML as editable kinds with a render. Today the page previews Markdown, CSV
 and pictures or PDFs, and says "No preview" for the rest.
@@ -796,7 +822,9 @@ and pictures or PDFs, and says "No preview" for the rest.
   engines; YAML, CSV and BibTeX get a structural view instead of a PDF, for YAML perhaps a hierarchy diagram).
 
 ### Syntax table and syntax chooser
-Not built. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are coloured already.
+Not built. Today the ending of the name decides: Markdown, YAML, TeX, BibTeX, CSV and `.hst` have rules, and every other file is coloured as Markdown (`SyntaxTable.swift`), which
+is wrong for HTML, Python or a kit. Wanted (2026-12-26): kit, HTML, Typst and the like of our own; a better TeX than CotEditor's; for what the table lacks, the rules of a CotEditor that is
+installed (70 there, no Typst), read from where it stands; plain text when nothing fits. The chooser stands in the status bar, as the encoding does. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are coloured already.
 - Still to add to the ONE table (`syntaxes.json`, with cases in `cases.json`): dedicated calculator and kit syntaxes
   (a `.calc` file's too, [calc.md](calc.md), "The `.calc` file kind"); a
   second colour for citation locators and suffixes; a role for cross-references (`\cref`, `\Cref`, `\ref`, `\eqref`,
@@ -893,6 +921,7 @@ Not built; the core is agreed (2026-11-18). `pdfmd --import x.docx` makes a fold
 and tracked changes, and the original kept as the reference document; the preview is the DOCX build through LibreOffice.
 Text boxes and floating shapes come later, perhaps drawn by LibreOffice and cropped to a PDF picture (lossy, but they
 survive).
+Until then the studio says that a Word file is no text (3.35.211; before, "Convert to UTF-8" destroyed it). Next: the page offers Open in Its Own App and Show as PDF (LibreOffice makes it).
 
 ### Pasting pictures and files
 Not built; agreed (2026-11-18, the folder and the name on 2026-12-26).
@@ -900,6 +929,8 @@ Not built; agreed (2026-11-18, the folder and the name on 2026-12-26).
   name (`{document}-{number}`; a pattern with the time gives names like Obsidian's).
 - In a folder that is an Obsidian vault: Obsidian's own attachment folder and `![[...]]`. With its settings untouched Obsidian writes
   `![[Pasted image 20260718230326.png]]` and puts the file into the vault's top folder; pdfmd builds that form too, most other programs show it as plain text.
+- The same picture pasted twice gives two files, so that editing one leaves the other place as it was. On a Mac's disk the second is a clone, which takes no room until one of
+  them is changed; the history keeps both as one. Using the first file again is a setting.
 - By default a paste writes an attachment file. The inline form is a reference-style data URI: `![cap][img1]` in the
   text and `[img1]: data:...` with its attributes at the end of the file.
 - Compression only when asked, for SVG, BMP and TIFF; SVG stays readable by default. BMP and TIFF become PNG on paste.
