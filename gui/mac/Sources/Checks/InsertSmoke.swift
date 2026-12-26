@@ -97,7 +97,7 @@ enum InsertSmoke {
         tv.insertText("x", replacementRange: tv.selectedRange())
         press("insert.div", c)
         check("after typing in it, it is another block", tv.string.components(separatedBy: ":::").count == 5, tv.string.debugDescription)
-        attached(dir, press, check)
+        attached(URL(fileURLWithPath: cases).deletingLastPathComponent().appendingPathComponent("attach-cases.json"), dir, press, check)
 
         // the colours after an undo that brings the whole text back: the same as those of the text just opened (seen on the screen: `title:` stayed black)
         let front = "---\ntitle: The thesis\npriority: 1\npdfmd-options:\n  parts: chapters\n  pdf-engine: typst\n---\n\nLead of thesis.\n"
@@ -141,8 +141,8 @@ enum InsertSmoke {
     }
 
     /// Image and Table: the shared cases, then in a window, the panels answered here and the server a real one.
-    private static func attached(_ dir: URL, _ press: (String, EditorWindowController) -> Void, _ check: (String, Bool, String) -> Void) {
-        let cases = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "tests/fixtures/attach-cases.json")))) as? [[String: Any]] ?? []
+    private static func attached(_ shared: URL, _ dir: URL, _ press: (String, EditorWindowController) -> Void, _ check: (String, Bool, String) -> Void) {
+        let cases = (try? JSONSerialization.jsonObject(with: Data(contentsOf: shared))) as? [[String: Any]] ?? []
         let wrong = cases.compactMap { c -> String? in
             let link = c["link"] as? String ?? "", made: Insert.Command
             switch c["make"] as? String {

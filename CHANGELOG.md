@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.217a — 2026-12-26
+
+Pre-edit state: commit `9408b0aa`.
+
+- The Mac check `--smoke-insert` finds the shared cases of Image and Table beside the file it is
+  given, not only when it is started from the top of the repository: `gui.yml` starts it from
+  `gui/mac`, where it would have failed.
+
 ## v3.35.217 — 2026-12-26 — Colophon 0.5.109
 
 Pre-edit state: commit `87218365`.
