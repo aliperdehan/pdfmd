@@ -92,8 +92,9 @@ enum FindSmoke {
         check("Use Selection for Find", bar.what.words == "two" && bar.saying == "1 of 2", "\(bar.what.words), \(bar.saying)")
         window.setContentSize(NSSize(width: 420, height: 400)); picture("4-narrow")
         NSApplication.shared.appearance = NSAppearance(named: .aqua); PDFSmoke.spin(0.3); window.setContentSize(NSSize(width: 700, height: 400)); bar.list(true); picture("5-light"); bar.list(false)
-        bar.what.cancelOperation(nil); PDFSmoke.spin(0.05)
-        check("Esc closes the bar, its marks go and the text has the keys", bar.isHidden && marks?.isHidden == true && window.firstResponder === tv && bar.frame.height == 0)
+        bar.what.cancelOperation(nil)
+        let gone = PDFSmoke.wait(3) { bar.isHidden && marks?.isHidden == true && window.firstResponder === tv && bar.frame.height == 0 }
+        check("Esc closes the bar, its marks go and the text has the keys", gone, "hidden \(bar.isHidden), marks hidden \(marks?.isHidden == true), text has the keys \(window.firstResponder === tv), height \(bar.frame.height)")
 
         let w = open("w.md", "one\r\ntwo\r\n"), wt = w.parts.textView
         w.find.open(replace: true); check("the next window starts with the last words", w.find.what.words == "two", w.find.what.words)

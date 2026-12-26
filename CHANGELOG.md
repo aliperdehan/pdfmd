@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.210j — 2026-12-26
+
+Pre-edit state: commit `9a81d007`.
+
+- Tests: `--smoke-find` waits until the closed search bar has gone, up to 3 s, instead of
+  looking after 0.05 s; under load the window had not been laid out by then and the check
+  failed (one run of 22 checks at once; alone it passed).
+
 ## v3.35.210i — 2026-12-26 — Colophon 0.5.91
 
 Pre-edit state: commit `a8c09ac3`.
