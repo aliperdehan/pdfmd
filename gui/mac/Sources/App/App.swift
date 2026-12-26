@@ -374,6 +374,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
             if one.items.contains("window.tabs") { NSApp.windowsMenu = menu }
         }
+        // Help is empty: macOS puts its search over all menu rows into it
+        let top = NSMenuItem(), help = NSMenu(title: table.menus.last?.title ?? "Help")
+        top.submenu = help; main.addItem(top); NSApp.helpMenu = help
         showCommands(for: CommandTable.kind(of: NSApp.mainWindow))
     }
 
@@ -396,7 +399,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 if item.isSeparatorItem { item.isHidden = true; if any, line == nil { line = item } }
                 else if !item.isHidden { line?.isHidden = false; line = nil; any = true }
             }
-            top.isHidden = !any
+            top.isHidden = !any && top.submenu !== NSApp.helpMenu
         }
     }
 
@@ -415,6 +418,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         switch id {
         case "file.export":
             return ExportTable.makeMenu()
+        case "app.services":  // the system fills it, by what is selected
+            NSApp.servicesMenu = menu
         case "file.recent":   // the system fills it
             menu.addItem(NSMenuItem(title: "Clear Menu", action: Selector(("clearRecentDocuments:")), keyEquivalent: ""))
         case "window.tabs":

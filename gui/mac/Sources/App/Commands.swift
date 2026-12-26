@@ -26,6 +26,7 @@ struct CommandTable {
         "app.settings": ("showPreferences:", 0),
         "app.hide": ("hide:", 0),
         "app.hideOthers": ("hideOtherApplications:", 0),
+        "app.showAll": ("unhideAllApplications:", 0),
         "app.quit": ("terminate:", 0),
         "file.new": ("newDocument:", 0),
         "file.newTab": ("newTab:", 0),
@@ -90,8 +91,9 @@ struct CommandTable {
         "window.previousTab": ("selectPreviousTab:", 0),
         "window.switchMode": ("switchMode:", 0),
         "window.equation": ("toggleWindow", 0),
+        "window.front": ("arrangeInFront:", 0),
     ]
-    static let lists: Set = ["file.recent", "file.export", "window.tabs"]
+    static let lists: Set = ["file.recent", "file.export", "window.tabs", "app.services"]
 
     init(data: Data) throws {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],

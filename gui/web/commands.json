@@ -3,7 +3,7 @@
   "noAppMenu": {"app.settings": "file", "app.about": "help"},
   "menus": [
     {"id": "app", "title": "Colophon", "items": [
-      "app.about", "-", "app.settings", "-", "app.hide", "app.hideOthers",
+      "app.about", "-", "app.settings", "-", "app.services", "-", "app.hide", "app.hideOthers", "app.showAll",
       "-", "app.quit"]},
     {"id": "file", "title": "File", "items": [
       "file.new", "file.newTab", "file.open", "file.openFolder", "file.demo", "file.recent",
@@ -30,7 +30,7 @@
     {"id": "window", "title": "Window", "items": [
       "window.minimise", "window.zoom", "-", "window.tabBar", "window.allTabs", "window.mergeWindows",
       "window.tabToWindow", "window.nextTab", "window.previousTab", "window.tabs", "-", "window.switchMode",
-      "-", "window.equation"]},
+      "-", "window.equation", "-", "window.front"]},
     {"id": "help", "title": "Help", "items": []}
   ],
   "commands": {
@@ -38,6 +38,8 @@
     "app.settings": {"title": "Settings…", "mac": "⌘,"},
     "app.hide": {"title": "Hide Colophon", "mac": "⌘H"},
     "app.hideOthers": {"title": "Hide Others", "mac": "⌥⌘H"},
+    "app.showAll": {"title": "Show All"},
+    "app.services": {"title": "Services"},
     "app.quit": {"title": "Quit Colophon", "mac": "⌘Q"},
     "file.new": {"title": "New", "mac": "⌘N"},
     "file.newTab": {"title": "New Tab", "mac": "⌘T"},
@@ -138,6 +140,7 @@
     "window.previousTab": {"title": "Show Previous Tab", "mac": "⌃⇧Tab", "win": "Ctrl+Shift+Tab"},
     "window.tabs": {"title": "Select Tab", "winNumbers": "Ctrl"},
     "window.switchMode": {"title": "Switch to Studio", "setting": "keySwitchMode"},
-    "window.equation": {"title": "Equation Popup", "mac": "⌥⌘E"}
+    "window.equation": {"title": "Equation Popup", "mac": "⌥⌘E"},
+    "window.front": {"title": "Bring All to Front"}
   }
 }

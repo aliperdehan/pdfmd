@@ -3462,8 +3462,11 @@ window.FIXTURES = {
      "-",
      "app.settings",
      "-",
+     "app.services",
+     "-",
      "app.hide",
      "app.hideOthers",
+     "app.showAll",
      "-",
      "app.quit"
     ]
@@ -3621,7 +3624,9 @@ window.FIXTURES = {
      "-",
      "window.switchMode",
      "-",
-     "window.equation"
+     "window.equation",
+     "-",
+     "window.front"
     ]
    },
    {
@@ -3645,6 +3650,12 @@ window.FIXTURES = {
    "app.hideOthers": {
     "title": "Hide Others",
     "mac": "⌥⌘H"
+   },
+   "app.showAll": {
+    "title": "Show All"
+   },
+   "app.services": {
+    "title": "Services"
    },
    "app.quit": {
     "title": "Quit Colophon",
@@ -4299,6 +4310,9 @@ window.FIXTURES = {
    "window.equation": {
     "title": "Equation Popup",
     "mac": "⌥⌘E"
+   },
+   "window.front": {
+    "title": "Bring All to Front"
    }
   }
  },

@@ -133,7 +133,7 @@ is low priority.
 - [ ] Strict builds as a choice beside Build, not first [colophon.md: Strict builds]
 - [ ] Decide where Colophon's pin stands in the ranking, then let a bare `pdfmd` follow it, with a way to turn it off [colophon.md: The main document stays]
 - [ ] The smaller faults of the Mac editor and the server (file reads on the main thread) [colophon.md: Known faults]
-- [ ] Add searchable Help and fill the remaining Mac command gaps [colophon.md: Menus and Help]
+- [ ] Colophon: decide what stands in the Help menu beside macOS's search [colophon.md: Menus and Help]
 - [ ] PDF viewer: menu commands for page layouts [colophon.md: PDF viewer: links, layouts and Print]
 - [ ] Web studio polish: where the native result pane goes [colophon.md: Web studio polish]
 - [ ] Window checks: the result pane’s width on a small screen, Save As forcing an extension and the scroll place after a reload [colophon.md: Checks by hand]

@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.210b — 2026-12-26 — Colophon 0.5.85
+
+Pre-edit state: commit `2fe65be6`.
+
+- Mac: the menu bar has what macOS programs usually have: Services (what other programs
+  offer for the selected text), Show All, Bring All to Front, and a Help menu. Help holds
+  macOS's own search over all menu rows and nothing else yet.
+- The page and Windows do not show these rows; they are macOS's.
+- Tests: `--smoke-tabs` (the menus of every kind of window, and that macOS knows both
+  menus). Not seen on a screen.
+
 ## v3.35.210a — 2026-12-26 — Colophon 0.5.84
 
 Pre-edit state: commit `38d6d82b`.
