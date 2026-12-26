@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.209g — 2026-12-26 — Colophon 0.5.76
+
+Pre-edit state: commit `b6afb7f1`.
+
+- Windows: F3 and Shift+F3 go to the next and the previous match of the page's search. The
+  page has Find Next on Ctrl+G and leaves F3 alone, so WebView2 took it and opened a find
+  bar of its own over the window. A shortcut that the page gives to F3 comes first.
+- Written and checked on Windows by the session there: `--smoke` 52 of 52 (one new),
+  `--selftest` 36 of 36, and pressed on the keyboard in a PDF's search. On the Mac only
+  the tests that read the Windows sources ran.
+
 ## v3.35.209f — 2026-12-26 — Colophon 0.5.75
 
 Pre-edit state: commit `e29fe68f`.

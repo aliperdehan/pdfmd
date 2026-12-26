@@ -317,6 +317,13 @@ internal static class Smoke
                 checks.Note("the window could not be captured: " + ex.Message);
             }
 
+            // F3 must reach the page's own search: what the page leaves alone opens WebView2's find bar over it.
+            const string F3 = "(shift => { const was = window.appCommand, asked = []; window.appCommand = name => { asked.push(name); return true; }; " +
+                "const e = new KeyboardEvent('keydown', { key: 'F3', code: 'F3', shiftKey: shift, bubbles: true, cancelable: true }); document.body.dispatchEvent(e); " +
+                "window.appCommand = was; return e.defaultPrevented + ' ' + asked.join(); })";
+            var f3 = await EvalString(window, F3 + "(false) + ', ' + " + F3 + "(true)");
+            checks.Check("F3 and Shift+F3 are the page's Find Next and Find Previous", f3 == "true edit.findNext, true edit.findPrevious", f3 ?? "no answer");
+
             // The page's own settings must outlive the window: the server has another port at every start, so browser storage alone
             // would begin empty. A second window, with its own server and port, must find what this one's page set.
             await window.EvalAsync("window.appCommand('layoutEditor')");
