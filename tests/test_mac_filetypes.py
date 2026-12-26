@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RESOURCES = ROOT / "gui" / "mac" / "Resources"
 OWN = "io.github.aliperdehan.pdfmd."
 SYSTEM = {"md": "net.daringfireball.markdown", "txt": "public.plain-text", "csv": "public.comma-separated-values-text", "tsv": "public.tab-separated-values-text",
-          "json": "public.json", "yaml": "public.yaml", "pdf": "com.adobe.pdf", "html": "public.html", "svg": "public.svg-image"}
+          "json": "public.json", "yaml": "public.yaml", "pdf": "com.adobe.pdf", "html": "public.html", "css": "public.css", "svg": "public.svg-image"}
 
 
 class FileTypes(unittest.TestCase):
@@ -31,8 +31,8 @@ class FileTypes(unittest.TestCase):
             self.assertEqual(("LSItemContentTypes" in one) + ("CFBundleTypeExtensions" in one), 1, one["CFBundleTypeName"])
 
     def test_every_kind_has_one_entry_and_its_icon(self):
-        for ending, icon in {"md": "md", "qmd": "qmd", "tex": "tex", "ltx": "tex", "sty": "tex", "cls": "tex", "typ": "typ", "bib": "bib", "csv": "csv", "tsv": "tsv", "json": "json",
-                             "yaml": "yaml", "csl": "csl", "lua": "lua", "hst": "hst", "kit": "kit", "pdf": "pdf", "bak": "bak", "txt": None, "html": None, "svg": None}.items():
+        for ending, icon in {"md": "md", "qmd": "qmd", "tex": "tex", "ltx": "tex", "sty": "sty", "cls": "cls", "css": "css", "typ": "typ", "bib": "bib", "csv": "csv", "tsv": "tsv", "json": "json",
+                             "yaml": "yaml", "csl": "csl", "lua": "lua", "hst": "hst", "kit": "kit", "pdf": "pdf", "bak": "bak", "txt": "txt", "html": "html", "svg": "svg"}.items():
             with self.subTest(ending=ending):
                 self.assertEqual([one.get("CFBundleTypeIconFile") for one in self.entry(ending)], [icon])
         for one in self.entries:

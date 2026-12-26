@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.219c — 2026-12-26 — Colophon 0.5.112
+
+Pre-edit state: commit `054ae517`.
+
+- **Six more types of file have icons of their own on the Mac:** `.txt`, `.sty`, `.cls`,
+  `.css`, `.svg` and `.html`. LaTeX packages and classes had the icon of `.tex`, the
+  others none.
+- `.css` files are offered to Colophon now and open as text (they have no colours of their
+  own yet). An `.svg` opens in the viewer as before; it only has an entry of its own
+  beside HTML's.
+- As before, nothing is taken over: an icon shows for the types whose default app is Colophon.
+- `scripts/build_file_icons.py` draws them, and a backup of each (SVG only). Drawn again here, all
+  that was delivered comes out the same.
+- Tests: `test_mac_filetypes`; a `.css` file opened, edited and undone by `--smoke` comes
+  back byte for byte. Finder's own windows were not checked by hand.
+
 ## v3.35.219b — 2026-12-26
 
 Pre-edit state: commit `393d6ec6`.

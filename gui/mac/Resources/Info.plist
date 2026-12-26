@@ -44,6 +44,7 @@
   <key>CFBundleTypeRole</key><string>Editor</string>
   <key>LSHandlerRank</key><string>Alternate</string>
   <key>NSDocumentClass</key><string>EditorDocument</string>
+  <key>CFBundleTypeIconFile</key><string>txt</string>
   <key>LSItemContentTypes</key><array><string>public.plain-text</string></array>
  </dict>
  <dict>
@@ -60,7 +61,31 @@
   <key>LSHandlerRank</key><string>Alternate</string>
   <key>NSDocumentClass</key><string>EditorDocument</string>
   <key>CFBundleTypeIconFile</key><string>tex</string>
-  <key>CFBundleTypeExtensions</key><array><string>tex</string><string>ltx</string><string>sty</string><string>cls</string></array>
+  <key>CFBundleTypeExtensions</key><array><string>tex</string><string>ltx</string></array>
+ </dict>
+ <dict>
+  <key>CFBundleTypeName</key><string>LaTeX package</string>
+  <key>CFBundleTypeRole</key><string>Editor</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>NSDocumentClass</key><string>EditorDocument</string>
+  <key>CFBundleTypeIconFile</key><string>sty</string>
+  <key>CFBundleTypeExtensions</key><array><string>sty</string></array>
+ </dict>
+ <dict>
+  <key>CFBundleTypeName</key><string>LaTeX class</string>
+  <key>CFBundleTypeRole</key><string>Editor</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>NSDocumentClass</key><string>EditorDocument</string>
+  <key>CFBundleTypeIconFile</key><string>cls</string>
+  <key>CFBundleTypeExtensions</key><array><string>cls</string></array>
+ </dict>
+ <dict>
+  <key>CFBundleTypeName</key><string>Style sheet</string>
+  <key>CFBundleTypeRole</key><string>Editor</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>NSDocumentClass</key><string>EditorDocument</string>
+  <key>CFBundleTypeIconFile</key><string>css</string>
+  <key>LSItemContentTypes</key><array><string>public.css</string></array>
  </dict>
  <dict>
   <key>CFBundleTypeName</key><string>Typst</string>
@@ -147,7 +172,16 @@
   <key>CFBundleTypeRole</key><string>Viewer</string>
   <key>LSHandlerRank</key><string>Alternate</string>
   <key>NSDocumentClass</key><string>HTMLViewerDocument</string>
-  <key>LSItemContentTypes</key><array><string>public.html</string><string>public.xhtml</string><string>public.svg-image</string></array>
+  <key>CFBundleTypeIconFile</key><string>html</string>
+  <key>LSItemContentTypes</key><array><string>public.html</string><string>public.xhtml</string></array>
+ </dict>
+ <dict>
+  <key>CFBundleTypeName</key><string>SVG drawing</string>
+  <key>CFBundleTypeRole</key><string>Viewer</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>NSDocumentClass</key><string>HTMLViewerDocument</string>
+  <key>CFBundleTypeIconFile</key><string>svg</string>
+  <key>LSItemContentTypes</key><array><string>public.svg-image</string></array>
  </dict>
  <dict>
   <key>CFBundleTypeName</key><string>PDF document</string>

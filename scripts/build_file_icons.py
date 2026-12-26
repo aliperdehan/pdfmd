@@ -85,6 +85,30 @@ def m_qmd(s):                                   # text above, and below it the c
     if s: return o+glyph('#',122,130,92,N,True)+'<path d="M76 168L98 188L76 208" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>'+bar(122,180,58,'#fff',17)
     return glyph('#',74,122,58,N)+bar(122,97,52,N,11)+o+'<path d="M74 168L87 180L74 192" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'+bar(98,176,84,'#fff',8)+bar(98,196,52,'#fff" fill-opacity=".6',8)
 ICONS['qmd']=B(['NAVY'],m_qmd)
+# LaTeX's own files and the style sheet, on the sheet of styles
+ROSY='#D58A9B'
+def m_sty(s):   # a package adds commands
+    if s: return glyph('\\',98,186,130,R,True)+f'<path d="M160 108V168M130 138H190" stroke="{R}" stroke-width="20" stroke-linecap="round"/>'
+    return glyph('\\',74,130,68,R)+f'<path d="M146 88V124M128 106H164" stroke="{R}" stroke-width="11" stroke-linecap="round"/>'+lines(156,[100,100,62])
+def m_cls(s):                                   # the plan of a whole page
+    b=lambda x,y,w,h,c,r=5:f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{c}"/>'
+    if s: return b(68,88,120,30,R,7)+b(68,130,52,74,ROSY,7)+b(134,130,54,74,ROSY,7)
+    return glyph('\\',78,124,56,R)+bar(118,100,58,R,11)+b(78,142,100,22,R)+b(78,172,44,34,ROSY)+b(132,172,46,34,ROSY)
+def m_css(s):   # a brush
+    return f'<g transform="translate(128 146) rotate(45) scale({1.12 if s else .92})"><rect x="-9" y="-66" width="18" height="60" rx="8" fill="{ROSY}"/><rect x="-15" y="-10" width="30" height="16" rx="4" fill="{G}"/><path d="M-15 10H15C20 34 10 48 -2 64C-6 50 -22 34 -15 10Z" fill="{R}"/></g>'
+# what goes in and what comes out besides: plain text, a drawing, a web page
+SKY,TEALY,RD='#8FAEE0','#9ED0CF','#C93A2F'
+def m_txt(s): return ''.join(bar(66,y,w,N if y<100 else SKY,20) for y,w in((84,124),(124,124),(164,74))) if s else ''.join(bar(74,y,w,N if y<100 else G,9) for y,w in((88,108),(110,108),(132,108),(154,108),(176,64)))
+def m_svg(s):  # a curve and its handles
+    w,r=(9,10) if not s else (17,17)
+    y0,y1,x0,x1=(178,94,78,178) if not s else (182,98,76,180)
+    q=lambda x,y,z:f'<rect x="{x-z}" y="{y-z}" width="{2*z}" height="{2*z}" rx="{z*.3:.1f}" fill="#fff" stroke="{T_}" stroke-width="{w*.75:.1f}"/>'
+    o='' if s else f'<path d="M{x0} {y0}V{y1+6}M{x1} {y1}V{y0-6}" stroke="{TEALY}" stroke-width="6" stroke-linecap="round"/><circle cx="{x0}" cy="{y1}" r="8" fill="{T_}"/><circle cx="{x1}" cy="{y0}" r="8" fill="{T_}"/>'
+    return o+f'<path d="M{x0} {y0}C{x0} {y1} {x1} {y0} {x1} {y1}" fill="none" stroke="{T_}" stroke-width="{w}" stroke-linecap="round"/>'+q(x0,y0,r)+q(x1,y1,r)
+def tag(x,y,k,w): return f'<path d="M{x-18*k:.1f} {y-24*k:.1f}L{x-42*k:.1f} {y}L{x-18*k:.1f} {y+24*k:.1f}M{x+18*k:.1f} {y-24*k:.1f}L{x+42*k:.1f} {y}L{x+18*k:.1f} {y+24*k:.1f}M{x+7*k:.1f} {y-30*k:.1f}L{x-7*k:.1f} {y+30*k:.1f}" fill="none" stroke="{RD}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
+def m_html(s):                                  # a tag
+    return tag(128,142,1.45,17) if s else tag(128,112,1,9)+lines(168,[100,62])
+for n_,b_,m_ in(('sty','ROSE',m_sty),('cls','ROSE',m_cls),('css','ROSE',m_css),('txt','NAVY',m_txt),('svg','TEAL',m_svg),('html','RED',m_html)): ICONS[n_]=B([b_],m_)
 # Backups: `bak` for any .bak, and `bak-NAME` made from every icon above: grey sheets, the page and its mark faded, the way back as a sign.
 # Below 64 pixels the sign would only smear, so there the grey sheet alone says "an old copy".
 GRAD.update(KRAFT=('#C9C3B6','#9D968A'),OLD=('#FBF9F3','#E6DFCF'))
@@ -99,9 +123,9 @@ def old(name):
     def f(s):
         o=ICONS[name](s)
         for g in('NAVY','TEAL','ROSE'): o=o.replace(f'url(#{g})','url(#KRAFT)')
-        if name=='pdf': o=o.replace('url(#RED)','url(#KRAFT)',1)      # the sheet; the ribbon keeps its colour, faded below
+        if name in('pdf','html'): o=o.replace('url(#RED)','url(#KRAFT)',1)      # the sheet; the ribbon keeps its colour, faded below
         o=o.replace('url(#PAPER)','url(#OLD)').replace('fill="url(#RED)"',f'fill="{fade("#C93A2F",.3)}"')
-        for c in(N,T_,R,G,INK): o=o.replace(c,fade(c,.3 if not s else .15))
+        for c in(N,T_,R,G,INK,ROSY,SKY,TEALY,RD): o=o.replace(c,fade(c,.3 if not s else .15))
         return o if s else o+f'<circle cx="190" cy="204" r="36" fill="{SIGN}" stroke="#FBF9F3" stroke-width="7"/>'+back(s,190,204,.52,'#FFFFFF',12)
     return f
 for n_ in [n for n in ICONS if n!='bak']: ICONS['bak-'+n_]=old(n_)
