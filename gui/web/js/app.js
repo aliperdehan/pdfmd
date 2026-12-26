@@ -813,10 +813,11 @@
       if (S.cur && !live.length) panel.append(el("div", { className: "row dim" }, "no headings"));
       for (const h of live) panel.append(row(h.title, "", false, () => S.editor.scrollTo(h.line), "", (h.level - 1) * 12));
     } else if (S.panel === "search") {
-      const q = el("input", { type: "search", placeholder: "Search all files", value: S.searchQ }); panel.append(q, el("div", { id: "hits" }));
-      const go = async () => { S.searchQ = q.value; const texts = Object.fromEntries(S.project.tree.filter(n => searchable(n)).map(n => [n.name, (S.files[n.name] || { text: null }).text ?? null]));
+      const q = el("input", { type: "search", placeholder: "Search all files", value: S.searchQ }); let turn = 0; const box = el("div", { id: "hits" }); panel.append(q, box);
+      const go = async () => { const mine = ++turn; S.searchQ = q.value; const texts = Object.fromEntries(S.project.tree.filter(n => searchable(n)).map(n => [n.name, (S.files[n.name] || { text: null }).text ?? null]));
         for (const n of S.project.tree) if (searchable(n) && texts[n.name] == null) texts[n.name] = (await api.readFile(n.name).catch(() => ({ text: "" }))).text;
-        const hits = await api.search(q.value, texts), box = $("#hits"); box.textContent = "";
+        const hits = await api.search(q.value, texts); if (mine !== turn || !box.isConnected) return;          // a newer search, or another panel
+        box.textContent = "";
         box.append(el("div", { className: "dim small", style: "padding:0 12px 6px" }, q.value ? hits.length + " matches" : ""));
         for (const h of hits.slice(0, 200)) { const d = el("div", { className: "hit" }, el("div", { className: "where" }, h.file + ":" + h.line)); d.append(h.text.slice(0, h.at), el("mark", {}, h.text.slice(h.at, h.at + h.len)), h.text.slice(h.at + h.len)); d.onclick = () => openFile(h.file, h.line); box.append(d); } };
       q.addEventListener("input", go); q.focus(); go();

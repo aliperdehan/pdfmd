@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.219f — 2026-12-26 — Colophon 0.5.115
+
+Pre-edit state: commit `6dd8fd5f`.
+
+- **Search in all files shows the matches of what was typed last.** A search that took longer than
+  the one after it wrote its matches over the newer ones: "abc" could end up with those of "ab".
+- Leaving the panel while a search was still going raised an error that nobody saw.
+- Tests: two checks in the page's self-test; the first failed before the change (it showed
+  "ab"). The error was seen in a browser with a real server, by changing panels at once.
+
 ## v3.35.219e — 2026-12-26 — Colophon 0.5.114
 
 Pre-edit state: commit `ba35e744`.

@@ -159,6 +159,14 @@
         const c = await look("colour"), one = c.find(i => i.classList.contains("tinted")), hue = one && getComputedStyle(one).backgroundColor, masks = c.length && getComputedStyle(one).getPropertyValue("--i"), seen = c.length;
         const p = await look("plain"), grey = p.length && !p.some(i => i.classList.contains("tinted")) && getComputedStyle(p[0]).getPropertyValue("--i") === masks, sheet = await look("page"), other = sheet.length && getComputedStyle(sheet[0]).getPropertyValue("--i") !== masks, none = (await look("simple")).length;
         check("the four looks of the file list's icons", seen > 0 && /^rgb/.test(hue) && p.length === seen && grey && other && none === 0, [seen, hue, p.length, grey, !!other, none].join(" ")); await look(usualLook); if (was && was !== S.panel) $(`#rail [data-panel=${was}]`).click(); await sleep(40); }
+      { const was = S.panel, usual = api.search, asked = [], errors = []; const caught = e => { errors.push(String(e.reason)); e.preventDefault(); }; window.addEventListener("unhandledrejection", caught);
+        const show = async p => { if (S.panel !== p) $(`#rail [data-panel=${p}]`).click(); await sleep(40); }, hit = q => [{ file: S.cur, line: 1, text: q, at: 0, len: q.length }];
+        await show("files"); api.search = q => new Promise(done => asked.push([q, () => done(q ? hit(q) : [])])); await show("search");
+        const q = $("#side input[type=search]"); for (const word of ["ab", "abc"]) { q.value = word; q.dispatchEvent(new Event("input")); await sleep(40); }
+        asked.find(a => a[0] === "abc")[1](); await sleep(20); asked.find(a => a[0] === "ab")[1](); await sleep(20);
+        check("a search that ends late does not replace the newer one's matches", $$("#hits .hit mark").map(m => m.textContent).join() === "abc", $("#hits").textContent.slice(0, 60));
+        q.value = "x"; q.dispatchEvent(new Event("input")); await sleep(40); await show("files"); for (const a of asked) a[1](); await sleep(40);
+        check("a search whose panel was left ends without an error", !errors.length, errors.join()); window.removeEventListener("unhandledrejection", caught); api.search = usual; S.searchQ = ""; if (was) await show(was); }
       const paint = () => getComputedStyle($("#editor .cm-gutters")).color, usual = paint();
       if (!window.__colophonColours) {      // the Mac's window hands its own colours over
       S.settings["color.lineNumbers"] = "#102030,#405060"; window.appColours(null); await sleep(20);
