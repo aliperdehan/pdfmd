@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.108"
+let appVersion = "0.5.109"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -188,7 +188,7 @@ enum Settings {
         Text(key: "newFileName", value: "Untitled", label: "Name of a new document", help: "what a new, unsaved document is called (its window's title, and the name the save panel proposes: a second one is “name 2”). Empty = Untitled", tab: "Editor"),
         Text(key: "pictureFolder", value: "images", label: "Folder for pictures", help: "the folder beside the document that a picture from elsewhere is copied into (Insert > Image)", tab: "Editor"),
         Text(key: "pictureName", value: "{document}-{number}", label: "Name of a copied picture", help: "the name of such a copy: {document}, {name} (the picture's own) and {number}", tab: "Editor"),
-        Text(key: "tableFolder", value: "tables", label: "Folder for tables", help: "the folder beside the document that a CSV or Excel file from elsewhere is copied into (Insert > Table)", tab: "Editor"),
+        Text(key: "tableFolder", value: "tables", label: "Folder for tables", help: "the folder beside the document that a table's file from elsewhere is copied into (Insert > Table)", tab: "Editor"),
         Text(key: "tableName", value: "{name}", label: "Name of a copied table", help: "the name of such a copy: {document}, {name} (the file's own) and {number}", tab: "Editor"),
         Text(key: "newFileExtension", value: "md", label: "Extension of a new document", help: "the extension a new document gets when it is saved, with or without the dot (md, txt, tex ...); the save panel shows it after the name, with the name selected so typing replaces the name only. A name typed with another extension keeps it. none = no extension; empty = md", tab: "Editor"),
         Text(key: "encodings", value: "utf-16, utf-16le, windows-1251, windows-1252, iso-8859-1, koi8-r, cp866, x-mac-cyrillic, macintosh, windows-1250, windows-1254, shift_jis, gb18030, euc-kr", label: "Encodings to read", help: "the encodings a click on the encoding in the status bar offers for a file that is not UTF-8: IANA names, separated by commas", tab: "Editor"),

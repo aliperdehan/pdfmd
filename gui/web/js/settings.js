@@ -18,7 +18,7 @@
     outsideCardLines: ["Rows shown of the other version", "A longer one scrolls."], diskCheckMs: ["Look at the file every (ms)", "0: only when you come back to the window."],
     pictureFolder: ["Folder for pictures", "Beside the document. A picture that the project has already stays where it is."],
     pictureName: ["Name of a copied picture", "{document}, {number} and {name}, the picture\u2019s own."],
-    tableFolder: ["Folder for tables", "Beside the document, for a CSV or Excel file from elsewhere."],
+    tableFolder: ["Folder for tables", "Beside the document, for a table's file (CSV, TSV, Excel, .ods) from elsewhere."],
     tableName: ["Name of a copied table", "{name} is the file\u2019s own; {document} and {number} can stand here too."],
     tableGridColumns: ["Boxes side by side", "In Insert Table; the table can have more columns."],
     tableGridRows: ["Boxes below each other", "In Insert Table, with the head; the table can have more rows."],

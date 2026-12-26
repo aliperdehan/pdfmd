@@ -90,7 +90,7 @@ enum SettingsWords {
         "reloadOnDiskChange": "What you typed stays. Otherwise the window keeps its text until you save or reload.",
         "outsideMarks": "A sign at the edge shows what stood there, with Put Back and Keep. Lines that both of you changed are always shown.",
         "pictureFolder": "Beside the document. A picture that the project has already stays where it is.", "pictureName": "{document}, {number} and {name}, the picture's own.",
-        "tableFolder": "Beside the document, for a CSV or Excel file from elsewhere.", "tableName": "{name} is the file's own; {document} and {number} can stand here too.",
+        "tableFolder": "Beside the document, for a table's file (CSV, TSV, Excel, .ods) from elsewhere.", "tableName": "{name} is the file's own; {document} and {number} can stand here too.",
         "tableGridColumns": "In Insert > Table; the table can have more columns.", "tableGridRows": "In Insert > Table, with the head; the table can have more rows.", "tableAskCells": "0 never asks.",
         "newFileName": "", "newFileExtension": "For example md, txt or tex; none for no extension.",
         "encodings": "Offered by a click on the encoding in the status bar when a file is not UTF-8. IANA names with commas between them.",

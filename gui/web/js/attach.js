@@ -50,10 +50,14 @@
     return rows;
   }
 
+  // Said before a table's file from elsewhere is copied; the same words as in the Mac's Attach.swift.
+  const copyWarning = (name, copy) => "A copy, " + copy + ", is linked and read again at every build. Later changes to the original will not reach the document: change the copy, or move " + name + " into the project first.";
+
   // `place(command)` puts one of the above at the caret; `document()` is the file in front.
   function start({ api, setting, num, ask, toast, document: front, selected, place, added, dialog }) {
+    const send = async (kind, file, folder, pattern, look) => api.attach({ document: front(), kind, name: file.name, data: await base64(file), folder: setting(folder), pattern: setting(pattern), look });       // look: only what would be done
     async function attach(kind, file, folder, pattern) {
-      const path = front(), r = await api.attach({ document: path, kind, name: file.name, data: await base64(file), folder: setting(folder), pattern: setting(pattern) });
+      const path = front(), r = await send(kind, file, folder, pattern, false);
       if (r.copied) { toast(file.name + " was copied to " + r.path, 4000); added(r.path); }
       return front() === path ? r.link : null;                // another tab came to the front meanwhile: its text is not touched
     }
@@ -65,7 +69,11 @@
       const file = await choose(TABLES); if (!file) return;
       const text = /\.(csv|tsv)$/i.test(file.name) ? await file.text() : "\uFFFD", rows = text.includes("\uFFFD") ? null : rowsOf(text);        // an Excel file, or one in an older encoding, is read by pdfmd alone
       if (rows && !rows.length) { toast(file.name + " is empty"); return; }
-      const how = !rows ? "link" : await ask(file.name, rows.length + (rows.length === 1 ? " row, " : " rows, ") + Math.max(...rows.map(r => r.length)) + " columns. A linked file is read again at every build; as text the table stands in the document.", [["link", "Link the File"], ["text", "Put It In as Text"]]);
+      const wide = rows && Math.max(...rows.map(r => r.length)), size = rows ? rows.length + (rows.length === 1 ? " row, " : " rows, ") + wide + (wide === 1 ? " column. " : " columns. ") : "";
+      const offer = (title, text, button) => ask(title, size + text + (rows ? " As text the table stands in the document." : ""), [["link", button], ...(rows ? [["text", "Put It In as Text"]] : [])]);
+      // a file from elsewhere is copied, and what is changed in it later never reaches the document
+      const seen = await send("table", file, "tableFolder", "tableName", true);
+      const how = seen.copied ? await offer(file.name + " is not in this project", copyWarning(file.name, seen.path), "Copy and Link") : rows ? await offer(file.name, "A linked file is read again at every build.", "Link the File") : "link";
       if (how === "text") place(filled(rows)); else if (how) { const link = await attach("table", file, "tableFolder", "tableName"); if (link) place(linked(link)); }
     })());
     // As in Word: a field of boxes, by the pointer or the arrow keys, and two numbers for any size. The boxes are where it starts, no limit: the arrow keys and
@@ -93,7 +101,7 @@
         e.preventDefault();
       });
       dialog.replaceChildren(node("h2", { textContent: "Table" }), grid, node("div", { className: "tableSize" }, node("label", {}, "Columns ", wide), node("label", {}, "Rows ", high), node("span", { className: "dim", textContent: "with the head" })), node("div", { className: "buttons" },
-        node("button", { className: "btn first", id: "tableFile", textContent: "From a CSV or Excel File…", onclick: () => { dialog.close(); fromFile(); } }),
+        node("button", { className: "btn first", id: "tableFile", textContent: "From a File…", title: "CSV, TSV, Excel or OpenDocument (.ods)", onclick: () => { dialog.close(); fromFile(); } }),
         node("button", { className: "btn", textContent: "Cancel", onclick: () => dialog.close() }), node("button", { className: "btn primary", id: "tableGo", textContent: "Insert", onclick: done })));
       show(); dialog.showModal(); grid.focus();
     }

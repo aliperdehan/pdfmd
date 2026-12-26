@@ -26,6 +26,11 @@ enum Attach {
         return Insert.Command(text: "![\(caption(chosen))¦](\(target))")
     }
 
+    /// Said before a table's file from elsewhere is copied; the same words as in `attach.js`.
+    static func copyWarning(_ name: String, _ copy: String) -> String {
+        "A copy, \(copy), is linked and read again at every build. Later changes to the original will not reach the document: change the copy, or move \(name) into the project first."
+    }
+
     static func linked(_ link: String) -> Insert.Command {
         Insert.Command(text: "::: {.csv file=\"\(link.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\"}\n:::¦", block: true)
     }
@@ -117,15 +122,28 @@ final class Attacher {
     }
 
     private func fromFile() {
-        guard let file = saved("A CSV or Excel file is linked beside its document, or copied there.") else { return }
-        choose(Attach.tables, beside: file) { [weak self] picked in
-            let link = { self?.attach(picked, kind: "table", to: file, folder: "tableFolder", pattern: "tableName") { self?.put(Attach.linked($0)) } }
+        guard let file = saved("A table's file is linked beside its document, or copied there.") else { return }
+        choose(Attach.tables, beside: file, says: "CSV, TSV, Excel or OpenDocument (.ods)") { [weak self] picked in
+            guard let self else { return }
             // an Excel file, or one in an older encoding, is read by pdfmd alone
-            guard ["csv", "tsv"].contains(picked.pathExtension.lowercased()), let text = try? String(contentsOf: picked, encoding: .utf8) else { link(); return }
-            let rows = Attach.rows(text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text)
-            guard let columns = rows.map(\.count).max() else { self?.say("\(picked.lastPathComponent) is empty.", ""); return }
-            self?.ask(picked.lastPathComponent, "\(rows.count) \(rows.count == 1 ? "row" : "rows"), \(columns) \(columns == 1 ? "column" : "columns"). A linked file is read again at every build; as text the table stands in the document.",
-                      ["Link the File", "Put It In as Text", "Cancel"]) { if $0 == 0 { link() } else if $0 == 1 { self?.put(Attach.filled(rows)) } }
+            var rows: [[String]]?, size = ""
+            if ["csv", "tsv"].contains(picked.pathExtension.lowercased()), let text = try? String(contentsOf: picked, encoding: .utf8) {
+                let all = Attach.rows(text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text)
+                guard let columns = all.map(\.count).max() else { self.say("\(picked.lastPathComponent) is empty.", ""); return }
+                (rows, size) = (all, "\(all.count) \(all.count == 1 ? "row" : "rows"), \(columns) \(columns == 1 ? "column" : "columns"). ")
+            }
+            let link = { self.attach(picked, kind: "table", to: file, folder: "tableFolder", pattern: "tableName") { self.put(Attach.linked($0)) } }
+            let offer = { (title: String, text: String, button: String) in
+                self.ask(title, size + text + (rows == nil ? "" : " As text the table stands in the document."), [button] + (rows == nil ? [] : ["Put It In as Text"]) + ["Cancel"]) {
+                    if $0 == 0 { link() } else if $0 == 1, let rows { self.put(Attach.filled(rows)) }
+                }
+            }
+            // first only a look: a file from elsewhere is copied, and what is changed in it later never reaches the document
+            self.send(picked, kind: "table", to: file, folder: "tableFolder", pattern: "tableName", look: true) { answer in
+                if answer["copied"] as? Bool == true, let copy = answer["path"] as? String {
+                    offer("\(picked.lastPathComponent) is not in this project", Attach.copyWarning(picked.lastPathComponent, copy), "Copy and Link")
+                } else if rows != nil { offer(picked.lastPathComponent, "A linked file is read again at every build.", "Link the File") } else { link() }
+            }
         }
     }
 
@@ -138,11 +156,12 @@ final class Attacher {
         return nil
     }
 
-    private func choose(_ types: [UTType], beside file: URL, then: @escaping (URL) -> Void) {
+    private func choose(_ types: [UTType], beside file: URL, says: String = "", then: @escaping (URL) -> Void) {
         if let chosen { if let url = chosen() { then(url) }; return }
         guard let window = owner?.window else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = types
+        panel.message = says
         panel.directoryURL = file.deletingLastPathComponent()
         panel.beginSheetModal(for: window) { if $0 == .OK, let url = panel.url { DispatchQueue.main.async { then(url) } } }       // once the sheet is gone: the next question is one too
     }
@@ -160,10 +179,15 @@ final class Attacher {
     // MARK: the server and the text
 
     private func attach(_ picked: URL, kind: String, to file: URL, folder: String, pattern: String, then: @escaping (String) -> Void) {
+        send(picked, kind: kind, to: file, folder: folder, pattern: pattern) { if let link = $0["link"] as? String { then(link) } }
+    }
+
+    /// `look`: only what would be done.
+    private func send(_ picked: URL, kind: String, to file: URL, folder: String, pattern: String, look: Bool = false, then: @escaping ([String: Any]) -> Void) {
         let home = StudioServer.projectFolder(of: file), top = FolderServer.key(home) + "/"
         func inside(_ url: URL) -> String? { let path = FolderServer.key(url); return path.hasPrefix(top) ? String(path.dropFirst(top.count)) : nil }
         guard let document = inside(file) else { return }
-        var body: [String: Any] = ["document": document, "kind": kind, "folder": Settings.string(folder), "pattern": Settings.string(pattern)]
+        var body: [String: Any] = ["document": document, "kind": kind, "folder": Settings.string(folder), "pattern": Settings.string(pattern), "look": look]
         if let own = inside(picked) { body["path"] = own } else {
             do { body["data"] = try Data(contentsOf: picked).base64EncodedString() } catch { say("\(picked.lastPathComponent) cannot be read.", error.localizedDescription); return }
             body["name"] = picked.lastPathComponent
@@ -172,12 +196,12 @@ final class Attacher {
         server.join(self)                                   // it runs already when the sidebar or the live view is open, else it is started for this
         whenReady(server) { [weak self] why in
             guard let self else { return }
-            let end = { (link: String?, why: String?) in
+            let end = { (answer: [String: Any]?, why: String?) in
                 server.leave(self)
-                if let link { then(link) } else { self.say("\(picked.lastPathComponent) was not put in.", why ?? "pdfmd's server gave no answer.") }
+                if let answer, answer["link"] != nil { then(answer) } else { self.say("\(picked.lastPathComponent) was not put in.", why ?? "pdfmd's server gave no answer.") }
             }
             if let why { end(nil, why); return }
-            server.ask("/api/attach", body: body) { answer, why in end(answer?["link"] as? String, why) }
+            server.ask("/api/attach", body: body) { answer, why in end(answer, why) }
         }
     }
 
@@ -230,7 +254,8 @@ final class TableSheet: NSPanel, NSTextFieldDelegate {
         head.textColor = .secondaryLabelColor
         let size = NSStackView(views: [NSTextField(labelWithString: "Columns"), wide, NSTextField(labelWithString: "Rows"), high, head])
         size.setCustomSpacing(16, after: wide)
-        let file = NSButton(title: "From a CSV or Excel File…", target: self, action: #selector(takeFile)), cancel = NSButton(title: "Cancel", target: self, action: #selector(stop)), insert = NSButton(title: "Insert", target: self, action: #selector(put))
+        let file = NSButton(title: "From a File…", target: self, action: #selector(takeFile)), cancel = NSButton(title: "Cancel", target: self, action: #selector(stop)), insert = NSButton(title: "Insert", target: self, action: #selector(put))
+        file.toolTip = "CSV, TSV, Excel or OpenDocument (.ods)"
         cancel.keyEquivalent = "\u{1b}"; insert.keyEquivalent = "\r"
         let buttons = NSStackView(); buttons.addView(file, in: .leading); buttons.addView(cancel, in: .trailing); buttons.addView(insert, in: .trailing)
         let all = NSStackView(views: [title, grid, size, buttons])

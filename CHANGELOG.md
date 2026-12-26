@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.217 — 2026-12-26 — Colophon 0.5.109
+
+Pre-edit state: commit `87218365`.
+
+- **Insert Table says when it would link a copy.** A table's file from outside the project is copied
+  into `tables/`, so later changes to the original never reached the document, and nothing said so.
+  Now a question comes first: Copy and Link, Put It In as Text (for CSV and TSV), or Cancel. In the
+  studio and in the Mac's text window.
+- `POST /api/attach` takes `look: true`: it answers what would be done and writes nothing.
+- The button is called From a File…, since it takes CSV, TSV, Excel and OpenDocument (`.ods`) files
+  alike; the panel and the button's tooltip name them.
+- Pictures from elsewhere are copied as before, without a question.
+- Tests: `test_serve`, the page's self-test, `--smoke-insert` with a real server. Not yet: a button
+  that links the original itself, which pdfmd's rule for files outside the folder refuses today.
+
 ## v3.35.216e — 2026-12-26 — Colophon 0.5.108
 
 Pre-edit state: commit `777adc0f`.

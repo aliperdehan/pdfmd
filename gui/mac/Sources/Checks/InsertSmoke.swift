@@ -176,6 +176,11 @@ enum InsertSmoke {
         tv.setSelectedRange(NSRange(location: 7, length: 0)); a.chosen = { outside }
         press("insert.image", c)
         check("one from elsewhere is copied beside the text", wait { tv.string == "the pot![](images/doc-1.png)\n" } && fm.contentsEqual(atPath: outside.path, andPath: project.appendingPathComponent("images/doc-1.png").path), "\(tv.string) \(asked)")
+        let copy = project.appendingPathComponent("tables/m.csv").path, was = tv.string
+        a.chosen = { csv }; a.answer = { asked.append($0); return 2 }
+        press("insert.table", c); a.sheet?.takeFile()
+        check("a table's file from elsewhere: it says so first", wait { asked.last == "m.csv is not in this project" }, "\(asked)")
+        check("... cancelled, nothing is copied or put in", !fm.fileExists(atPath: copy) && tv.string == was, tv.string)
         for (button, want) in [(0, "::: {.csv file=\"tables/m.csv\"}\n:::"), (1, "| a | b |\n|---|---|\n| 1 | 2 |")] {
             tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0)); a.chosen = { csv }; a.answer = { asked.append($0); return button }
             press("insert.table", c)
@@ -192,6 +197,7 @@ enum InsertSmoke {
             }
             sheet?.takeFile()
             check("a CSV \(button == 0 ? "is linked" : "stands there as text")", wait { tv.string.contains(want) }, "\(tv.string) \(asked)")
+            check("... \(button == 0 ? "after a warning, as a copy" : "without one, the project has it now")", asked.last == (button == 0 ? "m.csv is not in this project" : "m.csv") && fm.contentsEqual(atPath: csv.path, andPath: copy), "\(asked)")
         }
         press("insert.table", c)
         if let sheet = a.sheet {

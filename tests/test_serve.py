@@ -97,6 +97,8 @@ class Handlers(Folder):
         core = Core(root)
         self.assertEqual(attach(core), (200, ("figs/Pot 1.png", "figs/Pot 1.png", False)), "the project has it")
         self.assertFalse((root / "images").exists())
+        self.assertEqual(attach(core, data=two, look=True), (200, ("images/report-1.png", "images/report-1.png", True)), "only what would be done")
+        self.assertFalse((root / "images").exists())
         self.assertEqual(attach(core, data=two), (201, ("images/report-1.png", "images/report-1.png", True)), "the name alone is not enough")
         self.assertEqual((root / "images" / "report-1.png").read_bytes(), b"two")
         self.assertEqual(attach(core, name="x.jpg", data=two)[1][0], "images/report-2.jpg", "a number is one picture's, whatever its ending")

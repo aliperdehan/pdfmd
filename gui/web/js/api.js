@@ -111,7 +111,7 @@
     { key: "focusLeaveButton", kind: "flag", default: "0", tab: "Editor", help: "1 = focus mode shows a small Leave button in the bottom-right corner (0 = nothing is drawn over the text; Esc leaves)" },
     { key: "pictureFolder", kind: "text", default: "images", tab: "Editor", help: "the folder beside the document that a picture from elsewhere is copied into" },
     { key: "pictureName", kind: "text", default: "{document}-{number}", tab: "Editor", help: "the name of such a copy: {document}, {name} (the picture's own) and {number}" },
-    { key: "tableFolder", kind: "text", default: "tables", tab: "Editor", help: "the folder beside the document that a CSV or Excel file from elsewhere is copied into" },
+    { key: "tableFolder", kind: "text", default: "tables", tab: "Editor", help: "the folder beside the document that a table's file from elsewhere is copied into" },
     { key: "tableName", kind: "text", default: "{name}", tab: "Editor", help: "the name of such a copy: {document}, {name} (the file's own) and {number}" },
     { key: "tableGridColumns", kind: "number", default: "10", tab: "Editor", help: "how many boxes Insert Table shows side by side; the table can have more" },
     { key: "tableGridRows", kind: "number", default: "8", tab: "Editor", help: "how many boxes Insert Table shows below each other, with the head; the table can have more" },
