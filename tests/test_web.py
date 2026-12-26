@@ -700,7 +700,7 @@ const {execFileSync} = require("child_process");
 const [web, python, launcher, folder] = process.argv.slice(1);
 let renders = 0;
 const context = {
-  FIXTURES: {settingsSchema: []}, location: {protocol: "http:", hash: ""},
+  FIXTURES: {settingsSchema: [], syntaxes: {roles: []}}, location: {protocol: "http:", hash: ""},
   fetch: async (url, opts = {}) => {
     const args = [launcher, "--api", opts.method || "GET", url];
     if (opts.body) args.push(opts.body);

@@ -181,12 +181,19 @@ def replace_file(source: Path, target: Path) -> None:
 LOCKED_OUTPUT = "{} cannot be replaced: it is open in another program or write-protected. Close it there and try again."
 
 
-def locked_output(path) -> str | None:
+def locked_output(path, sources=()) -> str | None:
     """Why the file that is there cannot be written over, or None (also when there is none). Opened for writing and closed again: nothing
-    in it changes. Windows is asked again for ``replace_wait()`` seconds, as in ``replace_file``."""
+    in it changes. Windows is asked again for ``replace_wait()`` seconds, as in ``replace_file``. None as well for one of the ``sources``:
+    the build refuses that in words of its own, and "close it and try again" would be the wrong advice."""
     import time
 
     path, began = Path(path), time.monotonic()
+    for source in sources:
+        try:
+            if path.samefile(source):
+                return None
+        except (OSError, RuntimeError):                    # one of the two is not there
+            continue
     while path.is_file():
         try:
             os.close(os.open(path, os.O_WRONLY))

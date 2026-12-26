@@ -1,5 +1,40 @@
 # Changelog — pdfmd.py
 
+## v3.35.209a — 2026-12-26 — Colophon 0.5.70
+
+Pre-edit state: commit `18e2939c`.
+
+- The Settings of the page (browser, Windows, the Mac's studio window) are laid out anew,
+  as the Mac's Settings window was in Colophon 0.5.68. Rows had the bare names of the
+  command line (`outsideWholeFilePercent`) with its help; they have a name now and, where
+  that is not enough, one sentence (`gui/web/js/settings.js`); choices have words, numbers
+  wait behind Advanced, and a search field looks through all pages, by the key of the
+  command line too. The panel stays at the side, where a change shows in the text at once.
+- Colours are chosen in two wells per role, light and dark, with Reset in a place of its
+  own; before, one typed "#LIGHT,#DARK". The list follows the syntax table: eleven roles
+  (italic, citations, div fences, TeX and others) and the line numbers had no row.
+- Restore Defaults appears on a page where something was changed and takes only those
+  settings back. Menus in the page have their arrow again. About no longer says that
+  Settings show sample data and that Export only shows a command: neither has been so for
+  a while.
+- Tests: 13 checks in the page's self-test (293 ok in Edge). Drawn in both appearances;
+  not verified by hand in the Windows window yet.
+
+## v3.35.209 — 2026-12-26 — a write-protected source is called a source
+
+Pre-edit state: commit `45d0c192`.
+
+- An output that is one of the sources is called that again when it cannot be written
+  over: "a.md is the source itself; the gfm output would replace it. Give another name
+  with -o". Since v3.35.204 the check for a locked output came first, and it said to close
+  the file in the other program and try again, which would not have helped.
+  `locked_output()` takes the build's sources and leaves them to the refusal that knows
+  them; for a single file, for `-r` in both modes, and for a chapter that cannot be read
+  and was left out.
+- GitHub's Pandoc jobs found it (`test_a_file_without_permission`): that module had not
+  been run after v3.35.204. New test: a write-protected source as the output of a build
+  alone and of a report, named first and last.
+
 ## v3.35.208b — 2026-12-26 — Colophon 0.5.69
 
 Pre-edit state: commit `2f37217f`.

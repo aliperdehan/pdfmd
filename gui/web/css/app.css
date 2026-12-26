@@ -31,7 +31,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 select { appearance: none; -webkit-appearance: none; padding-right: 22px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; }
 button, input[type=checkbox] { -webkit-appearance: none; appearance: none; }
 input[type=checkbox] { width: 15px; height: 15px; border: 1px solid var(--dim); border-radius: 4px; background: var(--bg); vertical-align: middle; } input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--bg); }
-select, input[type=text], input[type=number], input[type=search], textarea { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); padding: 3px 6px; }
+select, input[type=text], input[type=number], input[type=search], textarea { background-color: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); padding: 3px 6px; }
 .dim { color: var(--dim); } .small { font-size: 11.5px; } .grow { flex: 1; }
 .badge { font-size: 10px; background: var(--warn); color: #fff; border-radius: 8px; padding: 0 5px; margin-left: -4px; vertical-align: top; }
 .badge:empty { display: none; }
@@ -184,12 +184,16 @@ body[data-file=off] #status > :not(.grow, #stBuild, #stCore) { visibility: hidde
 .lvl { font-weight: 700; margin-right: 4px; } .lvl.warn { color: var(--warn); } .lvl.info { color: var(--accent); } .lvl.error { color: var(--bad); }
 .lanes { display: flex; margin: 4px 12px 8px; } .lanes .seg { flex: 1; } .lanes .seg button { flex: 1; }
 .ok { color: var(--good); } .bad { color: var(--bad); }
-.field { padding: 6px 12px; border-bottom: 1px solid var(--line); } .field label { display: flex; align-items: center; gap: 8px; font-weight: 600; } .field .help { color: var(--dim); font-size: 11.5px; margin-top: 2px; }
-.field input[type=text], .field input[type=number], .field select { width: 100%; margin-top: 4px; } .field .err { color: var(--bad); font-size: 11.5px; }
+.field { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 6px 12px; } .field label { flex: 1 0 100%; } .field .help { flex: 1 0 100%; color: var(--dim); font-size: 11.5px; line-height: 1.35; }
+.field.short { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .field.short :is(.help, .err) { grid-column: 1; } .field.short input { grid-column: 2; grid-row: 1; }
+.field input[type=text], .field select { width: 100%; } .field input.number { width: 72px; text-align: right; } .field .err { flex: 1 0 100%; color: var(--bad); font-size: 11.5px; } .field .err:empty { display: none; }
+.wells { display: grid; grid-template-columns: minmax(0, 1fr) 30px 30px 38px; align-items: center; gap: 0 6px; } .field.wells { padding: 3px 12px; } h3.wells span { font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: center; }
+.wells input[type=color] { width: 30px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: none; cursor: pointer; } .wells input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; } .wells input[type=color]::-webkit-color-swatch { border: 0; border-radius: 2px; }
+.wells .link { padding: 0; color: var(--accent); font-size: 11.5px; } .none { padding: 16px 12px; text-align: center; overflow-wrap: anywhere; }
+.more { margin-top: 6px; border-top: 1px solid var(--line); } .more > summary { padding: 8px 12px; color: var(--dim); cursor: pointer; } .more > summary:hover { color: var(--fg); }
 .shortcut { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 3px 12px; } .shortcut > span { flex: 1; min-width: 0; } .shortcut .help { flex-basis: 100%; color: var(--dim); font-size: 11.5px; }
 .shortcut .key { min-width: 92px; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); } .shortcut .key.waits { border-color: var(--accent); color: var(--accent); }
 .shortcut .link { order: -1; padding: 2px 0; color: var(--accent); font-size: 11.5px; } .shortcut > span { order: -2; } .panel > .err { padding: 0 12px 4px; color: var(--bad); font-size: 11.5px; }
-.field .plat { font-size: 10px; color: var(--dim); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; font-weight: 400; margin-left: auto; }
 .stabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 8px; border-bottom: 1px solid var(--line); } .stabs button { padding: 2px 8px; font-size: 12px; } .stabs button.on { background: var(--active); color: var(--accent); }
 
 /* menus and popovers: one look */
