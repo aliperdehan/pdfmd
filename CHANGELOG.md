@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.209j — 2026-12-26
+
+Pre-edit state: commit `56a2b151`.
+
+- Tests: `test_the_page_follows_a_build_and_can_stop_it` runs the page's `api.js` with a
+  stand-in for its demo data, which lacked the colour roles that the page reads at its
+  start since 3.35.209a. It failed on every system of GitHub's run; the page itself was
+  never affected.
+
 ## v3.35.209i — 2026-12-26 — Colophon 0.5.78
 
 Pre-edit state: commit `70ea7c38`.
