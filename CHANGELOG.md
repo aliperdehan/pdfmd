@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.210l — 2026-12-26 — Colophon 0.5.93
+
+Pre-edit state: commit `00f665ca`.
+
+- Mac, sidebar: the outline of a text without headings says "No headings", as the web page
+  does; it was an empty space. It says so only once the text was read.
+- Tests: `--smoke-sidebar`. Not looked at in a window.
+
 ## v3.35.210k — 2026-12-26 — Colophon 0.5.92
 
 Pre-edit state: commit `73112848`.
