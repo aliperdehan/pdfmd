@@ -152,6 +152,21 @@ internal static class Smoke
                 window.BarForSmoke + ", expected " + wanted);
             await window.EvalAsync("document.documentElement.dataset.look='" + other + "'");
 
+            // A file that is no text: its card's button, and what the window makes of it. Nothing outside the folder.
+            foreach (var name in new[] { "old.docx", "run.exe" })
+            {
+                File.WriteAllBytes(Path.Combine(folder, name), [0x50, 0x4B, 3, 4, 0, 0, 0xFF, 0xFE]);
+                await window.EvalAsync("void window.appOpen('" + name + "')");
+                await WaitUntilBool(window, "(document.querySelector('.notText b')||{}).textContent === '" + name + "'", true, 10);
+                await window.EvalAsync("document.querySelector('.notText button').click()");
+            }
+            await window.EvalAsync("window.NATIVE.post({type:'openFile',path:'../data/window.json'});window.NATIVE.post({type:'openFile'});window.NATIVE.post({type:'openFile',path:'sample.md'})");
+            await WaitUntil(() => window.OutsideFiles.Count >= 3, 5);
+            checks.Check("a Word file opens in its own app, a program is only shown in its folder, and nothing outside the project",
+                string.Join(", ", window.OutsideFiles) == "old.docx opens, run.exe in its folder, sample.md in its folder", string.Join(", ", window.OutsideFiles));
+            foreach (var name in new[] { "old.docx", "run.exe" }) await window.EvalAsync("void window.appCloseTab('" + name + "')");
+            await WaitUntil(() => Bar() == "sample.md > sample.md", 5);
+
             // Ctrl+O by position, on layouts whose letters are not Latin (Russian 'щ', Greek 'ο'); Ctrl+B is Bold in the page and is not taken
             var keys = await EvalString(window,
                 "[{ctrlKey:true,key:'щ',code:'KeyO'},{ctrlKey:true,key:'и',code:'KeyB'},{ctrlKey:true,key:'o',code:'KeyO'}," +
@@ -380,6 +395,37 @@ internal static class Smoke
                 await Task.Delay(500);
             }
             await window.EvalAsync("window.appCommand('layoutSplit')");
+
+            // The page asks the window to close: Close Tab with two tabs closes one, on the last it is the window, which asks as ever.
+            var own = Path.Combine(root, "tabs");      // a folder of its own: the page opens a folder with the tabs it had
+            Directory.CreateDirectory(own);
+            foreach (var name in new[] { "sample.md", "second.md" }) File.WriteAllText(Path.Combine(own, name), "# " + name + "\n", new UTF8Encoding(false));
+            var last = Another(own);
+            var lastClosed = false;
+            var asks = new List<string>();
+            var says = MessageBoxResult.Cancel;
+            last.Closed += (_, _) => lastClosed = true;
+            last.AnswerForSmoke = text => { asks.Add(text); return says; };
+            last.Show();
+            await last.StartAsync();
+            await WaitUntil(() => last.CurrentFile == "sample.md", 30);
+            await last.EvalAsync("void window.appOpen('second.md')");
+            await WaitUntil(() => last.CurrentFile == "second.md", 10);
+            await last.EvalAsync("void window.appCommand('file.closeTab')");
+            var one = await WaitUntil(() => last.TabsForSmoke.Tabs.Count == 1, 5);
+            await Task.Delay(300);
+            checks.Check("Close Tab with two tabs closes a tab, not the window", one && !lastClosed && asks.Count == 0, last.TabsForSmoke.Tabs.Count + " tabs, closed " + lastClosed);
+            // A save that fails leaves something to ask about.
+            await last.EvalAsync("window.__app.settings.autosaveDelayMs='0';window.appSettle=function(){return true};window.__app.editor.replaceSelection('x',false)");
+            await WaitUntil(() => last.Dirtied, 5);
+            await last.EvalAsync("void window.appCommand('file.closeTab')");
+            await WaitUntil(() => asks.Count == 1, 10);
+            await Task.Delay(300);
+            checks.Check("Close Tab on the last tab asks about unsaved text, and Cancel keeps the window and the tab",
+                asks.Count == 1 && asks[0].Contains("not saved", StringComparison.Ordinal) && !lastClosed && last.TabsForSmoke.Tabs.Count == 1, asks.Count + " questions, closed " + lastClosed);
+            says = MessageBoxResult.No;
+            await last.EvalAsync("void window.appCommand('file.closeWindow')");
+            checks.Check("Close Window closes it", await WaitUntil(() => lastClosed, 10) && asks.Count == 2, asks.Count + " questions, closed " + lastClosed);
 
             // A window must always be able to close: before its page is there, and when its page hangs.
             var early = Another(folder);
