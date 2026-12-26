@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.209m — 2026-12-26 — Colophon 0.5.81
+
+Pre-edit state: commit `91b23b17`.
+
+- Mac: two observers of an editor window were never removed, so every closed window left
+  them behind. The window's own is an ordinary one now and goes with the window; the one
+  that reports a fall back to TextKit 1 belongs to the text view.
+- Tests: all 22 windowless Mac checks pass; there is no check that counts observers.
+
 ## v3.35.209l — 2026-12-26 — Colophon 0.5.80
 
 Pre-edit state: commit `6bd32c3d`.
