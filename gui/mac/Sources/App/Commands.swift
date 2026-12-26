@@ -78,6 +78,8 @@ struct CommandTable {
         "view.goToPage": ("goToPage:", 0),
         "view.nextPage": ("goToNextPage:", 0),
         "view.previousPage": ("goToPreviousPage:", 0),
+        "view.back": ("goBack:", 0),
+        "view.forward": ("goForward:", 0),
         "window.minimise": ("performMiniaturize:", 0),
         "window.zoom": ("performZoom:", 0),
         "window.tabBar": ("toggleTabBar:", 0),

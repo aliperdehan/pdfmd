@@ -453,6 +453,7 @@
       api.pdfPath = () => "out/built.pdf"; window.appCommand("file.print"); await sleep(20); check("a document's print is the PDF of its last build", sent.join() === "out/built.pdf", sent.join());
       const view = f.view; let order = [], saves = true; f.view = "pdf"; Object.defineProperty(f, "pdf", { configurable: true, writable: true, enumerable: false, value: { dirty: () => true, save: async () => { order.push("saved"); return saves; } } });
       window.appCommand("file.print"); await sleep(20); check("a PDF in front is printed itself, its marks saved first", order.join() === "saved" && sent[1] === S.cur, sent.join()); saves = false; window.appCommand("file.print"); await sleep(20); check("... and not without them", sent.length === 2 && /not saved yet/.test($("#toast").textContent));
+      { const went = [], text = S.editor.getText(); f.pdf.travel = by => went.push(by); window.appCommand("format.shiftLeft"); window.appCommand("format.shiftRight"); check("the keys of Shift Left and Right are Back and Forward in a PDF", went.join() === "-1,1" && S.editor.getText() === text, went.join()); }
       delete f.pdf; f.view = view; api.pdfPath = builtOne; window.NATIVE = native; window.__colophonHost = host; }
     { const shown = tabs.filter(t => t !== "Shortcuts").flatMap(t => { $$("#side .stabs button").find(b => b.textContent === t).click(); return $$("#side .field .help").map(h => h.textContent); });
       check("... and no row speaks of a Mac", shown.length > 20 && !shown.some(h => /this Mac|Finder|the Dock/.test(h)), shown.filter(h => /this Mac|Finder|the Dock/.test(h)).join(" | ")); }
@@ -753,7 +754,7 @@
     for (const turned of ["", "/Rotate 90"]) {
       const pdfOf = count => {
         const content = "BT /F1 24 Tf 72 700 Td (Hello from a small paper) Tj ET", pages = Array.from({ length: count }, (_, i) => i + 5), objects = ["<</Type/Catalog/Pages 2 0 R>>", `<</Type/Pages/Kids[${pages.map(n => n + " 0 R").join(" ")}]/Count ${count}>>`,
-          `<</Length ${content.length}>>\nstream\n${content}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", ...pages.map(() => `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]${turned}/Contents 3 0 R/Resources<</Font<</F1 4 0 R>>>>>>`)];
+          `<</Length ${content.length}>>\nstream\n${content}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", ...pages.map(() => `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]${turned}${count > 1 ? "/Annots[<</Type/Annot/Subtype/Link/Rect[72 600 300 640]/Border[0 0 0]/Dest[504 0 R/XYZ 0 400 null]>>]" : ""}/Contents 3 0 R/Resources<</Font<</F1 4 0 R>>>>>>`)];
         let text = "%PDF-1.7\n"; const at = objects.map((o, i) => { const n = text.length; text += `${i + 1} 0 obj\n${o}\nendobj\n`; return n; }), xref = text.length;
         return text + `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.map(n => String(n).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`; }, text = pdfOf(1);
       const file = Uint8Array.from(text, c => c.charCodeAt(0)), sent = [], room = document.createElement("div"), kept = {}, wait = async f => { for (let i = 0; i < 400 && !f(); i++) await sleep(25); return !!f(); };
@@ -808,8 +809,12 @@
       pdf.close();
       if (!turned) {          // a thousand pages: the first one is in front, and a match far below is gone to
         const many = Uint8Array.from(pdfOf(1000), c => c.charCodeAt(0)), long = AppPdf.open({ path: "long.pdf", bytes: async () => many, setting: k => S.settings[k], toast() {}, changed() {}, store: { get: (k, d) => d, set() {} }, api: { pdfState: async () => null } });
-        room.append(long.box); await long.ready; long.shown(); await sleep(150); const first = $(".pageNo", long.box).textContent; long.find("paper"); await wait(() => /1000$/.test(long.found.says)); long.next(-1); await wait(() => $(".pageNo", long.box).textContent.startsWith("1000"));
-        check("a PDF of a thousand pages opens at its first, and the search goes to its last", first === "1 / 1000" && long.found.says === "1000 of 1000" && $(".pageNo", long.box).textContent === "1000 / 1000", first + ", " + long.found.says + ", " + $(".pageNo", long.box).textContent); long.close(); }
+        room.append(long.box); await long.ready; long.shown(); await sleep(150); const first = $(".pageNo", long.box).textContent, wide = $(".pageNo", long.box).offsetWidth; long.find("paper"); await wait(() => /1000$/.test(long.found.says)); long.next(-1); await wait(() => $(".pageNo", long.box).textContent.startsWith("1000"));
+        check("a PDF of a thousand pages opens at its first, and the search goes to its last", first === "1 / 1000" && wide === $(".pageNo", long.box).offsetWidth && long.found.says === "1000 of 1000" && $(".pageNo", long.box).textContent === "1000 / 1000",  first + ", " + long.found.says + ", " + $(".pageNo", long.box).textContent);
+        const pane = $(".pdfPages", long.box), no = () => $(".pageNo", long.box).textContent, way = () => $$(".pdfWay button", long.box), tall = $(".pdfBar", long.box).offsetHeight, depth = i => (pane.scrollTop - long.pages[i].box.offsetTop) / long.scale; long.find(""); pane.scrollTop = 20; await wait(() => $(".pdfLinks a", long.box)); const none = !way().some(b => b.checkVisibility());
+        $(".pdfLinks a", long.box).click(); await wait(() => no().startsWith("500")); const deep = depth(499); check("a link goes to its place on a page that was not read yet", no() === "500 / 1000" && Math.abs(deep - (392 - 12 / long.scale)) < 2, no() + " " + deep);
+        const shown = way().filter(b => b.checkVisibility()).map(b => b.textContent).join() + (tall === $(".pdfBar", long.box).offsetHeight); long.zoom(1); way()[0].click(); await sleep(60); const back = no() + " " + (depth(0) * long.scale / pane.scrollHeight < .001); long.zoom(-1); long.travel(1); check("Back goes to where the link was, Forward to its place, also after a zoom", none && shown === "Back to Page 1true" && back === "1 / 1000 true" && Math.abs(depth(499) - deep) < 3 && way()[1].hidden, [none, shown, back, deep, depth(499)].join(" | "));
+        long.travel(1); check("... and no further", Math.abs(depth(499) - deep) < 3); long.close(); }
       room.remove();
     }
     window.requestAnimationFrame = frames;

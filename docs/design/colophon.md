@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.83; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.84; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -404,6 +404,8 @@ the lines, and asks for one of the versions where both changed the same lines.
   lines, which would lose them (`movable` in `js/marks.js`). The click reaches half as far as the eraser.
 - Selecting text (Colophon 0.5.78): over blank paper the selection's end stays at the last word the pointer passed, by an empty box that follows it, as in pdf.js's own viewer;
   without it the browser jumps to the end of the page, and the highlighter would mark all of it.
+- Built (Colophon 0.5.84): Back and Forward after a link or a page's number (⌘[ and ⌘], Ctrl+[ and Ctrl+]; the same keys are Shift Left and Right in a text). On the page
+  "Back to Page 1" stands over the pages at the lower left, once there is a way back: in the bar it would break the bar into two lines and move the pages.
 - Not built: text notes (they need the embedded font).
 - Open, the author's call: whether this viewer also takes the place of the browser's in the result pane.
 
@@ -582,9 +584,7 @@ Partly built.
 - A small one: the popup's "Save..." has three dots where the rest of the app uses the ellipsis character.
 
 ### PDF viewer: links, layouts and Print
-Partly built: Print PDF… (Colophon 0.5.75, "PDF viewing and markup").
-- Back and Forward after following a link (Cmd-[ and Cmd-]; a document full of cross-references and citations needs it).
-  In an editor window those keys are Shift Left and Right, so the menu item follows the window kind.
+Partly built: Print PDF… (Colophon 0.5.75), Back and Forward (0.5.84; both under "PDF viewing and markup").
 - Menu commands for the page layouts (today a setting only).
 - Long outline titles are cut, with no way to see them whole at the default sidebar width. Also wished: a breadcrumb of
   the current section, and the sidebar mode remembered per file.
@@ -946,7 +946,8 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 Read from the code; not run unless said.
 - One huge line: an 8 MB single line costs about 1 s per layout and per typed character in both text engines (measured;
   a framework limit), and `highlightMaxMB` is 0, so colouring has no size limit.
-- The editor reads the whole file on the main thread at every change notification, and the status bar asks the disk for
+- Left on purpose for now (26 December 2026): the file's date and size are asked for on the main thread in several places, so a dead share would
+  still hold the window, and the change sits in the code that keeps unsaved text safe. The editor reads the whole file on the main thread at every change notification, and the status bar asks the disk for
   the file's size at every refresh (a wait on a stalled share or a cloud file that is not downloaded).
 - Every live render repeats pdfmd's metadata discovery (and the main-file ranking when no path is sent); cache it for a
   burst of requests.

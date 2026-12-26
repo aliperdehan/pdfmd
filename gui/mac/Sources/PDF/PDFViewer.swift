@@ -577,6 +577,10 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         }
     }
 
+    // Back to where a link was followed, and forward again. PDFView keeps the places; it takes these itself while it has the focus.
+    @objc func goBack(_ sender: Any?) { pdfView.goBack(sender) }
+    @objc func goForward(_ sender: Any?) { pdfView.goForward(sender) }
+
     func go(toPage n: Int) {
         guard let doc = pdfView.document, let page = doc.page(at: min(max(n, 1), doc.pageCount) - 1) else { return }
         pdfView.go(to: page)
@@ -761,6 +765,10 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
             item.state = Settings.flag("pdfThumbnails") && Settings.int("pdfSidebarMode") != 1 ? .on : .off
         case #selector(showContents(_:)):
             item.state = Settings.flag("pdfThumbnails") && Settings.int("pdfSidebarMode") == 1 ? .on : .off
+        case #selector(goBack(_:)):
+            return pdfView.canGoBack
+        case #selector(goForward(_:)):
+            return pdfView.canGoForward
         case #selector(zoomIn(_:)):
             return pdfView.scaleFactor < pdfView.maxScaleFactor - 0.0001
         case #selector(zoomOut(_:)):

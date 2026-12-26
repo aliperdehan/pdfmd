@@ -134,7 +134,7 @@ is low priority.
 - [ ] Decide where Colophon's pin stands in the ranking, then let a bare `pdfmd` follow it, with a way to turn it off [colophon.md: The main document stays]
 - [ ] The smaller faults of the Mac editor and the server (file reads on the main thread) [colophon.md: Known faults]
 - [ ] Add searchable Help and fill the remaining Mac command gaps [colophon.md: Menus and Help]
-- [ ] PDF viewer: add Back and Forward after links, menu commands for page layouts [colophon.md: PDF viewer: links, layouts and Print]
+- [ ] PDF viewer: menu commands for page layouts [colophon.md: PDF viewer: links, layouts and Print]
 - [ ] Web studio polish: where the native result pane goes [colophon.md: Web studio polish]
 - [ ] Window checks: the result pane’s width on a small screen, Save As forcing an extension and the scroll place after a reload [colophon.md: Checks by hand]
 - [ ] Colophon beside CotEditor on a real screen: the same file in both windows at one size, a picture of each state (and the PDF window beside Skim); with it the Settings tabs [colophon.md: Checks by hand]

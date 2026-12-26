@@ -1002,7 +1002,7 @@
   // Insert and Format: every command of the table that puts something into the text.
   const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.shift || c.heading) !== undefined; };
   const zooms = id => /^view\.(zoomIn|zoomOut|actualSize)$/.test(id);
-  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { if (S.cur && !file().view) insert(id); }; }
+  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { const by = table.commands[id].shift; if (by && pdfHere()) pdfHere().travel(by); else if (S.cur && !file().view) insert(id); }; }
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
@@ -1031,7 +1031,7 @@
     if (e.key === "Escape" && S.layout === "focus") setLayout("split");
     const key = AppKeys.pressed(e), id = S.keys.get(key) || tabOf(key) || (/[=+]$/.test(key) && S.keys.get(key.replace("shift+", "").replace(/\+$/, "=")));      // the + of Zoom In is the = key with Shift, or a key of its own
     if (!id && pdfHere() && key === keyOf("edit.undo") && !e.target.closest?.("input, textarea")) { e.preventDefault(); e.stopPropagation(); COMMANDS["edit.undo"](); return; }      // no editor has it here
-    if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && (e.target.closest("#editor") || (zooms(id) && pdfHere()))))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
+    if (!id || ((puts(id) || zooms(id)) && !(e.target.closest && (e.target.closest("#editor") || ((zooms(id) || S.commands.commands[id].shift) && pdfHere() && !e.target.closest("input, textarea")))))) return;      // a template goes into the text, not into a search field; outside of the text the zoom is the browser's
     e.preventDefault(); e.stopPropagation();                                                 // before the editor's own binding (Mod-i selects the parent syntax)
     if (!e.repeat || zooms(id)) COMMANDS[id]();                                                         // a key that is held down is pressed once (a second Build would be Stop)
   }

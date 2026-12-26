@@ -19,7 +19,7 @@
       "view.wrap", "view.lineNumbers", "view.statusBar", "-", "view.pdfSidebar", "view.pdfPages",
       "view.pdfContents", "view.resetPdfSidebar", "view.source", "view.reload", "view.log", "view.preview",
       "view.previewHTML", "view.previewPDF", "view.autoReload", "-", "view.zoomIn", "view.zoomOut",
-      "view.actualSize", "view.fitPage", "view.fitWidth", "view.goToPage", "view.nextPage", "view.previousPage",
+      "view.actualSize", "view.fitPage", "view.fitWidth", "view.goToPage", "view.nextPage", "view.previousPage", "view.back", "view.forward",
       "-", "view.codeMirror", "view.plainBox"]},
     {"id": "insert", "title": "Insert", "items": [
       "insert.comment", "insert.codeBlock", "insert.div", "insert.calculation", "-", "insert.image", "insert.link", "insert.table",
@@ -101,6 +101,8 @@
     "view.goToPage": {"title": "Go to Page…", "mac": "⌥⌘G", "in": ["pdf"]},
     "view.nextPage": {"title": "Next Page", "mac": "⌥⌘Down", "in": ["pdf"]},
     "view.previousPage": {"title": "Previous Page", "mac": "⌥⌘Up", "in": ["pdf"]},
+    "view.back": {"title": "Back", "mac": "⌘[", "in": ["pdf"]},
+    "view.forward": {"title": "Forward", "mac": "⌘]", "in": ["pdf"]},
     "view.codeMirror": {"title": "Editor: CodeMirror", "in": ["studio"]},
     "view.plainBox": {"title": "Editor: Plain Text Box", "in": ["studio"]},
     "insert.comment": {"title": "Comment", "mac": "⌘/", "in": ["text", "studio"], "text": "<!-- ¦ -->", "wraps": true},

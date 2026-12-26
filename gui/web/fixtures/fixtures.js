@@ -3556,6 +3556,8 @@ window.FIXTURES = {
      "view.goToPage",
      "view.nextPage",
      "view.previousPage",
+     "view.back",
+     "view.forward",
      "-",
      "view.codeMirror",
      "view.plainBox"
@@ -4013,6 +4015,20 @@ window.FIXTURES = {
    "view.previousPage": {
     "title": "Previous Page",
     "mac": "⌥⌘Up",
+    "in": [
+     "pdf"
+    ]
+   },
+   "view.back": {
+    "title": "Back",
+    "mac": "⌘[",
+    "in": [
+     "pdf"
+    ]
+   },
+   "view.forward": {
+    "title": "Forward",
+    "mac": "⌘]",
     "in": [
      "pdf"
     ]

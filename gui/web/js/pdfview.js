@@ -31,6 +31,8 @@
     // ---- the bar ----
     const buttons = {}, swatches = el("span", { className: "swatches" }), undoBtn = button("undo", "Undo the last mark", () => undo());
     const zoomSays = el("button", { type: "button", className: "zoom", title: "Fit the width", onclick: () => { fit = true; resize(); } }), pageSays = el("button", { type: "button", className: "dim small pageNo", title: "Go to a page", onclick: () => askPage() });
+    // Back and Forward, there once a link was followed: over the pages, for in the bar they would push it into a second line.
+    const wasBtn = button("left", "Back", () => travel(-1)), wasSays = el("span", {}), onwardBtn = button("right", "Forward", () => travel(1)), way_ = el("div", { className: "pdfWay", hidden: true }, wasBtn, onwardBtn); wasBtn.append(wasSays);
     function button(name, title, run) { const b = el("button", { type: "button", title, onclick: run }, icon(name)); b.setAttribute("aria-label", title); return b; }
     const seg = el("span", { className: "seg" }, ...TOOLS.map(([id, title, name]) => { const b = buttons[id] = button(name, title, () => setTool(id)); return b; }));
     bar.append(seg, swatches, undoBtn, el("span", { className: "zooms" }, pageSays, button("minus", "Smaller", () => step(-1)), zoomSays, button("plus", "Larger", () => step(1))));
@@ -82,7 +84,7 @@
       if (!pages.length || !pageSays.isConnected) return;
       const field = el("input", { type: "text", className: "pageNo", value: current() + 1, inputMode: "numeric" }), back = () => { if (field.isConnected) field.replaceWith(pageSays); showPage(); };
       field.setAttribute("aria-label", `Page, 1 to ${pages.length}`); pageSays.replaceWith(field); field.select(); field.onblur = back;
-      field.onkeydown = e => { if (e.key !== "Enter" && e.key !== "Escape") return; e.preventDefault(); e.stopPropagation(); const n = parseInt(field.value, 10); list.focus({ preventScroll: true }); back(); if (e.key === "Enter" && n) list.scrollTop = pages[Math.min(pages.length, Math.max(1, n)) - 1].box.offsetTop - 12; };
+      field.onkeydown = e => { if (e.key !== "Enter" && e.key !== "Escape") return; e.preventDefault(); e.stopPropagation(); const n = parseInt(field.value, 10); list.focus({ preventScroll: true }); back(); if (e.key === "Enter" && n) leave(), list.scrollTop = pages[Math.min(pages.length, Math.max(1, n)) - 1].box.offsetTop - 12; };
     }
     function drop(p) { p.task?.cancel(); p.task = null; p.drawn = 0; p.canvas?.remove(); p.canvas = null; p.words?.cancel(); p.words = null; p.text.replaceChildren(); p.links.replaceChildren(); p.found.replaceChildren(); p.blank = null; }
     // pdf.js leaves out of the drawing what its storage calls deleted: that is how an erased mark of the file goes from the page. It is read when the
@@ -113,10 +115,20 @@
         Object.assign(n.style, { left: 100 * Math.min(x, u) / p.view.width + "%", top: 100 * Math.min(y, w) / p.view.height + "%", width: 100 * Math.abs(u - x) / p.view.width + "%", height: 100 * Math.abs(w - y) / p.view.height + "%" }); return n;
       }));
     }
+    // Where the person was before a link or a page's number took them away, and the way back: page, and the place in it as a part of its height.
+    const behind = [], ahead = [], here = () => { const i = current(), b = pages[i].box; return { i, y: (list.scrollTop - b.offsetTop) / (b.offsetHeight || 1) }; };
+    function showWay() {
+      if (!way_.parentNode) list.parentNode.append(way_); const to = behind.at(-1); way_.hidden = !to && !ahead.length; wasBtn.hidden = !to; onwardBtn.hidden = !ahead.length;
+      wasSays.textContent = to ? "Back to Page " + (to.i + 1) : ""; onwardBtn.title = ahead.length ? "Forward to Page " + (ahead.at(-1).i + 1) : "Forward"; wasBtn.setAttribute("aria-label", wasSays.textContent || "Back"); onwardBtn.setAttribute("aria-label", onwardBtn.title);
+    }
+    function leave() { behind.push(here()); ahead.length = 0; showWay(); }
+    function travel(by) { const from = by < 0 ? behind : ahead, to = from.pop(); if (!to) return; (by < 0 ? ahead : behind).push(here()); const b = pages[to.i].box; list.scrollTop = b.offsetTop + to.y * b.offsetHeight; showWay(); }
     async function go(dest) {
       const to = typeof dest === "string" ? await doc.getDestination(dest) : dest; if (!to) return;
       const index = typeof to[0] === "object" ? await doc.getPageIndex(to[0]) : +to[0], p = pages[index]; if (!p) return;
-      const y = to[1]?.name === "XYZ" && typeof to[3] === "number" && p.view ? p.view.convertToViewportPoint(0, to[3])[1] * scale : 0; list.scrollTop = p.box.offsetTop + y;
+      // a page far away has not been read yet: without its size the place in it is not known
+      const kind = to[1]?.name, [x, y] = kind === "XYZ" ? [to[2], to[3]] : /^FitB?H$/.test(kind) ? [0, to[2]] : kind === "FitR" ? [to[2], to[5]] : [], view = typeof y === "number" ? (p.page || await doc.getPage(index + 1)).getViewport({ scale: 1 }) : null; if (closed) return;
+      leave(); list.scrollTop = p.box.offsetTop - 12 + (view ? Math.max(0, view.convertToViewportPoint(x || 0, y)[1] * scale) : 0);
     }
 
     // ---- finding words (js/pdffind.js) ----
@@ -336,12 +348,14 @@
           const p = { index: i, box: el("div", { className: "pdfPage" }), over: svg("svg", { class: "over" }), group: svg("g", {}), text: el("div", { className: "textLayer" }), links: el("div", { className: "pdfLinks" }), found: el("div", { className: "pdfFound" }) };
           p.box.dataset.page = i; p.over.append(p.group); p.box.append(p.over, p.found, p.text, p.links); pages.push(p);
         }
-        list.replaceChildren(...pages.map(p => p.box)); wait.hidden = true; resize(); nearby(); watch.observe(list); showPage(); explain(); showBar();
+        list.replaceChildren(...pages.map(p => p.box)); wait.hidden = true;
+        pageSays.style.minWidth = `calc(${2 * String(pages.length).length}ch + 1.2em + 8px)`;          // as wide as its last page needs: else the bar breaks into two lines on the way there
+        resize(); nearby(); watch.observe(list); showPage(); explain(); showBar();
       } catch (e) { if (!closed) { wait.replaceChildren(el("span", {}, o.path + " cannot be shown here: " + (e.message || e)), act("Open It in the Browser's Viewer", () => o.plain())); } }
     }
     showBar(); const ready = start();
     return {
-      box, ready, dirty, save, undo, zoom: step, setTool, find, next, askPage, get found() { return { hits, at, says: foundSays.textContent }; }, get tool() { return tool; }, get marks() { return [...marks.values()]; }, get chosen() { return chosen; }, get pages() { return pages; }, get scale() { return scale; }, canUndo: () => done.length > 0,
+      box, ready, dirty, save, undo, zoom: step, setTool, find, next, askPage, travel, get found() { return { hits, at, says: foundSays.textContent }; }, get tool() { return tool; }, get marks() { return [...marks.values()]; }, get chosen() { return chosen; }, get pages() { return pages; }, get scale() { return scale; }, canUndo: () => done.length > 0,
       shown() { if (doc) { resize(); nearby(); } },
       close() { closed = true; clearTimeout(timer); clearTimeout(resize.t); document.removeEventListener("pointerup", outside); document.removeEventListener("selectionchange", selecting); document.removeEventListener("pointerup", restful); document.removeEventListener("pointercancel", restful); watch.disconnect(); pages.forEach(drop); doc?.destroy(); box.remove(); },
     };

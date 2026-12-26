@@ -160,6 +160,13 @@ enum PDFSmoke {
 
         // the place that must survive a reload: page 3, zoom 125%, the point on the page
         c.actualSize(nil); c.zoomIn(nil)
+        do {        // Back and Forward: PDFView keeps the places, the menu's rows say whether there is one
+            let rows = [#selector(PDFWindowController.goBack(_:)), #selector(PDFWindowController.goForward(_:))].map { NSMenuItem(title: "", action: $0, keyEquivalent: "") }
+            func can() -> [Bool] { rows.map { c.validateMenuItem($0) } }
+            func at() -> Int { view.currentPage.map { view.document!.index(for: $0) } ?? -1 }
+            c.go(toPage: 1); c.go(toPage: 4); let there = at(); c.goBack(nil); let back = at(), then = can(); c.goForward(nil)
+            check("Back goes to where one was, Forward on again", there == 3 && back == 0 && then[1] && at() == 3 && !can()[1], "\(there) \(back) \(then) \(at()) \(can())")
+        }
         c.go(toPage: 3)
         spin(0.2)
         // somewhere in the middle of the page (at a page's very top PDFKit cannot place the point in the margin above the page,

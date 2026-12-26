@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.210a — 2026-12-26 — Colophon 0.5.84
+
+Pre-edit state: commit `38d6d82b`.
+
+- PDF viewer: Back and Forward after a link or a page's number was followed, ⌘[ and ⌘]
+  (Ctrl+[ and Ctrl+]). In a PDF window of the Mac they are rows of the View menu; on the
+  page, where the same keys are Shift Left and Right in a text, they act on the PDF when
+  one is in front, and "Back to Page 1" stands over the pages at the lower left. A place
+  is kept as page and height in it, so a zoom in between does no harm.
+- A link to a page that had not been drawn yet went to that page's top; it goes to its
+  place now. Links that name only a height (`FitH`) or a rectangle (`FitR`) do too.
+- The page's number keeps the width of its last page. "23 / 23" is wider than "1 / 23",
+  and in a narrow pane the bar broke into two lines on the way there and pushed the pages
+  down (measured at 106 window widths: 1 before, 0 now).
+- Tests: the page's self-test (a link from page 1 to a place on page 500, back, forward,
+  with a zoom between, the keys, the widths), `--smoke-pdf` (the rows and whether they can
+  be chosen), and a PDF with a table of contents by hand with real mouse and keys in Edge.
+  New: `test_every_script_of_the_page_can_be_read`. Not seen on a screen: the Mac's PDF
+  window.
+
 ## v3.35.210 — 2026-12-26 — Colophon 0.5.83
 
 Pre-edit state: commit `f8585a6e`.

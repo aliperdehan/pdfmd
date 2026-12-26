@@ -89,6 +89,16 @@ ed.undo(); assert.equal(ed.getText(), "A", "and keeps its history");
             done = subprocess.run([NODE, "--no-warnings", str(script)], check=False, env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual((done.returncode, done.stdout.strip()), (0, "same"), done.stdout[:2000] + done.stderr[-2000:])
 
+    def test_every_script_of_the_page_can_be_read(self):
+        """A file with an error in its grammar defines nothing, and only the part of the page that needs it says so."""
+        if not NODE:
+            self.skipTest("node not found")
+        scripts = sorted((WEB / "js").glob("*.js")) + sorted((WEB / "syntax").glob("*.js"))
+        self.assertGreater(len(scripts), 10)
+        code = "for (const f of process.argv.slice(1)) try { new (require('vm').Script)(require('fs').readFileSync(f, 'utf8'), {filename: f}) } catch (e) { console.log(e.stack.split('\\n').slice(0, 5).join('\\n')) }"
+        done = subprocess.run([NODE, "-e", code, *map(str, scripts)], check=False, env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, ""), done.stderr[-2000:])
+
     def test_the_editors_bundle_is_the_one_its_sources_make(self):
         """codemirror.js holds a copy of entry.js, lines.js, outside.js and syntax/engine.js: an edit of one of them without a new bundle changes nothing on the page."""
         tool = WEB / "vendor" / "cm" / "node_modules" / ".bin" / "esbuild"
