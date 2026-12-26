@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.215d — 2026-12-26 — Colophon 0.5.102
+
+Pre-edit state: commit `3f5eaae6`.
+
+- **An engine can be kept for a document.** When LaTeX failed and Typst made the PDF, the strip
+  above it offers "Always Use Typst Here"; with an engine chosen in the Build menu, the list ends
+  with "Always Use Typst for This Document". Both write `pdf-engine: typst` into the document's
+  header, so the command line and other computers follow it, and the build no longer waits for the
+  engine that fails.
+- The list then says "Typst (this document's)" where Auto was (with the engine in the header, Auto
+  is that one) and offers "No Longer Always Use Typst Here". Another engine can still be taken for
+  once.
+- A part takes its engine from the document it belongs to: the line goes there, and that document
+  comes to the front, where the change can be seen and undone.
+- `js/header.js` reads and changes the line in every form pdfmd takes: `pdf-engine:` by itself, a
+  list, inside `pdfmd-options:` as a block or in braces; nothing else of the header is touched.
+- Tests: `tests/test_web.py` (eleven headers, both ways), the page's self-test in Edge, and real
+  builds with `\fracc` in a file of its own and in a part. Not covered: an engine named in
+  `metadata.yaml` is not shown in the list; the Mac's text window has no such button yet.
+
 ## v3.35.215c — 2026-12-26 — Colophon 0.5.101
 
 Pre-edit state: commit `90cc0968`.

@@ -410,6 +410,19 @@
       $("#exportGo").click(); await sleep(60); check("a file that is there is replaced only after a second press", d.open && $("#exportGo").textContent === "Replace" && $("#exportSays").textContent === out + " is there already.", $("#exportSays").textContent);
       $("#exportGo").click(); await sleep(250); check("... which replaces it", !d.open && $("#stBuild").textContent.startsWith("exported " + out)); S.project.tree = S.project.tree.filter(n => n.name !== out); $("#log").textContent = ""; }
 
+    // the engine in the document's header
+    { const doc = S.project.main, cur = S.cur, was = S.engine; await window.appOpen(doc); const text = S.editor.getText(), menu = () => $("#buildMore").click(), engines = () => $$(".popover .mi").map(m => m.firstChild.textContent);
+      S.engine = ""; menu(); check("with Auto there is no engine to keep", clickMenuHas("✓ Auto") && !engines().some(t => /Always Use/.test(t)), engines().join("; ")); clickMenu("Typst");
+      menu(); check("a chosen engine can be the document's", clickMenuHas("✓ Typst") && clickMenu("Always Use Typst for This Document")); await sleep(60);
+      check("... which stands in its header then", AppHeader.engine(S.editor.getText()) === "typst" && S.engine === "", S.editor.getText().slice(0, 200));
+      menu(); check("the list says whose engine it is", clickMenuHas("✓ Typst (this document’s)") && !clickMenuHas("Auto") && clickMenuHas("No Longer Always Use Typst Here"), engines().join("; ")); clickMenu("LuaLaTeX");
+      menu(); check("another one for once", S.engine === "lualatex" && clickMenuHas("✓ LuaLaTeX") && clickMenuHas("Always Use LuaLaTeX for This Document")); clickMenu("Typst (this document’s)");
+      menu(); clickMenu("No Longer Always Use Typst Here"); await sleep(60); check("... and the way back leaves the text as it was", S.editor.getText() === text && S.engine === "");
+      const pdf = S.pdf, view = S.view; S.pdf = { path: "x.pdf", of: doc, made: "1", at: S.edits }; S.notes["x.pdf"] = { summary: "Built with typst, because lualatex failed.", engine: "typst" }; $("#viewSeg [data-view=pdf]").click(); await sleep(60);
+      const button = $$("#pdfNote .btn").find(b => b.textContent === "Always Use Typst Here"); check("the strip above the PDF offers the engine that stepped in", !!button, $("#pdfNote").textContent); button?.click(); await sleep(60);
+      check("... once", AppHeader.engine(S.editor.getText()) === "typst" && !$$("#pdfNote .btn").length && !$("#pdfNote").hidden, $("#pdfNote").textContent);
+      S.editor.change(AppHeader.change(S.editor.getText(), "")); delete S.notes["x.pdf"]; S.pdf = pdf; S.engine = was; $(`#viewSeg [data-view=${view}]`).click(); await sleep(60); await window.appOpen(cur); }
+
     // the main document and its pin
     { $("#rail [data-panel=files]").click(); await sleep(60); const was = S.project.main, cur = S.cur, rowOf = p => $$("#side .row").find(r => r.querySelector(".pin") && r.querySelector(".name").textContent === p.split("/").pop()), pin = p => rowOf(p).querySelector(".pin"), other = S.project.tree.find(n => n.kind === "markdown" && n.name !== was && !n.name.includes("/")).name;
       check("the main document has its word and a pin in the list, other documents a hidden pin", rowOf(was).querySelector(".meta").textContent === "main" && getComputedStyle(pin(was)).opacity === "0.55" && getComputedStyle(pin(other)).opacity === "0" && pin(other).offsetWidth === 18);

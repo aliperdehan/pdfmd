@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.101; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.102; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has not worked in it yet: nothing new is built before they have tried it (2026-12-26). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -330,10 +330,12 @@ the lines, and asks for one of the versions where both changed the same lines.
 - A PDF that another engine made because the first one failed is a success with a strip: "Built with typst, because lualatex
   failed: ...", Go to Line, Show Log (built, 3.35.102: `notice` in the record; the Mac's strip in orange, the page above the
   PDF). Without it a formula that stands in the PDF as raw code passed as "Built".
-- Pinning the engine: agreed as drawn (2026-12-26), not built. When another engine had to step in, the strip offers "Always Use Typst Here"; the Build
-  menu's engine list ends with "Always Use Typst for This Document". Both write `pdf-engine: typst` into the document's header, so the command line and other
-  people's machines follow it too. Once it stands there the list says "Typst (this document's)" and offers the way back. Today: `pdfmd-options: {pdf-engine: typst}`
-  written by hand, the Build menu's choice (until the page is closed), the Mac's setting "pdfmd options for a build".
+- Pinning the engine in the studio: built (Colophon 0.5.102). When another engine had to step in, the strip offers "Always Use Typst Here"; the Build
+  menu's engine list ends with "Always Use Typst for This Document". Both write `pdf-engine: typst` into the document's header (`js/header.js`; over an entry
+  that is there, inside `pdfmd-options:` too), so the command line and other people's machines follow it. The list then says "Typst (this document's)" in the
+  place of Auto, which would be the same, and offers the way back. A part has no engine of its own: the line goes into the document it belongs to, which
+  comes to the front. An engine that a `metadata.yaml` names is not shown in the list.
+- The same button in the strip of the Mac's text window: not built.
 - Build is Cmd-Enter (Ctrl+Enter) in every window, with Shift the whole document; Cmd-R (Ctrl+R) reloads in every window
   (agreed; built on the Mac and in the page, Colophon 0.4.35). Every new key is chosen for both systems at once.
 - Build makes the file that is open, in the studio as in the Mac's editor window. For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:

@@ -219,7 +219,7 @@
           });
           const id = await job; if (opts.started) opts.started();
           const r = await follow(id, onLine), output = r.pdf || ((r.result && r.result.outputs || [])[0] || {}).path || "";
-          return { ok: r.ok, failed: !r.ok, stopped: !!r.stopped, message: r.error ? r.error.message : "", summary: r.error ? r.error.summary || "" : (r.result && r.result.notice || {}).summary || "", place: r.place || null, output, outputs: r.outputs || [], shown: !!r.pdf,
+          return { ok: r.ok, failed: !r.ok, stopped: !!r.stopped, message: r.error ? r.error.message : "", summary: r.error ? r.error.summary || "" : (r.result && r.result.notice || {}).summary || "", place: r.place || null, engine: ((r.result && r.result.engine) || {}).used || "", instead: !r.error && ((r.result && r.result.notice) || {}).id === "engine-fallback", output, outputs: r.outputs || [], shown: !!r.pdf,
                    seconds: (r.result && r.result.timings && r.result.timings.total_s) || (performance.now() - t0) / 1000 };
         } catch (e) { return { ok: false, failed: true, message: e.message, summary: e.message, place: null, output: "", seconds: 0, code: e.code, exists: e.answer && e.answer.exists }; }
         finally { job = null; }

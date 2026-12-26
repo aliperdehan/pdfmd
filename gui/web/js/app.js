@@ -21,7 +21,7 @@
 
   const S = { project: null, files: {}, tabs: [], cur: null, panel: "files", layout: "split", view: "html", settings: {}, schema: [], exports: [],
               engine: "", editor: null, renderTimer: 0, renderedFor: "", building: false, historyLane: "edits", sideTab: "General", searchQ: "",
-              left: Object.create(null), edits: 0, pdf: null, notes: Object.create(null) };      // where the caret was in the files that were closed
+              left: Object.create(null), edits: 0, pdf: null, notes: Object.create(null), heads: Object.create(null) };      // where the caret was in the files that were closed
 
   // ---------- small helpers ----------------------------------------------------------------------------------------------------
   function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
@@ -707,6 +707,7 @@
   async function learnWhole(path) {
     const f = S.files[path]; if (!f || !isDocument(path)) return;
     f.whole = await api.document(path).catch(() => null);           // an older pdfmd has no answer: the main file then
+    if (f.whole && !S.files[f.whole]) S.heads[f.whole] = asText((await api.peekFile(f.whole).catch(() => null))?.text || "");         // its header names the engine of its parts
     buildHint();
   }
   const buildTarget = whole => ((whole || !isDocument(S.cur)) && ((S.files[S.cur] || {}).whole || S.project.main)) || (isDocument(S.cur) ? S.cur : null);
@@ -715,6 +716,18 @@
     const one = buildTarget(false), all = buildTarget(true);
     $("#buildBtn").disabled = $("#buildFirst").disabled = !S.building && !one;
     $("#buildBtn").title = S.building ? "" : !one ? "Build: open a document first (" + DOCUMENTS + ")" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
+  }
+  // THE ENGINE IN THE DOCUMENT'S HEADER (js/header.js). A part has none of its own: the document that it belongs to decides, for the part alone too.
+  const headOf = target => { const home = S.files[target]?.whole || target; return home && kindOf(home) === "markdown" ? home : null; };
+  const engineOf = home => (home ? AppHeader.engine(home === S.cur ? S.editor.getText() : S.files[home]?.text ?? S.heads[home] ?? "") : "");
+  const engineTitle = names => names.split(",").map(n => S.exports.find(f => f.id === "pdf:" + n)?.title || n).join(", ");
+  // The line is put where it can be seen and undone: in the text of the document, which comes to the front. "" takes it out.
+  async function pinEngine(home, name) {
+    if (S.cur !== home) await openFile(home);
+    const changes = AppHeader.change(S.editor.getText(), name);
+    if (changes.length) S.editor.change(changes);
+    S.engine = ""; showPdf();
+    toast(name ? home + " says pdf-engine: " + name + " now, for every build of it" : home + " names no engine any more");
   }
   // A build or an export runs, or has ended. A window is told (`building` in its state): it asks before it closes over one.
   function busy(on) { S.building = on; if (!on) S.exporting = S.stoppable = false; reportState(); }
@@ -734,7 +747,7 @@
     $("#stBuild").textContent = "built " + r.output + " in " + r.seconds.toFixed(1) + " s";
     if (!whole) hint("part-only", target);
     if (r.shown === false) return false;          // a PDF outside the project cannot be shown here
-    S.notes[r.output] = { summary: r.summary, place: r.place, typed: S.edits !== edits };        // `typed`: while it was made, so the text is newer although it was saved before
+    S.notes[r.output] = { summary: r.summary, place: r.place, engine: r.instead ? r.engine : "", typed: S.edits !== edits };        // `typed`: while it was made, so the text is newer although it was saved before
     const now = await api.built(target).catch(() => null);
     finding++; takePdf({ path: r.output, of: target, made: now?.pdf === r.output ? now.made : String(Date.now()), older: S.edits !== edits }); setView("pdf");
     return true;
@@ -759,18 +772,24 @@
     // built, but another engine had to do it: said above the PDF, which can have the bad formula as raw code
     note.replaceChildren(); note.hidden = !said?.summary;
     if (said?.summary) { note.append(el("b", {}, said.summary)); if (said.place) note.append(goButton(said.place)); }
+    const home = said?.engine && S.exports.some(f => f.id === "pdf:" + said.engine) ? headOf(S.pdf.of) : null;
+    if (home && engineOf(home) !== said.engine) note.append(el("button", { className: "btn", textContent: "Always Use " + engineTitle(said.engine) + " Here", title: "Writes pdf-engine: " + said.engine + " into the header of " + home, onclick: () => pinEngine(home, said.engine).catch(e => toast(e.message)) }));
     showEmpty();
   }
   function buildMenu() {
     const engines = S.exports.filter(f => /^pdf(:|$)/.test(f.id) && !/-cropped/.test(f.id));
     const quick = [["", "Auto"], ["typst", "Typst"], ["lualatex", "LuaLaTeX"], ["xelatex", "XeLaTeX"], ["weasyprint", "WeasyPrint"]];
-    const known = engines.filter(f => quick.some(q => q[0] && f.id === "pdf:" + q[0])).length;
+    const home = headOf(buildTarget(false)), own = engineOf(home), choose = (id, label) => () => { S.engine = id === own ? "" : id; toast("Build engine: " + label); };
+    // the document's own engine stands in for Auto: with it in the header, Auto is that one
+    if (own) { const at = quick.findIndex(q => q[0] === own), row = [own, engineTitle(own) + " (this document\u2019s)"]; if (at < 0) quick.splice(0, 1, row); else { quick[at] = row; quick.shift(); } }
+    const now = S.engine || own;
+    const always = !home || !now ? [] : S.engine && S.engine !== own ? [{ label: "Always Use " + engineTitle(S.engine) + " for This Document", run: () => pinEngine(home, S.engine).catch(e => toast(e.message)) }]
+      : [{ label: "No Longer Always Use " + engineTitle(own) + " Here", run: () => pinEngine(home, "").catch(e => toast(e.message)) }];
     const one = buildTarget(false), all = buildTarget(true);
     const make = [one && { label: "Build " + one, keys: keyLabel("file.build"), run: () => runBuild() }, all && all !== one && { label: "Build the whole document, " + all, keys: keyLabel("file.buildWhole"), run: () => runBuild(true) }, one && isDocument(S.cur) && { label: titleOf("file.pinMain"), check: CHECKED["file.pinMain"](), run: () => pinMain() }].filter(Boolean);
-    showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: S.engine === id, run: () => { S.engine = id; toast("Build engine: " + label); } })),
-      { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: S.engine === f.id.replace("pdf:", ""), run: () => { S.engine = f.id.replace("pdf:", ""); toast("Build engine: " + f.title); } })) },
+    showAt($("#buildMore"), [...make, ...(make.length ? ["-"] : []), { head: "Engine" }, ...quick.map(([id, label]) => ({ label, check: now === id, run: choose(id, label) })),
+      { label: "All engines (" + (engines.length - 1) + ")", sub: engines.filter(f => f.id !== "pdf").map(f => ({ label: f.menu.slice(1).concat(f.title).join(" › "), check: now === f.id.replace("pdf:", ""), run: choose(f.id.replace("pdf:", ""), f.title) })) }, ...always,
       "-", { label: titleOf("view.log"), keys: keyLabel("view.log"), run: COMMANDS["view.log"] }, ...(one ? [{ label: titleOf("file.export"), sub: exportTree() }] : [])]);
-    void known;
   }
 
   // ---------- side panels -------------------------------------------------------------------------------------------------------

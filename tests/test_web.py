@@ -1,6 +1,7 @@
 """Web editor regressions, executed under node without opening a browser."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -375,6 +376,35 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
   await reload(); assert.equal(f.conflict, undefined); assert.equal(rendered.length, looks + 1);
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
+
+    def test_the_engine_in_a_documents_header(self):
+        """js/header.js: read, changed and taken out again in every shape of a header, nothing else of it touched."""
+        cases = [   # the text, the engine it names, with typst put in, and with none again
+            ["# A\n", "", "---\npdf-engine: typst\n---\n\n# A\n", "# A\n"],
+            ["---\ntitle: T\n---\n\n# A\n", "", "---\ntitle: T\npdf-engine: typst\n---\n\n# A\n", "---\ntitle: T\n---\n\n# A\n"],
+            ["---\npdf-engine: lualatex  # why\ntitle: T\n---\nx", "lualatex", "---\npdf-engine: typst\ntitle: T\n---\nx", "---\ntitle: T\n---\nx"],
+            ["---\npdfmd-options:\n  margin: 2cm\n  pdf-engine: xelatex\n---\nx", "xelatex",
+             "---\npdfmd-options:\n  margin: 2cm\n  pdf-engine: typst\n---\nx", "---\npdfmd-options:\n  margin: 2cm\n---\nx"],
+            ["---\npdfmd-options:\n  pdf-engine: xelatex\ntitle: T\n---\nx", "xelatex",
+             "---\npdfmd-options:\n  pdf-engine: typst\ntitle: T\n---\nx", "---\ntitle: T\n---\nx"],
+            ["---\npdfmd-options: {pdf-engine: xelatex, margin: 2cm}\n---\nx", "xelatex",
+             "---\npdfmd-options: {pdf-engine: typst, margin: 2cm}\n---\nx", "---\npdfmd-options: {margin: 2cm}\n---\nx"],
+            ["---\npdfmd-options: {margin: 2cm, pdf-engine: xelatex}\n---\nx", "xelatex",
+             "---\npdfmd-options: {margin: 2cm, pdf-engine: typst}\n---\nx", "---\npdfmd-options: {margin: 2cm}\n---\nx"],
+            ["---\npdf-engine:\n  - typst\n  - lualatex\ntitle: T\n---\nx", "typst,lualatex", "---\npdf-engine: typst\ntitle: T\n---\nx", "---\ntitle: T\n---\nx"],
+            ["---\npdf-engine: [xelatex, typst]\npdfmd-options:\n  engine: \"weasyprint\"\n---\nx", "weasyprint",
+             "---\npdf-engine: [xelatex, typst]\npdfmd-options:\n  engine: typst\n---\nx", "x"],
+            ["---\nabstract: |\n  pdf-engine: no\n---\nx", "", "---\nabstract: |\n  pdf-engine: no\npdf-engine: typst\n---\nx", "---\nabstract: |\n  pdf-engine: no\n---\nx"],
+            ["---\n\nnot a header", "", "---\npdf-engine: typst\n---\n\n---\n\nnot a header", "---\n\nnot a header"],
+        ]
+        script = """const fs = require("fs"), path = require("path"), assert = require("assert"); require(path.join(process.argv[1], "js/header.js")); const {engine, change} = globalThis.AppHeader;
+const put = (text, changes) => { for (const c of [...changes].reverse()) text = text.slice(0, c.from) + c.insert + text.slice(c.to); return text; };
+for (const [text, named, pinned, none] of JSON.parse(process.argv[2])) {
+  assert.equal(engine(text), named, text); const got = put(text, change(text, "typst")); assert.equal(got, pinned); assert.equal(engine(got), "typst"); assert.deepEqual(change(got, "typst"), []);
+  const back = put(got, change(got, "")); assert.equal(back, none); assert.equal(engine(back), "");
+}"""
+        done = subprocess.run([NODE, "-e", script, str(WEB), json.dumps(cases)], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_a_place_in_the_live_view_and_back(self):
         """js/together.js on blocks of known heights: a list with its items, blank lines between the blocks, a hidden block."""
