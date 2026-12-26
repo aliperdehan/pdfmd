@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.224 — 2026-12-26 — --show-config and trusted files
+
+Pre-edit state: commit `10e96332`.
+
+- **Fixed: `--show-config` reported on the wrong document** once a file was trusted with
+  `--trust-file` (3.35.220). The loop over the trusted files took the name of the document
+  that was asked about, so the metadata shown was that of the last document on the list;
+  when that one was gone, the command stopped with "Could not find Markdown file".
+  Found by GitHub's Windows job with LaTeX.
+- Tests: `test_csv_table` asks about another document while one of the list is gone (it
+  failed before), and sets the data folder on Windows too, where it had written its
+  list into the folder of the whole run.
+
 ## v3.35.223 — 2026-12-26 — the studio without a folder — Colophon 0.5.117
 
 Pre-edit state: commit `3452ee07`.

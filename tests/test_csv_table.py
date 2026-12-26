@@ -205,7 +205,7 @@ class CsvPaths(unittest.TestCase):
             (project / "d.md").write_text("---\ntitle: T\npdfmd-options: {parts: auto}\n---\n", encoding="utf-8")
             (project / "parts" / "1.md").write_text("# One\n\n" + block, encoding="utf-8")
             (project / "alone.md").write_text(block, encoding="utf-8")
-            environment = {**os.environ, "XDG_DATA_HOME": str(root / "data")}
+            environment = {**os.environ, "XDG_DATA_HOME": str(root / "data"), "LOCALAPPDATA": str(root / "data")}
 
             def run(*words):
                 return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), *map(str, words)], cwd=project, capture_output=True, encoding="utf-8", timeout=60, env=environment)
@@ -227,6 +227,12 @@ class CsvPaths(unittest.TestCase):
             shown = json.loads(run("--show-config", "--json").stdout)["trusted_files"]
             self.assertEqual(shown, [{"file": str(outside), "document": str(project / name)} for name in ("d.md", "parts/1.md")])
             self.assertEqual(run("--show-config").stdout.count("Trusted file "), 2)
+            (project / "own.md").write_text("---\nmetadata-files: [own.yaml]\n---\n\ntext\n", encoding="utf-8")
+            (project / "own.yaml").write_text("lang: en\n", encoding="utf-8")
+            (project / "parts" / "1.md").rename(project / "parts" / "gone.md")
+            asked = run("own.md", "--show-config")          # about the document that was named, not the last one on the list, which may be gone
+            self.assertEqual((asked.returncode, asked.stdout.count("Trusted file ")), (0, 2), asked.stdout + asked.stderr)
+            (project / "parts" / "gone.md").rename(project / "parts" / "1.md")
 
             lists = [path for path in (root / "data").rglob("*.json") if path.parent.name == "links"]
             self.assertEqual(len(lists), 2)
