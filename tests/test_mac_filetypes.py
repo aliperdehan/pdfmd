@@ -28,7 +28,7 @@ class FileTypes(unittest.TestCase):
 
     def test_every_kind_has_one_entry_and_its_icon(self):
         for ending, icon in {"md": "md", "qmd": "md", "tex": "tex", "ltx": "tex", "sty": "tex", "cls": "tex", "typ": "typ", "bib": "bib", "csv": "csv", "tsv": "tsv", "json": "json",
-                             "yaml": "yaml", "csl": "csl", "lua": "lua", "hst": "hst", "kit": "kit", "pdf": "pdf", "txt": None, "bak": None, "html": None, "svg": None}.items():
+                             "yaml": "yaml", "csl": "csl", "lua": "lua", "hst": "hst", "kit": "kit", "pdf": "pdf", "bak": "bak", "txt": None, "html": None, "svg": None}.items():
             with self.subTest(ending=ending):
                 self.assertEqual([one.get("CFBundleTypeIconFile") for one in self.entry(ending)], [icon])
         for one in self.entries:
@@ -48,7 +48,9 @@ class FileTypes(unittest.TestCase):
     def test_every_icon_has_both_drawings(self):
         icons = {path.stem for path in (RESOURCES / "filetypes").glob("*.icns")}
         drawings = {path.stem for path in (RESOURCES / "filetypes" / "svg").glob("*.svg")}
-        self.assertEqual(drawings, icons | {name + "-small" for name in icons})
+        # a backup of every type has its drawings only: Finder reads the last ending alone, so their .icns wait for the thumbnail extension
+        backups = {"bak-" + name for name in icons - {"bak"}}
+        self.assertEqual(drawings, {name + size for name in icons | backups for size in ("", "-small")})
         named = set(re.findall(r"CFBundleTypeIconFile</key><string>([^<]+)", (RESOURCES / "Info.plist").read_text(encoding="utf-8")))
         self.assertEqual(icons - named, {"mdz", "kitz-template", "kitz-engine", "kitz-code", "kitz-theme", "kitz-app"})
 

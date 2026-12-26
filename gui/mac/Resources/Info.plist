@@ -51,6 +51,7 @@
   <key>CFBundleTypeRole</key><string>Editor</string>
   <key>LSHandlerRank</key><string>Alternate</string>
   <key>NSDocumentClass</key><string>EditorDocument</string>
+  <key>CFBundleTypeIconFile</key><string>bak</string>
   <key>CFBundleTypeExtensions</key><array><string>bak</string></array>
  </dict>
  <dict>

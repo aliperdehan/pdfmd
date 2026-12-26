@@ -80,12 +80,32 @@ def code(s): return line('M-34 -27L-7 0L-34 27M6 29H36',s)
 def app(s): return line('M-32 -36H32Q42 -36 42 -26V26Q42 36 32 36H-32Q-42 36 -42 26V-26Q-42 -36 -32 -36Z',s,10)+f'<path d="M-42 -14V-26Q-42 -36 -32 -36H32Q42 -36 42 -26V-14Z" fill="{CREAM}"/>'+('' if s else line('M-22 8H22',s,9))
 def theme(s): return ''.join(f'<circle cx="{x}" cy="{y}" r="{19 if not s else 22}" fill="{c}" stroke="{CREAM}" stroke-width="{4 if not s else 0}"/>' for x,y,c in((-23,-16,'#F4C15C'),(23,-16,'#67C2C0'),(0,24,'#E7879C')))
 for n_,m_ in(('template',tpl),('engine',eng),('code',code),('theme',theme),('app',app)): ICONS['kitz-'+n_]=(lambda m:lambda s:kit(s,m(s)))(m_)
+# Backups: `bak` for any .bak, and `bak-NAME` made from every icon above: grey sheets, the page and its mark faded, the way back as a sign.
+# Below 64 pixels the sign would only smear, so there the grey sheet alone says "an old copy".
+GRAD.update(KRAFT=('#C9C3B6','#9D968A'),OLD=('#FBF9F3','#E6DFCF'))
+SIGN='#7A7366'
+def back(s,x,y,k,c,w=11):                      # an arrow that goes round to the left, back to where it began
+    r=34; p=lambda d:f'{r*math.cos(math.radians(d)):.1f} {r*math.sin(math.radians(d)):.1f}'; a,b=p(-150).split(); h=15 if not s else 18
+    return f'<g transform="translate({x} {y}) scale({k})" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"><path d="M{p(-150)}A{r} {r} 0 1 1 {p(150)}"/><path d="M{float(a)-2:.1f} {float(b)-h-4:.1f}V{b}H{float(a)+h+2:.1f}"/></g>'
+ICONS['bak']=lambda s:page(['KRAFT'])+back(s,128,138,1 if not s else 1.24,SIGN,11 if not s else 15.3)
+def fade(colour,share):                         # towards the paper
+    a,b=(tuple(int(h[i:i+2],16) for i in(1,3,5)) for h in(colour,'#EFEADD')); return '#'+''.join(f'{round(x+(y-x)*share):02X}' for x,y in zip(a,b))
+def old(name):
+    def f(s):
+        o=ICONS[name](s)
+        for g in('NAVY','TEAL','ROSE'): o=o.replace(f'url(#{g})','url(#KRAFT)')
+        if name=='pdf': o=o.replace('url(#RED)','url(#KRAFT)',1)      # the sheet; the ribbon keeps its colour, faded below
+        o=o.replace('url(#PAPER)','url(#OLD)').replace('fill="url(#RED)"',f'fill="{fade("#C93A2F",.3)}"')
+        for c in(N,T_,R,G,INK): o=o.replace(c,fade(c,.3 if not s else .15))
+        return o if s else o+f'<circle cx="190" cy="204" r="36" fill="{SIGN}" stroke="#FBF9F3" stroke-width="7"/>'+back(s,190,204,.52,'#FFFFFF',12)
+    return f
+for n_ in [n for n in ICONS if n!='bak']: ICONS['bak-'+n_]=old(n_)
 def svg(name,small):
     body=ICONS[name](small); used=[g for g in GRAD if f'url(#{g})' in body]
-    if name in('mdz','hst'): body=f'<g transform="translate(10 6) scale(.955)">{body}</g>'
+    if name.removeprefix('bak-') in('mdz','hst'): body=f'<g transform="translate(10 6) scale(.955)">{body}</g>'
     d=''.join(f'<linearGradient id="{g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{GRAD[g][0]}"/><stop offset="1" stop-color="{GRAD[g][1]}"/></linearGradient>' for g in used)
     d+='<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="4"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>.{name.split("-")[0]}</title><defs>{d}</defs>{body}</svg>\n'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>.{name.split("-")[1]+".bak" if name.startswith("bak-") else name.split("-")[0]}</title><defs>{d}</defs>{body}</svg>\n'
 if __name__=='__main__':
     out=sys.argv[1]; os.makedirs(out,exist_ok=True)
     for n in ICONS:

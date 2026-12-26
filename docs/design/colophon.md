@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.109; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.110; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -986,16 +986,19 @@ of several builds. Keep `assembled.md` and the PDF attachment as they are.
 The separate builds archive is the History panel's PDF lane.
 
 ### File icons and CotEditor compatibility
-Partly built (Colophon 0.5.108): a mark of its own for each type of file, on the Mac. Nineteen drawings, final (the author, 26 December 2026); `gui/mac/Resources/filetypes/` holds them (`.icns`, and
+Partly built (Colophon 0.5.108, `.bak` in 0.5.110): a mark of its own for each type of file, on the Mac. Twenty drawings, final (the author, 26 December 2026); `gui/mac/Resources/filetypes/` holds them (`.icns`, and
 the SVGs they come from, one for 64 pixels and up and one below), `scripts/build_file_icons.py` makes the SVGs.
 - The rule: the sheet behind says what the file is for, the mark on the page what one sees in it. Blue: one writes it (md, tex, typ). Teal: data (bib, csv, tsv, json). Rose: settings and
   styles (yaml, csl, lua). Red: the result (pdf). Teal and rose: holds everything (mdz, hst). The pile itself: pdfmd's own (kit, and `.kitz` with a mark for template, engine, code, theme,
   app). The sheets turn in equal steps of 6.5 degrees. Turned down: a clock, a block, a nut, a zip, a paper band, a box, a book, a page red all over, a "PDF" label. `calc` waits for its own.
+- Grey sheets behind the page mean an old copy: `bak` for any `.bak` (an arrow that goes back), and one for each type (`bak-md`, `bak-tex` ...), which the script makes from the normal icon.
+  Finder reads the last ending only (measured: `.tar.gz` is a `.gz` to it), so today every backup shows `bak`; the others need the thumbnail extension below, and are here as SVG only.
 - Finder takes the icon from the entry of the type in `gui/mac/Resources/Info.plist`, and only for a type whose default app is Colophon. All but `.hst` and `.kit`, which are ours, stay
   "Alternate", so nothing is taken over. A kit's file is mostly named `.kit` alone, hidden and without an ending, so it has no icon; `NAME.kit` has.
 - Measured: an entry with system names (`LSItemContentTypes`) and endings (`CFBundleTypeExtensions`) has its endings ignored. So yaml, csl, qmd, hst and bak were never claimed before 0.5.108;
   tex, typ and bib only as plain text, by the names that TeXShop gives them. Each entry now has one of the two. macOS offers no app that lies in a temporary folder: a trial copy goes elsewhere.
-- Not claimed: `.mdz` and `.kitz`, until Colophon opens them. Finder gives all files of a type one icon, so a mark for each kind of `.kitz` needs a thumbnail extension that reads its `kind`.
+- Not claimed: `.mdz` and `.kitz`, until Colophon opens them. Finder gives all files of a type one icon, so a mark for each kind of `.kitz`, and
+  for a backup of each type, needs a thumbnail extension that reads its `kind` or the ending before `.bak`.
 - Not built: the same icons on Windows (`.ico` files and the installer's file types).
 - CotEditor compatibility, two directions: publish our syntaxes as `.cotsyntax` files that users install (support for
   user-installed syntaxes not verified), or let Colophon read `.cotsyntax` bundles. A pull request for a niche type is

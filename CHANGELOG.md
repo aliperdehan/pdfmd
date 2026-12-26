@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.218a — 2026-12-26 — Colophon 0.5.110
+
+Pre-edit state: commit `b4e3091f`.
+
+- **`.bak` files have an icon on the Mac:** a grey sheet behind a page with an arrow that goes back.
+  As for the other types, Finder shows it once Colophon is the default app for `.bak`.
+- `scripts/build_file_icons.py` also draws a backup of each type (`bak-md`, `bak-tex` and
+  so on) from the normal icons: grey sheets, faded colours, the arrow as a small sign.
+  They are in the tree as SVG only. Finder reads the last ending alone, so they wait for
+  an extension that draws thumbnails.
+- Tests: `test_mac_filetypes`. The icons were drawn elsewhere and looked at as pictures; Finder's
+  own windows were not checked by hand.
+
 ## v3.35.218 — 2026-12-26 — excerpts: two writers on Windows
 
 Pre-edit state: commit `01c89f31`.
