@@ -363,6 +363,10 @@ enum PDFSmoke {
                 spin(0.8)
                 let before = c.contents.selectedPage
                 check("it follows when the page changes", before != nil && before! <= 2 && before! != at, "now \(before.map(String.init) ?? "none")")
+                c.contents.rename(firstTo: "A heading that is a good deal longer than the sidebar is wide when a file is opened for the first time")
+                spin(0.3)
+                let first = c.contents.title(ofRow: 0), second = c.contents.title(ofRow: 1)
+                check("a title that is cut is shown whole under the pointer, one that fits is left alone", first == (true, true) && second == (false, false), "\(first) \(second)")
                 let row = min(5, c.contents.rowCount - 1)
                 c.contents.go(row: row)
                 spin(0.5)

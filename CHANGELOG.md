@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.210k — 2026-12-26 — Colophon 0.5.92
+
+Pre-edit state: commit `73112848`.
+
+- Mac, PDF window: a title in the table of contents that the sidebar cuts is shown whole
+  over its row as soon as the pointer is on it, as in the Finder. Until now every title
+  had an ordinary tooltip, also the ones that fit, and it came after a wait beside the
+  pointer.
+- Tests: `--smoke-pdf` (a cut title and one that fits). Not looked at in a window.
+
 ## v3.35.210j — 2026-12-26
 
 Pre-edit state: commit `9a81d007`.
