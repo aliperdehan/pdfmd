@@ -139,6 +139,21 @@ def is_utf8(data: bytes) -> bool:
     return True
 
 
+# how files that are never text begin: zip (Word, Excel, EPUB), PDF, old Office, PNG, JPEG, GIF, gzip, xz, 7z, RAR
+BINARY_STARTS = (b"PK\x03\x04", b"%PDF-", b"\xd0\xcf\x11\xe0", b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"\x1f\x8b", b"\xfd7zXZ", b"7z\xbc\xaf", b"Rar!")
+WIDE_MARKS = (b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")       # UTF-16 and UTF-32, whose texts are full of zero bytes
+
+
+def is_binary(data: bytes, encoding: object = None) -> bool:
+    """Whether bytes that are not UTF-8 are no text at all (a Word file, a picture): in Latin-1 every byte is a character, so such a
+    file "reads", and saved as UTF-8 it would be destroyed. A zero byte says so too, except in the wide encodings: a text with their
+    mark, or one that a person reads as `encoding`, one of them."""
+    if data.startswith(BINARY_STARTS):
+        return True
+    wide = isinstance(encoding, str) and re.match(r"utf-?_?(?:16|32)|ucs", encoding, re.I)
+    return b"\0" in data and not wide and not data.startswith(WIDE_MARKS)
+
+
 def windows_code_page() -> int:
     """The number of the encoding this Windows PC's older programs write text in (1251 for Russian); 0 on another system."""
     if os.name != "nt":
@@ -162,6 +177,8 @@ def likely_encoding(data: bytes) -> str:
 
 def read_as(data: bytes, encoding: object, name: str) -> str:
     """The text of a file that is not UTF-8, in the encoding a person has chosen (an IANA name)."""
+    if is_binary(data, encoding):
+        raise ApiError(415, "binary", f"{name} is not a text file: open it in its own program")
     if not isinstance(encoding, str) or not encoding:
         utf16 = data.startswith((b"\xff\xfe", b"\xfe\xff"))
         raise ApiError(415, "not_text", f"{name} is not UTF-8 text", utf16=utf16, likely="utf-16" if utf16 else likely_encoding(data))
@@ -580,6 +597,8 @@ class Core:
                 bom = had if encoding is None else b"\xef\xbb\xbf" if encoding == "utf-8-sig" else b""
                 new = text.replace("\r\n", "\n").encode("utf-8")
                 data = bom + (restore_line_endings(old[len(had):], new) if convert is None else new.replace(b"\n", b"\r\n") if convert == "crlf" else new)
+            elif is_binary(old, "utf-16"):       # a wide text without a mark was read by a person's choice, which is not told here
+                raise ApiError(415, "binary", f"{name} is not a text file: nothing was written")
             else:
                 form = {"encoding": encoding or body.get("encoding"), "lineEnding": convert or body.get("lineEnding")}
                 data = file_bytes(text, form)            # its bytes say nothing about the text that takes their place

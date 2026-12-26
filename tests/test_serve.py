@@ -686,6 +686,28 @@ class Handlers(Folder):
         (self.root / "x.png").write_bytes(b"\x89PNG\xff\xfe\x00")
         self.assertEqual(self.get("/api/file?path=x.png")[0], 415)
 
+    def test_a_binary_file_is_neither_read_in_an_encoding_nor_written_over(self):
+        # "Convert to UTF-8" wrote a Word file anew as the letters its bytes are in Latin-1
+        zipped = b"PK\x03\x04\x14\x00\x08\x08\xf2\xe9word/document.xml"
+        for name, data in (("w.docx", zipped), ("old.doc", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"), ("photo.xyz", b"\xff\xd8\xff\xe0JFIF"), ("data.bin", b"ab\x00\xff\xfecd")):
+            path = self.root / name
+            path.write_bytes(data)
+            for query in ("", "&encoding=iso-8859-1", "&encoding=windows-1251"):
+                with self.subTest(name=name, query=query):
+                    status, refused = self.get(f"/api/file?path={name}{query}")
+                    self.assertEqual((status, refused["code"]), (415, "binary"))
+        for name in ("w.docx", "old.doc", "photo.xyz"):
+            path = self.root / name
+            old = path.read_bytes()
+            with self.subTest(written=name):
+                status, refused = self.core.handle("PUT", "/api/file", {"path": name, "text": old.decode("latin-1"), "mtime": str(path.stat().st_mtime_ns), "convertEncoding": "utf-8"})
+                self.assertEqual((status, refused["code"], path.read_bytes()), (415, "binary", old))
+        text = "Отчёт и текст\n"
+        for encoding, data in (("utf-16", text.encode("utf-16")), ("utf-16-le", "\xff\xe9 text\n".encode("utf-16-le")), ("utf-32", text.encode("utf-32"))):
+            with self.subTest(wide=encoding):
+                (self.root / "wide.txt").write_bytes(data)
+                self.assertEqual(self.get("/api/file?path=wide.txt&encoding=" + encoding)[1].get("text"), data.decode(encoding))
+
 
 class ExcerptHandlers(Folder):
     def test_excerpt_response_fields_are_owned_by_the_api(self):

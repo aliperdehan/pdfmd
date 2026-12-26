@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.211 — 2026-12-26 — a Word file is never converted to text
+
+Pre-edit state: commit `55d997fb`.
+
+- **Fixed: "Convert to UTF-8" in Colophon's studio could destroy a Word file.** A file that is
+  not UTF-8 is shown in an encoding, Latin-1 first, where every byte is a letter. So a `.docx`
+  was shown as signs with the button above them, and one press wrote those signs over the
+  file, which no program opens any more. The server now answers `binary` (415) for such a file,
+  both when it is asked for in an encoding and when it is to be written: one that begins as a
+  zip, PDF, old Office, picture or archive file does, or that holds a zero byte without being
+  UTF-16 or UTF-32. The page as it is shows that sentence and leaves the button off.
+- Not changed: a text in an old encoding is read and converted as before, UTF-16 without its
+  mark too when a person chooses that encoding.
+- Tests: `tests/test_serve.py` (a Word file, an old `.doc`, a JPEG and nameless bytes, read in three
+  ways and written; UTF-16 and UTF-32). Seen before on a scratch copy: the `.docx` was broken
+  after the button's request. Not verified by hand: the page's look on such a file.
+
 ## v3.35.210m — 2026-12-26 — Colophon 0.5.94
 
 Pre-edit state: commit `42732a99`.
