@@ -323,6 +323,8 @@ internal static class Smoke
             checks.Check("the page holds the window's keyboard focus without a click", await WaitUntil(() => window.PageHasFocus, 5), "it is elsewhere");
             checks.Check("the window hears the page's layout setting",
                 await WaitUntil(() => window.PageSettings.Get("app.layout") == "\"editor\"", 5), "kept: " + window.PageSettings.ToJson());
+            await window.EvalAsync("localStorage.setItem('app.check.taken', '1'); localStorage.setItem('app.check.changed', '1')");
+            await WaitUntil(() => window.PageSettings.Get("app.check.changed") == "1", 5);
             window.FlushPageSettings();
             var firstPort = await EvalString(window, "location.port");
             var second = new MainWindow(new CommandLineTarget(folder, "sample.md", null))
@@ -345,6 +347,25 @@ internal static class Smoke
                 checks.Check("the second window's page starts in the layout the first one set",
                     await WaitUntilBool(second, "document.body.dataset.layout === 'editor'", true, 10),
                     "layout=" + await EvalString(second, "document.body.dataset.layout"));
+
+                // A setting that is taken back or changed must stay so when the page loads again and when this window opens another
+                // folder, which is another server and port. "stale" is written past the window's ears: an origin whose port
+                // comes round again holds what an old run left in it, and that must go.
+                const string Kept = "'' + localStorage.getItem('app.check.taken') + ' ' + localStorage.getItem('app.check.changed') + ' ' + localStorage.getItem('app.check.stale')";
+                checks.Check("the second window has the first one's settings", await EvalString(second, Kept) == "1 1 null", await EvalString(second, Kept) ?? "");
+                await second.EvalAsync("localStorage.removeItem('app.check.taken'); localStorage.setItem('app.check.changed', '2'); window.beforeReload = 1; location.reload()");
+                await WaitUntilBool(second, "!window.beforeReload && !!document.body.dataset.layout", true, 20);
+                checks.Check("a setting taken back or changed stays so when the page loads again", await EvalString(second, Kept) == "null 2 null", await EvalString(second, Kept) ?? "");
+                var elsewhere = Path.Combine(root, "other");
+                Directory.CreateDirectory(elsewhere);
+                File.WriteAllText(Path.Combine(elsewhere, "other.md"), "# Other\n");
+                await second.OpenFolderAsync(elsewhere, "other.md");
+                await WaitUntil(() => second.CurrentFile == "other.md", 30);
+                checks.Check("a setting taken back or changed stays so in the next folder", await EvalString(second, Kept) == "null 2 null",
+                    await EvalString(second, Kept) + ", file " + second.CurrentFile);
+                await second.EvalAsync("localStorage['app.check.stale'] = 'old'; sessionStorage.clear(); window.beforeReload = 1; location.reload()");
+                await WaitUntilBool(second, "!window.beforeReload && !!document.body.dataset.layout", true, 20);
+                checks.Check("what an old run left at the same address goes", await EvalString(second, Kept) == "null 2 null", await EvalString(second, Kept) ?? "");
             }
             finally
             {

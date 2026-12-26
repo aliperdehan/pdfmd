@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings = AppSettings.Load();
     private readonly PageStorage _pageStorage;
     private readonly System.Windows.Threading.DispatcherTimer _pageStorageTimer = new();
+    private string? _nativeScript;      // WebView2's id of the script the page gets, to put a newer one in its place
     private readonly ChildJob _job = new();
     private readonly ThemeWatcher _theme = new();
 
@@ -134,7 +135,6 @@ public partial class MainWindow : Window
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreDefaultContextMenusEnabled = true;
         core.Settings.IsZoomControlEnabled = true;
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeScript(_settings, _settings.KeepPageSettings ? _pageStorage.ToJson() : "{}", _settings.KeepPageSettings));
         core.WebMessageReceived += OnWebMessage;
         core.NavigationStarting += OnNavigationStarting;
         core.NavigationCompleted += (_, _) => FocusPage();
@@ -143,6 +143,16 @@ public partial class MainWindow : Window
         core.PermissionRequested += (_, e) => { e.State = CoreWebView2PermissionState.Deny; e.Handled = true; };
         ApplyWebTheme();
         _webReady = true;
+    }
+
+    /// <summary>Gives the page its script with the page settings as they are now. Each server has its own port, so its page begins with
+    /// an empty store: the settings the window had at its start would bring back what was changed or taken back since.</summary>
+    private async Task GiveNativeScriptAsync(CoreWebView2 core)
+    {
+        if (_nativeScript is not null) core.RemoveScriptToExecuteOnDocumentCreated(_nativeScript);
+        _nativeScript = null;
+        var keep = _settings.KeepPageSettings;
+        _nativeScript = await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeScript(_settings, keep ? _pageStorage.ToJson() : "{}", keep));
     }
 
     /// <summary>Hands the keyboard to the page. WebView2 does not take it by itself: until a click, what is typed would go to the
@@ -253,6 +263,8 @@ public partial class MainWindow : Window
                 url += (url.Contains('?') ? "&" : "?") + "open=" + Uri.EscapeDataString(relative);
             }
             _pageGone = false;
+            await GiveNativeScriptAsync(Web.CoreWebView2);
+            if (_closed) { StopServe(); return; }
             Web.CoreWebView2.Navigate(url);
             if (_serve.JobWarning is not null)
                 Status("pdfmd --serve is not tied to this window: it keeps running if Colophon crashes (" + _serve.JobWarning + ").");
