@@ -227,6 +227,12 @@ public partial class MainWindow
     e.stopPropagation();
     window.chrome.webview.postMessage({ type: 'command', command: command });
   }, true);
+  // F3 is Find Next in Windows. Where the page has no use for it, WebView2 would open a find bar of its own over the page's.
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'F3' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+    e.preventDefault();
+    if (window.appCommand) window.appCommand(e.shiftKey ? 'edit.findPrevious' : 'edit.findNext');
+  });
 })();
 """;
 }

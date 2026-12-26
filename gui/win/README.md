@@ -45,7 +45,7 @@ when the shell is killed or crashes; the bar says when a server has stopped.
 
 Building is the page's and the server's, as in a browser: Build, Stop, the log, the PDF and Export As go through `POST /api/build`.
 The window only hears that a build runs (`building` in the page's state) and asks before it closes, or opens another folder, over
-one; the build then ends with its server. The shell takes no key but the one that opens a folder: Ctrl+B is Bold and Ctrl+R is
+one; the build then ends with its server. The shell takes no key but the one that opens a folder (and F3, Find Next, where the page leaves it alone): Ctrl+B is Bold and Ctrl+R is
 Reload in the page, and they reach it.
 
 Light and dark follow Windows and update live; the window's size and position are remembered between runs. Closing with
