@@ -1,5 +1,69 @@
 # Changelog — pdfmd.py
 
+## v3.35.209i — 2026-12-26 — Colophon 0.5.78
+
+Pre-edit state: commit `70ea7c38`.
+
+- Selecting text in a PDF stays where the pointer is. Past the end of a short line,
+  between two lines or beside the page the selection jumped to the end of the page (or,
+  dragged back to front, took the wrong end), so the highlighter could mark a whole page
+  by a small slip. An empty box now follows the end of the selection, as in pdf.js's own
+  viewer, and only the words can be selected, not the toolbar or the layers over the page.
+- Tests: two checks in the page's self-test, on an upright and on a turned page (332 ok in
+  Edge). With a real mouse in Edge: eleven drags, within a line, past its end, back to
+  front, over blank paper and off the page on every side; seven of them went wrong before.
+  Not tried by hand in the Mac's or the Windows window.
+
+## v3.35.209h — 2026-12-26 — Colophon 0.5.77
+
+Pre-edit state: commit `327f4bcd`.
+
+- A mark in a PDF can be moved and deleted. With the arrow, a click on a mark chooses it
+  (a frame shows it), dragging the frame moves the mark within its page, Delete takes it
+  away, Esc or a click beside it lets go; each is one step for Undo. Marks that the file
+  had already can be moved too. A drag that begins on text still selects text.
+- A highlight can be chosen and deleted but not moved: it belongs to its words. A drawn
+  mark with a comment or with several lines, from another program, stays where it is as
+  well, since writing it anew would lose them.
+- Nothing is saved while a mark is being dragged.
+- Tests: seven checks in the page's self-test, on an upright and on a turned page (328 ok
+  in Edge), and the numbers in `test_web`. With a real mouse in Edge a pen stroke of an
+  earlier session was moved and saved: the PDF's own bytes were kept, and Poppler drew it
+  in its new place. Not verified by hand in the Mac's or the Windows window.
+
+## v3.35.209g — 2026-12-26 — Colophon 0.5.76
+
+Pre-edit state: commit `b6afb7f1`.
+
+- Windows: F3 and Shift+F3 go to the next and the previous match of the page's search. The
+  page has Find Next on Ctrl+G and leaves F3 alone, so WebView2 took it and opened a find
+  bar of its own over the window. A shortcut that the page gives to F3 comes first.
+- Written and checked on Windows by the session there: `--smoke` 52 of 52 (one new),
+  `--selftest` 36 of 36, and pressed on the keyboard in a PDF's search. On the Mac only
+  the tests that read the Windows sources ran.
+
+## v3.35.209f — 2026-12-26 — Colophon 0.5.75
+
+Pre-edit state: commit `e29fe68f`.
+
+- Print PDF… in the File menu (Command-P, Ctrl+P), in the page and in the Mac's windows;
+  nothing of Colophon could print before. With a PDF in front that PDF is printed, and in
+  the page its marks are saved first (it is not printed when they cannot be). With a text
+  in front the PDF of its last build is printed, on the Mac also one that stands beside
+  the file; without a PDF the page says to build one, and the Mac's row is grey.
+- A browser prints the file in a frame of its own; one whose viewer may not be told to
+  print gets the PDF in a new tab. The Mac's web view cannot print a PDF, so its window
+  does it with the system's panel (`gui/mac/Sources/PDF/PDFPrint.swift`): pages keep their
+  size and are made smaller only where the paper is. A locked PDF, or one whose author
+  forbids printing, says so.
+- Tests: four checks in the page's self-test, two in `--smoke-pdf` (14 of 14 pages printed
+  into a file; a locked one refused), and the two lists of the File menu. In Edge with a
+  real server the frame held the PDF and took the call. Not verified: paper, and the print
+  panels themselves, in any window.
+- `--smoke-web` failed on a busy Mac: the page saved a text by itself before the check
+  that needs an unsaved one, the page was left, and ten later checks fell with it. The
+  check now stops the autosave while it needs that.
+
 ## v3.35.209e — 2026-12-26 — Colophon 0.5.74
 
 Pre-edit state: commit `0bcf2bc6`.

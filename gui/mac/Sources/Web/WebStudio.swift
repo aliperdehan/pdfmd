@@ -405,6 +405,11 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         guard message.webView === web else { return }
         if m["type"] as? String == "keep" { if let name = m["key"] as? String, Kept.put(name, m["value"] as? String) { Self.giveScript(to: ucc) }; return }
         messages.append(m)
+        if m["type"] as? String == "print" {          // a web view cannot print a PDF; only a file of the folder is
+            guard let folder, let window, let path = m["path"] as? String, let name = Self.projectFile(for: URL(fileURLWithPath: "/" + path), folder: folder, current: nil) else { return }
+            PDFPrint.start(folder.appendingPathComponent(name), in: window)
+            return
+        }
         if m["type"] as? String == "state" {
             updateState(m)
             // Older pages only post state. A loaded file also proves those pages can accept a handoff.
@@ -587,6 +592,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     @objc func insertTemplate(_ sender: Any?) { pageCommand(sender) }        // as the editor's window, with the page's own text
     @objc func toggleSidePanel(_ sender: Any?) { pageCommand(sender) }        // the editor's window has it too, with a sidebar of its own
     @objc func goToLine(_ sender: Any?) { pageCommand(sender) }
+    @objc func printPDF(_ sender: Any?) { pageCommand(sender) }
     @objc func togglePreview(_ sender: Any?) { pageCommand(sender) }
     @objc func showBuildLog(_ sender: Any?) { pageCommand(sender) }
     @objc func zoomIn(_ sender: Any?) { pageCommand(sender) }

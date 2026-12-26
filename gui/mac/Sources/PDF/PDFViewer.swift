@@ -563,6 +563,11 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         Settings.set("pdfThumbnails", 1)
     }
 
+    @objc func printPDF(_ sender: Any?) {
+        guard let window, let doc = pdfView.document else { return }
+        PDFPrint.start(doc, title: (document as? NSDocument)?.fileURL?.lastPathComponent ?? window.title, in: window)
+    }
+
     @objc func goToPage(_ sender: Any?) {
         guard let window, let doc = pdfView.document else { return }
         window.ask("Go to Page", hint: "1 to \(doc.pageCount)", value: pdfView.currentPage.map { String(doc.index(for: $0) + 1) } ?? "") { [weak self] answer in

@@ -475,6 +475,11 @@ final class StudioController: NSObject {
         applyMode()
     }
 
+    /// The PDF that belongs to the text: of the last build, else the one beside the file.
+    var printable: URL? {
+        [pdfURL, source?.deletingPathExtension().appendingPathExtension("pdf")].compactMap { $0 }.first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
     private func loadPDF() {
         guard let pane, let url = pdfURL, FileManager.default.fileExists(atPath: url.path), let doc = PDFDocument(url: url), doc.pageCount > 0 else {
             pane?.showMode(true, hasPDF: false); return

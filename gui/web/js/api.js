@@ -253,6 +253,7 @@
     diff: id => later(F.history.diff[id] || null),                     // GET /history/ID/diff
     checks: () => later(F.checks),                                     // GET /checks  (pdfmd --check --json, S1)
     syntaxes: () => later(F.syntaxes),                                 // syntax/syntaxes.json: a page opened from disk cannot fetch it, so the fixtures carry it
+    pdfPath: () => null,
     pdfUrl: () => "fixtures/report.pdf",
     build: (opts, onLine) => new Promise(resolve => {                  // POST /build  then  GET /job/ID/events (server-sent events)
       if (opts.format) {                                                 // the demo writes nothing: it answers as the core would, and the file is in its list
@@ -276,6 +277,7 @@
     themes: F.themes,                                                   // the colours of themes/*.cottheme, by name
     standIn: (n, t) => standIn(n, t),
     validate: fixture.validate,
+    pdfPath: () => builtPdf,
     pdfUrl: () => (builtPdf ? "/api/raw?path=" + encodeURIComponent(builtPdf) + "&v=" + Date.now() : fixture.pdfUrl()),   // the PDF that was built, else the demo's
     rawUrl: async p => (await probe) ? "/api/raw?path=" + encodeURIComponent(p) : null,   // GET /api/raw: a picture or a PDF of the project, as it is (null: the demo has none)
     stoppable: () => probe,                                             // the build runs in the core, which can end it

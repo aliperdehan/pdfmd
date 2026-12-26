@@ -983,6 +983,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     /// Save, run pdfmd, show the PDF: of this file, a part of a longer document too, or with Shift of the whole document it belongs to.
     @objc func buildDocument(_ sender: Any?) { builder.request() }
     @objc func buildWholeDocument(_ sender: Any?) { builder.request(whole: true) }
+    @objc func printPDF(_ sender: Any?) { if let window, let pdf = studio.printable { PDFPrint.start(pdf, in: window) } }
     /// Command R, as in every window: what is on disk is shown again (text that is not saved asks first), and the preview beside it too.
     @objc func reloadFile(_ sender: Any?) {
         (document as? EditorDocument)?.diskChanged(asked: true)
@@ -1024,6 +1025,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
             return !exporter.running
         }
         if item.action == #selector(toggleSidePanel(_:)) { item.state = split.sidebarShown ? .on : .off }
+        if item.action == #selector(printPDF(_:)) { return studio.printable != nil }          // no PDF yet: a build makes one
         if item.action == #selector(togglePreview(_:)) { item.title = studio.isShown ? "Hide Result" : "Show Result" }
         if item.action == #selector(previewAsHTML(_:)) { item.state = studio.isShown && !studio.showsPDF ? .on : .off; return studio.isShown }
         if item.action == #selector(previewAsPDF(_:)) { item.state = studio.isShown && studio.showsPDF ? .on : .off; return studio.isShown }

@@ -41,6 +41,8 @@ enum WebSmoke {
     /// page stays with its unsaved edits; a link to nothing, or a script leaving the page, does not replace it.
     static func links(_ live: WebStudioController, _ dir: URL, _ check: (String, Bool, String) -> Void) {
         func click(_ href: String) { _ = js(live, "(() => { const a = document.createElement('a'); a.href = \(JSONEncoder.quoted(href)); document.querySelector('#live').append(a); a.click(); a.remove(); })(); 0") }
+        _ = js(live, "window.pauseWas = window.__app.settings.autosaveDelayMs; window.__app.settings.autosaveDelayMs = '0'; 0")          // on a busy Mac the page would save the text before the link is tried
+        defer { _ = js(live, "window.__app.settings.autosaveDelayMs = window.pauseWas; 0") }
         _ = js(live, "window.__app.editor.replaceSelection('Unsaved before the link. ', false); 0")
         _ = PDFSmoke.wait(5) { (live.state["dirty"] as? Bool) == true }
         let page = js(live, "location.href") as? String
