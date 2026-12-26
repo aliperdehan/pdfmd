@@ -57,6 +57,9 @@ Pre-edit state: commit `5344d779`.
 - "Older than the text" counts the document and its parts, also when the PDF was built
   elsewhere, and text that was typed while a build ran. Bibliography, metadata and pictures do
   not count.
+- A part's own PDF has the document's name and stands beside it (`report.methods.pdf` for
+  `parts/20-methods.md`), as pdfmd's own naming says; the first commit of this version looked for
+  it in `parts/` and lost it at a change of tabs.
 - **Print PDF… asks where it said to build first.** Without a PDF it offers to build and print;
   with an older one, to build again or to print it as it is.
 - New: `GET /api/built?path=NAME` (`pdf`, `made`, `older`).

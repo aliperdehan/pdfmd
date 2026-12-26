@@ -323,15 +323,15 @@ class Handlers(Folder):
             os.utime(self.root / name, (1_700_000_000 + seconds,) * 2)
 
         self.assertEqual(built("report.md"), (None, False))
-        for name in ("report.pdf", "refs.pdf", "parts/10-a.pdf"):
+        for name in ("report.pdf", "refs.pdf", "report.a.pdf", "parts/10-a.pdf"):
             (self.root / name).write_bytes(b"%PDF-1.4\n%%EOF")
             aged(name, 10)
         aged("report.md", 0)
         aged("parts/10-a.md", 5)
-        self.assertEqual((built("report.md"), built("parts/10-a.md")), (("report.pdf", False), ("parts/10-a.pdf", False)))
+        self.assertEqual((built("report.md"), built("parts/10-a.md")), (("report.pdf", False), ("report.a.pdf", False)), "a part's PDF has the document's name and stands beside it")
         self.assertEqual(built("refs.bib"), (None, False), "a bibliography is no document")
         aged("parts/10-a.md", 20)
-        self.assertEqual((built("report.md"), built("parts/10-a.md")), (("report.pdf", True), ("parts/10-a.pdf", True)), "a part that was saved later")
+        self.assertEqual((built("report.md"), built("parts/10-a.md")), (("report.pdf", True), ("report.a.pdf", True)), "a part that was saved later")
         self.assertEqual(built("gone.md"), (None, False))
         self.assertEqual(core.handle("GET", "/api/built?path=../x.md")[0], 403)
         (self.root / "report.pdf").unlink()
