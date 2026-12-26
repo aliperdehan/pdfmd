@@ -177,7 +177,7 @@ is low priority.
 - [ ] Colophon: a Convert view for installed Pandoc with pdfmd features [colophon.md: Convert view]
 - [ ] Colophon: the preview at the space bar for the other files pdfmd reads (`.qmd`, `.tex`, `.typ`, `.bib` and so on), and in Windows' preview pane [colophon.md: Quick Look extension]
 - [ ] Colophon: the text and the pane beside it can change sides [colophon.md: Studio window of panels]
-- [ ] `.mdz`: a whole project in one file, opened and saved by Colophon like a document, with its history inside; the shape of the archive [colophon.md: MDZip bundle]
+- [ ] `.mdz`: a whole project in one file, a superset of MDZip's, read and written by pdfmd, opened and saved by Colophon; the author's answers first [mdz.md: Reading MDZip files as they are; Tests that can be taken over; How a pdfmd project is stored; What goes in; Saving back into the file; What `--attach-source` and `--restore` give; Opening a foreign file safely; Order of the work]
 - [ ] Decide whether the three GUI plans share a server/UI codebase, and decide the Colophon name [colophon.md: 8. Decisions pending]
 
 ## Added 2026-12-05 (from the audit)

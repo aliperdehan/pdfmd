@@ -16,6 +16,7 @@ Each theme file: section 1 "Current truth" (one screen), then built/where/tested
 | Trust and security | security.md | draft 1 |
 | Agents and the one result format (JSON, check, explain, build record, chatter) | agents.md | draft 1 |
 | Colophon (GUI, API, studio, history, assistant) | colophon.md | draft 1 |
+| `.mdz`, a whole project in one file | mdz.md | draft 1, investigated, nothing built |
 | Documentation programme and the 4.0 gate | docs-and-4.0.md | draft 1 |
 
 

@@ -983,26 +983,8 @@ Not built; agreed (2026-11-18, the folder and the name on 2026-12-26).
 - Not Ctrl+V, which is taken on the Mac.
 
 ### MDZip bundle
-Not built; wanted (2026-12-26) as the one file that carries a whole project, as a `.docx` does: the text, its parts, pictures, settings and history, to be mailed or kept in cloud storage,
-which copes badly with a folder full of small files and with `.git/` most of all. Colophon opens and saves it like a document: unpacked into a folder of its own while it is open, written back
-as one file with a rename. To settle: what happens when two computers changed it (a cloud makes a second file; the history inside allows a merge).
-- Decided (2026-12-26): one container only, an ordinary `.mdz`; no `.mdx` (that is Markdown with JSX) and no other compressed variant. pdfmd's writes a `manifest.json`, which the spec leaves open.
-- Decided: old PDF builds go into a `.tar.xz` inside it, stored and not deflated again. Measured with 40 PDFs that Typst made from 40 versions of this file: 6.98 MB as they are, 1.14 MB as
-  `.tar.xz`, 0.19 MB when their streams are unpacked first. An unpacked copy is not byte for byte the PDF that was sent out, so builds that must stay exact keep their bytes.
-- Also a format to export to and to import from, like Pandoc's, once the converter exists. While one is edited it is unpacked into a folder on this computer, outside the cloud, so that git works
-  there; that folder stays until the packed file is safely written.
-- On hold: `.kitz`, a whole kit in one file to send to someone. Its icons are drawn; opening one must ask before it runs any code.
-Older notes (N141). `.mdz` (mdzip-spec) is a ZIP with `index.md` (else the only root Markdown file),
-assets and an optional `manifest.json` (spec name and version, title, mode, entry point). Proposal: read and write it as
-the interchange bundle (`pdfmd x.mdz` builds it; `--merge` or similar writes it), with pdfmd's extras INSIDE it as
-optional members: the pdfmd settings that applied, a `git bundle` of the history, a lock of tool versions, and an archive
-of several builds. Keep `assembled.md` and the PDF attachment as they are.
-- The gain is interoperability; a ZIP reads one member without unpacking the rest, which viewers need.
-- Compression across versions needs a solid archive inside the ZIP (stored, not deflated): gzip's 32 KB window finds
-  repeats only between nearby small files, so use xz or `zstd --long`; a PDF's Flate streams change wholesale on a small
-  edit, so versions compress well only with uncompressed streams (`qpdf --stream-data=uncompress`) or as Markdown plus
-  build recipe.
-The separate builds archive is the History panel's PDF lane.
+The design of `.mdz`, a whole project in one file, is in [mdz.md](mdz.md): what MDZip's specification asks for, how a project is stored, saving back, files from somebody else, the
+order of the work and the questions that are open.
 
 ### File icons and CotEditor compatibility
 Partly built (Colophon 0.5.108, `.bak` in 0.5.110, `.qmd` in 0.5.111, six more in 0.5.112, `template` in 0.5.113): a mark of its own for each type of file, on the Mac. Twenty-eight drawings, final (the author, 26 December 2026); `gui/mac/Resources/filetypes/` holds them (`.icns`, and
