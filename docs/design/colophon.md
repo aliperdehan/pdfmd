@@ -396,8 +396,8 @@ the lines, and asks for one of the versions where both changed the same lines.
   "Back to Page 1" stands over the pages at the lower left, once there is a way back: in the bar it would break the bar into two lines and move the pages.
 - Not built: text notes. Their font is embedded in the PDF: Noto Sans by default, fetched or shipped where it is missing, and a setting, as are size and colour (agreed,
   2026-12-26). Letters and signs the font lacks (it has Cyrillic with the Kazakh letters; signs such as ≠ and ≈ are to be checked) come from a second font, never as empty boxes.
-- Open, the author's call: whether this viewer also takes the place of the browser's in the result pane, where the page shows the PDF of the last build. (Recommended:
-  yes. The same look everywhere, search and Back work there, and the place on the page can be kept after a build; the marking tools stay out, as the next build replaces that PDF.)
+- Not built, agreed on 2026-12-26: this viewer also takes the place of the browser's in the result pane, where the page shows the PDF of the last build. Search and Back work there,
+  and the place on the page is kept after a build; the marking tools stay out, as the next build replaces that PDF.
 
 #### A clean copy without the erased marks
 Not built, agreed on 2026-12-26. File > Export a Clean Copy… writes the PDF anew without the marks that were erased, for giving it away; the
@@ -729,11 +729,16 @@ popup with the common formats first, an engine popup under PDF, the pdfmd comman
 Not built. The author's wish of 26 December 2026, which goes before the older points below where they differ:
 - A version is kept by itself: every so many minutes when something changed (1, 15, 30 or any number), and before every build. Each of these is a setting.
 - The user can take a version, or a file, out of the history for good, and say what never enters it. Pictures and other binaries stay out by default.
-- Built PDFs do not go in with the texts: they are kept only from builds, the newest N, older ones packed together.
+- Built PDFs do not go in with the texts: they are kept only from builds, the newest N, older ones packed together as `.tar.xz` (gzip saves hardly anything, measured below).
 - The viewer is like the one in Google Docs: the versions by time at the side, the text with its changes marked, Restore This Version, names for the ones that matter.
-- Proposed, open: the versions live in a git store of pdfmd's own in its data folder, one per project folder, never in the user's repository. So nothing appears in their
-  `git log`, nothing is pushed by accident, a folder needs no `git init`, and taking something out for good rewrites only our store. A user's own commits
-  are shown in the same list, read only. Without git on the machine: plain copies as `.backups/` has them.
+- The versions live in a branch of the user's own repository (agreed; a separate store was refused as a nuisance), proposed name `pdfmd/history`. It takes every commit that
+  pdfmd and Colophon make by themselves: every N minutes, before a build, before `-o` replaces a file, before anything that cannot be undone. The user commits to
+  `main` when they want to; the two are never mixed. Without a repository `.backups/` is the fallback.
+- How, so that nobody's work is disturbed: the commit is made with an index of its own (`GIT_INDEX_FILE`, `git commit-tree`, `git update-ref`), so the branch the
+  user is on, their staging area and their files are not touched, their hooks do not run, and it works during a merge or a rebase.
+- What goes in: the document, its parts and its settings files, not the whole folder; never what `.gitignore` names, nor binaries.
+- To know: `git push --all` and `--mirror` send this branch along, an ordinary `git push` does not. Taking a version out for good means writing the branch anew and
+  clearing git's leftovers; a copy that was pushed stays where it went. The viewer has to say so.
 - What exists today: `backup:` in pdfmd (off by default; a copy of the source, and with `pdfs: N` of the PDF, after each good build). The page's History panel
   is hidden and holds sample data.
 
@@ -757,7 +762,7 @@ The older design:
 - Existing `.backups/` pairs need an import and prune path (a dry run first, nothing deleted without asking). Open: does
   `.backups/` stay for folders that are not repositories (a compressed store?) or is git required.
 - Wished, like a word processor: an autosave commit ("AUTOSAVE: file"), periodically and on every render.
-- An earlier proposal, not approved: autosave to a hidden git ref (such as `refs/colophon/autosave`) in the user's repository. A ref
+- An earlier proposal, replaced by the branch above: autosave to a hidden git ref (such as `refs/colophon/autosave`). A ref
   outside `refs/heads` is not listed by `git branch` or `git log`, survives gc and is not pushed unless named;
   `git commit-tree` on a temporary index (`GIT_INDEX_FILE`) leaves the user's staging alone.
 

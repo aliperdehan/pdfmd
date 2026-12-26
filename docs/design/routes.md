@@ -561,7 +561,8 @@ falls back to HTML); a preamble or a bibliography goes the same way.
 - An output that is `metadata.yaml`, or a preamble, bibliography, style or template that this build reads, is refused. Every refusal of this kind has a way past it, an
   option for one run (its name is open).
 - An ending that no writer has is an error instead of Pandoc's fallback to HTML, unless `-t` names the format (proposed).
-- `-o other.md` over a Markdown text that is not an input: a warning. Proposed: the old text goes to `.backups/` first, also with backups off, and the warning says where.
+- `-o other.md` over a Markdown text that is not an input: a warning, and the old text is kept first (agreed): committed to
+  the history branch ([colophon.md](colophon.md), "History panel"), without a repository copied to `.backups/`. The warning says where it is.
 
 ### The built-in renderer and `pdfmd-options`
 Built (3.35.114). The warning "front-matter keys not used" names a key inside the block as `pdfmd-options.KEY`, and only
