@@ -36,12 +36,13 @@ def pandoc_tables(pandoc: str, text: str, directory: Path, *filters: Path, reade
                   folders: tuple[Path, ...] | None = None, workbook_folder: Path | None = None) -> list[dict]:
     """The tables Pandoc reads from `text` with the build's asset lookup when supplied."""
     from .command import csv_file_args
+    from .scan import inline_tabs
     from pdfmd_filters import document_filter_scope
     from pdfmd_lua import path as shipped_filter
 
     with tempfile.TemporaryDirectory(prefix="pdfmd-verify-") as folder, document_filter_scope():
         scratch = Path(folder) / "verify.md"
-        scratch.write_text(text, encoding="utf-8")
+        scratch.write_text(inline_tabs(text), encoding="utf-8")
         command = [pandoc, "-f", reader, "-t", "json"]
         for item in (*([csv_filter] if csv_filter is not None else []), *filters):
             command += ["--lua-filter", str(item)]

@@ -183,7 +183,7 @@ def serve_core(folder: Path):
     def render_text(document, metadata, text):
         # CommonMark supplies source positions and has no Cite nodes. Show the same plain citations as a source export.
         from pdfmd_excerpts.detach import preview_text
-        text = core.block_comment_source(text, document, metadata)
+        text = core.csv_source(core.block_comment_source(text, document, metadata), document, metadata)
         return preview_text(document, metadata, text, core.effective_no_auto(document, None))
 
     def title_options(document, metadata, text):

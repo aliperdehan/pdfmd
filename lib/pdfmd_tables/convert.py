@@ -281,11 +281,12 @@ def _extract_inline_csv(result: Extracted, base_dir: Path, directory: str, used:
             continue
         data = block.data.rstrip("\n") + "\n"
         name, counter = base, 2
-        file_name = f"{directory.rstrip('/')}/{name}.csv"
+        ending = "tsv" if "tsv" in block.classes else "csv"
+        file_name = f"{directory.rstrip('/')}/{name}.{ending}"
         while (file_name in taken and used.get(file_name) != data) or \
                 ((base_dir / file_name).exists() and (base_dir / file_name).read_text(encoding="utf-8") != data):
             name, counter = f"{base}-{counter}", counter + 1
-            file_name = f"{directory.rstrip('/')}/{name}.csv"
+            file_name = f"{directory.rstrip('/')}/{name}.{ending}"
         taken.add(file_name)
         used[file_name] = data
         result.files[file_name] = data

@@ -485,7 +485,7 @@ Mass,0.18
 ````
 
 The data comes from `file=` or from inside the block (with both, the file is used); data without any attribute may use the
-bare `::: csv` (`file=` and `align=` need the braces; `::: csvfile` and `::: csv-x` are other classes); the delimiter is guessed
+bare `::: csv` (`file=` and `align=` need the braces; `::: csvfile` and `::: csv-x` are other classes); `.tsv` is a second name, for data with tabs; the delimiter is guessed
 (`delimiter=";"` or `semicolon`, `tab` ...); `align="lcr"` and `widths` are optional; the first row is the header unless
 `header="false"`. A large file is capped at 10 rows by 7 columns, and the PDF says so in a short note under the table
 (*showing the first 7 and the last 3 of 15 rows*, only for what was cut; the build's warning says how to see more): `rows=all` or

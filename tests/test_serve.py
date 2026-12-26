@@ -1130,6 +1130,16 @@ class Render(Folder):
                 self.assertEqual(any("outside the project folder" in warning for warning in answer["warnings"]), not allowed)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_the_live_view_keeps_the_tabs_of_a_block(self):
+        from pdfmd_serve.commands import serve_core
+
+        self.addCleanup(os.chdir, Path.cwd())
+        server = serve_core(self.root)
+        for block in ("::: tsv\nName\tNote\nwater\t18\n:::\n", "::: {.tsv}\n```\nName\tNote\nwater\t18\n```\n:::\n"):
+            status, answer = server.handle("POST", "/api/render", {"path": "report.md", "text": block})
+            self.assertEqual((status, answer["html"].count("<td"), answer["html"].count("<th")), (200, 2, 2 + answer["html"].count("<thead")), answer["html"])
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_the_live_view_reads_a_file_that_was_trusted_for_its_document(self):
         from pdfmd_config.linked import link_file, unlink_file
         from pdfmd_serve.commands import serve_core

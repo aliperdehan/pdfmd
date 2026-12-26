@@ -408,7 +408,7 @@ even without an attribute line.
   so a document or folder may raise them above the user's values (D228).
 - The CSV display cap is independent from table repair. The default `ends` retains the first items and
   the last ⌊√cap⌋; caps below three and `head` keep the first items only.
-- CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua). A header shorter than the data keeps every column (the extra ones get an empty header) without a warning; a `widths=` list shorter than the columns is repaired with one (probed 3.35.92). A `widths=` word that is not a size is ignored without one.
+- CSV tables (`::: {.csv file=… widths=…}` or `.tsv`, lib/pdfmd_lua/csv_table.lua; Pandoc turns a typed tab into spaces, so `inline_tabs` hands tabs over as a private character): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua). A header shorter than the data keeps every column (the extra ones get an empty header) without a warning; a `widths=` list shorter than the columns is repaired with one (probed 3.35.92). A `widths=` word that is not a size is ignored without one.
 
 ## 8. Open work (nothing is promised)
 

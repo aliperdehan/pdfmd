@@ -22,8 +22,8 @@ FULL_DASHES_RE = re.compile(r"^\s*-{3,}\s*$")
 CAPTION_START_RE = re.compile(r"^(?:Table)?:[ \t]+(.*)$")
 CAPTION_ATTRIBUTES_RE = re.compile(r"\s*\{([^{}]*)\}\s*$")
 ATTRIBUTE_TEXT = r'(?:[^}"\n]|"(?:[^"\\\n]|\\.)*")*'            # inside {...}: a quoted value may hold braces
-# `::: {.csv ...}`, or the bare `::: csv` (v3.30.15; no attributes, so its data is inside); group 3 is the braces' text, None for the bare form
-CSV_OPEN_RE = re.compile(r"^(\s*)(:{3,})\s*(?:\{(" + ATTRIBUTE_TEXT + r"\.csv\b" + ATTRIBUTE_TEXT + r")\}|csv)\s*$")
+# `::: {.csv ...}` or `{.tsv ...}`, or the bare `::: csv` (v3.30.15; no attributes, so its data is inside); group 3 is the braces' text, None for the bare form
+CSV_OPEN_RE = re.compile(r"^(\s*)(:{3,})\s*(?:\{(" + ATTRIBUTE_TEXT + r"\.[ct]sv\b" + ATTRIBUTE_TEXT + r")\}|[ct]sv)\s*$")
 DIV_CLOSE_RE = re.compile(r"^\s*:{3,}\s*$")
 IGNORE_RE = re.compile(r"^\s*<!--\s*pdfmd:\s*ignore\s*-->\s*$", re.IGNORECASE)
 ATTRIBUTE_RE = re.compile(r"""([\w:.-]+)=(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\s"']+))""")
@@ -342,7 +342,7 @@ def _scan_csv_blocks(text: str) -> list[CsvBlock]:
                 break
         if end is None:
             continue
-        attribute_text = match.group(3) if match.group(3) is not None else ".csv"
+        attribute_text = match.group(3) if match.group(3) is not None else "." + line.strip(" \t\r:")
         identifier, classes, pairs = parse_attributes(attribute_text)
         body = lines[index + 1:end]
         data = None
@@ -380,6 +380,25 @@ def find_csv_blocks(text: str) -> list[CsvBlock]:
     return blocks
 
 
+TAB_MARK = "\U00100009"                  # a private character that stands for a tab until csv_table.lua has read the data
+
+
+def inline_tabs(text: str) -> str:
+    """The tabs of data written inside a block as TAB_MARK: Pandoc turns a tab into spaces before it reads anything, and the columns were one. The CSV filter
+    makes them tabs again. Only for the copy that Pandoc reads; lines are neither added nor taken away."""
+    if "\t" not in text or "csv" not in text and "tsv" not in text:
+        return text
+    lines = text.split("\n")
+    for block in _scan_csv_blocks(text):
+        if block.data is None or "\t" not in block.data:
+            continue
+        for index in range(block.start + 1, block.end - 1):
+            line = lines[index]
+            lead = block.indent if line.startswith(block.indent) else line[:len(line) - len(line.lstrip())]      # in a list item the indent is not data
+            lines[index] = lead + line[len(lead):].replace("\t", TAB_MARK)
+    return "\n".join(lines)
+
+
 def csv_file_references(text: str):
     """Find source attributes for the paths that Pandoc's CSV divs can request."""
     from pdfmd_base.markdown import FRONT_LINES_RE, PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
@@ -397,6 +416,6 @@ def csv_file_references(text: str):
         match = CSV_OPEN_RE.fullmatch(content)
         if match and match[3] is not None:
             _, classes, attributes = parse_attributes(match[3])
-            if "csv" in classes and attributes.get("file"):
+            if ("csv" in classes or "tsv" in classes) and attributes.get("file"):
                 yield attributes["file"], attributes.get("sheet", "")
         paragraph = bool(content.strip() and not PARAGRAPH_BOUNDARY_RE.match(content.strip()))

@@ -603,7 +603,7 @@ def author_names(value) -> list[str]:
     return [text] if text else []
 
 
-CSV_DIV_LINE_RE = re.compile(r"""^\s*:{3,}\s*(?:\{((?:[^}"]|"(?:[^"\\]|\\.)*")*\.csv\b(?:[^}"]|"(?:[^"\\]|\\.)*")*)\}|csv)\s*$""")
+CSV_DIV_LINE_RE = re.compile(r"""^\s*:{3,}\s*(?:\{((?:[^}"]|"(?:[^"\\]|\\.)*")*\.[ct]sv\b(?:[^}"]|"(?:[^"\\]|\\.)*")*)\}|[ct]sv)\s*$""")
 DIV_CLOSE_RE = re.compile(r"^\s*:{3,}\s*$")
 DIV_ATTRIBUTE_RE = re.compile(r"""([\w-]+)=(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+))""")
 
@@ -724,8 +724,9 @@ def csv_div_table(attributes: str, base_dir: Path, source: Path | None, inline: 
     if delimiter and delimiter.lower() != "auto":
         delimiter = core.CSV_DELIMITER_NAMES.get(delimiter.lower(), delimiter[:1])
     else:
-        delimiter = csv_guess_delimiter(text, name)
-        if delimiter != csv_extension_delimiter(name):
+        promised = name or ("inline.tsv" if re.search(r"(?:^|\s)\.tsv(?:\s|$)", attributes) else None)
+        delimiter = csv_guess_delimiter(text, promised)
+        if delimiter != csv_extension_delimiter(promised):
             word = core.CSV_DELIMITER_WORDS.get(delimiter, delimiter)
             native_note("csv", f"{name or 'inline data'}: read with {word}s as the delimiter (its records all have the same "
                                f"number of fields with them); say delimiter=\"{word}\" on the div, or `csv: {{delimiter: {word}}}` in "
@@ -1080,7 +1081,7 @@ def normalise_gfm(text: str, engine: str, metadata_files: list[Path] = (), base_
             continue
         csv_div = None if csv_off else CSV_DIV_LINE_RE.match(line)
         if csv_div:
-            csv_attributes = csv_div.group(1) or ".csv"          # the bare `::: csv` has none
+            csv_attributes = csv_div.group(1) or "." + line.strip(" \t\r\n:")          # the bare `::: csv` has none
             inline = None
             if not re.search(r"\bfile=", csv_attributes):
                 data = []

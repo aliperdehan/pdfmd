@@ -79,6 +79,86 @@ class CsvTables(unittest.TestCase):
         self.assertIn("(Caption Nothing [])", out)
 
 
+class TabTables(unittest.TestCase):
+    """`.tsv` as a second name of `.csv`, and tabs typed into a block, which Pandoc turns into spaces before anything reads them."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix="pdfmd-tsv-")
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+
+    def write(self, name, text):
+        (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / name).write_bytes(text.encode("utf-8"))
+
+    def run_pdfmd(self, *words):
+        return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), *words], cwd=self.root, capture_output=True, encoding="utf-8", timeout=60)
+
+    def rows(self, *words):
+        """The cells of every table of the output, row by row."""
+        done = self.run_pdfmd("d.md", "-t", "gfm", "-o", "out.md", "--rewrite", "--no-stamp", *words)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        lines = (self.root / "out.md").read_text(encoding="utf-8").splitlines()
+        return [[cell.strip() for cell in line.strip().strip("|").split("|")] for line in lines if line.strip().startswith("|") and "--" not in line], done.stdout + done.stderr
+
+    TYPED = "Name\tNote\nwater, pure\t18\n\tonly this\n"
+    WANTED = [["Name", "Note"], ["water, pure", "18"], ["", "only this"]]
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_every_way_to_write_the_block(self):
+        self.write("m.tsv", self.TYPED)
+        fenced = "```\n" + self.TYPED + "```\n"
+        for block in ("::: tsv\n" + self.TYPED + ":::\n", "::: {.tsv}\n" + fenced + ":::\n", '::: {.tsv file="m.tsv"}\n:::\n', ':::: {#tbl:a .tsv}\n' + self.TYPED + "::::\n",
+                      ("::: tsv\n" + self.TYPED + ":::\n").replace("\n", "\r\n"), "- item\n\n" + "".join("  " + line + "\n" for line in ("::: tsv\n" + self.TYPED + ":::").split("\n"))):
+            with self.subTest(block=block):
+                self.write("d.md", "Text.\n\n" + block)
+                rows, said = self.rows()
+                self.assertEqual(rows, self.WANTED)
+                self.assertNotIn("delimiter", said, "the name promises tabs")
+        for block in ("::: csv\n" + self.TYPED + ":::\n", "::: {.csv}\n" + fenced + ":::\n"):
+            with self.subTest(block=block):
+                self.write("d.md", block)
+                rows, said = self.rows()
+                self.assertEqual(rows, self.WANTED)
+                self.assertIn("read with tabs", said)
+        self.write("d.md", "::: {.tsv delimiter=semicolon}\na;b\n1;2\n:::\n")
+        self.assertEqual(self.rows()[0], [["a", "b"], ["1", "2"]])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_what_is_not_a_table_stays_as_it_is(self):
+        sample = "```\n::: tsv\na\tb\n:::\n```\n\n::: tsvfile\nc\td\n:::\n"
+        self.write("d.md", sample + "\n::: tsv\n" + self.TYPED + ":::\n")
+        self.assertEqual(self.rows()[0], self.WANTED)
+        shown = (self.root / "out.md").read_text(encoding="utf-8")
+        self.assertIn("a   b", shown)
+        self.assertEqual(self.rows("--no-csv")[0], [])
+        for words in (("--no-csv",), ("--no-auto", "csvtable")):
+            self.write("d.md", "::: tsv\n```\na\tb\n```\n:::\n")
+            self.rows(*words)
+            self.assertNotIn("\U00100009", (self.root / "out.md").read_text(encoding="utf-8"), words)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_parts_extraction_and_the_merged_source(self):
+        self.write("d.md", "---\ntitle: T\npdfmd-options: {parts: auto}\n---\n")
+        self.write("parts/1.md", "# One\n\n::: {#tbl:note .tsv}\n" + self.TYPED + ":::\n")
+        self.assertEqual(self.rows()[0], self.WANTED)
+        self.write("one.md", "::: {#tbl:note .tsv}\n" + self.TYPED + ":::\n")
+        done = self.run_pdfmd("--extract-tables", "--extract-inline-csv", "one.md")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("note.tsv", done.stdout + done.stderr)
+        self.assertEqual((self.root / "tables" / "note.tsv").read_text(encoding="utf-8"), self.TYPED)
+        self.assertIn('::: {#tbl:note .tsv file="tables/note.tsv"}', (self.root / "one.md").read_text(encoding="utf-8"))
+
+    def test_the_built_in_renderer_and_the_check(self):
+        import pdfmd
+
+        for attributes in (".tsv", "#tbl:a .tsv"):
+            self.assertEqual([line.count("|") for line in pdfmd.csv_div_table(attributes, self.root, None, self.TYPED.rstrip("\n"))], [3, 3, 3, 3])
+        self.assertTrue(pdfmd.CSV_DIV_LINE_RE.match("::: tsv") and not pdfmd.CSV_DIV_LINE_RE.match("::: tsv-x"))
+        self.write("d.md", "# A\n\n::: {.tsv file=\"none.tsv\"}\n:::\n")
+        self.assertIn("data file not found: none.tsv", self.run_pdfmd("--check", "d.md").stdout)
+
+
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class CsvPaths(unittest.TestCase):
     def test_parent_absolute_symlink_and_resource_paths_require_permission(self):

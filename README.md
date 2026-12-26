@@ -2501,6 +2501,7 @@ Water,18.015,1.20
 
 - Data without attributes may use the bare `::: csv` (no braces): `::: csv` with the lines inside builds the same table as
   `::: {.csv}`. `file=`, `align=` and the other attributes need the braces. `::: csvfile` and `::: csv-x` are other classes.
+- `.tsv` is a second name of `.csv`, for data with tabs between the cells: `::: {.tsv file="data.tsv"}`, or `::: tsv` with the lines inside.
   `--extract-inline-csv` moves a bare block's data to a file (the block then has braces, for the `file=`), `--expand-tables`
   turns it into a pipe table, and `--check` reads it as it reads the braced one.
 - To show CSV lines as text in a document that has `.csv` divs, switch the table off: `pdfmd-options: {csv: off}` (the

@@ -711,6 +711,7 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
         text = table_source(text, core.display_path(md_path), colons=table_colons(md_path, metadata_files), reader=reader,
                             repair=table_repair(md_path, metadata_files), source=md_path,
                             columns=PANDOC_COLUMNS if table_columns is None else table_columns)
+        text = core.csv_source(text, md_path, metadata_files)
         text = dialect.prepare(text, md_path, metadata_files, relax)
         if transform is not None:
             text = transform(text, md_path)

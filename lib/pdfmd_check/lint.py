@@ -148,7 +148,7 @@ IMAGE_RE = re.compile(
     re.IGNORECASE)
 LINK_RE = re.compile(r"(?<!!)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
 GRAPHICS_RE = re.compile(r"\\includegraphics\*?\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}")
-CSV_FILE_RE = re.compile(r"\{[^{}\n]*\.csv\b[^{}\n]*\}")
+CSV_FILE_RE = re.compile(r"\{[^{}\n]*\.[ct]sv\b[^{}\n]*\}")
 FILE_ATTRIBUTE_RE = re.compile(r"""\bfile\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s{}]+))""")
 HTML_TAG_RE = re.compile(r"<[A-Za-z][^>]*>")
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)

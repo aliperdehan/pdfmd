@@ -244,15 +244,18 @@ local function text_of(inlines)
   return table.concat(out)
 end
 
+-- Pandoc turns a tab into spaces before it reads anything, so pdfmd hands a typed one over as a private character (pdfmd_tables.scan, TAB_MARK)
+local function typed_tabs(text) return (text:gsub("\u{100009}", "\t")) end
+
 local function inline_data(div)
   for _, block in ipairs(div.content) do
-    if block.t == "CodeBlock" then return block.text end
+    if block.t == "CodeBlock" then return typed_tabs(block.text) end
   end
   local lines = {}
   for _, block in ipairs(div.content) do
     if block.t == "Para" or block.t == "Plain" then lines[#lines + 1] = text_of(block.content) end
   end
-  if #lines > 0 then return table.concat(lines, "\n") end
+  if #lines > 0 then return typed_tabs(table.concat(lines, "\n")) end
   return nil
 end
 
@@ -409,8 +412,9 @@ local function csv_blocks(div)
   local delim = div.attributes["delimiter"]
   if (delim == nil or delim == "") and defaults.delimiter ~= "auto" then delim = defaults.delimiter end
   if delim == nil or delim == "" or delim:lower() == "auto" then
-    delim = guess_delimiter(text, path)
-    if delim ~= extension_delimiter(path) then
+    local promised = path or (div.classes:includes("tsv") and "inline.tsv") or nil
+    delim = guess_delimiter(text, promised)
+    if delim ~= extension_delimiter(promised) then
       local word = DELIMITER_WORDS[delim] or delim
       io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-delimiter] " or "", "WARN  " .. label .. ": read with " .. word .. "s as the delimiter (its records all have the same number of fields " ..
                        "with them); say delimiter=\"" .. word .. "\" on the div, or `csv: {delimiter: " .. word ..
@@ -624,7 +628,7 @@ function Blocks(blocks)
   local out, changed, i = {}, false, 1
   while i <= #blocks do
     local block = blocks[i]
-    if block.t == "Div" and block.classes:includes("csv") then
+    if block.t == "Div" and (block.classes:includes("csv") or block.classes:includes("tsv")) then
       changed = true
       local made, reader = csv_blocks(block)
       local text = block.attributes["caption"]

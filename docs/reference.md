@@ -2355,7 +2355,9 @@ and a relative `file=` is found beside the document, not only in Pandoc's
 working folder). Delimiter is auto-detected (v3.27.5: the one of , ; tab |
 that splits the first 20 records evenly, parsed as CSV, the extension's own -- tab for .tsv,
 else comma -- on a tie; a WARN when it is not the extension's), or set
-with a `delimiter="..."` attribute or `csv: {delimiter: ...}`. With `cut="ends"` (the default),
+with a `delimiter="..."` attribute or `csv: {delimiter: ...}`. `.tsv` is a second name
+of `.csv` (3.35.222): the same block, whose data written inside is expected to have tabs.
+Typed tabs work under both names. With `cut="ends"` (the default),
 the table keeps the first entries and the last ⌊√cap⌋, with an ellipsis between them.
 A cap below three keeps only the first entries. `cut="head"` or `csv: {cut: head}` keeps only the
 first entries for any cap. For example, a cap of seven keeps five from the start and two from the end.

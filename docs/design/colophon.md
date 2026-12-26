@@ -454,7 +454,7 @@ Inserting:
   whether to link the file (`::: {.csv file="…"}`) or to put the table in as text; an Excel file is only linked.
 - Built (3.35.217, Colophon 0.5.109): before a table's file from outside the project is copied, a question says that later changes to the original will not reach the document
   (Copy and Link, Put It In as Text, Cancel). `look: true` in `/api/attach` tells the window what would be done, without writing.
-- Proposed, not agreed: `::: {.tsv file="…"}` as a second name of `.csv`, which reads tabs already. Today `.tsv` gives no table and no warning.
+- Built (3.35.222): `::: {.tsv file="…"}` as a second name of `.csv` in a block.
 - Built (3.35.221, Colophon 0.5.116; the Mac): beside it Link the Original (Not Recommended). pdfmd refuses a table's file outside the document's folder (`csv-path-refused`,
   so that a stranger's document cannot read one's files). The app runs `pdfmd --trust-file FILE DOCUMENT` first, which allows this one file for this one document (security.md), and only when
   that worked puts the link in, `../elsewhere/m.csv`. The studio's page has no such button: a page never learns where a chosen file lies, and its server has no address that takes one. There the

@@ -423,9 +423,9 @@ def csv_table_filter() -> Iterator[Path]:
         yield path
 
 
-# `::: {.csv ...}`, or the bare `::: csv` for inline data (`file=` and `align=` need the braces; `::: csvfile` and
+# `::: {.csv ...}` (`.tsv` is a second name), or the bare `::: csv` for inline data (`file=` and `align=` need the braces; `::: csvfile` and
 # `::: csv-x` are other classes)
-CSV_DIV_RE = re.compile(r"""\{(?:[^}"\n]|"(?:[^"\\\n]|\\.)*")*\.csv\b|^[ \t]*:{3,}[ \t]*csv[ \t]*$""", re.MULTILINE)
+CSV_DIV_RE = re.compile(r"""\{(?:[^}"\n]|"(?:[^"\\\n]|\\.)*")*\.[ct]sv\b|^[ \t]*:{3,}[ \t]*[ct]sv[ \t]*$""", re.MULTILINE)
 
 
 def contains_csv_table(md_path: Path) -> bool:
@@ -500,6 +500,15 @@ def csv_is_off(md_path: Path | None, metadata_files: list[Path] = ()) -> bool:
         where = core.display_path(md_path) if md_path is not None else "csv"
         raise UsageError(f"{where}: pdfmd-options.csv.enabled must be true or false, not {value!r}")
     return not flag
+
+
+def csv_source(text: str, md_path: Path | None, metadata_files: list[Path] = ()) -> str:
+    """The text with the tabs of inline `.csv` and `.tsv` data kept for Pandoc (`inline_tabs`), unless those tables are off."""
+    if "\t" not in text or not CSV_DIV_RE.search(text) or csv_is_off(md_path, metadata_files) \
+            or core.auto_disabled(core.effective_no_auto(md_path, core.NO_AUTO_CLI), "csvtable"):
+        return text
+    from .scan import inline_tabs
+    return inline_tabs(text)
 
 
 # `tablekeep` for a Lua filter (v3.30.2): nulabreport.lua keeps a Markdown table of up to that many body rows on one page.

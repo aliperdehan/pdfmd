@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.222 — 2026-12-26 — .tsv blocks
+
+Pre-edit state: commit `965704f9`.
+
+- **`.tsv` is a second name of `.csv` in a block**: `::: {.tsv file="data.tsv"}`, or
+  `::: tsv` with the lines inside. Until now it gave no table and no warning. `--check`,
+  `--extract-tables` (`tables/NAME.tsv`), `--expand-tables`, `--no-csv` and the built-in
+  renderer know it too.
+- **Fixed: tabs typed into a block, `.csv` or `.tsv`.** Pandoc turns tabs into spaces
+  before anything reads them, so the table had one column, without a warning. pdfmd now
+  hands them over as a private character in the copy that Pandoc reads (`inline_tabs`),
+  and `csv_table.lua` makes them tabs again.
+- Data written inside a `.tsv` block is expected to have tabs, so no note about the
+  delimiter is given. In a `.csv` block the note says that tabs were found, as it does for
+  a file.
+- Tests: `test_csv_table.TabTables` (typed, fenced, a file, CRLF, in a list item, parts,
+  extraction, code samples left alone, tables off, the check, the built-in renderer) and
+  `test_serve` (the live view). Tried by hand: PDF by LuaLaTeX, Typst and the built-in
+  renderer, and Word. Left out: a block inside a quote (`>`) keeps losing its typed tabs.
+
 ## v3.35.221a — 2026-12-26
 
 Pre-edit state: commit `4299c591`.
