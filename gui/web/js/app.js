@@ -94,6 +94,7 @@
     S.editor = createEditor(kind, $("#editor"), initial || "");
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
+    S.editor.onScroll(() => S.together?.textScrolled());
     setIndent(); sizeText(); spaceText(); setPairs();
     if (!S.find) S.find = AppFindBar($("#find"), { editor: () => S.editor, readable: () => !!file() && !file().view, num, label: keyLabel });
     S.editor.outside?.onChange(() => { renderNotice(); reportState(); saveSoon(); });
@@ -490,12 +491,16 @@
     if (late()) return;
     drawn = turn; $("#liveWait").hidden = true;
     const live = $("#live"), top = $("#liveView").scrollTop;
-    live.innerHTML = html; $("#liveView").scrollTop = top;
+    const another = S.renderedFor !== path;
+    live.innerHTML = html; $("#liveView").scrollTop = top; liveBlocks = null;
     const st = api.lastRender; banner(unchanged || st.live ? "" : `${st.kept} blocks are pandoc's own, ${st.rendered} edited block${st.rendered === 1 ? "" : "s"} from the stand-in renderer (the core renders those through pandoc too; math and citations show as typed here)`);
     S.renderedFor = S.cur; S.lastHtml = html;
     if (S.channel) S.channel.postMessage({ html });
     mirror(S.editor.selection());
+    if (another) S.together?.followText();              // while one types the view stays where it is
   }
+  let liveBlocks = null;                          // the blocks of the live view with their lines, worked out when they are first asked for
+  const blocksNow = () => (liveBlocks = liveBlocks || $$("#live [data-pos]").map(node => ({ node, lines: blockLines(node) })).filter(b => b.lines));
   // The lines a block covers. Pandoc's end position of a list runs on to the start of the next block (past the blank line, a heading's line
   // included): so the end is cut at the next sibling's first line and the blank lines at its end are dropped.
   let split = { text: null, lines: [] };          // the lines of the text, worked out once per text: a long one has hundreds of blocks
@@ -513,7 +518,7 @@
   function onSelection(sel) {
     $("#stPos").textContent = sel.line + ":" + (AppCounts.count(S.editor.slice(sel.start, sel.at)).characters + 1);
     countSelection(); S.find?.selected();
-    mirror(sel);
+    S.together?.caretMoved(); mirror(sel);
   }
   // The blocks of the view that the selected lines belong to are marked.
   function mirror(sel) {
@@ -540,7 +545,7 @@
   // a double click on a block puts the caret at its first line in the text
   document.addEventListener("dblclick", e => {
     const n = S.editor && e.target.closest && e.target.closest("#live [data-pos]"), r = n && blockLines(n);
-    if (r) { S.editor.scrollTo(r[0]); S.editor.focus(); }
+    if (r) { S.editor.scrollTo(r[0]); S.editor.focus(); S.together?.rest(); }
   });
 
   // A link in the live view: a place on this page is scrolled to, a file of the project opens in its tab, a web address in another tab. Left alone, a browser would leave Colophon.
@@ -956,6 +961,7 @@
     if (/^(mark(Brackets|SameWords)|pairMarkOpacity|bracketScanChars)$/.test(key)) setPairs();
     if (key === "textInset" || key === "lineNumberSeparator") spaceText();
     if (key === "autosaveDelayMs") saveSoon();
+    if (key === "scrollTogether") { S.together?.followText(); reportState(); }
     if (key === "mainDocument") api.project().then(p => { S.project = p; showMain(); }, () => {});
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
     if (key === "renderMode") { banner(""); if (setting(key) !== "manual") renderLive(); }
@@ -976,7 +982,7 @@
     if (l === "tab" && window.NATIVE) return;
     if (l === "tab") { window.open(location.pathname + "#preview", "app-preview"); toast("Preview opened in a browser tab; it follows this page"); return; }
     if (l === "focus" && S.layout !== "focus" && flag("focusHint")) toast("Focus mode: press Esc to leave it", 4500);
-    S.layout = l; document.body.dataset.layout = l; $("#resultBtn").setAttribute("aria-pressed", String(resultShown())); api.store.set("layout", l); reportState();
+    S.layout = l; document.body.dataset.layout = l; $("#resultBtn").setAttribute("aria-pressed", String(resultShown())); api.store.set("layout", l); reportState(); S.together?.followText();
   }
   const resultShown = () => S.layout === "split" || S.layout === "preview";
   const stacked = () => S.layout === "split" && matchMedia("(max-width: 700px)").matches;       // a narrow window: the result stands under the text (app.css)
@@ -988,7 +994,7 @@
     $("#pdfEmpty span").textContent = S.building && !S.exporting ? "The PDF is being made…" : "No PDF yet."; $("#buildFirst").hidden = S.building;
     $("#logEmpty").hidden = !!$("#log").textContent; $("#logEmpty").textContent = S.exporting ? "The file is being made…" : S.building ? "The PDF is being made…" : "Nothing has been built yet."; showAge();
   }
-  function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; showPdf(); }
+  function setView(v) { S.view = v; $("#viewSeg [data-view=log]").hidden = v !== "log" && !$("#log").textContent; showEmpty(); $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; showPdf(); S.together?.followText(); }
   // A menu of commands.json, with the commands that this page has and can do where it runs. What the Mac keeps in the Colophon menu stands at the end
   // of another one here (`noAppMenu`).
   function menuItems(id) {
@@ -1038,7 +1044,7 @@
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.preview": () => setLayout(resultShown() ? "editor" : "split"), "view.log": () => { if (!resultShown()) setLayout("split"); setView("log"); },
     "edit.symbol": () => symbolsPicker($("#insertBtn").hidden ? $("#menus [data-menu=insert]") : $("#insertBtn")),
-    "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"),
+    "view.previewTab": () => setLayout("tab"), "view.focus": () => setLayout("focus"), "view.scrollTogether": () => { const on = flag("scrollTogether") ? "0" : "1"; S.settings.scrollTogether = on; api.setSetting("scrollTogether", on); applySetting("scrollTogether"); },
     "view.zoomIn": () => (pdfHere() ? pdfHere().zoom(1) : sizeText(S.larger + num("fontSizeStep"))), "view.zoomOut": () => (pdfHere() ? pdfHere().zoom(-1) : sizeText(S.larger - num("fontSizeStep"))), "view.actualSize": () => (pdfHere() ? pdfHere().zoom(0) : sizeText(0)),
     "view.sidePanel": () => setSide(!S.sideOpen), "view.files": () => setPanel("files"),
     "view.reload": reload, "view.codeMirror": () => switchEditorKind("codemirror"), "view.plainBox": () => switchEditorKind("plain"),
@@ -1053,7 +1059,7 @@
   const CHECKED = {
     "view.split": layoutIs("split"), "view.editorOnly": layoutIs("editor"), "view.previewOnly": layoutIs("preview"), "view.focus": layoutIs("focus"),
     "file.pinMain": () => !!S.project.mainPinned && S.cur === S.project.main, "view.sidePanel": () => S.sideOpen, "view.preview": resultShown, "view.files": panelIs("files"),
-    "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
+    "view.scrollTogether": () => flag("scrollTogether"), "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
   };
   const ownWindow = () => !!window.NATIVE && (!window.__colophonHost || !!window.__colophonHost.closeWindow);       // a window that closes when the page asks for it: the Mac's, and a shell that says so
   const ABSENT = { "file.closeWindow": () => !ownWindow(), "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
@@ -1357,14 +1363,7 @@
       decorate: marks => { const now = JSON.stringify(marks); if (now !== marked) { marked = now; tell({ type: "marks", marks }); } },
     };
     // the block that holds the line is put at the top of the view, as far in as the line is
-    function follow() {
-      const v = $("#liveView"); if (first === null) return;
-      let at = null;
-      for (const b of blocks) if (b.lines[0] <= first && (!at || b.lines[0] >= at.lines[0])) at = b;
-      if (first <= 1 || !at) { v.scrollTop = 0; return; }
-      const r = at.node.getBoundingClientRect(), [a, end] = at.lines;
-      v.scrollTop += r.top - v.getBoundingClientRect().top + r.height * Math.min(1, (first - a) / (end - a + 1));
-    }
+    const follow = () => { if (first !== null) AppTogether.show($("#liveView"), blocks, first); };
     async function draw() {
       if (busy) { again = true; return; }
       busy = true;
@@ -1400,6 +1399,8 @@
     takeCommands(commands);
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
+    S.together = AppTogether.start({ view: $("#liveView"), text: $("#editor"), editor: () => S.editor, blocks: blocksNow,
+      on: () => flag("scrollTogether") && S.layout === "split" && S.view === "html" && S.renderedFor === S.cur && !!file() && !file().view });
     S.hintsSeen = await api.hints().catch(() => null);                          // null: an older server, which cannot remember it
     window.appColours = colourText; colourText(window.__colophonColours);
     mountEditor(""); markLook();

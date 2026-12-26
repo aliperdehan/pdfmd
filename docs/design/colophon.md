@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.98; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.99; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has not worked in it yet: nothing new is built before they have tried it (2026-12-26). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -438,8 +438,10 @@ Small and clear, first:
 - Built (3.35.214, Colophon 0.5.97): a `.tex` or `.typ` that is open is built itself and can be pinned (`is_document` in `lib/pdfmd_serve/core.py`, the same rule in `app.js`). LaTeX
   without a `\documentclass` or a document environment is a chapter or a preamble: Build makes the main document then, so with `main.tex` pinned it does from every chapter.
 - The right-click menu of the Mac's PDF window has PDFKit's four layouts; it gets the five of View > Page Layout, "One beside the other" among them.
-- In the studio the result does not follow the text; in the Mac's text window it does (`follow` in `app.js`, only for the native window). Agreed: both sides scroll
-  together, the one under the pointer leads, and View turns it off. A double click in the result already goes to the line in the text, a single click only selects.
+- Built (Colophon 0.5.99): in the studio the text and the live view scroll together (`js/together.js`). The side that the wheel, a finger or a key moves leads, the text also while its
+  caret moves (find, Go to Line); a double click in the view leaves the view where it is; while one types the view does not move. View > Scroll Together turns it off (`scrollTogether`).
+- The Mac's text window: the live view follows the text (`studioFollow`), not the other way round. Agreed for it too: both ways, and the same line in View.
+- A PDF does not follow: the browser's viewer in the result cannot be told where to go. Later, with our viewer there.
 Inserting:
 - Image opens the system's file panel, on every system. A picture inside the project is linked where it is, another one is copied as a pasted one is; selected text becomes the caption. Cancelling leaves the text alone.
 - Table opens a grid to pick rows and columns, as in Word, and From CSV…, which puts in a `::: {.csv file="…"}` block or, if chosen, the table itself.

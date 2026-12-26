@@ -118,6 +118,7 @@
     { key: "pdfPenWidth", kind: "number", default: "1.8", tab: "PDF", help: "how broad the pen's line is, in points" },
     { key: "pdfEraserSize", kind: "number", default: "16", tab: "PDF", help: "how broad the eraser is, in points of the page; it takes every mark it touches" },
     { key: "renderMode", kind: "choice", choices: ["auto", "instant", "watch", "manual"], default: "auto", tab: "Live view", help: "when the live view follows the text: instant = after every pause in the typing, watch = when the file is saved, manual = on Reload, auto = instant for files up to renderAutoMaxLines lines, else watch" },
+    { key: "scrollTogether", kind: "flag", default: "1", tab: "Live view", help: "1 = the text and the live view scroll together, whichever of them is moved (0 = each by itself)" },
     { key: "mirrorSource", kind: "flag", default: "1", tab: "Live view", help: "1 = a selection in the source marks the part of the preview that it makes, and a block under the pointer marks its source lines" },
   ];
   // the colours follow the syntax table, so that a role added there has its row; the themes are what the page carries

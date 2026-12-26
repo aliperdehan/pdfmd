@@ -581,6 +581,13 @@
     check("the status bar says how it went", /built report\.pdf in/.test($("#stBuild").textContent), $("#stBuild").textContent);
     await window.appOpen(front); await sleep(20);
 
+    // the text and the live view scroll together, and the one that is moved leads
+    { await window.appOpen("report.md"); window.appCommand("view.split"); $("#viewSeg [data-view=html]").click(); await sleep(200);
+      const v = $("#liveView"), move = async (box, run) => { box.dispatchEvent(new WheelEvent("wheel", { bubbles: true })); run(); await sleep(120); }, was = $("#editor").style.maxHeight, had = v.style.maxHeight; $("#editor").style.maxHeight = v.style.maxHeight = "160px"; S.editor.sizeChanged(); await sleep(60);
+      const L = S.editor.lineCount(), mid = Math.floor(L / 2); await move($("#editor"), () => S.editor.showPlace(mid)); const led = AppTogether.placeOf(v, $$("#live [data-pos]").map(node => ({ node, lines: (/@(\d+):\d+-(\d+)/.exec(node.dataset.pos) || []).slice(1).map(Number) })).filter(b => b.lines.length)), stood = S.editor.topPlace();
+      check("the live view follows the text", v.scrollTop > 0 && Math.abs(stood - mid) < 2 && Math.abs(led - mid) < 8, [L, mid, stood, led, v.scrollTop].join());
+      await move(v, () => { v.scrollTop = 0; }); check("the text follows the live view", S.editor.topPlace() === 1, S.editor.topPlace()); await move(v, () => { v.scrollTop = v.scrollHeight; }); check("... to the end", S.editor.topPlace() === Infinity, S.editor.topPlace());
+      window.appCommand("view.scrollTogether"); const at = S.editor.topPlace(); await move(v, () => { v.scrollTop = 0; }); check("Scroll Together off: each by itself", S.editor.topPlace() === at && S.settings.scrollTogether === "0"); window.appCommand("view.scrollTogether"); $("#editor").style.maxHeight = was; v.style.maxHeight = had; S.editor.sizeChanged(); await window.appOpen(front); await sleep(20); }
     // the PDF's age, and what a view says while it has nothing
     { await window.appOpen("report.md"); window.appCommand("view.log"); $("#viewSeg [data-view=pdf]").click(); const fresh = $("#pdfAge").hidden; S.editor.setSelection(0); S.editor.replaceSelection(" ", false); await sleep(30); const old = !$("#pdfAge").hidden;
       S.editor.undo(); await sleep(30); check("a PDF that is older than the text says so", fresh && old && $("#pdfEmpty").hidden, fresh + " " + old); $("#viewSeg [data-view=html]").click(); await window.appOpen(front); await sleep(20); }

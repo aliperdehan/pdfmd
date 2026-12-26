@@ -23,6 +23,7 @@
     statusSliceChars: ["Characters counted at once", "A longer text is counted in steps, so that typing never waits for it."], statusDelayMs: ["Pause before counting a long text (ms)"],
     renderMode: ["Follows the text", "", { auto: "Chosen by the length", instant: "While you type", watch: "When the file is saved", manual: "Only on Reload" }],
     renderAutoMaxLines: ["A text is long above (lines)", "Chosen by the length: a longer one waits for the save."], renderDelayMs: ["Pause in the typing (ms)"],
+    scrollTogether: ["Scroll with the text", "Whichever of the two is moved, the other one follows. Also in the View menu."],
     mirrorSource: ["Mark what belongs together", "A selection marks its part of the live view, and a block under the pointer marks its lines."],
     pdfHighlightColors: ["Highlighter's colours", "As #rrggbb, with commas between them."], pdfPenColors: ["Pen's colours", "Written the same way."], pdfPenWidth: ["Pen (pt)"], pdfHighlightWidth: ["Highlighter where there is no text (pt)"],
     pdfHighlightOpacity: ["Strength of the highlighter (%)"], pdfEraserSize: ["Eraser (pt)", "It takes every mark it touches."],

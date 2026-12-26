@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.215a — 2026-12-26 — Colophon 0.5.99
+
+Pre-edit state: commit `f3d9ba94`.
+
+- **The studio's text and live view scroll together.** Only the Mac's text window had that, and
+  only one way. The side that is moved leads and the other follows, block by block and by the
+  share of a long block, with the start and the end of both together. The text leads while its
+  caret moves, as with Find and Go to Line. A double click in the view goes to the line and
+  leaves the view where it is, and so does typing. View > Scroll Together, or the setting
+  `scrollTogether` (Live view), turns it off.
+- The editor's contract has three new members (`topPlace`, `showPlace`, `onScroll`), in CodeMirror
+  and the plain text box; the vendored `codemirror.js` was built anew from `entry.js` with the
+  same packages.
+- A PDF in the result does not follow: that is the browser's viewer.
+- Tests: `tests/test_web.py` (places in blocks of known heights, lists, blank lines, a hidden
+  block), the page's self-test, and Edge with a real server and a wheel: 60 parts with tables, code,
+  lists and maths, 20 steps led by either side, the two never more than one part apart; both
+  ends, Go to Line, a double click, typing, another file and back, off and on, the plain box. Not
+  verified by hand; pictures that load late were not tried.
+
 ## v3.35.215 — 2026-12-26 — Colophon 0.5.98
 
 Pre-edit state: commit `5344d779`.

@@ -15,7 +15,7 @@
       "edit.jumpToSelection", "edit.goToLine", "edit.findAll", "-", "edit.nextChange", "edit.keepChanges", "edit.putBackChanges"]},
     {"id": "view", "title": "View", "items": [
       "view.split", "view.editorOnly", "view.previewOnly", "view.previewTab", "view.focus", "-",
-      "view.sidePanel", "view.files", "-",
+      "view.sidePanel", "view.files", "view.scrollTogether", "-",
       "view.wrap", "view.lineNumbers", "view.statusBar", "-", "view.pdfSidebar", "view.pdfPages",
       "view.pdfContents", "view.resetPdfSidebar", "view.pdfLayout", "view.source", "view.reload", "view.log", "view.preview",
       "view.previewHTML", "view.previewPDF", "view.autoReload", "-", "view.zoomIn", "view.zoomOut",
@@ -82,6 +82,7 @@
     "view.focus": {"title": "Focus Mode", "in": ["studio"]},
     "view.sidePanel": {"title": "Sidebar", "mac": "⌥⌘S", "win": "Ctrl+\\", "in": ["text", "studio"]},
     "view.files": {"title": "Files and Outline", "in": ["studio"]},
+    "view.scrollTogether": {"title": "Scroll Together", "in": ["studio"]},
     "view.wrap": {"title": "Wrap Lines", "mac": "⌥⌘L", "in": ["text"]},
     "view.lineNumbers": {"title": "Hide Line Numbers", "mac": "⌥⌘N", "in": ["text"]},
     "view.statusBar": {"title": "Hide Status Bar", "mac": "⌥⌘/", "in": ["text"]},

@@ -376,15 +376,28 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_a_place_in_the_live_view_and_back(self):
+        """js/together.js on blocks of known heights: a list with its items, blank lines between the blocks, a hidden block."""
+        self.run_js(r'''
+vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/together.js"), "utf8"), {window}); const { show, placeOf } = window.AppTogether;
+const view = { scrollTop: 0, clientHeight: 100, scrollHeight: 1000, getBoundingClientRect: () => ({ top: 50 }) };
+const block = (first, last, y, height) => ({ lines: [first, last], node: { getBoundingClientRect: () => ({ top: 50 + y - view.scrollTop, height }) } });
+const blocks = [block(3, 3, 0, 40), block(5, 8, 60, 200), block(10, 15, 280, 300), block(10, 11, 280, 100), block(12, 15, 380, 200), block(16, 16, 0, 0), block(17, 20, 600, 100)];
+for (const [place, top] of [[1, 0], [2, 0], [3, 0], [5, 60], [7, 160], [9, 260], [9.5, 260], [10, 280], [11, 330], [12, 380], [14, 480], [17, 600], [19, 650], [40, 700]]) { show(view, blocks, place); assert.equal(view.scrollTop, top, "line " + place); }
+show(view, blocks, Infinity); assert.equal(view.scrollTop, 1000); view.scrollTop = 900; assert.equal(placeOf(view, blocks), Infinity);
+for (const [top, place] of [[0, 1], [60, 5], [160, 7], [330, 11], [480, 14], [590, 16], [650, 19]]) { view.scrollTop = top; assert.equal(placeOf(view, blocks), place, "at " + top); }
+assert.equal(placeOf(view, []), null); show(view, [], 5); assert.equal(view.scrollTop, 0);
+''')
+
     def test_the_menus_are_the_shared_ones_as_this_system_writes_them(self):
         script = r'''
-S.project = {main: "a.md", tree: []}; S.exports = []; S.editor = {kind: "codemirror"}; S.layout = "focus"; S.sideOpen = true; S.panel = "files";
+S.project = {main: "a.md", tree: []}; S.exports = []; S.settings = {scrollTogether: "1"}; S.editor = {kind: "codemirror"}; S.layout = "focus"; S.sideOpen = true; S.panel = "files";
 const mac = process.env.PLATFORM === "MacIntel", rows = id => menuItems(id).map(r => r === "-" ? r : r.label + (r.keys ? " " + r.keys : "") + (r.check ? " ✓" : "")).join("|");
 assert.equal(rows("file"), mac ? "New Tab|-|Close Tab|Save ⌘S|-|Export As|Print PDF… ⌘P|-|Build ⌘↩|Build the Whole Document ⇧⌘↩|Pin as the Main Document|-|Settings… ⌘,"
   : "New Tab|-|Close Tab|Save Ctrl+S|-|Export As|Print PDF… Ctrl+P|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|Pin as the Main Document|-|Settings… Ctrl+,", "a browser keeps the keys of a new tab and of closing one for itself");
 assert.equal(rows("help"), "About Colophon");
 assert.equal(rows("format").split("|").slice(0, 4).join("|"), mac ? "Bold ⌘B|Italic ⌘I|Code ⇧⌘E|-" : "Bold Ctrl+B|Italic Ctrl+I|Code Ctrl+Shift+E|-");
-assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Sidebar (⌥⌘S|Ctrl\+\\) ✓\|Files and Outline ✓\|-\|Reload/);
+assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Sidebar (⌥⌘S|Ctrl\+\\) ✓\|Files and Outline ✓\|Scroll Together ✓\|-\|Reload/);
 for (const id of ["file", "edit", "view", "insert", "format", "help"]) assert.doesNotMatch(rows(id), /^-|-\|-|-$/, "no line at an end, no two in a row");
 // a window of its own: it hands every key over, and has a folder to open where the shell offers it
 window.NATIVE = {post: m => { S.posted = m; }}; if (!mac) window.__colophonHost = {openFolder: true, openFolderLabel: "Ctrl+Shift+K"};

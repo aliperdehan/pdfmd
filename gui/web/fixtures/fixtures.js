@@ -3535,6 +3535,7 @@ window.FIXTURES = {
      "-",
      "view.sidePanel",
      "view.files",
+     "view.scrollTogether",
      "-",
      "view.wrap",
      "view.lineNumbers",
@@ -3902,6 +3903,12 @@ window.FIXTURES = {
    },
    "view.files": {
     "title": "Files and Outline",
+    "in": [
+     "studio"
+    ]
+   },
+   "view.scrollTogether": {
+    "title": "Scroll Together",
     "in": [
      "studio"
     ]
