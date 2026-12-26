@@ -337,7 +337,8 @@ class Core:
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
                  heading_ids: Optional[Callable] = None,
                  max_files: int | None = None, max_file_bytes: int | None = None,
-                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pins: Path | None = None, hints: Path | None = None):
+                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None, pins: Path | None = None, hints: Path | None = None,
+                 tabs: Path | None = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -360,6 +361,8 @@ class Core:
         self.session_pin: str | None = None
         self.hints = hints                      # the file that remembers which first-time explanations this person has read; None: until the server ends
         self.session_hints: list[str] = []
+        self.tabs = tabs                        # the folder that remembers the files that were open in each project; None: until the server ends
+        self.session_tabs: dict = {}
         self.opened_main: str | None = None     # the main document since the folder was opened
         self.opened_why = ""
 
@@ -472,9 +475,38 @@ class Core:
         main, why, *tie = self.pick_main(self.root)
         return self._project_name(main), why, list(dict.fromkeys(n for path in (tie[0] if tie else []) if (n := self._project_name(path)) is not None))
 
-    # The pin is kept outside the folder, in a file for each folder: two servers of different folders never write the same one.
+    # The pin and the open files are kept outside the folder, in a file for each folder: two servers of different folders never write the same one.
+    def _folder_file(self, where: Path | None) -> Path | None:
+        return where / (hashlib.sha256(str(self.root).encode("utf-8", "surrogatepass")).hexdigest()[:16] + ".json") if where else None
+
     def _pin_file(self) -> Path | None:
-        return self.pins / (hashlib.sha256(str(self.root).encode("utf-8", "surrogatepass")).hexdigest()[:16] + ".json") if self.pins else None
+        return self._folder_file(self.pins)
+
+    def read_tabs(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`GET /api/tabs`: the files that were open in this folder's window, in their order, and the one in front; a file that is gone is left out."""
+        file, kept = self._folder_file(self.tabs), self.session_tabs
+        if file is not None:
+            try:
+                kept = json.loads(file.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                kept = {}
+        if not isinstance(kept, dict) or kept.get("folder") != str(self.root) or not isinstance(kept.get("open"), list):
+            kept = {"open": []}
+        names = list(dict.fromkeys(name for name in kept["open"] if self._there(name)))
+        return 200, {"open": names, "front": kept.get("front") if kept.get("front") in names else None}
+
+    def keep_tabs(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`PUT /api/tabs {open, front}`: the files that are open now, for the next time."""
+        names, front = body.get("open"), body.get("front")
+        if not isinstance(names, list) or not all(isinstance(name, str) and name for name in names) or not (front is None or front in names):
+            raise ApiError(400, "tabs", "`open` is a list of the project's files, `front` one of them or null")
+        with self.lock:
+            self.session_tabs = {"folder": str(self.root), "open": names, "front": front}
+            file = self._folder_file(self.tabs)
+            if file is not None:
+                file.parent.mkdir(parents=True, exist_ok=True)
+                self.write_bytes(file, json.dumps(self.session_tabs, ensure_ascii=False).encode("utf-8", "surrogatepass"))
+        return 200, {"open": names, "front": front}
 
     def _pinned(self) -> str | None:
         file = self._pin_file()
@@ -980,6 +1012,8 @@ ROUTES: dict = {
     ("GET", "/api/pdf"): Core.pdf_state,
     ("PUT", "/api/pdf"): Core.pdf_save,
     ("POST", "/api/pdf"): Core.pdf_copy,
+    ("GET", "/api/tabs"): Core.read_tabs,
+    ("PUT", "/api/tabs"): Core.keep_tabs,
     ("GET", "/api/hints"): Core.read_hints,
     ("PUT", "/api/hints"): Core.see_hint,
     ("POST", "/api/render"): Core.render,

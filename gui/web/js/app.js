@@ -285,6 +285,22 @@
     renderNotice();
     reportState();
     showEnds();
+    keepTabs();
+  }
+  // The folder opens with the tabs it had (`reopenTabs`). The server remembers them, as a window's own store belongs to an address that is another one each time.
+  function keepTabs() {
+    if (S.tabsKept === undefined) return;                              // not before the last ones are back
+    const now = JSON.stringify([S.tabs, S.cur]); if (now === S.tabsKept) return;
+    S.tabsKept = now; api.keepTabs(S.tabs, S.cur).catch(() => {});       // an older server has no place for them
+  }
+  async function openLast() {
+    const last = flag("reopenTabs") ? await api.lastTabs().catch(() => null) : null;
+    await Promise.all((last?.open || []).map(async path => {
+      const kind = kindOf(path), seen = kind === "image" || kind === "pdf";
+      try { const text = seen ? "" : asText((await api.readFile(path)).text); S.files[path] = seen ? { view: kind, text, saved: text, sel: 0, original: text } : opened({ text, saved: text, sel: 0, original: text }); } catch { /* gone, or no text: it is left out */ }
+    }));
+    S.tabs = (last?.open || []).filter(path => S.files[path]);
+    return S.tabs.includes(last?.front) ? last.front : S.tabs[0];
   }
   async function save() {
     const path = S.cur, f = file(); if (f?.pdf) { if (await f.pdf.save()) toast("Saved " + path); return; }
@@ -1363,9 +1379,11 @@
     document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
     setLayout(api.store.get("layout", "split")); setView("html"); const open = api.store.get("side", true); setPanel("files"); setSide(open);          // setPanel opens the side and stores that
     showProjectStart(); tellLost();
-    const first = S.project.main || (!S.project.mainCandidates?.length && (S.project.tree.find(n => n.kind === "markdown") || S.project.tree[0])?.name);
+    const front = await openLast();
+    const first = front || S.project.main || (!S.project.mainCandidates?.length && (S.project.tree.find(n => n.kind === "markdown") || S.project.tree[0])?.name);
     const asked = new URLSearchParams(location.search).get("open");          // the Mac app opens the page on the file that was in its editor window
     if (!(asked && await window.appOpen(asked)) && first) await window.appOpen(first);
+    S.tabsKept = ""; keepTabs();
     if (!S.cur) { renderTabs(); refreshAll(); $("#liveWait").hidden = true; }
     $("#stCore").hidden = await api.live(); $("#stCore").textContent = (await api.live()) ? "core: pdfmd --serve" : "core: fixtures (prototype)";             // what the page really runs on
     if (window.NATIVE) window.NATIVE.post({ type: "ready", live: await api.live() });

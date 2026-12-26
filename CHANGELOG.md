@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.213 — 2026-12-26 — Colophon 0.5.96
+
+Pre-edit state: commit `af3430b3`.
+
+- **The studio opens a folder with the tabs it had.** Until now every opening began with the main
+  document alone, and what had been open was to be found again in the tree. The files and
+  the one in front are remembered for each folder; a file that is gone, or is no text any
+  more, is left out. A file that the window is asked to open (from an editor window, say)
+  comes on top of them and stands in front. Setting `reopenTabs` (Settings, Editor), on by
+  default.
+- The list lies with pdfmd's data (`studio/tabs/`, one file for each folder, as the pins are):
+  the page's own store belongs to its address, and that has another port each time. New:
+  `GET` and `PUT /api/tabs`. Two windows on one folder write the same list, the later one stays.
+- Tests: `tests/test_serve.py` (two folders, a file that is gone or lies outside, broken lists,
+  refused bodies, no data folder); a real server started three times with Edge on it (Markdown,
+  CSV and PDF tabs, saving in a tab that came back, a file renamed meanwhile, a file asked for),
+  the page's self-test. Not verified by hand, nor in the Mac's window.
+
 ## v3.35.212a — 2026-12-26 — Colophon 0.5.95
 
 Pre-edit state: commit `4151f55e`.

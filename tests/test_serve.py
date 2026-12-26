@@ -306,6 +306,32 @@ class Handlers(Folder):
         self.assertEqual(self.core.handle("PUT", "/api/hints", {"seen": "main-stays"})[1]["seen"], ["main-stays"], "without a file: until the server ends")
         self.assertEqual(self.get("/api/hints")[1]["seen"], ["main-stays"])
 
+    def test_the_open_files_come_back_for_each_folder(self):
+        from pdfmd_serve.commands import serve_core
+
+        self.addCleanup(os.chdir, Path.cwd())
+        first = serve_core(self.root)
+        self.assertTrue(str(first.tabs).endswith(os.path.join("studio", "tabs")))
+        data = self.root.parent / "data"
+        first.tabs = data
+        self.assertEqual(first.handle("GET", "/api/tabs"), (200, {"open": [], "front": None, "api": API_VERSION}))
+        self.assertEqual(first.handle("PUT", "/api/tabs", {"open": ["sub/n.md", "report.md"], "front": "report.md"})[0], 200)
+        again = Core(self.root, tabs=data)
+        self.assertEqual(again.handle("GET", "/api/tabs")[1]["open"], ["sub/n.md", "report.md"])
+        self.assertEqual(again.handle("GET", "/api/tabs")[1]["front"], "report.md")
+        self.assertEqual(Core(self.root / "sub", tabs=data).handle("GET", "/api/tabs")[1]["open"], [], "another folder has its own")
+        again.handle("PUT", "/api/tabs", {"open": ["ghost.md", "report.md", "../out.md", "report.md"], "front": "ghost.md"})
+        self.assertEqual({k: v for k, v in again.handle("GET", "/api/tabs")[1].items() if k != "api"}, {"open": ["report.md"], "front": None}, "what is gone or outside is left out")
+        for body in ({}, {"open": "report.md"}, {"open": [5]}, {"open": [""]}, {"open": ["report.md"], "front": "other.md"}):
+            with self.subTest(body=body):
+                self.assertEqual(again.handle("PUT", "/api/tabs", body)[1]["code"], "tabs")
+        kept = next(data.iterdir())
+        for broken in ("", "[]", "[5", '{"folder": 1}', '{"open": 3}'):
+            kept.write_text(broken, encoding="utf-8")
+            self.assertEqual(again.handle("GET", "/api/tabs")[1]["open"], [], broken)
+        self.core.handle("PUT", "/api/tabs", {"open": ["report.md"], "front": None})
+        self.assertEqual(self.get("/api/tabs")[1]["open"], ["report.md"], "without a file: until the server ends")
+
     def test_what_can_be_pinned(self):
         self.core.pins = self.root.parent / "pins"
         self.assertEqual(self.core.handle("PUT", "/api/project", {"main": "sub/n.md"})[1]["main"], "sub/n.md")

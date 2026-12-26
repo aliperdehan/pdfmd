@@ -109,6 +109,7 @@
     { key: "diskCheckMs", kind: "number", default: "2000", tab: "Editor", help: "milliseconds between checks for outside edits (0 = only check when the page gains focus)" },
     { key: "focusHint", kind: "flag", default: "1", tab: "Editor", help: "1 = entering focus mode shows a short notice that Esc leaves it (0 = no notice)" },
     { key: "focusLeaveButton", kind: "flag", default: "0", tab: "Editor", help: "1 = focus mode shows a small Leave button in the bottom-right corner (0 = nothing is drawn over the text; Esc leaves)" },
+    { key: "reopenTabs", kind: "flag", default: "1", tab: "Editor", help: "1 = a folder opens with the tabs it had the last time (0 = with its main document)" },
     { key: "mainDocument", kind: "choice", choices: ["keep", "newest"], default: "keep", tab: "Editor", help: "the main document of a folder (Build with Shift makes it) when none is pinned: keep = the one the folder was opened with stays; newest = pdfmd chooses again each time, and of equals it takes the one that was saved last" },
     { key: "pdfHighlightColors", kind: "text", default: "#ffd60a, #7ee08a, #7cc4ff, #ff9ccb", tab: "PDF", help: "the highlighter's colours, as #rrggbb with commas between them; the last one used is kept" },
     { key: "pdfPenColors", kind: "text", default: "#1d1d1f, #d92d20, #1668dc, #1b8a3a", tab: "PDF", help: "the pen's colours, written the same way" },
@@ -184,6 +185,8 @@
       versions[p] = versionOf(r, versions[p]); if (wanted[p] === chosen) delete wanted[p]; return r;
     },
     commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
+    lastTabs: () => call("GET", "/api/tabs"),                           // {open: [files], front}: what was open in this folder
+    keepTabs: (open, front) => call("PUT", "/api/tabs", { open, front }),
     hints: async () => (await call("GET", "/api/hints")).seen,
     seeHint: id => call("PUT", "/api/hints", { seen: id }),             // null: none was read
     pdfState: p => call("GET", "/api/pdf?path=" + encodeURIComponent(p)),               // {size, hash, madeFrom}: madeFrom, the Markdown file whose build replaces it
@@ -229,6 +232,7 @@
   // ---- the API: one function per planned endpoint -----------------------------------------------------------------------------
   const fixture = {
     project: () => later(F.project),                                   // GET /project
+    lastTabs: () => later({ open: [], front: null }), keepTabs: () => later({}),                         // the demo opens as it is
     hints: () => later(store.get("hints", [])),                                                       // GET /hints: the first-time explanations this person has read
     pdfState: () => later(null), savePdf: () => later(null), copyPdf: () => later(null),       // /api/pdf: the demo keeps no marks
     seeHint: id => { store.set("hints", id ? [...store.get("hints", []), id] : []); return later({}); },  // PUT /hints {seen}

@@ -16,6 +16,7 @@
     outsideMarks: ["Mark the changed lines", "A sign at the edge shows what stood there, with Put Back and Keep. Lines that both of you changed are always shown."],
     outsideWholeFilePercent: ["A file counts as rewritten above (%)", "Then no line is marked, and a notice offers the comparison."], outsideMarkOpacity: ["Ground of changed lines (%)", "0: only the sign at their edge."],
     outsideCardLines: ["Rows shown of the other version", "A longer one scrolls."], diskCheckMs: ["Look at the file every (ms)", "0: only when you come back to the window."],
+    reopenTabs: ["Open the tabs of the last time", "Otherwise a folder opens with its main document."],
     mainDocument: ["Main document of a folder", "What Build makes with Shift, when no file is pinned.", { keep: "The one it was opened with", newest: "The one saved last" }],
     encodings: ["Encodings to read", "Offered for a file that is not UTF-8. IANA names with commas between them."],
     findSeconds: ["Longest search (s)", "Then it is stopped. 0: never."], findListMost: ["Matches in the find bar's list", "All of them are counted and replaced."],
@@ -35,7 +36,7 @@
   const GROUPS = {
     PDF: [["Highlighter", ["pdfHighlightColors"]], ["Pen and eraser", ["pdfPenColors", "pdfPenWidth", "pdfEraserSize"]]],
     Colours: [["Theme", ["theme", "themeDark", "themeWindow"]]],
-    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["When another program changes the file", ["outsideMarks"]], ["Building", ["mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
+    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
   };
   const EVERYDAY = new Set(["fontSize", "tabWidth", "pdfPenWidth", "pdfEraserSize"]), RARE = new Set(["encodings", "editorKind", "lineNumberSeparator", "themeCanvas"]);
 

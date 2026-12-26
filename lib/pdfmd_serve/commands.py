@@ -187,7 +187,7 @@ def serve_core(folder: Path):
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
                 max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),
                 build_command=build_command, document_of=serve_document_of, pins=core.data_root() / "studio" / "main",
-                hints=core.data_root() / "studio" / "hints.json")
+                hints=core.data_root() / "studio" / "hints.json", tabs=core.data_root() / "studio" / "tabs")
 
 
 def page_folder() -> Path:

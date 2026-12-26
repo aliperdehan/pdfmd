@@ -72,6 +72,7 @@ only in-project UTF-8 files outside the API's private folders. The chooser
 sends `PUT /api/project` with `{"main":"name.md"}`, as the pin in the files list and "Pin as the Main Document" do:
 any readable Markdown file of the project is taken and remembered for the folder in pdfmd's data folder (`studio/main/`); null takes the
 pin away. Without a pin the main document stays the one the folder was opened with (setting `mainDocument`).
+A folder opens with the tabs it had (setting `reopenTabs`; `GET` and `PUT /api/tabs`, kept by the server in pdfmd's data folder).
 A line above the text explains what is not obvious once to each person (`HINTS` in `js/app.js`); `GET` and `PUT /api/hints` remember which
 were read, in `studio/hints.json` of the same folder. Bare pdfmd uses its ranking as usual.
 
