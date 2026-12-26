@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.216d — 2026-12-26 — Colophon 0.5.107
+
+Pre-edit state: commit `a460a014`.
+
+- **The text has the keyboard again after a file picker on Windows.** Windows brings the window to
+  the front before it lets it be used again, so the page could not take the keys, and WPF believed
+  that it had them; one had to click first. The window now hands them over when it is usable.
+- Checks, run on the Windows PC: `--selftest` 38 of 38, `--smoke` 56 of 56; by hand Insert Image
+  and Insert Table with files from another drive, from the menu and by the keys. Not tried there:
+  Link the File, an Excel file, and Table from the menu.
+
 ## v3.35.216c — 2026-12-26 — Colophon 0.5.106
 
 Pre-edit state: commit `0c1d513a`.
