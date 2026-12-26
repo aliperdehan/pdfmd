@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.219b — 2026-12-26
+
+Pre-edit state: commit `393d6ec6`.
+
+- `test_mac_filetypes` imports the isolation helper like every other test module, and
+  `scripts/build_file_icons.py` names its encoding and no longer imports `re`: rules of the
+  repository that `test_isolation`, `test_encoding_guard` and the lint run on GitHub check, and that
+  were not run before 3.35.216e. The script still draws the same icons.
+- `test_backup_keep`: two copies of one second got the same file time on Windows, so their order was
+  chance. The test now sets the times; in use the source's own time tells them apart.
+- Failed on GitHub for another reason, a font server that answered 503: `install-tools` on Windows
+  and Linux.
+
 ## v3.35.219a — 2026-12-26 — Colophon 0.5.111
 
 Pre-edit state: commit `0fe36458`.

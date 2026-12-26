@@ -4,7 +4,7 @@
 It needs fontTools and Inter ExtraBold (OFL); letters are outlined, so the SVGs need no font. Two drawings for each type: NAME.svg for 64 pixels and up,
 NAME-small.svg below. The sheet behind says what a file is for, the mark on the page what one sees in it (docs/design/colophon.md, "File icons").
 The .icns files beside the svg folder are made from PNGs of these by `iconutil -c icns NAME.iconset`."""
-import re, sys, math, os, glob
+import sys, math, os, glob
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -114,5 +114,5 @@ def svg(name,small):
 if __name__=='__main__':
     out=sys.argv[1]; os.makedirs(out,exist_ok=True)
     for n in ICONS:
-        for s in(False,True): open(f'{out}/{n}{"-small" if s else ""}.svg','w').write(svg(n,s))
+        for s in(False,True): open(f'{out}/{n}{"-small" if s else ""}.svg','w',encoding='utf-8').write(svg(n,s))
     print(len(ICONS),'icons')

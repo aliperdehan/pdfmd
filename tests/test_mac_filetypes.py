@@ -1,8 +1,12 @@
 """What Colophon tells macOS about the files it opens (gui/mac/Resources/Info.plist)."""
 import plistlib
 import re
+import sys
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 RESOURCES = ROOT / "gui" / "mac" / "Resources"

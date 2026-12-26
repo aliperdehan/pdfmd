@@ -72,12 +72,13 @@ class Keep(unittest.TestCase):
                                       ("Makefile", "Makefile.20261105-100000.bak", "Makefile.20261105-100000-2.bak")):
             with self.subTest(source=source), tempfile.TemporaryDirectory() as tmp:
                 folder, path = Path(tmp), Path(tmp) / source
-                for want in (first, second):
+                for number, want in enumerate((first, second)):
                     with mock.patch("pdfmd_history.record.datetime") as clock:
                         clock.now.return_value = taken
                         target = pdfmd.backup_target(folder, pdfmd.backup_template("typed"), path, options={})
                     self.assertEqual(target.name, want)
                     target.write_text(want, encoding="utf-8")
+                    os.utime(target, (taken.timestamp() + number,) * 2)      # copies of one second are told apart by the source's own time
                 every, plain = pdfmd.backup_snapshots(folder, path, pdfmd.backup_template("compact"))
                 self.assertEqual(([one.name for one in every], len(plain)), ([first, second], 2), "read whatever the format is now")
 
