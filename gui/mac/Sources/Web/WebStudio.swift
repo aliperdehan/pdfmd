@@ -69,6 +69,26 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         return (try? JSONSerialization.data(withJSONObject: keys, options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
     }
 
+    /// What the page keeps between windows: its settings, its layout, whether its side panel is open (`studioPage`: name -> JSON). A window's own browser store
+    /// begins empty, and belongs to an address whose port is another one each time.
+    enum Kept {
+        static let key = "studioPage", longest = 10_000
+        static var values: [String: String] { Settings.store.dictionary(forKey: key) as? [String: String] ?? [:] }
+        /// For the page's start: `{name: value, …}`.
+        static var script: String { "{" + values.sorted { $0.key < $1.key }.map { "\(JSONEncoder.quoted($0.key)): \($0.value)" }.joined(separator: ", ") + "}" }
+
+        /// A change that the page tells of; `value` is JSON, nil = back to the default. False: not one of the names, or no JSON.
+        @discardableResult static func put(_ name: String, _ value: String?) -> Bool {
+            guard name.range(of: "^(set\\.[A-Za-z.]{1,60}|layout|side)$", options: .regularExpression) != nil else { return false }
+            if let value, value.utf8.count > longest || (try? JSONSerialization.jsonObject(with: Data(value.utf8), options: .fragmentsAllowed)) == nil { return false }
+            var now = values
+            guard now[name] != value else { return true }
+            now[name] = value
+            Settings.store.set(now, forKey: key)
+            return true
+        }
+    }
+
     private static func makeWeb(project: Bool) -> WKWebView {
         let config = WKWebViewConfiguration()
         if project || Settings.checking { config.websiteDataStore = .nonPersistent() }
@@ -79,7 +99,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             }
         }
         // the page's own row of menus is not needed: the menu bar has them (`pageCommand`)
-        config.userContentController.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys()); window.__colophonColours = \(Palette.forPage())", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys()); window.__colophonColours = \(Palette.forPage()); window.__colophonKept = \(Kept.script)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         return WKWebView(frame: .zero, configuration: config)
     }
 
@@ -377,6 +397,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             return
         }
         guard message.webView === web else { return }
+        if m["type"] as? String == "keep" { if let name = m["key"] as? String { Kept.put(name, m["value"] as? String) }; return }
         messages.append(m)
         if m["type"] as? String == "state" {
             updateState(m)
