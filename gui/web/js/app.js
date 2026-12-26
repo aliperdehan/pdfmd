@@ -227,9 +227,9 @@
       toast(e.message);
     }
   }
-  // The main document can be pinned: any Markdown file of the folder, remembered for the folder. A second time on the pinned one takes the pin away.
+  // The main document can be pinned: any document of the folder, remembered for the folder. A second time on the pinned one takes the pin away.
   async function pinMain(path = S.cur) {
-    if (!path || !isDocument(path)) { toast("Open a Markdown file first"); return; }
+    if (!path || !isDocument(path)) { toast("Open a document first: " + DOCUMENTS); return; }
     const off = S.project.mainPinned && S.project.main === path;
     try { S.project = await api.chooseMain(off ? null : path); } catch (e) { toast(e.message); return; }
     toast(off ? "No pin: the main document is " + (S.project.main || "not chosen") : path + " is the main document of this folder"); showMain();
@@ -327,7 +327,7 @@
         if (f.lost) return no(path + LOST[f.lost] + ".");
         if (f.conflict || unseen(path, seen)) return false;
         text = path === S.cur ? S.editor.getText() : f.text;
-        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; delete f.unsure; mainStays(path); return true; } catch (e) {
+        try { await api.writeFile(path, text); f.saved = text; delete f.unsaved; delete f.unsure; mainStays(path); if (/\.tex$/i.test(path)) buildHint(); return true; } catch (e) {
           const version = JSON.stringify(api.fileVersion(path));
           if (!e.status) f.unsure = [...f.unsure || [], text];
           if (e.status === 409 || e.status === 404) await checkFileDisk(path, f, true);
@@ -474,7 +474,7 @@
       const rows = csvRows(text), table = el("table", { className: "csvview" });
       rows.forEach((r, i) => table.append(el("tr", {}, ...r.map(c => el(i === 0 ? "th" : "td", {}, c)))));
       live.textContent = ""; live.append(el("p", { className: "dim small" }, rows.length + " rows"), table);
-    } else { live.textContent = ""; live.append(el("p", { className: "dim" }, "No preview for this kind of file.")); }
+    } else { live.textContent = ""; live.append(el("p", { className: "dim" }, isDocument(S.cur) ? "No live view of this kind of file: Build shows it as a PDF." : "No preview for this kind of file.")); }
     S.renderedFor = S.cur; S.lastHtml = live.innerHTML;
   }
   let asked = 0, drawn = 0;                       // live views asked for, and the newest that is on the screen
@@ -639,7 +639,7 @@
     return name === source ? base + "." + f.id.replace(/[^A-Za-z0-9]+/g, "-") + "." + f.extension : name;
   }
   function exportDialog(f) {
-    const source = buildTarget(false), d = $("#dialog"); if (!source) { toast("Nothing to export: open a Markdown file"); return; }
+    const source = buildTarget(false), d = $("#dialog"); if (!source) { toast("Nothing to export: open a document (" + DOCUMENTS + ")"); return; }
     const name = el("input", { type: "text", id: "exportName", value: outName(f, source), spellcheck: false }), cmd = el("pre", { className: "cmd" }), said = el("div", { id: "exportSays", className: "err", role: "alert" });
     const go = el("button", { className: "btn primary", id: "exportGo", textContent: "Export", onclick: () => start() }), close = el("button", { className: "btn", textContent: "Cancel", onclick: () => d.close() });
     const show = () => { cmd.textContent = `pdfmd ${source} ${f.pdfmd.join(" ")} -o ${name.value}`; go.textContent = "Export"; said.textContent = ""; go.disabled = !name.value.trim(); };
@@ -692,7 +692,12 @@
   // Build makes the file that is open, a part of a longer document too. With Shift it makes the whole document: the one the part belongs to, else the
   // main file. Where the open file is no document (a bibliography, metadata) both make the main file.
   // A file that the list lacks is judged by its name: it is newer than the list, or the list of a large folder was cut short.
-  const isDocument = path => { const n = S.project.tree.find(n => n.name === path); return n ? n.kind === "markdown" : /\.(md|markdown)$/i.test(path || ""); };
+  // LaTeX without a \documentclass or a document environment is a chapter or a preamble of another file, which is built instead (the server's `is_document` has the same rule).
+  const DOCUMENTS = "Markdown, Typst, or LaTeX with \\documentclass";
+  const isDocument = path => {
+    const n = S.project.tree.find(n => n.name === path), kind = n ? n.kind : (/\.(?:(md|markdown)|(typ)|(tex))$/i.exec(path || "") || []).slice(1).map((m, i) => m && ["markdown", "typst", "tex"][i]).find(Boolean);
+    return kind === "markdown" || kind === "typst" || kind === "tex" && /^[^%\n]*\\(?:document(?:class|style)\b|begin\s*\{document\})/m.test(S.files[path]?.saved || "");
+  };
   // Which document a part belongs to only pdfmd knows (a folder can hold two): asked when a file is opened, for the words, and again at the build.
   async function learnWhole(path) {
     const f = S.files[path]; if (!f || !isDocument(path)) return;
@@ -704,14 +709,14 @@
     renderHint();
     const one = buildTarget(false), all = buildTarget(true);
     $("#buildBtn").disabled = $("#buildFirst").disabled = !S.building && !one;
-    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
+    $("#buildBtn").title = S.building ? "" : !one ? "Build: open a document first (" + DOCUMENTS + ")" : `Build ${one} (${keyLabel("file.build")})` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
   }
   // A build or an export runs, or has ended. A window is told (`building` in its state): it asks before it closes over one.
   function busy(on) { S.building = on; if (!on) S.exporting = S.stoppable = false; reportState(); }
   async function runBuild(whole = false) {
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
     busy(true); if (whole) await learnWhole(S.cur);                // from here a second press is no second build
-    const target = buildTarget(whole); if (!target) { busy(false); toast("Nothing to build: open a Markdown file"); return; }
+    const target = buildTarget(whole); if (!target) { busy(false); toast("Nothing to build: open a document (" + DOCUMENTS + ")"); return; }
     const left = await unsaved(); if (left) { busy(false); toast("Not built: " + left); return; }
     S.stoppable = await api.stoppable();
     const log = $("#log"), edits = S.edits; log.textContent = ""; showLog(); $("#buildBtn").textContent = S.stoppable ? "Stop" : "Building…"; $("#stBuild").textContent = "building " + target + "…"; buildHint();

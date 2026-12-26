@@ -255,6 +255,12 @@ def kind_of(name: str) -> str:
     return KINDS.get(os.path.splitext(name)[1].lower(), "other")
 
 
+def is_document(path: Path) -> bool:
+    """A file that is built itself: Markdown, Typst, and LaTeX with a \\documentclass or a document environment (else it is a chapter or a preamble of another file)."""
+    kind = kind_of(path.name)
+    return kind in ("markdown", "typst") or kind == "tex" and re.search(rb"^[^%\r\n]*\\(?:document(?:class|style)\b|begin\s*\{document\})", path.read_bytes(), re.M) is not None
+
+
 def strip_wrappers(html: str) -> str:
     """Pandoc's `sourcepos` wraps every word in a span of its own; the blocks keep their position, the word wrappers go. A wrapper is
     marked `data-wrapper="1"`; an older Pandoc (3.1.3) does not mark it, and there it is the span whose only attribute is its position."""
@@ -540,19 +546,19 @@ class Core:
                      "tree": tree, **({"treeTruncated": self.max_files} if cut else {})}
 
     def choose_main(self, query: dict, body: dict) -> tuple[int, dict]:
-        """`PUT /api/project {main}` pins a Markdown file of the project as its main document; null takes the pin away, and pdfmd's rule chooses anew."""
+        """`PUT /api/project {main}` pins a document of the project (`is_document`) as its main one; null takes the pin away, and pdfmd's rule chooses anew."""
         name = body.get("main")
         if "main" not in body or not (name is None or isinstance(name, str) and name):
-            raise ApiError(400, "main", "`main` is a Markdown file of the project, or null")
+            raise ApiError(400, "main", "`main` is a document of the project, or null")
         with self.lock:
             if name is not None:
                 try:
                     path, name = self.resolve(name)
-                    fits = path.is_file() and kind_of(name) == "markdown" and is_utf8(path.read_bytes())
+                    fits = path.is_file() and is_document(path) and is_utf8(path.read_bytes())
                 except (ApiError, OSError):
                     fits = False
                 if not fits:
-                    raise ApiError(400, "main", "the main document must be a readable Markdown file of this project")
+                    raise ApiError(400, "main", "the main document must be a Markdown or Typst file of this project, or a LaTeX file with a \\documentclass, in UTF-8")
             self._pin(name)
             self.opened_main = name
             return self.project(query, body)

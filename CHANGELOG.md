@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.214 — 2026-12-26 — Colophon 0.5.97
+
+Pre-edit state: commit `c0440ce8`.
+
+- **The studio builds a LaTeX or Typst file that is open.** Build made the folder's main Markdown
+  document instead, as only Markdown counted as a document. A `.typ` is built itself now, and a
+  `.tex` with a `\documentclass` or a document environment. Any other `.tex` is a chapter or a
+  preamble, and Build goes on making the main document while it is open. With Shift the whole
+  document is made, as before.
+- **They can be pinned as the main document**, so with `main.tex` pinned Build makes the paper
+  from every chapter. `PUT /api/project` accepts them by the same rule (`is_document`), and
+  `madeFrom` of `GET /api/pdf` names them, so that marks in such a PDF are known to be lost with
+  the next build. Without a pin the main document is still chosen among Markdown files only.
+- The live view of such a file says that Build shows it as a PDF.
+- Tests: `tests/test_serve.py`, `tests/test_web.py` (a class in a comment, the old
+  `\documentstyle`, a document environment alone, a chapter, an empty file); a real server with
+  Edge: a paper, its chapter, a preamble, a Typst file and a report built one after another, then
+  the paper pinned. Not verified: other LaTeX file endings (`.ltx`), which stay plain text.
+
 ## v3.35.213 — 2026-12-26 — Colophon 0.5.96
 
 Pre-edit state: commit `af3430b3`.

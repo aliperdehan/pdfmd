@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.96; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.97; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has not worked in it yet: nothing new is built before they have tried it (2026-12-26). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -256,7 +256,7 @@ Partly built (3.35.202, Colophon 0.5.59; the first-time line in 3.35.205, Coloph
 - Colophon keeps the main document it opened the folder with, until the person chooses another one. A new file or a save changes nothing.
   A bare `pdfmd` in a folder without a pin goes on taking the newest of equals. An empty file is to be passed over with a note (agreed; not built).
 - The setting `mainDocument`: `keep` (default), or `newest` (pdfmd's rule is asked again each time, as before).
-- Any readable Markdown file of the folder can be pinned: with the pin at its row in Files, or "Pin as the Main Document" in File and beside Build
+- Any readable document of the folder (Markdown, Typst, LaTeX with a `\documentclass`) can be pinned: with the pin at its row in Files, or "Pin as the Main Document" in File and beside Build
   for the open file. A second time takes the pin away, and pdfmd's rule chooses anew. The pin stands above the setting and is remembered
   after Colophon is closed, in pdfmd's data folder (`studio/main/`, one file for each folder), never in the folder itself. When the pinned file is
   gone, the page says so once and the next one holds; when it comes back, it is the main document again.
@@ -434,7 +434,8 @@ Small and clear, first:
   a file in pdfmd's data folder (`studio/tabs/`; `GET` and `PUT /api/tabs`), because a page's own store belongs to an address that is another one each time.
 - The studio knows only the PDF it has built itself. It is to take the one beside the text, as the Mac's text window does (`printable`), for the PDF view and for Print PDF…, and to
   say when it is older than the text. Without any PDF, Print offers to build one and print it; the live view is not printed, it has no pages.
-- A `.tex` or `.typ` that is open is built itself ("Previews for other text formats").
+- Built (3.35.214, Colophon 0.5.97): a `.tex` or `.typ` that is open is built itself and can be pinned (`is_document` in `lib/pdfmd_serve/core.py`, the same rule in `app.js`). LaTeX
+  without a `\documentclass` or a document environment is a chapter or a preamble: Build makes the main document then, so with `main.tex` pinned it does from every chapter.
 - The right-click menu of the Mac's PDF window has PDFKit's four layouts; it gets the five of View > Page Layout, "One beside the other" among them.
 - In the studio the result does not follow the text; in the Mac's text window it does (`follow` in `app.js`, only for the native window). Agreed: both sides scroll
   together, the one under the pointer leads, and View turns it off. A double click in the result already goes to the line in the text, a single click only selects.
@@ -816,8 +817,7 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
   View, never the default (the author keeps source and result apart). In the page first, where CodeMirror can draw over the text; it needs a design of its own.
 
 ### Previews for other text formats
-Not built. Tried on 2026-12-26: `pdfmd x.tex` and `pdfmd x.typ` make their PDF, but the studio's Build makes the folder's main Markdown file while one of them is open
-(`isDocument` in `app.js` knows Markdown only), and their live view says "No preview". For them the result is the PDF, built again after a save. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by
+Not built. The studio builds an open `.tex` or `.typ` (3.35.214); its live view says that Build shows it as a PDF. Wanted for them: the PDF built again after a save. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by
 file extension, by `--from` or by a YAML key. Pandoc reads a small rst file to HTML in 0.09 s, so the live view can
 follow. Also a later note: `.tex`, `.typ` and HTML as editable kinds with a render. Today the page previews Markdown, CSV
 and pictures or PDFs, and says "No preview" for the rest.

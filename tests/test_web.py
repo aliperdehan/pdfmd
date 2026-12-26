@@ -338,7 +338,10 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
   assert.equal(asked.length, before + 1, "two quick presses are one build");
   await press(null); await press("refs.bib");
   assert.equal(asked.length, before + 1, "nothing to build");
-  assert.match(document.querySelector("#toast").textContent, /Markdown file/);
+  assert.match(document.querySelector("#toast").textContent, /open a document \(Markdown, Typst/);
+  S.project.main = "report.md"; S.project.tree.push(...["main.tex", "intro.tex", "note.typ"].map(name => ({name, kind: name.endsWith("typ") ? "typst" : "tex"})));
+  for (const [name, saved] of [["main.tex", "% x\n\\documentclass{article}\n"], ["intro.tex", "% \\documentclass{x}\nText\n"], ["note.typ", ""], ["new.tex", " \\documentclass{a}"], ["split.tex", "\\input{c}\n\\begin{document}"]]) S.files[name] = {text: saved, saved, original: saved};
+  assert.deepEqual([await press("main.tex"), await press("main.tex", true), await press("intro.tex"), await press("note.typ"), await press("new.tex"), await press("split.tex")], ["main.tex", "report.md", "report.md", "note.typ", "new.tex", "split.tex"], "LaTeX with a class and Typst are built themselves");
   assert.equal(S.building, false);
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')

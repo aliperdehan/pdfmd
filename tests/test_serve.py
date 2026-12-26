@@ -340,6 +340,15 @@ class Handlers(Folder):
             with self.subTest(body=body):
                 status, answer = self.core.handle("PUT", "/api/project", body)
                 self.assertEqual((status, answer["code"]), (400, "main"))
+        for name, text, fits in (("main.tex", "% a paper\n\\documentclass{article}\n", True), ("old.tex", "\\documentstyle{article}", True), ("note.typ", "= T\n", True), ("split.tex", "\\input{class}\n\\begin {document}\n", True),
+                                 ("intro.tex", "% \\documentclass{x}\nText\n", False), ("empty.tex", "", False)):
+            with self.subTest(name=name):
+                (self.root / name).write_text(text, encoding="utf-8")
+                (self.root / name).with_suffix(".pdf").write_bytes(b"%PDF-1.4\n%%EOF")
+                answer = self.core.handle("PUT", "/api/project", {"main": name})[1]
+                self.assertEqual(answer.get("main") == name and answer["mainPinned"], fits)
+                self.assertEqual(self.get("/api/pdf?path=" + name.rsplit(".", 1)[0] + ".pdf")[1]["madeFrom"], name if fits else None)
+        self.core.handle("PUT", "/api/project", {"main": "report.md"})
         file = next((self.root.parent / "pins").iterdir())
         for broken in ("", "[]", '{"main": 5}', '{"folder": "/elsewhere", "main": "sub/n.md"}'):
             file.write_text(broken, encoding="utf-8")
