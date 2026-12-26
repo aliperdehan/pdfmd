@@ -57,7 +57,7 @@ def _free(folder: Path, pattern: str, document: str, name: str) -> Path:
 
 def attach(studio, query: dict, body: dict) -> tuple[int, dict]:
     """`{document, kind, name, data, folder, pattern}`: `data` is base64, `folder` stands beside the document, `pattern` names a copy. Or `path`, a file of the
-    project, instead of the last four. `look: true` writes nothing: the answer says what would be done, so that a window can warn before a copy."""
+    project, instead of the last four. `home` in the answer is the folder that links are read from. `look: true` writes nothing: the answer says what would be done, so that a window can warn before a copy."""
     document, shown = studio.resolve(body.get("document"))
     kind, own, look = body.get("kind"), body.get("path"), body.get("look") is True
     name = _text(body, "name" if own is None else "path").replace("\\", "/").rsplit("/", 1)[-1]
@@ -73,7 +73,7 @@ def attach(studio, query: dict, body: dict) -> tuple[int, dict]:
             raise ApiError(404, "no_file", f"{own} is not a file of this project")
         with studio.lock:
             home = (studio.document_of(document) or document).parent
-        return 200, {"path": own, "link": Path(os.path.relpath(path, home)).as_posix(), "copied": False}
+        return 200, {"path": own, "link": Path(os.path.relpath(path, home)).as_posix(), "home": Path(os.path.relpath(home, studio.root)).as_posix(), "copied": False}
     try:
         data = base64.b64decode(_text(body, "data"), validate=True)
     except (binascii.Error, ValueError):
@@ -89,4 +89,5 @@ def attach(studio, query: dict, body: dict) -> tuple[int, dict]:
             if not look:
                 folder.mkdir(parents=True, exist_ok=True)
                 studio.write_bytes(path, data)
-    return 201 if copied and not look else 200, {"path": path.relative_to(studio.root).as_posix(), "link": Path(os.path.relpath(path, home)).as_posix(), "copied": copied}
+    return 201 if copied and not look else 200, {"path": path.relative_to(studio.root).as_posix(), "link": Path(os.path.relpath(path, home)).as_posix(),
+                                                    "home": Path(os.path.relpath(home, studio.root)).as_posix(), "copied": copied}

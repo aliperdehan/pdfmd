@@ -111,6 +111,7 @@ class Handlers(Folder):
         part = Core(root, document_of=lambda path: root / "report.md" if path.parent.name == "sub" else None)
         self.assertEqual(attach(part, document="sub/p.md", data=two, name="q.png")[1], ("images/p-1.png", "images/p-1.png", True), "a part's pictures are read from its document's folder")
         self.assertEqual(attach(part, document="sub/p.md", path="figs/Pot 1.png", data=None, name=None), (200, ("figs/Pot 1.png", "figs/Pot 1.png", False)), "a window knows the place")
+        self.assertEqual([core.handle("POST", "/api/attach", {"document": "sub/p.md", "kind": "image", "path": "figs/Pot 1.png"})[1]["home"] for core in (core, part)], ["sub", "."], "the folder that links are read from")
         for more, code in (({"path": "../x.png"}, "outside"), ({"path": "figs/none.png"}, "no_file"), ({"path": "report.md"}, "not_attachable"), ({"folder": "../../out"}, "outside"), ({"folder": ".git"}, "outside"), ({"name": "run.command"}, "not_attachable"), ({"data": "%%"}, "body"),
                            ({"kind": "program"}, "body"), ({"document": "ghost.md"}, "no_file"), ({"pattern": ""}, "body")):
             with self.subTest(more=more):

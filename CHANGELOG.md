@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.221 — 2026-12-26 — Colophon 0.5.116
+
+Pre-edit state: commit `7a308a43`.
+
+- **Insert Table, From a File… on the Mac: Link the Original (Not Recommended)**, beside
+  Copy and Link and Put It In as Text. A copy never sees later changes to the original;
+  now the original itself can stand in the text (`../elsewhere/m.csv`). The app first runs
+  `pdfmd --trust-file` (3.35.220) for this file and this document. When pdfmd refuses, or
+  is too old to know the option, the app says so and the text stays as it was.
+- `POST /api/attach` answers with `home`, the folder that links are read from (for a part
+  that of its document).
+- The studio's page has no such button: a page never learns where a chosen file lies, and
+  the server takes no such place from one. The Windows shell does not have it yet
+  (TODO.md).
+- Tests: `--smoke-insert` (the link, pdfmd's list in a scratch data folder, no copy, a
+  refusal), `test_serve` (`home`). The question with its four buttons was not looked at on
+  the screen.
+
 ## v3.35.220 — 2026-12-26 — a table file for one document
 
 Pre-edit state: commit `b91391de`.

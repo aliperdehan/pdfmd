@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.115; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.116; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -455,9 +455,10 @@ Inserting:
 - Built (3.35.217, Colophon 0.5.109): before a table's file from outside the project is copied, a question says that later changes to the original will not reach the document
   (Copy and Link, Put It In as Text, Cancel). `look: true` in `/api/attach` tells the window what would be done, without writing.
 - Proposed, not agreed: `::: {.tsv file="…"}` as a second name of `.csv`, which reads tabs already. Today `.tsv` gives no table and no warning.
-- Agreed (26 December 2026), not built: beside it, marked as not recommended, a button that links the original itself. pdfmd refuses a table's file outside the document's folder (`csv-path-refused`,
-  so that a stranger's document cannot read one's files), and a page never learns where a chosen file lies; only a shell's own panel does. The person's choice in the system's
-  panel allows this one file for this one document, kept beside Colophon's pins in pdfmd's data folder, where a bare `pdfmd` reads it too; never in the document.
+- Built (3.35.221, Colophon 0.5.116; the Mac): beside it Link the Original (Not Recommended). pdfmd refuses a table's file outside the document's folder (`csv-path-refused`,
+  so that a stranger's document cannot read one's files). The app runs `pdfmd --trust-file FILE DOCUMENT` first, which allows this one file for this one document (security.md), and only when
+  that worked puts the link in, `../elsewhere/m.csv`. The studio's page has no such button: a page never learns where a chosen file lies, and its server has no address that takes one. There the
+  command itself does it. Not built: the button in the Windows shell, whose panel knows the place too.
 - Citation offers the entries of the document's bibliography while a key is typed, by key, author and title. Later.
 Larger:
 - Agreed (26 December 2026; its look may still change): one row at the top of the studio, not two: the sidebar button, the tabs, Insert, Build and the result button in it, Live and PDF in the head of the result. On the Mac it is the window's title

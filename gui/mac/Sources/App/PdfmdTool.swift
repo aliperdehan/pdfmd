@@ -224,10 +224,21 @@ enum PdfmdTool {
         return lines[(start + 1)..<end].joined(separator: "\n")
     }
 
-    static func run(_ script: String, command: String, interactive: Bool, timeout: Double) -> String {
+    /// One short command of pdfmd's own, such as `--trust-file FILE DOCUMENT`: whether it did it, and what it said. Not on the main thread.
+    static func tell(_ option: String, _ arguments: [String]) -> (done: Bool, said: String) {
+        guard let command = cachedResolve().best?.command else { return (false, "pdfmd was not found (name its command in Settings, General)") }
+        let marker = "colophon-\(UUID().uuidString)"
+        let out = run("print -r -- \(marker)-begin; eval \"$PDFMD_CMD \(option) \\\"\\$@\\\"\" 2>&1; print -r -- \"\(marker)-end $?\"", command: command, interactive: true,
+                      timeout: Settings.number("toolDiscoveryTimeout"), arguments: arguments)
+        guard let start = out.range(of: marker + "-begin\n"), let end = out.range(of: marker + "-end ", range: start.upperBound..<out.endIndex) else { return (false, "pdfmd did not answer") }
+        let said = out[start.upperBound..<end.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+        return (out[end.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines) == "0", said)
+    }
+
+    static func run(_ script: String, command: String, interactive: Bool, timeout: Double, arguments: [String] = []) -> String {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        p.arguments = [interactive ? "-lic" : "-lc", script]
+        p.arguments = [interactive ? "-lic" : "-lc", script] + (arguments.isEmpty ? [] : ["pdfmd"] + arguments)
         var env = ProcessInfo.processInfo.environment
         env["PDFMD_CMD"] = command
         p.environment = env

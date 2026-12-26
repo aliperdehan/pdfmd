@@ -31,6 +31,21 @@ enum Attach {
         "A copy, \(copy), is linked and read again at every build. Later changes to the original will not reach the document: change the copy, or move \(name) into the project first."
     }
 
+    /// Said after it, beside the button that links the original after all. Only here: a page never learns where a chosen file lies.
+    static let originalWarning = " The original can be linked too, but then the document builds only on this computer, and no longer once either file is moved."
+
+    /// The way from one folder to a file, both by their real places: `../elsewhere/m.csv`.
+    static func way(from folder: URL, to file: URL) -> String {
+        let a = real(folder).split(separator: "/"), b = real(file).split(separator: "/"), same = zip(a, b).prefix { $0 == $1 }.count
+        return ([String](repeating: "..", count: a.count - same) + b.dropFirst(same).map(String.init)).joined(separator: "/")
+    }
+    /// Foundation's own `resolvingSymlinksInPath` leaves `/private` out, and the way would be a step short.
+    static func real(_ url: URL) -> String {
+        guard let c = realpath(url.path, nil) else { return url.path }
+        defer { free(c) }
+        return String(cString: c)
+    }
+
     static func linked(_ link: String) -> Insert.Command {
         Insert.Command(text: "::: {.csv file=\"\(link.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\"}\n:::¦", block: true)
     }
@@ -133,16 +148,33 @@ final class Attacher {
                 (rows, size) = (all, "\(all.count) \(all.count == 1 ? "row" : "rows"), \(columns) \(columns == 1 ? "column" : "columns"). ")
             }
             let link = { self.attach(picked, kind: "table", to: file, folder: "tableFolder", pattern: "tableName") { self.put(Attach.linked($0)) } }
-            let offer = { (title: String, text: String, button: String) in
-                self.ask(title, size + text + (rows == nil ? "" : " As text the table stands in the document."), [button] + (rows == nil ? [] : ["Put It In as Text"]) + ["Cancel"]) {
-                    if $0 == 0 { link() } else if $0 == 1, let rows { self.put(Attach.filled(rows)) }
+            let offer = { (title: String, text: String, button: String, original: (() -> Void)?) in
+                var ways: [(String, () -> Void)] = [(button, link)]
+                if let rows { ways.append(("Put It In as Text", { self.put(Attach.filled(rows)) })) }
+                if let original { ways.append(("Link the Original (Not Recommended)", original)) }
+                self.ask(title, size + text + (rows == nil ? "" : " As text the table stands in the document.") + (original == nil ? "" : Attach.originalWarning), ways.map(\.0) + ["Cancel"]) {
+                    if ways.indices.contains($0) { ways[$0].1() }
                 }
             }
             // first only a look: a file from elsewhere is copied, and what is changed in it later never reaches the document
             self.send(picked, kind: "table", to: file, folder: "tableFolder", pattern: "tableName", look: true) { answer in
                 if answer["copied"] as? Bool == true, let copy = answer["path"] as? String {
-                    offer("\(picked.lastPathComponent) is not in this project", Attach.copyWarning(picked.lastPathComponent, copy), "Copy and Link")
-                } else if rows != nil { offer(picked.lastPathComponent, "A linked file is read again at every build.", "Link the File") } else { link() }
+                    offer("\(picked.lastPathComponent) is not in this project", Attach.copyWarning(picked.lastPathComponent, copy), "Copy and Link", (answer["home"] as? String).map { home in
+                        { self.original(picked, to: file, home: StudioServer.projectFolder(of: file).appendingPathComponent(home)) }
+                    })
+                } else if rows != nil { offer(picked.lastPathComponent, "A linked file is read again at every build.", "Link the File", nil) } else { link() }
+            }
+        }
+    }
+
+    /// The original itself: pdfmd refuses a file outside the document's folder unless this person allowed it for this document, which is what this does. Only then the text names it.
+    private func original(_ picked: URL, to file: URL, home: URL) {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let answer = PdfmdTool.tell("--trust-file", [Attach.real(picked), Attach.real(file)])
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if answer.done { self.put(Attach.linked(Attach.way(from: home, to: picked))) }
+                else { self.say("\(picked.lastPathComponent) was not linked.", answer.said.split(whereSeparator: \.isNewline).last.map(String.init) ?? "pdfmd gave no reason. It has to be 3.35.220 or newer.") }
             }
         }
     }

@@ -157,6 +157,8 @@ settings `sidebarShown`, `sidebarWidth`, `sidebarFilesPercent` (and `studioPaneW
 **Insert and Format** (their menus, their keys, the bar's plus) work in the text as in the studio: bold, italic, code, links, citations, maths and comments go
 around the selection and come off again; a table, a calculation, a div or a page break gets lines of its own; a list mark goes before every selected line.
 The same command again at once takes out what it put in, and one Undo takes a command back.
+A table's file from outside the project is copied beside the text, after a question. Link the Original (Not Recommended) in that question lets this document read the file
+where it is (`pdfmd --trust-file FILE DOCUMENT`, 3.35.220 or newer); `pdfmd --untrust FILE` takes that back and `pdfmd --show-config` lists what is allowed.
 
 **The result beside the text.** The bar's right button or View > Show Result (⌥⌘P) puts a pane beside the text of an editor window. A switch at its
 top chooses *Live* or *PDF* (View > Result as Live View / PDF).

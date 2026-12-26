@@ -177,7 +177,7 @@ enum InsertSmoke {
         press("insert.image", c)
         check("one from elsewhere is copied beside the text", wait { tv.string == "the pot![](images/doc-1.png)\n" } && fm.contentsEqual(atPath: outside.path, andPath: project.appendingPathComponent("images/doc-1.png").path), "\(tv.string) \(asked)")
         let copy = project.appendingPathComponent("tables/m.csv").path, was = tv.string
-        a.chosen = { csv }; a.answer = { asked.append($0); return 2 }
+        a.chosen = { csv }; a.answer = { asked.append($0); return 3 }
         press("insert.table", c); a.sheet?.takeFile()
         check("a table's file from elsewhere: it says so first", wait { asked.last == "m.csv is not in this project" }, "\(asked)")
         check("... cancelled, nothing is copied or put in", !fm.fileExists(atPath: copy) && tv.string == was, tv.string)
@@ -199,6 +199,23 @@ enum InsertSmoke {
             check("a CSV \(button == 0 ? "is linked" : "stands there as text")", wait { tv.string.contains(want) }, "\(tv.string) \(asked)")
             check("... \(button == 0 ? "after a warning, as a copy" : "without one, the project has it now")", asked.last == (button == 0 ? "m.csv is not in this project" : "m.csv") && fm.contentsEqual(atPath: csv.path, andPath: copy), "\(asked)")
         }
+        let far = other.appendingPathComponent("far \"1\".csv"), store = dir.appendingPathComponent("data"), before = ProcessInfo.processInfo.environment["XDG_DATA_HOME"]
+        try! Data("a,b\n1,2\n".utf8).write(to: far)
+        setenv("XDG_DATA_HOME", store.path, 1)              // the list of what a document may read: never the real one
+        a.chosen = { far }; a.answer = { asked.append($0); return 2 }
+        tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+        press("insert.table", c); a.sheet?.takeFile()
+        check("the original itself can be linked", wait { tv.string.contains("::: {.csv file=\"../elsewhere/far \\\"1\\\".csv\"}\n:::") }, "\(tv.string) \(asked)")
+        let lists = (fm.enumerator(at: store, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "json" }
+        let list = lists.count == 1 ? (try? JSONSerialization.jsonObject(with: Data(contentsOf: lists[0]))) as? [String: Any] : nil
+        check("... pdfmd lets this document read it, and it is not copied", list?["document"] as? String == Attach.real(file) && list?["files"] as? [String] == [Attach.real(far)]
+              && !fm.fileExists(atPath: project.appendingPathComponent("tables/far \"1\".csv").path), "\(lists) \(String(describing: list))")
+        let kept = tv.string, gone = other.appendingPathComponent("gone.csv"), questions = asked.count
+        try! Data("a,b\n1,2\n".utf8).write(to: gone)
+        a.chosen = { gone }; a.answer = { asked.append($0); if $0.hasSuffix("project") { try? fm.removeItem(at: gone) }; return 2 }
+        press("insert.table", c); a.sheet?.takeFile()
+        check("... and when pdfmd refuses, it says so and the text stays", wait { asked.last == "gone.csv was not linked." } && tv.string == kept, "\(asked.dropFirst(questions))")
+        if let before { setenv("XDG_DATA_HOME", before, 1) } else { unsetenv("XDG_DATA_HOME") }
         press("insert.table", c)
         if let sheet = a.sheet {
             sheet.wide.stringValue = "12"; sheet.high.stringValue = "40"
