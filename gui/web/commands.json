@@ -7,7 +7,7 @@
       "-", "app.quit"]},
     {"id": "file", "title": "File", "items": [
       "file.new", "file.newTab", "file.open", "file.openFolder", "file.demo", "file.recent",
-      "-", "file.close", "file.closeTab", "file.save", "file.saveAs", "file.revert", "-",
+      "-", "file.close", "file.closeTab", "file.closeWindow", "file.save", "file.saveAs", "file.revert", "-",
       "file.export", "file.print", "-", "file.build", "file.buildWhole", "file.pinMain"]},
     {"id": "edit", "title": "Edit", "items": [
       "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste",
@@ -47,8 +47,9 @@
     "file.openFolder": {"title": "Open Folder in Studio…", "mac": "⇧⌘O", "win": "Ctrl+O"},
     "file.demo": {"title": "New Studio Demo Window", "mac": "⇧⌘N"},
     "file.recent": {"title": "Open Recent"},
-    "file.close": {"title": "Close", "mac": "⌘W"},
-    "file.closeTab": {"title": "Close Tab", "mac": "⌥⌘W", "in": ["studio"]},
+    "file.close": {"title": "Close", "mac": "⌘W", "in": ["text", "pdf", "html"]},
+    "file.closeTab": {"title": "Close Tab", "mac": "⌘W", "in": ["studio"]},
+    "file.closeWindow": {"title": "Close Window", "mac": "⇧⌘W", "in": ["studio"]},
     "file.save": {"title": "Save", "mac": "⌘S"},
     "file.saveAs": {"title": "Save As…", "mac": "⇧⌘S"},
     "file.revert": {"title": "Revert to Saved", "in": ["text"]},

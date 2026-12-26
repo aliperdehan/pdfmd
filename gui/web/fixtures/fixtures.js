@@ -3484,6 +3484,7 @@ window.FIXTURES = {
      "-",
      "file.close",
      "file.closeTab",
+     "file.closeWindow",
      "file.save",
      "file.saveAs",
      "file.revert",
@@ -3688,11 +3689,23 @@ window.FIXTURES = {
    },
    "file.close": {
     "title": "Close",
-    "mac": "⌘W"
+    "mac": "⌘W",
+    "in": [
+     "text",
+     "pdf",
+     "html"
+    ]
    },
    "file.closeTab": {
     "title": "Close Tab",
-    "mac": "⌥⌘W",
+    "mac": "⌘W",
+    "in": [
+     "studio"
+    ]
+   },
+   "file.closeWindow": {
+    "title": "Close Window",
+    "mac": "⇧⌘W",
     "in": [
      "studio"
     ]

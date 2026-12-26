@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.94; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.95; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has not worked in it yet: nothing new is built before they have tried it (2026-12-26). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -426,9 +426,11 @@ step; [agents.md](agents.md), "In-app Claude panel"). Its edits arrive as change
 reviewed the same way. An MCP server for outside assistants stands on the same JSON API.
 
 #### What the first use showed
-Not built. The author's first hours in 0.5.94, 26 December 2026; what was liked stays as it is (the keys on a selection, building, how the project is found, pinning, the Mac's text window).
+Partly built. The author's first hours in 0.5.94, 26 December 2026; what was liked stays as it is (the keys on a selection, building, how the project is found, pinning, the Mac's text window).
 Small and clear, first:
-- In the studio ⌘W (Ctrl+W) closes the tab, ⇧⌘W the window; with one tab left it closes the window. Today ⌘W closes the window with every tab. The studio opens a folder with the tabs it had.
+- Built (Colophon 0.5.95): in the studio ⌘W (Ctrl+W) closes the tab, ⇧⌘W the window; the last tab takes the window with it. A shell that closes its window when the page asks says
+  `closeWindow: true` in `__colophonHost` and handles the message `{type: "command", command: "closeWindow"}`; the Windows one does not yet. In a browser both keys are the browser's.
+- The studio opens a folder with the tabs it had.
 - The studio knows only the PDF it has built itself. It is to take the one beside the text, as the Mac's text window does (`printable`), for the PDF view and for Print PDF…, and to
   say when it is older than the text. Without any PDF, Print offers to build one and print it; the live view is not printed, it has no pages.
 - A `.tex` or `.typ` that is open is built itself ("Previews for other text formats").

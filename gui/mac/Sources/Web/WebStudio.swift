@@ -405,6 +405,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         guard message.webView === web else { return }
         if m["type"] as? String == "keep" { if let name = m["key"] as? String, Kept.put(name, m["value"] as? String) { Self.giveScript(to: ucc) }; return }
         messages.append(m)
+        if m["type"] as? String == "command", m["command"] as? String == "closeWindow" { window?.performClose(nil); return }      // Close Window, and Close Tab on the last tab
         if m["type"] as? String == "print" {          // a web view cannot print a PDF; only a file of the folder is
             guard let folder, let window, let path = m["path"] as? String, let name = Self.projectFile(for: URL(fileURLWithPath: "/" + path), folder: folder, current: nil) else { return }
             PDFPrint.start(folder.appendingPathComponent(name), in: window)

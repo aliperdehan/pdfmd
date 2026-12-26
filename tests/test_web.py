@@ -376,15 +376,19 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
         script = r'''
 S.project = {main: "a.md", tree: []}; S.exports = []; S.editor = {kind: "codemirror"}; S.layout = "focus"; S.sideOpen = true; S.panel = "files";
 const mac = process.env.PLATFORM === "MacIntel", rows = id => menuItems(id).map(r => r === "-" ? r : r.label + (r.keys ? " " + r.keys : "") + (r.check ? " ✓" : "")).join("|");
-assert.equal(rows("file"), mac ? "New Tab|-|Close Tab ⌥⌘W|Save ⌘S|-|Export As|Print PDF… ⌘P|-|Build ⌘↩|Build the Whole Document ⇧⌘↩|Pin as the Main Document|-|Settings… ⌘,"
-  : "New Tab|-|Close Tab Ctrl+Alt+W|Save Ctrl+S|-|Export As|Print PDF… Ctrl+P|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|Pin as the Main Document|-|Settings… Ctrl+,", "a browser keeps the key of a new tab for itself");
+assert.equal(rows("file"), mac ? "New Tab|-|Close Tab|Save ⌘S|-|Export As|Print PDF… ⌘P|-|Build ⌘↩|Build the Whole Document ⇧⌘↩|Pin as the Main Document|-|Settings… ⌘,"
+  : "New Tab|-|Close Tab|Save Ctrl+S|-|Export As|Print PDF… Ctrl+P|-|Build Ctrl+Enter|Build the Whole Document Ctrl+Shift+Enter|Pin as the Main Document|-|Settings… Ctrl+,", "a browser keeps the keys of a new tab and of closing one for itself");
 assert.equal(rows("help"), "About Colophon");
 assert.equal(rows("format").split("|").slice(0, 4).join("|"), mac ? "Bold ⌘B|Italic ⌘I|Code ⇧⌘E|-" : "Bold Ctrl+B|Italic Ctrl+I|Code Ctrl+Shift+E|-");
 assert.match(rows("view"), /^Editor and Result\|Editor Only\|Result Only\|Result in a Browser Tab\|Focus Mode ✓\|-\|Sidebar (⌥⌘S|Ctrl\+\\) ✓\|Files and Outline ✓\|-\|Reload/);
 for (const id of ["file", "edit", "view", "insert", "format", "help"]) assert.doesNotMatch(rows(id), /^-|-\|-|-$/, "no line at an end, no two in a row");
 // a window of its own: it hands every key over, and has a folder to open where the shell offers it
 window.NATIVE = {post: m => { S.posted = m; }}; if (!mac) window.__colophonHost = {openFolder: true, openFolderLabel: "Ctrl+Shift+K"};
-assert.match(rows("file"), mac ? /^New Tab ⌘T\|-/ : /^New Tab Ctrl\+T\|Open Folder in Studio… Ctrl\+Shift\+K\|-/);
+useKeys({}); assert.match(rows("file"), mac ? /^New Tab ⌘T\|-\|Close Tab ⌘W\|Close Window ⇧⌘W\|/ : /^New Tab Ctrl\+T\|Open Folder in Studio… Ctrl\+Shift\+K\|-\|Close Tab Ctrl\+W\|Save/);
+S.tabs = ["a.md"]; S.cur = "a.md"; S.posted = null; const close = () => menuItems("file").find(r => r.label === "Close Tab").run();
+if (mac) { close(); assert.equal(S.posted.command, "closeWindow", "the last tab takes the window with it"); assert.deepEqual(S.tabs, ["a.md"], "which asks first, and may stay"); }
+else { window.__colophonHost.closeWindow = true; useKeys({}); assert.match(rows("file"), /Close Tab Ctrl\+W\|Close Window Ctrl\+Shift\+W\|/); close(); assert.equal(S.posted.command, "closeWindow"); }
+S.tabs = []; S.cur = null;
 assert.doesNotMatch(rows("view"), /Browser Tab/);
 const keys = pageKeys();
 assert.equal(keys.has(mac ? "meta+," : "ctrl+,"), !mac, "the Mac's window has its own Settings");

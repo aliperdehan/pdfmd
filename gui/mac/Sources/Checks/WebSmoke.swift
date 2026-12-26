@@ -396,7 +396,13 @@ enum WebSmoke {
               PDFSmoke.wait(8) { empty.currentFileURL?.lastPathComponent == "untitled.md" }
               && fm.fileExists(atPath: emptyFolder.appendingPathComponent("untitled.md").path))
         let pid = empty.server?.lastPid
-        empty.window?.close()
+        let keyed = ["studio", "text"].map { kind in CommandTable.shared.commands.filter { $0.value.key == "⌘W" && $0.value.kinds?.contains(kind) != false }.map(\.key) }
+        check("⌘W is Close Tab in the studio, Close elsewhere", keyed == [["file.closeTab"], ["file.close"]], "\(keyed)")
+        _ = js(empty, "window.appCommand('newTab'); 0")
+        check("... with two tabs it closes one", PDFSmoke.wait(8) { js(empty, "window.__app.tabs.length") as? Int == 2 } && js(empty, "window.appCommand('closeTab'); 0") != nil
+              && PDFSmoke.wait(5) { js(empty, "window.__app.tabs.length") as? Int == 1 } && empty.window?.isVisible == true)
+        _ = js(empty, "window.appCommand('closeTab'); 0")
+        check("... and the last one takes the window with it", PDFSmoke.wait(5) { empty.server == nil })
         check("closing the window stops the server", pid != nil && PDFSmoke.wait(5) { kill(pid!, 0) != 0 }, "pid \(pid.map(String.init) ?? "nil")")
         check("intentional close does not restart the server", empty.server == nil)
 

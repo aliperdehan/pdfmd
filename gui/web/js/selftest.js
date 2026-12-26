@@ -157,7 +157,7 @@
     S.editor.setSelection(t0.length); inText("ç", "KeyC", { altKey: true }); const fenced = S.editor.getText(); inText("z", "KeyZ"); await sleep(20);
     check("a key with Alt puts in a code block, on lines of its own, and Undo is the editor's own", fenced === t0 + "\n\n```\n\n```" && S.editor.getText() === t0, JSON.stringify(S.editor.getText().slice(-12)));
     $$(".menu").find(b => b.dataset.menu === "file").click();
-    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab,Save,Export As,Print PDF…,Build,Build the Whole Document,Pin as the Main Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T " : "") + "⌥⌘W ⌘S ⌘P ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+Alt+W Ctrl+S Ctrl+P Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
+    check("the File menu is the shared one, with this system's keys", menuTexts().join() === "New Tab,Close Tab," + (window.NATIVE ? "Close Window," : "") + "Save,Export As,Print PDF…,Build,Build the Whole Document,Pin as the Main Document,Settings…" && $$(".popover .keys").map(k => k.textContent).join(" ") === (MAC ? (window.NATIVE ? "⌘T ⌘W ⇧⌘W " : "") + "⌘S ⌘P ⌘↩ ⇧⌘↩ ⌘," : "Ctrl+S Ctrl+P Ctrl+Enter Ctrl+Shift+Enter Ctrl+,"), menuTexts().join() + " " + $$(".popover .keys").map(k => k.textContent).join(" "));
     closeAll();
 
     // links in the live view: a click must never leave the page

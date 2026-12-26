@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.212a — 2026-12-26 — Colophon 0.5.95
+
+Pre-edit state: commit `4151f55e`.
+
+- **⌘W in the studio closes the tab, not the window with every tab.** On the Mac Close Tab had
+  ⌥⌘W and ⌘W was the system's Close. Now ⌘W is Close Tab there, as in a text window with
+  tabs, and Close Window has ⇧⌘W. On the last tab ⌘W closes the window, which saves first and
+  asks where it has to, as before.
+- A browser keeps Ctrl+W and ⌘W for its own tabs, so the page's menu shows no key there. The
+  Windows window hands Ctrl+W to the page already; it gets Close Window once the shell says
+  `closeWindow: true` and handles that message.
+- Tests: `tests/test_web.py` (both systems, a browser, a window with and without that word),
+  `--smoke-web` (two tabs, then the last one; the key's place in the studio's menus and in a
+  text window's), the page's self-test in Edge and WebKit. Not verified by hand.
+
 ## v3.35.212 — 2026-12-26 — the live view names the authors of a document with a kit
 
 Pre-edit state: commit `ebfe662d`.
