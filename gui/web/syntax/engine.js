@@ -34,11 +34,12 @@
     return (m && c.languages[m[1].toLowerCase()]) || null;
   }
 
-  /** Where a front matter ends in `head` (the first characters of the text; the table's `frontMatter.scan` of them are looked at): the offset after its closing line, 0 if there is none. */
+  /** Where a front matter ends in `head` (the first characters of the text; the table's `frontMatter.scan` of them are looked at): the offset after its closing line, 0 if there is none. Blank lines may stand above it; a blank line right below `open` makes that a horizontal rule. */
   function frontMatterEnd(c, name, head) {
     const fm = c.syntaxes[name].frontMatter;
-    if (!fm || !head.startsWith(fm.open) || (head[fm.open.length] !== "\n" && head[fm.open.length] !== "\r")) return 0;
-    const limit = Math.min(head.length, fm.open.length + fm.scan), at = fm.open.length;
+    if (!fm) return 0;
+    const top = /^(?:[ \t\u00a0]*\r?\n)*/.exec(head)[0].length, at = top + fm.open.length, limit = Math.min(head.length, fm.open.length + fm.scan);
+    if (!head.startsWith(fm.open, top) || !/^[ \t]*\r?\n(?![ \t]*\r?(?:\n|$))/.test(head.slice(at))) return 0;
     let best = -1;
     for (const closer of fm.close) {
       const i = head.slice(0, limit).indexOf("\n" + closer, at);

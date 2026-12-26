@@ -89,6 +89,17 @@ ed.undo(); assert.equal(ed.getText(), "A", "and keeps its history");
             done = subprocess.run([NODE, "--no-warnings", str(script)], check=False, env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual((done.returncode, done.stdout.strip()), (0, "same"), done.stdout[:2000] + done.stderr[-2000:])
 
+    def test_the_editors_bundle_is_the_one_its_sources_make(self):
+        """codemirror.js holds a copy of entry.js, lines.js, outside.js and syntax/engine.js: an edit of one of them without a new bundle changes nothing on the page."""
+        tool = WEB / "vendor" / "cm" / "node_modules" / ".bin" / "esbuild"
+        if not NODE or not tool.exists():
+            self.skipTest("needs the installed CodeMirror build dependencies")
+        with tempfile.TemporaryDirectory() as scratch:
+            made = Path(scratch, "codemirror.js")
+            subprocess.run([str(tool), "entry.js", "--bundle", "--minify", "--format=iife", "--target=es2020", "--legal-comments=none", "--log-level=error",
+                            f"--outfile={made}"], cwd=WEB / "vendor" / "cm", check=True, env={**os.environ}, stdin=subprocess.DEVNULL, timeout=120)
+            self.assertTrue(made.read_bytes() == (WEB / "vendor" / "cm" / "codemirror.js").read_bytes(), "run gui/web/vendor/cm/build.sh")
+
     def test_the_fences_kept_through_an_edit_are_those_of_the_whole_text(self):
         """entry.js reads only the lines an edit touches; 3,000 random edits, undone lines and front matters included, against a reading of the whole text."""
         if not NODE:

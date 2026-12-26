@@ -8,7 +8,7 @@
     "A role may have a `style` (`bold`, `italic` or both words): a client that can draw it does (the page does; the Mac editor paints colours only, for now).",
     "ENGINE, the same in every client (tests/test_syntax_table.py runs cases.json through a Python copy, the page and the app run the same file):",
     "  0. The syntax of a file is the one whose `extensions` has the file's extension (lower case, without the dot); a file no syntax claims is coloured as `markdown`.",
-    "  1. A document may start with a front matter (`frontMatter`): a first line `open`, then lines up to the first one that starts with one of `close`; it is coloured by the syntax named in `syntax`.",
+    "  1. A document may start with a front matter (`frontMatter`): a line `open`, with nothing but blank lines above it and no blank line right below it (that is a horizontal rule), then lines up to the first one that starts with one of `close`; it is coloured by the syntax named in `syntax`.",
     "  2. Lines that open or close a fenced block (up to three spaces, then one of `fences.markers`) toggle code (a closing fence is ANY fence line: parity). The fence lines take the role `fences.role`.",
     "     The text between two fence lines is coloured by the syntax whose `languages` has the word `fences.language` (a pattern with one group, tried on the opening line) finds there, lower case;",
     "     with no such syntax the whole block takes `fences.role`.",

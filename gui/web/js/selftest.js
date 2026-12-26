@@ -31,6 +31,8 @@
       ["heading", "key", "comment", "emphasis", "link", "url", "quote"].map(r => r + "=" + said(r)).join(" "));
     check("a fenced block is one role: the # inside it is not a heading", /# not/.test(said("fence")) && !said("heading").includes("not"), said("fence"));
     check("the role colours are CSS properties made from the table", getComputedStyle($("#editor .syn-heading")).color !== getComputedStyle($("#editor .cm-content")).color);
+    S.editor.setText("\n---\ntitle: T # c\n---\n# H\n"); await sleep(80); const late = said("key") === "title" && said("comment") === "# c" && AppOutline.headings(S.editor.getText()).length === 1;
+    S.editor.setText("---\n\nnote: T\n\n---\n# H\n"); await sleep(80); check("a header may stand below blank lines, and two rules make none", late && !$("#editor .syn-key") && said("heading") === "# H");
     S.editor.setText("*it* and **b** <!-- c -->\n"); await sleep(80);
     check("a role's style is drawn: italic is slanted, bold is heavier, a comment is slanted", said("italic") === "*it*" && getComputedStyle($("#editor .syn-italic")).fontStyle === "italic" && +getComputedStyle($("#editor .syn-emphasis")).fontWeight >= 600 && getComputedStyle($("#editor .syn-comment")).fontStyle === "italic", ["italic", "emphasis", "comment"].map(r => r + "=" + said(r)).join(" "));
     // a file takes the syntax its extension names: a BibTeX file and a fenced tex block are coloured by their own rules

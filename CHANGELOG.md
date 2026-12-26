@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.210 — 2026-12-26 — Colophon 0.5.83
+
+Pre-edit state: commit `f8585a6e`.
+
+- Colophon coloured a YAML header, and left it out of the outline, only when it began on
+  the first line. It follows pdfmd's own rule now, which is Pandoc's: blank lines may
+  stand above the `---`, spaces may follow it, and a `---` with a blank line below it is a
+  horizontal rule. So `# comments` in such a header are no headings any more, and the
+  headings between two rules at the top of a text are back in the outline. The server's
+  outline uses pdfmd's rule itself (`front_line_count`).
+- Not covered: a sentence straight below `---` that is no `key: value` counts as text for
+  pdfmd, while the editors still colour it as a header.
+- Tests: shared examples for the outline (five) and the colours (four), run by Python, the
+  page and the Mac; one check in the page's self-test. New:
+  `test_the_editors_bundle_is_the_one_its_sources_make` builds the page's editor bundle
+  and compares it with the shipped one, because without a new bundle this change did
+  nothing on the page while every other test passed.
+
 ## v3.35.209n — 2026-12-26 — Colophon 0.5.82
 
 Pre-edit state: commit `00cd22d3`.

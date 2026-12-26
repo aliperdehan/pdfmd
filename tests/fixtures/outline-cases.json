@@ -9,5 +9,10 @@
   {"why": "three spaces, four are code, no space is text", "text": "   # One\n    # code\n#tag\n#\tTab\n", "headings": [[1, "One", 1], [1, "Tab", 4]]},
   {"why": "Windows line ends", "text": "---\r\ntitle: T\r\n---\r\n# One\r\n\r\n## Two\r\n", "headings": [[1, "One", 4], [2, "Two", 6]]},
   {"why": "other scripts, marks and an attribute stay as written", "text": "# Žluťoučký кот 🧪\n## *Two* {#two}\n# C# and F#\n", "headings": [[1, "Žluťoučký кот 🧪", 1], [2, "*Two* {#two}", 2], [1, "C# and F#", 3]]},
-  {"why": "no line end at the end", "text": "text\n# Last", "headings": [[1, "Last", 2]]}
+  {"why": "no line end at the end", "text": "text\n# Last", "headings": [[1, "Last", 2]]},
+  {"why": "blank lines above the front matter", "text": "\n  \n---\ntitle: T\n# a comment\n---\n# One\n", "headings": [[1, "One", 7]]},
+  {"why": "the same with Windows line ends", "text": "\r\n---\r\ntitle: T\r\n# a comment\r\n---\r\n# One\r\n", "headings": [[1, "One", 6]]},
+  {"why": "a rule with a blank line below it is no front matter", "text": "---\n\n# One\n\n---\n\n## Two\n", "headings": [[1, "One", 3], [2, "Two", 7]]},
+  {"why": "only blank lines", "text": "\n \n\n", "headings": []},
+  {"why": "an empty front matter", "text": "---\n---\n# One\n", "headings": [[1, "One", 3]]}
 ]

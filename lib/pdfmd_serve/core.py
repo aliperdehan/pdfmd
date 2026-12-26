@@ -31,6 +31,7 @@ from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 from .contain import contained
 
 from pdfmd_base import LIVE_CITATION_PATH, LIVE_PROJECT, pandoc_run
+from pdfmd_base.markdown import front_line_count
 from pdfmd_log import emit
 
 if TYPE_CHECKING:
@@ -286,13 +287,7 @@ def one_position(value: str) -> str:
 def headings(text: str) -> list[dict]:
     """ATX headings of a Markdown text, outside the front matter and the code fences: `[{level, title, line}]`."""
     items, fence, lines = [], None, text.split("\n")
-    start = 0
-    if lines and lines[0].rstrip() == "---":
-        for i in range(1, len(lines)):
-            if lines[i].rstrip() in ("---", "..."):
-                start = i + 1
-                break
-    for i in range(start, len(lines)):
+    for i in range(front_line_count(lines), len(lines)):
         line = lines[i]
         opener = re.match(r"\s{0,3}(`{3,}|~{3,})", line)
         if opener:

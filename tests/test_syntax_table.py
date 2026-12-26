@@ -65,9 +65,10 @@ def reference_runs(name: str, text: str) -> list[list]:
 
     front = 0
     fm = syntax.get("frontMatter")
-    if fm and text.startswith(fm["open"]) and text[len(fm["open"]):len(fm["open"]) + 1] in ("\n", "\r"):
+    top = re.match(r"(?:[ \t\u00a0]*\r?\n)*", text).end()
+    if fm and text.startswith(fm["open"], top) and re.match(r"[ \t]*\r?\n(?![ \t]*\r?(?:\n|\Z))", text[top + len(fm["open"]):]):
         limit = min(len(text), len(fm["open"]) + fm["scan"])
-        hits = [i for closer in fm["close"] if (i := text[:limit].find("\n" + closer, len(fm["open"]))) >= 0]
+        hits = [i for closer in fm["close"] if (i := text[:limit].find("\n" + closer, top + len(fm["open"]))) >= 0]
         if hits:
             newline = text.find("\n", min(hits) + 1)
             front = len(text) if newline < 0 else newline + 1
