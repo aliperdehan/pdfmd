@@ -31,6 +31,7 @@ class LostEdits(unittest.TestCase):
         swift(self, r'''
 import Foundation
 import Darwin
+import UniformTypeIdentifiers
 enum Kind { case linkActivated, reload, other, formSubmitted }
 enum WKNavigationActionPolicy { case allow, cancel }
 class WKWebView { var url: URL? = URL(string: "http://localhost:8000/") }

@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.217c — 2026-12-26
+
+Pre-edit state: commit `1759999c`.
+
+- 3.35.217b was not enough: the same piece of the studio also asks for the system's file types, so
+  the test imports `UniformTypeIdentifiers`. All three tests of `test_colophon_lost_edits` pass.
+
 ## v3.35.217b — 2026-12-26
 
 Pre-edit state: commit `33b94ad7`.
