@@ -20,8 +20,9 @@
     pictureName: ["Name of a copied picture", "{document}, {number} and {name}, the picture\u2019s own."],
     tableFolder: ["Folder for tables", "Beside the document, for a CSV or Excel file from elsewhere."],
     tableName: ["Name of a copied table", "{name} is the file\u2019s own; {document} and {number} can stand here too."],
-    tableGridColumns: ["Columns to choose from", "In Insert Table."],
-    tableGridRows: ["Rows to choose from", "In Insert Table, with the head."],
+    tableGridColumns: ["Boxes side by side", "In Insert Table; the table can have more columns."],
+    tableGridRows: ["Boxes below each other", "In Insert Table, with the head; the table can have more rows."],
+    tableAskCells: ["Ask before a table with more cells than", "0 never asks."],
     reopenTabs: ["Open the tabs of the last time", "Otherwise a folder opens with its main document."],
     mainDocument: ["Main document of a folder", "What Build makes with Shift, when no file is pinned.", { keep: "The one it was opened with", newest: "The one saved last" }],
     encodings: ["Encodings to read", "Offered for a file that is not UTF-8. IANA names with commas between them."],
@@ -43,7 +44,7 @@
   const GROUPS = {
     PDF: [["Highlighter", ["pdfHighlightColors"]], ["Pen and eraser", ["pdfPenColors", "pdfPenWidth", "pdfEraserSize"]]],
     Colours: [["Theme", ["theme", "themeDark", "themeWindow"]]],
-    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["Pictures and tables", ["pictureFolder", "pictureName", "tableFolder", "tableName", "tableGridColumns", "tableGridRows"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
+    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["Pictures and tables", ["pictureFolder", "pictureName", "tableFolder", "tableName", "tableGridColumns", "tableGridRows", "tableAskCells"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
   };
   const EVERYDAY = new Set(["fontSize", "tabWidth", "pdfPenWidth", "pdfEraserSize"]), RARE = new Set(["encodings", "editorKind", "lineNumberSeparator", "themeCanvas"]);
 

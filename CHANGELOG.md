@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.216a — 2026-12-26 — Colophon 0.5.105
+
+Pre-edit state: commit `397bb3aa`.
+
+- **A table can have any number of columns and rows.** The 10 × 8 boxes of Insert Table are only
+  where it starts: the two numbers under them take any size, and the arrow keys and a drag go on
+  past the last box.
+- More cells than `tableAskCells` (10,000; 0 = never) are asked about first, since a slip in a
+  number could make a text that no window can hold.
+- Tests: the page's self-test and `--smoke-insert` (typed, by the arrow keys, by a drag in the
+  page, the question). The drag in the Mac's sheet is not verified by hand.
+
 ## v3.35.216 — 2026-12-26 — Colophon 0.5.104
 
 Pre-edit state: commit `677ccbb1`.

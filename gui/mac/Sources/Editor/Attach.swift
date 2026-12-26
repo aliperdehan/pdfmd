@@ -97,13 +97,24 @@ final class Attacher {
             guard let self else { return }
             self.sheet = nil
             switch sheet.said {
-            case .insert: self.put(Attach.empty(columns: sheet.grid.columns, rows: sheet.grid.rows))
+            case .insert: self.empty(columns: sheet.grid.columns, rows: sheet.grid.rows)
             case .file: self.fromFile()
             case .cancel: break
             }
         }
     }
     private(set) var sheet: TableSheet?
+
+    /// There is no largest table, but a very large one may be a slip of the finger: asked about (`tableAskCells`).
+    private func empty(columns: Int, rows: Int) {
+        let most = Settings.int("tableAskCells"), (cells, over) = columns.multipliedReportingOverflow(by: rows)
+        guard most > 0, over || cells > most else { put(Attach.empty(columns: columns, rows: rows)); return }
+        DispatchQueue.main.async { [weak self] in        // once the sheet is gone
+            self?.ask("A table of \(over ? "too many" : cells.formatted()) cells?", "\(columns) columns and \(rows) rows make the text very long.", over ? ["Cancel"] : ["Put It In", "Cancel"]) {
+                if $0 == 0, !over { self?.put(Attach.empty(columns: columns, rows: rows)) }
+            }
+        }
+    }
 
     private func fromFile() {
         guard let file = saved("A CSV or Excel file is linked beside its document, or copied there.") else { return }
@@ -199,23 +210,30 @@ final class Attacher {
     }
 }
 
-/// How large a table is to be: a field of boxes as in Word, by the pointer or the arrow keys.
-final class TableSheet: NSPanel {
+/// How large a table is to be, as in Word: a field of boxes, by the pointer or the arrow keys, and two numbers for any size.
+final class TableSheet: NSPanel, NSTextFieldDelegate {
     enum Said { case insert, file, cancel }
     private(set) var said = Said.cancel
     let grid: TableGrid
-    private let label = NSTextField(labelWithString: "")
+    let wide = NSTextField(), high = NSTextField()
 
     init(columns: Int, rows: Int) {
         grid = TableGrid(columns: columns, rows: rows)
         super.init(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
         let title = NSTextField(labelWithString: "Table")
         title.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
-        label.textColor = .secondaryLabelColor
+        for (field, name) in [(wide, "Columns"), (high, "Rows")] {
+            field.delegate = self; field.alignment = .right; field.setAccessibilityLabel(name)
+            field.widthAnchor.constraint(equalToConstant: 64).isActive = true
+        }
+        let head = NSTextField(labelWithString: "with the head")
+        head.textColor = .secondaryLabelColor
+        let size = NSStackView(views: [NSTextField(labelWithString: "Columns"), wide, NSTextField(labelWithString: "Rows"), high, head])
+        size.setCustomSpacing(16, after: wide)
         let file = NSButton(title: "From a CSV or Excel File…", target: self, action: #selector(takeFile)), cancel = NSButton(title: "Cancel", target: self, action: #selector(stop)), insert = NSButton(title: "Insert", target: self, action: #selector(put))
         cancel.keyEquivalent = "\u{1b}"; insert.keyEquivalent = "\r"
         let buttons = NSStackView(); buttons.addView(file, in: .leading); buttons.addView(cancel, in: .trailing); buttons.addView(insert, in: .trailing)
-        let all = NSStackView(views: [title, grid, label, buttons])
+        let all = NSStackView(views: [title, grid, size, buttons])
         all.orientation = .vertical; all.alignment = .leading; all.spacing = 10
         all.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
         buttons.widthAnchor.constraint(equalTo: all.widthAnchor, constant: -40).isActive = true
@@ -227,13 +245,25 @@ final class TableSheet: NSPanel {
         grid.pressed = { [weak self] in self?.put() }
         tell()
     }
-    private func tell() { label.stringValue = grid.words }
+    private func tell(but typed: NSTextField? = nil) {
+        if typed !== wide { wide.stringValue = String(grid.columns) }
+        if typed !== high { high.stringValue = String(grid.rows) }
+    }
+    func controlTextDidChange(_ note: Notification) {
+        let typed = note.object as? NSTextField, changed = grid.changed
+        grid.changed = {}                       // the field that is typed in keeps what stands there, also when it is empty for a moment
+        grid.take(columns: Int(wide.stringValue.filter(\.isNumber)) ?? 1, rows: Int(high.stringValue.filter(\.isNumber)) ?? 2)
+        grid.changed = changed
+        tell(but: typed)
+    }
+    func controlTextDidEndEditing(_ note: Notification) { tell() }
     private func end(_ what: Said) { said = what; sheetParent?.endSheet(self) }
     @objc func put() { end(.insert) }
     @objc func takeFile() { end(.file) }
     @objc func stop() { end(.cancel) }
 }
 
+/// The boxes are where it starts, no limit: the arrow keys and a drag go on past the edge.
 final class TableGrid: NSView {
     let most: (columns: Int, rows: Int)
     private(set) var columns: Int, rows: Int            // rows with the head
@@ -256,9 +286,9 @@ final class TableGrid: NSView {
     override var focusRingMaskBounds: NSRect { bounds }
     override func drawFocusRingMask() { bounds.fill() }
 
-    /// To a size, kept to what there is: one column, a head and one row at least.
+    /// To a size: one column, a head and one row at least.
     func take(columns c: Int, rows r: Int) {
-        (columns, rows) = (min(most.columns, max(1, c)), min(most.rows, max(2, r)))
+        (columns, rows) = (max(1, c), max(2, r))
         needsDisplay = true
         setAccessibilityValue(words); changed()
     }

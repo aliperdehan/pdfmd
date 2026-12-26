@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.104; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.105; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -449,7 +449,8 @@ Inserting:
   (`POST /api/attach`) looks for the same name and bytes in the project: there the picture is linked where it is, else it is copied to `images/notes-1.png` (settings `pictureFolder`,
   `pictureName`). Selected text becomes the caption. Cancelling leaves the text alone. For a part the folder and the link are those of the document it belongs to: pdfmd reads a
   part's pictures from there (tried: a link from the part's own folder is missing in the PDF).
-- Built (the same version): Table opens a grid to pick rows and columns, as in Word, by the pointer or the arrow keys, and From a CSV or Excel File…, which asks
+- Built (the same version): Table opens a grid to pick rows and columns, as in Word, by the pointer or the arrow keys, with two numbers beside it for any size (Colophon 0.5.105: the
+  boxes are only where it starts, there is no maximum; more than `tableAskCells` cells are asked about), and From a CSV or Excel File…, which asks
   whether to link the file (`::: {.csv file="…"}`) or to put the table in as text; an Excel file is only linked.
 - Citation offers the entries of the document's bibliography while a key is typed, by key, author and title. Later.
 Larger:

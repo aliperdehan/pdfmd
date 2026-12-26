@@ -194,6 +194,17 @@ enum InsertSmoke {
             check("a CSV \(button == 0 ? "is linked" : "stands there as text")", wait { tv.string.contains(want) }, "\(tv.string) \(asked)")
         }
         press("insert.table", c)
+        if let sheet = a.sheet {
+            sheet.wide.stringValue = "12"; sheet.high.stringValue = "40"
+            sheet.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: sheet.high))
+            check("any size can be typed, past the boxes", sheet.grid.columns == 12 && sheet.grid.rows == 40, sheet.grid.words)
+            sheet.grid.keyDown(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad], timestamp: 0, windowNumber: 0, context: nil, characters: "\u{F703}", charactersIgnoringModifiers: "\u{F703}", isARepeat: false, keyCode: 124)!)
+            check("... and the arrow keys go on from there", sheet.grid.columns == 13 && sheet.wide.stringValue == "13", sheet.wide.stringValue)
+            sheet.grid.take(columns: 200, rows: 200); sheet.put()
+            let before = tv.string; a.answer = { asked.append($0); return 1 }
+            check("a very large one is asked about, and not put in without a yes", wait { asked.last?.hasPrefix("A table of 40") == true } && tv.string == before, asked.last ?? "")
+        }
+        press("insert.table", c)
         a.sheet?.grid.take(columns: 2, rows: 1); a.sheet?.put()
         check("an empty table of the size that was chosen", wait { tv.string.contains("|   |   |\n|---|---|\n|   |   |") }, tv.string)
         check("the server that was started for it is gone", wait { FolderServer.running == 0 }, "")
