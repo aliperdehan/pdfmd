@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.210h — 2026-12-26 — Colophon 0.5.90
+
+Pre-edit state: commit `07511006`.
+
+- Mac, PDF window: the sidebar goes when its edge is dragged to the window's edge, as in
+  other Mac apps, and Show Sidebar brings it back as wide as it was before the drag. macOS
+  hid it before too, but Colophon did not notice: the menu still said "Hide Sidebar".
+- Tests: `--smoke-pdf` drags the divider with mouse events (wider, a little too narrow, to
+  the edge, shown again). Not looked at in a window.
+
 ## v3.35.210g — 2026-12-26 — Colophon 0.5.89
 
 Pre-edit state: commit `34eab5be`.

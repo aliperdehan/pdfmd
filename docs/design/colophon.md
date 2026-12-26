@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.89; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.90; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -598,12 +598,12 @@ not scroll there for "go to this page", so `PagesView` goes to the page's upper 
   the current section, and the sidebar mode remembered per file.
 
 ### PDF viewer: background, sidebar and horizontal scrolling
-Partly built (D129): the pages beside each other, Colophon 0.5.89 (see the section above).
+Partly built (D129): the pages beside each other, Colophon 0.5.89 (see the section above); the sidebar goes when it is dragged
+to the edge, 0.5.90 (NSSplitView hides it below half its smallest width of 90 pt; `pdfThumbnails` is off then, and Show
+Sidebar brings it back as wide as before the drag).
 - Background: Skim's default, the system colour `underPageBackgroundColor`, resolved once per appearance to one fixed
   sRGB value that every view uses (today a fixed `Desk.color`; the system colour came out as two greys in different
   views), and a setting for a custom colour.
-- The sidebar collapses and hides when dragged past its minimum, and the toggle re-opens it at its width (today the drag
-  is clamped at 90 pt).
 
 ### PDF annotations
 Partly built: highlights, pen strokes, the marker and the eraser, in the page for every system ("PDF viewing and markup" above). What follows is

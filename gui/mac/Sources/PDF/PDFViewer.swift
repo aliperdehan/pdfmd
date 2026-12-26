@@ -182,13 +182,17 @@ final class SidebarSplit: NSSplitView {
         dividerColor.setFill()
         NSRect(x: rect.maxX - 1, y: rect.minY, width: 1, height: rect.height).fill()
     }
+    /// Around a drag of the divider: false before it, true when the mouse was let go.
+    var onDrag: ((Bool) -> Void)?
     override func mouseDown(with event: NSEvent) {
         let x = convert(event.locationInWindow, from: nil).x
         if event.clickCount == 2, let first = arrangedSubviews.first, x >= first.frame.maxX, x <= first.frame.maxX + dividerThickness {
             onDefaultWidth?()
             return
         }
-        super.mouseDown(with: event)
+        onDrag?(false)
+        super.mouseDown(with: event)        // comes back when the mouse is let go
+        onDrag?(true)
     }
 }
 
@@ -239,6 +243,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         split.dividerStyle = .thin
         split.grab = CGFloat(max(1, Settings.number("pdfDividerGrabPt")))
         split.onDefaultWidth = { [weak self] in self?.resetSidebarWidth(nil) }
+        split.onDrag = { [weak self] ended in self?.dragged(ended: ended) }
         split.delegate = self
         split.addArrangedSubview(side)
         split.addArrangedSubview(pages)
@@ -756,6 +761,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
 
     // MARK: split view and menus
 
+    private var widthBeforeDrag = 0.0
     func splitView(_ splitView: NSSplitView, canCollapseSubview subview: NSView) -> Bool { subview === side }
     func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposed: CGFloat, ofSubviewAt index: Int) -> CGFloat { max(proposed, 90) }
     func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposed: CGFloat, ofSubviewAt index: Int) -> CGFloat { min(proposed, splitView.bounds.width / 2) }
@@ -769,6 +775,16 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         thumbs.thumbnailSize = CGSize(width: w, height: (w * 1.4).rounded())
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(rememberWidth), object: nil)
         perform(#selector(rememberWidth), with: nil, afterDelay: 0.4)
+    }
+
+    /// Dragged to less than half its smallest width, the sidebar is gone (NSSplitView hides it): it is off then, as after Hide Sidebar, and Show Sidebar
+    /// brings it back as wide as it was before the drag.
+    private func dragged(ended: Bool) {
+        if !ended { widthBeforeDrag = Settings.number("pdfSidebarWidth"); return }
+        guard split.arrangedSubviews.contains(side), side.isHidden || split.isSubviewCollapsed(side) else { return }
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(rememberWidth), object: nil)
+        Settings.set("pdfSidebarWidth", widthBeforeDrag)
+        Settings.set("pdfThumbnails", 0)
     }
 
     @objc private func rememberWidth() {

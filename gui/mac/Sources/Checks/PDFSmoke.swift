@@ -323,6 +323,34 @@ enum PDFSmoke {
             c.resetSidebarWidth(nil)
             spin(0.7)
             check("the sidebar width can be reset", abs(split.arrangedSubviews[0].frame.width - 166) < 1.5 && Settings.number("pdfSidebarWidth") == 0 && abs(c.thumbs.thumbnailSize.width - 130) < 1.5, "sidebar \(split.arrangedSubviews[0].frame.width), thumbnails \(c.thumbs.thumbnailSize.width)")
+            // the divider dragged with the mouse: the events are laid ready, and the split view takes them until the button is let go
+            func drag(to x: CGFloat) {
+                guard let window = c.window, let side = split.arrangedSubviews.first else { return }
+                let y = split.bounds.midY, from = side.frame.maxX + split.dividerThickness / 2
+                func event(_ type: NSEvent.EventType, _ x: CGFloat) -> NSEvent {
+                    NSEvent.mouseEvent(with: type, location: split.convert(NSPoint(x: x, y: y), to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+                }
+                for step in 1...10 { NSApp.postEvent(event(.leftMouseDragged, from + (x - from) * CGFloat(step) / 10), atStart: false) }
+                NSApp.postEvent(event(.leftMouseUp, x), atStart: false)
+                split.mouseDown(with: event(.leftMouseDown, from))
+                spin(0.7)
+            }
+            drag(to: 220)
+            let wide = split.arrangedSubviews[0].frame.width
+            check("the divider can be dragged with the mouse", abs(wide - 220) < 10, "\(wide)")
+            drag(to: 75)
+            let least = split.arrangedSubviews[0].frame.width
+            check("a little below its smallest width it stays there", Settings.flag("pdfThumbnails") && abs(least - 90) < 2, "\(least)")
+            drag(to: 220)
+            drag(to: 10)
+            check("dragged to the edge the sidebar is off, without an empty strip", !Settings.flag("pdfThumbnails") && split.arrangedSubviews.count == 1 && (c.pdfView.superview?.frame.minX ?? 9) < 2,
+                  "\(Settings.flag("pdfThumbnails")) \(split.arrangedSubviews.map(\.frame.width))")
+            c.toggleThumbnails(nil)
+            spin(0.5)
+            check("shown again it is as wide as before", abs(split.arrangedSubviews[0].frame.width - wide) < 2 && split.arrangedSubviews.count == 2, "\(split.arrangedSubviews[0].frame.width)")
+            c.resetSidebarWidth(nil)
+            spin(0.5)
             Settings.set("pdfSidebarMode", 1)
             spin(0.3)
             check("contents mode hides the thumbnails and shows the outline", c.thumbs.isHidden && !c.contents.view.isHidden)
