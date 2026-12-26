@@ -25,6 +25,12 @@ final class StudioServer {
         return dir.lastPathComponent == "parts" ? dir.deletingLastPathComponent() : dir
     }
 
+    /// The file's path from the folder on. Only the beginning is taken off: `/a/f/a/f/x.md` in `/a/f` is `a/f/x.md`.
+    static func path(of file: URL, in folder: URL) -> String {
+        let whole = file.standardizedFileURL.path, start = folder.standardizedFileURL.path, head = start.hasSuffix("/") ? start : start + "/"
+        return whole.hasPrefix(head) ? String(whole.dropFirst(head.count)) : file.lastPathComponent
+    }
+
     /// The first loopback HTTP URL announced by pdfmd. The login shell may print other lines before it.
     static func announced(in text: String) -> URL? {
         for line in text.split(whereSeparator: \.isNewline) where line.hasPrefix("{") {

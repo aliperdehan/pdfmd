@@ -57,6 +57,8 @@ enum WebSmoke {
         spin(0.5)
         check("a script leaving the page asks while something is unsaved (and can say no)", js(live, "location.href") as? String == page, (js(live, "location.href") as? String) ?? "nil")
         live.dialogAnswer = nil
+        func inside(_ file: String, _ folder: String) -> String { StudioServer.path(of: URL(fileURLWithPath: file), in: URL(fileURLWithPath: folder)) }
+        check("a file's path in its folder, also where the folder's path comes twice in it", inside("/a/f/a/f/x.md", "/a/f") == "a/f/x.md" && inside("/a/f/parts/x.md", "/a/f/") == "parts/x.md" && inside("/x.md", "/") == "x.md", inside("/a/f/a/f/x.md", "/a/f"))
         check("a link of a file in parts/ is tried beside it first", WebStudioController.projectFile(for: URL(string: "http://127.0.0.1:1/10-intro.md")!, folder: dir, current: "parts/10-intro.md") == "parts/10-intro.md", "")
         check("... then from the top of the folder", WebStudioController.projectFile(for: URL(string: "http://127.0.0.1:1/report.md")!, folder: dir, current: "parts/10-intro.md") == "report.md", "")
         check("... and nothing outside the folder is a file of the project", WebStudioController.projectFile(for: URL(string: "http://127.0.0.1:1/../../etc/hosts")!, folder: dir, current: nil) == nil, "")

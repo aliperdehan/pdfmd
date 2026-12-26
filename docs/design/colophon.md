@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.78; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.82; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -582,10 +582,10 @@ Partly built.
 - A small one: the popup's "Save..." has three dots where the rest of the app uses the ellipsis character.
 
 ### PDF viewer: links, layouts and Print
-Not built.
+Partly built: Print PDF… (Colophon 0.5.75, "PDF viewing and markup").
 - Back and Forward after following a link (Cmd-[ and Cmd-]; a document full of cross-references and citations needs it).
   In an editor window those keys are Shift Left and Right, so the menu item follows the window kind.
-- Menu commands for the page layouts (today a setting only), and Print.
+- Menu commands for the page layouts (today a setting only).
 - Long outline titles are cut, with no way to see them whole at the default sidebar width. Also wished: a breadcrumb of
   the current section, and the sidebar mode remembered per file.
 
@@ -944,18 +944,11 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 
 ### Known faults
 Read from the code; not run unless said.
-- The main file changes under the person's hands: pdfmd's rule for a folder with several documents of the same rank is "the newest
-  one", so a new empty file becomes the main file, and so does any other one when it is saved. Decided, see "The main document stays".
-- `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
-  the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
 - A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.
 - One huge line: an 8 MB single line costs about 1 s per layout and per typed character in both text engines (measured;
   a framework limit), and `highlightMaxMB` is 0, so colouring has no size limit.
 - The editor reads the whole file on the main thread at every change notification, and the status bar asks the disk for
   the file's size at every refresh (a wait on a stalled share or a cloud file that is not downloaded).
-- Two block observers in `EditorView.swift` are never removed.
-- Tool discovery takes the first `N.N.N` anywhere in the output of `pdfmd --version`, error output included; it should
-  match `pdfmd N.N.N`.
 - Every live render repeats pdfmd's metadata discovery (and the main-file ranking when no path is sent); cache it for a
   burst of requests.
 - The line-number column of the Mac editor looks wider than CotEditor's: measure gutter, digit size and text start on the

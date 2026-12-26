@@ -260,8 +260,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// The studio of the project that `file` belongs to, on that file when it is one the page can edit.
     func openStudio(near file: URL, markdown: Bool, done: ((Bool) -> Void)? = nil) {
         let folder = StudioServer.projectFolder(of: file)
-        let relative = file.standardizedFileURL.path.replacingOccurrences(of: folder.standardizedFileURL.path + "/", with: "")
-        WebStudioController.open(folder: folder, file: markdown ? relative : nil, done: done)
+        WebStudioController.open(folder: folder, file: markdown ? StudioServer.path(of: file, in: folder) : nil, done: done)
     }
 
     static let studioFolderHint = "Choose a folder to open as a project."

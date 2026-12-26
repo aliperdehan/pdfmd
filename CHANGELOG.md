@@ -1,5 +1,56 @@
 # Changelog — pdfmd.py
 
+## v3.35.209n — 2026-12-26 — Colophon 0.5.82
+
+Pre-edit state: commit `00cd22d3`.
+
+- PDF viewer: a level or upright stroke that was in the file before kept its place but not
+  its width when it was moved: a marker stroke of 14 points was written back as a hairline
+  of 1. pdf.js reports 1 for a line that is wider than half of its rectangle, as every
+  such stroke is; the file's own number (`rawWidth`) is read now. The eraser and the click
+  that chooses a stroke use the right width too. A stroke already saved as a hairline
+  (Colophon 0.5.77 to 0.5.81) stays one: delete it and draw it again.
+- Tests: `test_web` (the number that counts), the page's self-test (a level and an upright
+  stroke are saved, opened again, moved and saved).
+
+## v3.35.209m — 2026-12-26 — Colophon 0.5.81
+
+Pre-edit state: commit `91b23b17`.
+
+- Mac: two observers of an editor window were never removed, so every closed window left
+  them behind. The window's own is an ordinary one now and goes with the window; the one
+  that reports a fall back to TextKit 1 belongs to the text view.
+- Tests: all 22 windowless Mac checks pass; there is no check that counts observers.
+
+## v3.35.209l — 2026-12-26 — Colophon 0.5.80
+
+Pre-edit state: commit `6bd32c3d`.
+
+- Mac: pdfmd's version is read from the line `pdfmd N.N.N` only. Before, the first number
+  of that shape anywhere in the answer counted, so a broken pdfmd whose error names Python
+  3.14.8 passed for a working and very new one, and won against the good one.
+- Check: `--smoke-pdf`, with a shell's greeting before the line, an error with Python's
+  version in a path, and "Python 3.9.6 is too old".
+
+## v3.35.209k — 2026-12-26 — Colophon 0.5.79
+
+Pre-edit state: commit `7192b426`.
+
+- Mac: a file opened from the editor into the studio window got a wrong path when the
+  project folder's path stands twice in the file's (`/a/f/a/f/x.md` in `/a/f` became
+  `x.md`, now `a/f/x.md`). `StudioServer.path(of:in:)` takes off the beginning only.
+- Check: `--smoke-web`, with a file in `parts/`, a folder named with a slash at its end,
+  and the disk's root.
+
+## v3.35.209j — 2026-12-26
+
+Pre-edit state: commit `56a2b151`.
+
+- Tests: `test_the_page_follows_a_build_and_can_stop_it` runs the page's `api.js` with a
+  stand-in for its demo data, which lacked the colour roles that the page reads at its
+  start since 3.35.209a. It failed on every system of GitHub's run; the page itself was
+  never affected.
+
 ## v3.35.209i — 2026-12-26 — Colophon 0.5.78
 
 Pre-edit state: commit `70ea7c38`.

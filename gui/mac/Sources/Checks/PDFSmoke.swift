@@ -260,6 +260,7 @@ enum PDFSmoke {
                       && PdfmdTool.checkoutWarning(command: "echo pdfmd 1.2.3", running: "0.9.9") == nil)
             try? fm.removeItem(at: checkout)
             let named = PdfmdTool.resolve(explicit: "echo pdfmd 1.2.3")
+            check("pdfmd's version is the one in its own line", PdfmdTool.version(in: "Welcome to zsh 5.9.1\npdfmd 3.35.209\r\n") == "3.35.209" && PdfmdTool.version(in: "File \"/opt/python@3.14/3.14.8_2/x.py\"\nSyntaxError") == nil && PdfmdTool.version(in: "pdfmd: Python 3.9.6 is too old") == nil)
             check("the setting wins whatever the version", named.explicit && named.best?.version == "1.2.3" && named.others.isEmpty)
             check("a setting that does not answer is reported", PdfmdTool.resolve(explicit: "no-such-command-xyz-123").failedCommand != nil)
             let t0 = Date()

@@ -81,7 +81,8 @@
       return mark;
     }
     if (a.subtype === "Ink") {
-      mark.width = a.borderStyle?.width || 1;
+      // the number in the file; pdf.js puts 1 into `width` for a line wider than half of its rectangle, as every level or upright one is
+      mark.width = a.borderStyle?.rawWidth || a.borderStyle?.width || 1;
       mark.strokes = (a.inkLists || []).map(l => Array.from({ length: l.length / 2 }, (_, i) => [l[2 * i], l[2 * i + 1]])).filter(s => s.length);
       if (!mark.strokes.length) return null;
       // One line in one colour with no comment can be written anew somewhere else and is still the same; anything else stays where it is.

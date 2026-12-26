@@ -376,7 +376,7 @@ class EventSource {
   addEventListener(kind, f) { this.on[kind] = f; }
   close() { this.closed = true; }
 }
-const context = {FIXTURES: {settingsSchema: []}, location: {protocol: "http:", hash: ""}, performance, EventSource, setTimeout, clearTimeout,
+const context = {FIXTURES: {settingsSchema: [], syntaxes: {roles: []}}, location: {protocol: "http:", hash: ""}, performance, EventSource, setTimeout, clearTimeout,
   fetch: async (url, opts = {}) => {
     asked.push([opts.method || "GET", url, opts.body ? JSON.parse(opts.body) : null]);
     if (url === "/api/build" && gate) await gate;

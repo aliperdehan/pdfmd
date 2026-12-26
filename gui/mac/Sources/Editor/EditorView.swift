@@ -24,6 +24,12 @@ func monospacedFamilies() -> [String] {
     }
 }
 
+/// Says so when a text view goes back to TextKit 1.
+private final class FallbackWatch: NSObject {
+    static var key = 0
+    @objc func fell() { FileHandle.standardError.write(Data("pdfmdedit: the text view fell back to TextKit 1\n".utf8)) }
+}
+
 /// One editor: an NSTextView on an explicit TextKit 1 stack (storage, layout manager, container), because
 /// TextKit 1 has non-contiguous layout (only the lines near the screen are laid out) and layout-manager
 /// temporary attributes; TextKit 2 (the system default, setting `textKit`) lays out only the viewport and
@@ -72,9 +78,9 @@ func makeEditor(frame: NSRect, highlight: Bool, textKit2: Bool = Settings.int("t
     setWrap(Settings.flag("wrapLines"), tv, scroll)
 
     if textKit2 {   // anything that touches `layoutManager` silently switches the view to TextKit 1: say so
-        NotificationCenter.default.addObserver(forName: NSTextView.willSwitchToNSLayoutManagerNotification, object: tv, queue: nil) { _ in
-            FileHandle.standardError.write(Data("pdfmdedit: the text view fell back to TextKit 1\n".utf8))
-        }
+        let watch = FallbackWatch()
+        NotificationCenter.default.addObserver(watch, selector: #selector(FallbackWatch.fell), name: NSTextView.willSwitchToNSLayoutManagerNotification, object: tv)
+        objc_setAssociatedObject(tv, &FallbackWatch.key, watch, .OBJC_ASSOCIATION_RETAIN)          // gone with the text view, and its observing with it
     }
     let highlighter = highlight ? Highlighter(tv) : nil
     return EditorParts(scroll: scroll, textView: tv, highlighter: highlighter)
@@ -672,14 +678,16 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         say("")
         NotificationCenter.default.addObserver(self, selector: #selector(closeStudio(_:)), name: NSWindow.willCloseNotification, object: window)
         NotificationCenter.default.addObserver(self, selector: #selector(tabShown(_:)), name: NSWindow.didBecomeMainNotification, object: window)
-        NotificationCenter.default.addObserver(forName: NSText.didChangeNotification, object: parts.textView, queue: .main) { [weak self] _ in
-            self?.builder.textEdited()
-            self?.exporter.textEdited()
-            self?.endOffer()
-        }
+        NotificationCenter.default.addObserver(self, selector: #selector(textEdited), name: NSText.didChangeNotification, object: parts.textView)
         if Settings.int("startupWindow") == 1 { studio.show(growWindow: false) }
         if Settings.flag("sidebarShown") { split.setSidebar(true, animated: false) }
         bar.refresh()
+    }
+
+    @objc private func textEdited() {
+        builder.textEdited()
+        exporter.textEdited()
+        endOffer()
     }
 
     /// The line under the file's name: what a build or an export says, else the folder the file is in ("notes", or "notes/parts" for a part).
