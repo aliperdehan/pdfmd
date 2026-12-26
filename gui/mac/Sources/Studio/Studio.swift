@@ -156,7 +156,7 @@ final class PreviewPane: NSView {
         status.alignment = .right
         noPDF.textColor = .secondaryLabelColor
         noPDF.alignment = .center
-        pdf.backgroundColor = Desk.color
+        pdf.backgroundColor = Palette.desk
         pdf.autoScales = true
         pdf.displayMode = .singlePageContinuous
         for v in [bar, html, pdf, noPDF] as [NSView] { addSubview(v) }
@@ -457,6 +457,7 @@ final class StudioController: NSObject {
 
     /// Another theme or appearance: pandoc's page has its colours in it and is made again; the live view changes its own.
     func coloursChanged() {
+        pane?.pdf.backgroundColor = Palette.desk
         if isShown, !showsPDF, pane?.live == nil, Palette.pageStyle() != drawnColours { render() }
     }
 

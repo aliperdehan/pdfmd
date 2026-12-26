@@ -29,6 +29,12 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
     private var lastClick = Date.distantPast
     private static let cellID = NSUserInterfaceItemIdentifier("pdfmdedit.contents.cell")
 
+    /// The colour behind the pages, which is a setting.
+    func colour() {
+        outline.backgroundColor = Palette.desk
+        scroll.backgroundColor = Palette.desk
+    }
+
     override init() {
         super.init()
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("title"))
@@ -39,7 +45,6 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
         outline.style = .plain
         outline.indentationPerLevel = 12
         outline.rowHeight = 22
-        outline.backgroundColor = Desk.color
         outline.autoresizesOutlineColumn = false
         outline.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         outline.dataSource = self
@@ -50,7 +55,7 @@ final class PDFContentsView: NSObject, NSOutlineViewDataSource, NSOutlineViewDel
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = true
-        scroll.backgroundColor = Desk.color
+        colour()
         empty.textColor = .secondaryLabelColor
         empty.alignment = .center
         empty.isHidden = true

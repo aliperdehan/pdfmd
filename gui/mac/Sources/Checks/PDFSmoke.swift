@@ -376,6 +376,21 @@ enum PDFSmoke {
             spin(0.2)
             check("thumbnails again after contents mode", !c.thumbs.isHidden && c.contents.view.isHidden)
         }
+        do {        // the colour behind the pages
+            func hex(_ c: NSColor, _ look: NSAppearance.Name) -> String {
+                var out = ""
+                NSAppearance(named: look)!.performAsCurrentDrawingAppearance { let d = c.usingColorSpace(.sRGB)!; out = Palette.hex(d) + (d.alphaComponent < 1 ? " lets through" : "") }
+                return out
+            }
+            let list = c.contents.view.subviews.compactMap { $0 as? NSScrollView }.first
+            func seen() -> [[String]] { [NSAppearance.Name.aqua, .darkAqua].map { look in [view.backgroundColor, c.thumbs.backgroundColor, list?.backgroundColor].map { hex($0 ?? .clear, look) } } }
+            let plain = seen()
+            check("one solid grey behind the pages, the thumbnails and the contents, another in the dark", plain.allSatisfy { Set($0).count == 1 && $0[0].count == 7 } && plain[0][0] != plain[1][0], "\(plain)")
+            Settings.set("color.pdfDesk", "#102030,#405060")
+            check("its own colour, at once and everywhere", seen() == [["#102030", "#102030", "#102030"], ["#405060", "#405060", "#405060"]], "\(seen())")
+            Settings.set("color.pdfDesk", nil)
+            check("and back", seen() == plain)
+        }
         do {        // View > Page Layout
             let app = AppDelegate()
             app.buildMenus()

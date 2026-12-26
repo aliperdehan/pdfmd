@@ -29,7 +29,7 @@ final class HTMLPageView: NSView, WKNavigationDelegate {
         web = WKWebView(frame: .zero, configuration: config)
         super.init(frame: .zero)
         web.navigationDelegate = self
-        web.underPageBackgroundColor = Desk.color
+        web.underPageBackgroundColor = Palette.desk
         web.autoresizingMask = [.width, .height]
         web.frame = bounds
         addSubview(web)

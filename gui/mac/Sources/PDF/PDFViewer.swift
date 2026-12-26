@@ -138,16 +138,6 @@ final class PDFViewerDocument: NSDocument {
     }
 }
 
-/// The colour behind the pages, the thumbnails, the contents and the divider's slot. One explicit colour for all of them: the
-/// system's under-page colour came out in two different greys in different views (a lighter stripe at the divider).
-enum Desk {
-    static let color = NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 27 / 255, green: 28 / 255, blue: 29 / 255, alpha: 1)
-            : NSColor(srgbRed: 0.58, green: 0.58, blue: 0.60, alpha: 1)
-    }
-}
-
 /// PDFKit scrolls to a place also where the pages stand beside each other, but "go to this page", which its thumbnails, Next Page and Previous Page
 /// use, only counts there and moves nothing: such a page is gone to by its upper left corner.
 final class PagesView: PDFView {
@@ -177,7 +167,7 @@ final class SidebarSplit: NSSplitView {
     }
     override var dividerThickness: CGFloat { grab }
     override func drawDivider(in rect: NSRect) {
-        Desk.color.setFill()
+        Palette.desk.setFill()
         rect.fill()
         dividerColor.setFill()
         NSRect(x: rect.maxX - 1, y: rect.minY, width: 1, height: rect.height).fill()
@@ -373,7 +363,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
 
     private func configure(_ view: PDFView) {
         view.displaysPageBreaks = true
-        view.backgroundColor = Desk.color
+        view.backgroundColor = Palette.desk
         let gutter = CGFloat(max(0, Settings.number("pdfPageSideGutterPt")))   // PDFKit's own gap left and right of the pages, which kept the divider off the page
         let m = view.pageBreakMargins
         view.pageBreakMargins = NSEdgeInsets(top: m.top, left: gutter, bottom: m.bottom, right: gutter)
@@ -402,7 +392,9 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
         let sidebarWidth = sidebarWidthWanted
         let width = max(40, sidebarWidth - Self.thumbnailMargin)
         thumbs.thumbnailSize = CGSize(width: width, height: (width * 1.4).rounded())
-        thumbs.backgroundColor = Desk.color
+        thumbs.backgroundColor = Palette.desk
+        contents.colour()
+        split.needsDisplay = true
         let show = Settings.flag("pdfThumbnails")
         let mode = Settings.int("pdfSidebarMode") == 1 ? 1 : 0
         modes.selectedSegment = mode

@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.210i — 2026-12-26 — Colophon 0.5.91
+
+Pre-edit state: commit `a8c09ac3`.
+
+- Mac, PDF window and result pane: the grey behind the pages is macOS's own colour for it,
+  as in Skim (light `#A1A1A1`, dark `#282828`; until now `#949499` and `#1B1C1D`), and a
+  setting: Settings, Colours, "Behind the pages of a PDF" (`color.pdfDesk`), one for the
+  light and one for the dark look. macOS's grey is a tenth see-through and used to come
+  out as two greys side by side; it is made solid once.
+- The HTML window has the same grey at its edges; it takes a changed setting when the next
+  file is opened.
+- Tests: `--smoke-pdf` (one solid grey in pages, thumbnails and contents, its own colour
+  at once, back). Not looked at in a window.
+
 ## v3.35.210h — 2026-12-26 — Colophon 0.5.90
 
 Pre-edit state: commit `07511006`.
