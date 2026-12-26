@@ -454,16 +454,17 @@ Inserting:
   whether to link the file (`::: {.csv file="…"}`) or to put the table in as text; an Excel file is only linked.
 - Built (3.35.217, Colophon 0.5.109): before a table's file from outside the project is copied, a question says that later changes to the original will not reach the document
   (Copy and Link, Put It In as Text, Cancel). `look: true` in `/api/attach` tells the window what would be done, without writing.
+- Proposed, not agreed: `::: {.tsv file="…"}` as a second name of `.csv`, which reads tabs already. Today `.tsv` gives no table and no warning.
 - Agreed (26 December 2026), not built: beside it, marked as not recommended, a button that links the original itself. pdfmd refuses a table's file outside the document's folder (`csv-path-refused`,
-  so that a stranger's document cannot read one's files), and a page never learns where a chosen file lies; only a shell's own panel does. Proposed: the person's choice in the system's
+  so that a stranger's document cannot read one's files), and a page never learns where a chosen file lies; only a shell's own panel does. The person's choice in the system's
   panel allows this one file for this one document, kept beside Colophon's pins in pdfmd's data folder, where a bare `pdfmd` reads it too; never in the document.
 - Citation offers the entries of the document's bibliography while a key is typed, by key, author and title. Later.
 Larger:
 - Agreed (26 December 2026; its look may still change): one row at the top of the studio, not two: the sidebar button, the tabs, Insert, Build and the result button in it, Live and PDF in the head of the result. On the Mac it is the window's title
   bar, as the Windows shell already draws the tabs there.
-- The studio opens without a folder. Today an unsaved text leads to a panel that asks for one. Proposed: it opens at once with the text, and the first save asks where it belongs.
+- Agreed (26 December 2026), not built: the studio opens without a folder. Today an unsaved text leads to a panel that asks for one. It opens at once with the text, and the first save asks where it belongs.
 - The Mac's PDF window has no marking tools; they are in the studio's viewer. Agreed (26 December 2026): a switch in that window (Mark Up) between PDFKit, for reading, and our own viewer, which will grow more.
-- Another file in the result's place, such as a manual or a book beside the text: Open Beside the Text in the file list. Only there, not in the sidebar. After our viewer is in the result pane.
+- Agreed (26 December 2026): another file in the result's place, such as a manual or a book beside the text: Open Beside the Text in the file list. Only there, not in the sidebar. After our viewer is in the result pane.
 
 #### Strict builds
 Not built (the author, 25 December 2026: at some point, not first). pdfmd's `--strict` as a choice beside Build: a build in
@@ -740,7 +741,8 @@ has no preview at all today. A switch in that window changes between "the pleasa
   sandbox entitlement; installed by `lsregister` and `pluginkit -a`. The repository shows no licence, so nothing is copied from it. Not tried here.
 - The extension is sandboxed and cannot run pdfmd, Pandoc or LaTeX, so it needs a small renderer of its own; it shows headings, lists, tables, code, simple math and the front matter as a
   coloured block, and names what it cannot show. Source and YAML take their colours from the shared syntax table.
-- The font: proposed the system's sans, as Obsidian does, since the window is small and is no picture of the paper; a setting offers a serif.
+- Everything that shows is a setting: background, font, size, and whether the rendered text or the source comes first; light and dark follow the system by themselves.
+- The font: the system's sans by default, as Obsidian does, since the window is small and is no picture of the paper; a setting offers a serif.
 - For `.md` it competes with other apps' previews; the system decides which one is asked, and the person can turn each off in System Settings. Whether a soft line break
   renders as a break is a setting (Pandoc's reading against Obsidian's).
 - After Markdown and YAML: `.qmd`, `.tex`, `.typ`, `.csl`, `.bib`, `.kit` and the rest that pdfmd reads. `.hst` and `.kit` are declared as plain text (Colophon 0.5.108), so macOS shows them already.
@@ -972,7 +974,9 @@ as one file with a rename. To settle: what happens when two computers changed it
 - Decided (2026-12-26): one container only, an ordinary `.mdz`; no `.mdx` (that is Markdown with JSX) and no other compressed variant. pdfmd's writes a `manifest.json`, which the spec leaves open.
 - Decided: old PDF builds go into a `.tar.xz` inside it, stored and not deflated again. Measured with 40 PDFs that Typst made from 40 versions of this file: 6.98 MB as they are, 1.14 MB as
   `.tar.xz`, 0.19 MB when their streams are unpacked first. An unpacked copy is not byte for byte the PDF that was sent out, so builds that must stay exact keep their bytes.
-- Suggested, for later: `.kitz`, a whole kit in one file to send to someone. Its icons are drawn; opening one must ask before it runs any code.
+- Also a format to export to and to import from, like Pandoc's, once the converter exists. While one is edited it is unpacked into a folder on this computer, outside the cloud, so that git works
+  there; that folder stays until the packed file is safely written.
+- On hold: `.kitz`, a whole kit in one file to send to someone. Its icons are drawn; opening one must ask before it runs any code.
 Older notes (N141). `.mdz` (mdzip-spec) is a ZIP with `index.md` (else the only root Markdown file),
 assets and an optional `manifest.json` (spec name and version, title, mode, entry point). Proposal: read and write it as
 the interchange bundle (`pdfmd x.mdz` builds it; `--merge` or similar writes it), with pdfmd's extras INSIDE it as
