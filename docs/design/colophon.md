@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.105; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.107; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -431,7 +431,7 @@ reviewed the same way. An MCP server for outside assistants stands on the same J
 Partly built. The author's first hours in 0.5.94, 26 December 2026; what was liked stays as it is (the keys on a selection, building, how the project is found, pinning, the Mac's text window).
 Small and clear, first:
 - Built (Colophon 0.5.95): in the studio ⌘W (Ctrl+W) closes the tab, ⇧⌘W the window; the last tab takes the window with it. A shell that closes its window when the page asks says
-  `closeWindow: true` in `__colophonHost` and handles the message `{type: "command", command: "closeWindow"}`; the Windows one does not yet. In a browser both keys are the browser's.
+  `closeWindow: true` in `__colophonHost` and handles the message `{type: "command", command: "closeWindow"}`; the Windows one does since Colophon 0.5.106. In a browser both keys are the browser's.
 - Built (3.35.213, Colophon 0.5.96): the studio opens a folder with the tabs it had, the one in front too (setting `reopenTabs`). The server remembers them, for each folder
   a file in pdfmd's data folder (`studio/tabs/`; `GET` and `PUT /api/tabs`), because a page's own store belongs to an address that is another one each time.
 - Built (3.35.215, Colophon 0.5.98): the studio's PDF view and Print PDF… take the PDF beside the text, whoever built it (`GET /api/built`): of the file that Build makes or of the
@@ -1006,6 +1006,8 @@ with lone CRs, the handover between editor and studio, and the discovery and cal
 
 ### Known faults
 Read from the code; not run unless said.
+- Live view (seen on Windows, 26 December 2026): a picture wider than the pane is shown at full size, so the whole view scrolls sideways. With a file in front that is no text, the view
+  goes on showing the last text, even when its tab is closed.
 - One huge line: an 8 MB single line costs about 1 s per layout and per typed character in both text engines (measured;
   a framework limit), and `highlightMaxMB` is 0, so colouring has no size limit.
 - Left on purpose for now (26 December 2026): the file's date and size are asked for on the main thread in several places, so a dead share would

@@ -1,5 +1,38 @@
 # Changelog — pdfmd.py
 
+## v3.35.216d — 2026-12-26 — Colophon 0.5.107
+
+Pre-edit state: commit `a460a014`.
+
+- **The text has the keyboard again after a file picker on Windows.** Windows brings the window to
+  the front before it lets it be used again, so the page could not take the keys, and WPF believed
+  that it had them; one had to click first. The window now hands them over when it is usable.
+- Checks, run on the Windows PC: `--selftest` 38 of 38, `--smoke` 56 of 56; by hand Insert Image
+  and Insert Table with files from another drive, from the menu and by the keys. Not tried there:
+  Link the File, an Excel file, and Table from the menu.
+
+## v3.35.216c — 2026-12-26 — Colophon 0.5.106
+
+Pre-edit state: commit `0c1d513a`.
+
+- **The Windows window closes when the page asks for it**: Close Tab on the last tab and Close
+  Window take the same way as the window's own button, with its questions about unsaved text and a
+  running build.
+- **A file that is no text opens in its own app on Windows too.** It has to lie inside the project
+  (links followed; network paths, other drives and streams are refused) and be a document, a
+  picture, sound, film or a font. Everything else is only selected in Explorer. Unlike on the Mac,
+  `.svg` and Office files made to carry macros (`.docm`, `.xlsm`, `.pptm`) are only shown too.
+- Checks, run on the Windows PC on the merged branch: `--selftest` 38 of 38, `--smoke` 56 of 56.
+  By hand on Windows 10: a picture, a Word file and an archive, and closing by Ctrl+W and
+  Ctrl+Shift+W. Not by hand: the question about unsaved text on that way.
+
+## v3.35.216b — 2026-12-26
+
+Pre-edit state: commit `62ca90f1`.
+
+- The Mac check `--smoke-tabs` still expected the menu entry "Table"; it is "Table…" since
+  3.35.216. The other 21 Mac checks passed on the release build of Colophon 0.5.105.
+
 ## v3.35.216a — 2026-12-26 — Colophon 0.5.105
 
 Pre-edit state: commit `397bb3aa`.
