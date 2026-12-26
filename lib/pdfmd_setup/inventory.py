@@ -86,6 +86,7 @@ FLAGS: dict[str, str | Omitted] = {
     "read_cap": Omitted("run", "overrides an optional read cap for this invocation only. The corresponding setup rows persist values"),
     "trust": Omitted("trust", "adds a folder to the user trust list"),
     "untrust": Omitted("trust", "removes a folder from the user trust lists"),
+    "trust_file": Omitted("trust", "lets one document read one table file outside its folder"),
     "trust_lua": Omitted("trust", "alias for --trust for folders that also accepts Lua files"),
     "destination_cwd": RUN,
     "font": Omitted("run", "a fallback font for one run; the font rows and `pdfmd --install fonts` cover every document"),

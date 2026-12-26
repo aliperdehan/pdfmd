@@ -4224,7 +4224,7 @@ document still resolve from the document's own folder.
 changed; the filter runs all the same, and there is never a prompt, so a filter you edit every day, `-j`, `-w`, CI and the
 Python API are not held up. `pdfmd --trust DIR` records a folder you work in, so filters under it run without a
 trust note. `--untrust DIR` removes its entries from both user trust lists, and `--show-config` shows the remaining
-entries and their sources. `--trust-lua` is an alias for folders and also accepts individual files.
+entries and their sources. `--trust-file FILE DOCUMENT` lets one document read one table file outside its folder. `--trust-lua` is an alias for folders and also accepts individual files.
 Only `--strict` skips a new or edited filter outside such a folder. pdfmd remembers
 each filter's path and SHA-256 in `known-lua.txt` beside its config. This is a notice, not a lock: it does not protect
 the first build of a folder you have just downloaded, so read its `.lua` first.

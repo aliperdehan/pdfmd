@@ -71,7 +71,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
         "--python-dir", "--pandoc-dir", "--pikepdf-dir", "--translit-dir", "--batchocr-dir", "--tui-dir",
         "--kits-dir", "--templates-dir", "--csl-dir", "--math-dir", "--ocr-data-dir", "--graphviz-dir", "--calibre-dir",
         "--data-dir", "--fonts-dir", "--tools-dir", "--setup", "--profile", "--agent-defaults-max-kib", "--disabled", "--init-config", "--show-config", "--install", "--uninstall", "--completion", "--doctor", "--fix", "--json", "--json-paths",
-        "--check-dependencies", "--version", "--upgrade", "--allow-document-limits", "--trust", "--untrust", "--trust-lua",
+        "--check-dependencies", "--version", "--upgrade", "--allow-document-limits", "--trust", "--untrust", "--trust-file", "--trust-lua",
         "--deep", "--init", "--doc", "--print", "--path",
         "--user-path", "--add-to-path", "--remove-from-path", "--show-user-path", "--yes",
         "--pandoc-path", "--typst-path", "--chrome-path", "--tesseract-path", "--soffice-path", "--dot-path",

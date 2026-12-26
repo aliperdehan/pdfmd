@@ -16,7 +16,7 @@ from pdfmd_log import emit
 OWN = ("install", "user_path", "add_to_path", "remove_from_path", "show_user_path", "extract_tables", "expand_tables", "extract_inline_csv", "fix_tables",
        "history_restore", "history_to_file", "history_to_notes")
 WRITES = ("upgrade", "restore", "init_reference", "clear_cache", "init", "init_backups", "merge_history", "init_vscode", "init_config",
-          "unpack", "split", "uninstall", "watch", "trust", "untrust", "trust_lua", "edit")
+          "unpack", "split", "uninstall", "watch", "trust", "untrust", "trust_file", "trust_lua", "edit")
 
 
 def wanted(args, parser) -> bool:

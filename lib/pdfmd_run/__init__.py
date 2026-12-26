@@ -231,6 +231,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
 
         remove = args.untrust is not None
         raise SystemExit(folder_command(parser, args.untrust if remove else args.trust, remove=remove))
+    if args.trust_file:
+        from pdfmd_config.linked import file_command
+
+        raise SystemExit(file_command(parser, *args.trust_file, whole=core.load_package("pdfmd_serve.commands").serve_document_of))
     if args.trust_lua:
         raise SystemExit(0 if core.trust_lua(args.trust_lua) else 1)
     if args.path and all(path.suffix.lower() == ".pdf" for path in args.path):

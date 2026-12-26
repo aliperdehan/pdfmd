@@ -11,6 +11,7 @@ from pathlib import Path
 from pdfmd_base import core, emit_json_report, result_event
 from pdfmd_config import folder_layer_files, folder_options_safe, global_config_layers, install_config_path
 from .destinations import SETTINGS, environment
+from .linked import linked_entries
 from .trust import trusted_folder_entries
 
 # Public environment settings and the keys they correspond to. These are the
@@ -116,5 +117,6 @@ def configured_report(document: Path | None = None) -> bool:
 
     trusted_folders = [{"folder": str(folder), "file": str(file)} for folder, file in trusted_folder_entries()]
     emit_json_report({"format": "pdfmd-config", "version": 1, "pdfmd": core.PDFMD_VERSION,
-                      "layers": layers, "settings": settings, "trusted_folders": trusted_folders})
+                      "layers": layers, "settings": settings, "trusted_folders": trusted_folders,
+                      "trusted_files": [{"file": file, "document": document} for file, document in linked_entries()]})
     return True

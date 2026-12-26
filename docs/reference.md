@@ -2331,7 +2331,8 @@ files found on the resource path and through symbolic links. Extraction checks
 search the same resource directories as a build for CSVs and look beside the
 source part for workbook files. Verification honours the report and part's
 LibreOffice time limits, including zero. Use
-`--allow-document-limits tool-paths` to allow an outside file for one run.
+`--allow-document-limits tool-paths` to allow an outside file for one run, or
+`--trust-file FILE DOCUMENT` to allow this file for this document at every build.
 An assembled document can also use its own embedded CSV. The live view checks
 against the served project and the asset locations supplied by pdfmd. A refused
 direct CSV emits `csv-path-refused` and the table is omitted. pdfmd checks the
@@ -2677,6 +2678,15 @@ contents. `pdfmd --untrust DIR` removes that folder from both lists and reports
 if it was absent. It also accepts a path to a folder that has been removed.
 Relative paths are anchored to the invocation's working directory. A deleted
 alias can leave its canonical folder listed, so use the canonical path to remove it.
+
+`pdfmd --trust-file FILE DOCUMENT` lets one document read one table file (`.csv`,
+`.xlsx` and the others a `.csv` block takes) outside its folder, at every build and in
+the live view. For a part of a longer document it does the same for that document.
+The list is kept in pdfmd's data folder, not in the document, which cannot allow
+itself anything. It names the real file: a link that leads elsewhere later is refused
+again, and so is a document that was moved. `--untrust FILE` takes the file off every
+list, `--show-config` shows them, and the agent profile ignores them.
+
 Known and separately trusted Lua files still use their recorded digests.
 Folder trust is configured only through the user's lists. `--show-config`
 reports each entry with the file that supplies it.

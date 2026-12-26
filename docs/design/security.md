@@ -298,7 +298,9 @@ Builds and extraction checks share the same path approval for Pandoc's CSV
 filter. Extraction checks also use the build's resource directories for CSVs
 and the source part's directory for workbook files. Direct CSVs and workbooks
 resolve inside the document folder unless
-the tool-path permission or folder trust permits the file. Builds can use the
+the tool-path permission or folder trust permits the file, or the person
+allowed this one file for this one document (`--trust-file`, 3.35.220; the list
+lies in pdfmd's data folder and is ignored under the agent profile). Builds can use the
 private copy of a resource embedded in their source. The live view instead
 uses the served project and the caller's approved asset locations. Lua reads
 the paths in pdfmd's writer-variable maps. Reused sheet maps are checked

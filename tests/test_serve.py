@@ -1129,6 +1129,31 @@ class Render(Folder):
                 self.assertEqual(any("outside the project folder" in warning for warning in answer["warnings"]), not allowed)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_the_live_view_reads_a_file_that_was_trusted_for_its_document(self):
+        from pdfmd_config.linked import link_file, unlink_file
+        from pdfmd_serve.commands import serve_core
+
+        outside, text = self.root.parent / "outside.csv", '::: {.csv file="../outside.csv"}\n:::\n'
+        outside.write_text("label,value\nOUTSIDEFIXTURE,12\n", encoding="utf-8")
+        (self.root / "other.md").write_text("Other.\n", encoding="utf-8")
+        self.addCleanup(os.chdir, Path.cwd())
+        server = serve_core(self.root)
+
+        def reads(name):
+            status, answer = server.handle("POST", "/api/render", {"path": name, "text": text})
+            self.assertEqual(status, 200, answer)
+            read = "OUTSIDEFIXTURE" in answer["html"]
+            self.assertEqual(any("outside the project folder" in line for line in answer["warnings"]), not read, answer["warnings"])
+            self.assertNotIn(str(outside.parent), str(answer["warnings"]), "a page never learns where the file lies")
+            return read
+
+        self.assertFalse(reads("report.md"))
+        link_file(self.root / "report.md", outside)
+        self.addCleanup(unlink_file, outside.resolve())
+        self.assertTrue(reads("report.md"))
+        self.assertFalse(reads("other.md"), "another document of the folder")
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_live_bibliography_discovery_and_merge_skip_outside_files(self):
         from pdfmd_bibliography.sources import read_entries
         from pdfmd_excerpts.detach import preview_text

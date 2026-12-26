@@ -21,7 +21,7 @@ from pdfmd_log import parse_mutes
 PATH_FORMS = ("absolute", "home", "typed")
 
 _NON_BUILD = (
-    "api", "serve", "upgrade", "trust", "untrust", "trust_lua", "ascii_stdio", "view",
+    "api", "serve", "upgrade", "trust", "untrust", "trust_file", "trust_lua", "ascii_stdio", "view",
     "restore", "init_reference", "completion", "user_path", "add_to_path", "remove_from_path",
     "show_user_path", "cache_info", "clear_cache", "check_docx", "init", "check_dependencies",
     "extract_tables", "expand_tables", "expand_calc", "extract_inline_csv", "fix_tables", "last_build", "history",

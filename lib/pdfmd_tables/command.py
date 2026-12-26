@@ -23,6 +23,7 @@ import io
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -138,6 +139,7 @@ def sheet_map_args(cache, mapping):
 def csv_file_args(files, document, metadata=(), no_auto=None, options=(), *, folders=None, workbook_folder=None):
     """Approve direct CSVs and convert workbook sheets under the same path policy."""
     from pdfmd_config import ISOLATED
+    from pdfmd_config.linked import linked_files
     from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots
     from pdfmd_config.project_styles import inside_project
     from . import scan, sheets
@@ -151,6 +153,7 @@ def csv_file_args(files, document, metadata=(), no_auto=None, options=(), *, fol
         roots.extend(Path(place).resolve() for place in live[2])
     if live is None and not (isolated or allow):
         roots.extend(trusted_roots(document))
+        roots.extend(linked_files(document))          # single files: `--trust-file`
     embedded = EMBEDDED_RESOURCE_ROOT.get()
     if live is None and embedded and embedded[0] == document:
         roots.append(embedded[1])
@@ -189,6 +192,9 @@ def csv_file_args(files, document, metadata=(), no_auto=None, options=(), *, fol
                             advice = ("Use --profile off to allow project paths through the usual permissions."
                                       if isolated else permission_advice(document, document, TOOL_PATHS, once_only=True,
                                                                          preserve_command=True))
+                            if not isolated:
+                                quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
+                                advice += f" Allow it for this document with `{quote(['pdfmd', '--trust-file', str(path), str(document.resolve())])}`."
                             message += " " + advice
                         emit("warning", "spreadsheet-path-refused" if workbook else "csv-path-refused",
                              f"WARN  {core.display_path(document)}: {message}", file=sys.stderr, source=document)

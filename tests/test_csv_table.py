@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -111,6 +112,67 @@ class CsvPaths(unittest.TestCase):
                             self.assertNotIn("OUTSIDEFIXTURE", output)
                             self.assertIn("csv-path-refused", done.stdout)
                             self.assertIn("--allow-document-limits tool-paths", done.stderr)
+
+    def test_a_file_trusted_for_one_document_is_read_by_it_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            project = root / "project"
+            (project / "parts").mkdir(parents=True)
+            outside, other = root / "my table.csv", root / "other.csv"
+            outside.write_text("label,value\nOUTSIDEFIXTURE,12\n", encoding="utf-8")
+            other.write_text("label,value\nOTHERFIXTURE,12\n", encoding="utf-8")
+            block = '::: {.csv file="../my table.csv"}\n:::\n'
+            (project / "d.md").write_text("---\ntitle: T\npdfmd-options: {parts: auto}\n---\n", encoding="utf-8")
+            (project / "parts" / "1.md").write_text("# One\n\n" + block, encoding="utf-8")
+            (project / "alone.md").write_text(block, encoding="utf-8")
+            environment = {**os.environ, "XDG_DATA_HOME": str(root / "data")}
+
+            def run(*words):
+                return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), *map(str, words)], cwd=project, capture_output=True, encoding="utf-8", timeout=60, env=environment)
+
+            def table(document, *words):
+                done = run(document, "-o", "out.html", "--rewrite", "--no-stamp", "--json", *words)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                read = "FIXTURE" in (project / "out.html").read_text(encoding="utf-8")
+                self.assertEqual("csv-path-refused" in done.stdout, not read)
+                return read
+
+            self.assertFalse(table("d.md"))
+            self.assertIn("--trust-file", run("d.md", "-o", "out.html", "--rewrite").stderr)
+            done = run("--trust-file", "../my table.csv", "parts/1.md")
+            self.assertEqual((done.returncode, done.stdout.count("may read")), (0, 2), done.stdout + done.stderr)      # the part, and the document that it belongs to
+            run("--trust-file", "../my table.csv", "d.md")
+            self.assertTrue(table("d.md"))
+            self.assertFalse(table("alone.md"), "another document of the folder")
+            shown = json.loads(run("--show-config", "--json").stdout)["trusted_files"]
+            self.assertEqual(shown, [{"file": str(outside), "document": str(project / name)} for name in ("d.md", "parts/1.md")])
+            self.assertEqual(run("--show-config").stdout.count("Trusted file "), 2)
+
+            lists = [path for path in (root / "data").rglob("*.json") if path.parent.name == "links"]
+            self.assertEqual(len(lists), 2)
+            try:                                                    # the name leads elsewhere now: only the file that was chosen is allowed
+                outside.rename(root / "kept.csv")
+                outside.symlink_to(other)
+            except OSError:
+                (root / "kept.csv").rename(outside)
+            else:
+                self.assertFalse(table("d.md"))
+                outside.unlink()
+                (root / "kept.csv").rename(outside)
+            self.assertTrue(table("d.md"))
+            done = run("--untrust", "../my table.csv")
+            self.assertEqual((done.returncode, done.stdout.count("may no longer read")), (0, 2), done.stdout + done.stderr)
+            self.assertFalse(table("d.md"))
+            self.assertIn("was not listed", run("--untrust", "../my table.csv").stdout)
+            for words in (("--trust-file", "none.csv", "d.md"), ("--trust-file", "../my table.csv", "none.md"), ("--trust-file", "../my table.csv", "parts")):
+                self.assertEqual(run(*words).returncode, 2, words)
+            run("--trust-file", "../my table.csv", "d.md")
+            run("--trust-file", "../my table.csv", "alone.md")
+            self.assertTrue(table("alone.md"))
+            self.assertFalse(table("alone.md", "--profile", "agent"), "agent defaults read no list")
+            for path in (root / "data").rglob("links/*.json"):
+                path.write_text('{"document": 3', encoding="utf-8")
+            self.assertFalse(table("d.md"), "a damaged list allows nothing")
 
     def test_case_folded_absolute_parent_can_name_an_inside_csv(self):
         with tempfile.TemporaryDirectory() as folder:

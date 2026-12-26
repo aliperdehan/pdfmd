@@ -192,9 +192,13 @@ def serve_core(folder: Path):
         _, shifted = core.promote_bare_title(text, has_external_metadata=bool(metadata))
         return ["--shift-heading-level-by=-1"] if shifted else []
 
+    def linked(path):
+        from pdfmd_config.linked import linked_files
+        return [file for reader in (path, serve_document_of(path)) if reader for file in linked_files(reader)]
+
     return Core(folder, pick_main=serve_main_document, discover=serve_discovered, write_bytes=core.atomic_write_bytes,
                 display=lambda path: str(path).replace(str(Path.home()), "~", 1), filters=serve_live_filters,
-                places=lambda: [core.cache_root()], render_text=render_text,
+                places=lambda: [core.cache_root()], linked=linked, render_text=render_text,
                 metadata_order=core.pandoc_metadata_order, title_options=title_options,
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
                 max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),

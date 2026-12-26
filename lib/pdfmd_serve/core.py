@@ -338,7 +338,7 @@ class Core:
 
     def __init__(self, root: Path, pick_main: Optional[Callable] = None, discover: Optional[Callable] = None,
                  write_bytes: Optional[Callable] = None, which: Callable = shutil.which, display: Optional[Callable] = None,
-                 filters: Optional[Callable] = None, places: Optional[Callable] = None,
+                 filters: Optional[Callable] = None, places: Optional[Callable] = None, linked: Optional[Callable] = None,
                  render_text: Optional[Callable] = None,
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
                  heading_ids: Optional[Callable] = None,
@@ -353,6 +353,7 @@ class Core:
         self.display = display or str
         self.filters = filters or self._no_filters
         self.places = places or (lambda: [])
+        self.linked = linked or (lambda path: [])      # the single files outside the project that this document may read
         self.render_text = render_text
         self.metadata_order = metadata_order or list
         self.title_options = title_options
@@ -874,7 +875,7 @@ class Core:
                         return None
 
                 stack.callback(LIVE_CITATION_PATH.reset, LIVE_CITATION_PATH.set(citation_path))
-                places = list(self.places())
+                places = [*self.places(), *(self.linked(path) if path else ())]
                 stack.callback(LIVE_PROJECT.reset, LIVE_PROJECT.set((self.root, folder, places)))
                 with contextlib.redirect_stderr(said):
                     arguments = stack.enter_context(self.filters(document, metadata))

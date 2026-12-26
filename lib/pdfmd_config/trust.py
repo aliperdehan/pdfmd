@@ -123,7 +123,12 @@ def folder_command(parser, argument: str, *, remove: bool) -> int:
     shown = core.display_path(folder)
     try:
         if remove:
-            message = f"Removed trust for {shown}" if untrust_folder(folder) else f"Folder {shown} was not listed"
+            from .linked import unlink_file
+
+            documents = unlink_file(folder)          # a file that --trust-file let a document read
+            removed = untrust_folder(folder)
+            message = "\n".join(f"{core.display_path(Path(name))} may no longer read {shown}" for name in documents) \
+                or (f"Removed trust for {shown}" if removed else f"Folder {shown} was not listed")
         else:
             trust_folder(folder)
             message = f"Trusted folder {shown}"

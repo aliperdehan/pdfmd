@@ -705,7 +705,9 @@ def build_parser() -> argparse.ArgumentParser:
     trust.add_argument("--trust", metavar="DIR",
                        help="trust a folder in the user config list. Lua filters and readers under it run without a trust note, even with --strict")
     trust.add_argument("--untrust", metavar="DIR",
-                       help="remove a folder from both user trust lists")
+                       help="remove a folder from both user trust lists, or a file that --trust-file let documents read")
+    trust.add_argument("--trust-file", nargs=2, metavar=("FILE", "DOCUMENT"),
+                       help="let this one document read this one table file (.csv, .xlsx ...) outside its folder, at every build")
     trust.add_argument("--trust-lua", type=Path, nargs="+", metavar="PATH",
                        help="alias for --trust for folders. A file is trusted at its current contents")
     parser.add_argument("-d", "-cwd", "--cwd", "--destination-cwd", action="store_true",

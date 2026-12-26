@@ -282,6 +282,10 @@ def config_report(init: bool = False, document: Path | None = None, no_auto=None
 
     for folder, file in trusted_folder_entries():
         print(f"Trusted folder {folder} (from {file})")
+    from .linked import linked_entries
+
+    for file, document in linked_entries():
+        print(f"Trusted file {file} (for {document})")
     return core.deferred("pdfmd_metadata", "metadata_sources")(document, no_auto, metadata_request)
 
 

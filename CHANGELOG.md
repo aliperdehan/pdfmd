@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.220 — 2026-12-26 — a table file for one document
+
+Pre-edit state: commit `b91391de`.
+
+- **`pdfmd --trust-file FILE DOCUMENT` lets one document read one table file outside its
+  folder**, at every build and in the live view. Until now the ways past
+  `csv-path-refused` were `--allow-document-limits tool-paths` at each run, or trusting a
+  whole folder. The refusal names the new way too.
+- The list is kept in pdfmd's data folder, not in the document, which cannot allow itself
+  anything. For a part of a longer document that document may read the file as well.
+  `--untrust FILE` takes the file off every list and `--show-config` shows them. The agent
+  profile ignores them.
+- An approval holds for the file that was chosen: when a link to another file is put in
+  its place, the table is refused again. A document that is moved has to be allowed again.
+- Tests: `test_csv_table` (build, parts, another document, the agent profile, a link put
+  in the file's place, a damaged list, taking it back), `test_serve` (the live view, which
+  does not tell the page where the file lies). Not tried on Windows. The built-in renderer
+  has no such check, before and now.
+
 ## v3.35.219f — 2026-12-26 — Colophon 0.5.115
 
 Pre-edit state: commit `6dd8fd5f`.

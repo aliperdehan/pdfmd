@@ -1122,7 +1122,7 @@ Each call runs the command-line tool, so a document builds exactly as `pdfmd` wo
 | check the source | `--check`, `--explain CODE`, `--check-ignore`, `--strict`, `--max-asset-mb`, `--max-output-mb` |
 | a new document | `--init` |
 | crop a PDF to its ink, pictures | `--crop`, `--crop-pad`, `--crop-ignore-bottom`, `--crop-page`, `--page-numbers`, `--to png`, `--to jpg`, `--to tiff`, `--to eps`, `--to ps`, `--to svg`, `--to webp`, `--image-dpi`, `--image-quality`, `--image-background` |
-| tools | `--edit`, `--init-vscode`, `--completion`, `--setup`, `--init-config`, `--show-config`, `--install`, `--uninstall`, `--doctor` (`--deep`), `--check-dependencies`, `--trust`, `--untrust`, `--trust-lua` |
+| tools | `--edit`, `--init-vscode`, `--completion`, `--setup`, `--init-config`, `--show-config`, `--install`, `--uninstall`, `--doctor` (`--deep`), `--check-dependencies`, `--trust`, `--untrust`, `--trust-file`, `--trust-lua` |
 | debugging | `-v`, `--debug`, `--no-auto`, `--full-paths`, `--keep-aux` |
 
 `pdfmd --help all` is the authoritative list; `pdfmd --help TOPIC` shows one group of it.
