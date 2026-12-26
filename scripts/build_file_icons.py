@@ -109,6 +109,11 @@ def tag(x,y,k,w): return f'<path d="M{x-18*k:.1f} {y-24*k:.1f}L{x-42*k:.1f} {y}L
 def m_html(s):                                  # a tag
     return tag(128,142,1.45,17) if s else tag(128,112,1,9)+lines(168,[100,62])
 for n_,b_,m_ in(('sty','ROSE',m_sty),('cls','ROSE',m_cls),('css','ROSE',m_css),('txt','NAVY',m_txt),('svg','TEAL',m_svg),('html','RED',m_html)): ICONS[n_]=B([b_],m_)
+def m_tmpl(s):                                  # a template of Pandoc's: the plan that a template kit has too
+    b=lambda x,y,w,h,c,q=6:f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{q}" fill="{c}"/>'
+    if s: return b(66,86,124,34,R,8)+b(66,132,56,72,ROSY,8)+b(134,132,56,30,R,8)+b(134,174,56,30,ROSY,8)
+    return b(76,88,104,28,R)+b(76,126,48,70,ROSY)+b(134,126,46,30,R)+b(134,166,46,30,ROSY)
+ICONS['template']=B(['ROSE'],m_tmpl)
 # Backups: `bak` for any .bak, and `bak-NAME` made from every icon above: grey sheets, the page and its mark faded, the way back as a sign.
 # Below 64 pixels the sign would only smear, so there the grey sheet alone says "an old copy".
 GRAD.update(KRAFT=('#C9C3B6','#9D968A'),OLD=('#FBF9F3','#E6DFCF'))

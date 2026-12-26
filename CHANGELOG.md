@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.219d — 2026-12-26 — Colophon 0.5.113
+
+Pre-edit state: commit `590c26bc`.
+
+- **Pandoc's template files have an icon on the Mac:** `.latex`, `.typst` and `.html5`
+  share one, the plan of a page.
+- They are offered to Colophon now and open as text, with colours; an `.html5` file is a
+  template, so it opens as its source, where `.html` opens as the page. `.ltx` stays with
+  `.tex`.
+- `scripts/build_file_icons.py` draws it, and its backup (SVG only).
+- Tests: `test_mac_filetypes`; one file of each opened, edited and undone by `--smoke`:
+  all came back byte for byte. Finder's own windows were not checked by hand.
+
 ## v3.35.219c — 2026-12-26 — Colophon 0.5.112
 
 Pre-edit state: commit `054ae517`.
