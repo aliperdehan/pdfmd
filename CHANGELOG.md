@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.221a — 2026-12-26
+
+Pre-edit state: commit `4299c591`.
+
+- `test_config` knows the key `trusted_files` of `--show-config --json` (3.35.220), and
+  `docs/generated/options.md` is made anew: its links to design notes changed with
+  3.35.221. Both failed on GitHub on every system.
+
 ## v3.35.221 — 2026-12-26 — Colophon 0.5.116
 
 Pre-edit state: commit `7a308a43`.
