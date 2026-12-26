@@ -67,7 +67,7 @@ LIVE_TEMPLATE = """$if(title)$
 <header id="title-block-header">
 <h1 class="title">$title$</h1>
 $for(author)$
-<p class="author">$author$</p>
+<p class="author">$if(it.name)$$it.name$$else$$it$$endif$</p>
 $endfor$
 $if(date)$
 <p class="date">$date$</p>

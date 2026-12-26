@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.212 — 2026-12-26 — the live view names the authors of a document with a kit
+
+Pre-edit state: commit `ebfe662d`.
+
+- **Fixed: the live view of a document with a kit showed `true` for each author.** A kit makes
+  its own title page, so pdfmd leaves the authors as they are written, `name:` with
+  `affiliation:`, and the live view's small template printed such an entry as `true`. It
+  prints the name now. Documents without a kit were not touched by this.
+- Not covered: an author entry without `name:` (such as `given:` and `family:` alone) still
+  shows `true` with a kit.
+- Tests: `tests/test_serve.py` (with a kit and without one, three ways to write an author; fails
+  on the old code with a kit only), and the report the author saw it in, on a scratch copy.
+
 ## v3.35.211 — 2026-12-26 — a Word file is never converted to text
 
 Pre-edit state: commit `55d997fb`.

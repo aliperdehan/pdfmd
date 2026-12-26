@@ -11,6 +11,7 @@ import io
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -948,6 +949,22 @@ class PreviewCopies(Folder):
 
 
 class Render(Folder):
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_the_authors_of_a_kit_are_shown_by_name(self):
+        # a kit arranges its own title block, so its authors stay {name, affiliation}, which a template prints as "true"
+        (self.root / "k").mkdir()
+        (self.root / "k" / ".kit").write_text("kit-format: 1\nname: k\npackage: k\n", encoding="utf-8")
+        (self.root / "k" / "k.sty").write_text("\\ProvidesPackage{k}\n", encoding="utf-8")
+        people = "author:\n  - name: Ann *Able*\n    affiliation: 1\n  - name: Bob Baker\n  - Cy Plain\n"
+        for kit in ("", "pdfmd-options:\n  kit: ./k\n"):
+            with self.subTest(kit=kit):
+                done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--api", "POST", "/api/render",
+                                       json.dumps({"path": "report.md", "text": f"---\n{kit}title: T\n{people}---\n\nText.\n"})],
+                                      cwd=self.root, env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                shown = [re.sub("<.*?>", "", one) for one in re.findall(r'<p class="author">(.*?)</p>', json.loads(done.stdout)["html"])]
+                self.assertEqual(shown, ["Ann Able", "Bob Baker", "Cy Plain"])
+
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_cli_live_title_uses_build_metadata_and_omits_a_titleless_block(self):
         launcher = [sys.executable, str(ROOT / "scripts" / "pdfmd")]
