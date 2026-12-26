@@ -67,7 +67,7 @@
   $("switch").hidden = !markdown;
   $("switch").addEventListener("mousedown", e => { const b = e.target.closest("button"); if (b) show(b.dataset.view); });
   $("switch").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.view); });
-  $("switch").addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const v = e.key === "ArrowLeft" ? "preview" : "source"; show(v); $("switch").querySelector(`[data-view=${v}]`).focus(); e.preventDefault(); } });
+  $("switch").addEventListener("keydown", e => { if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(e.key)) { const v = e.key === "ArrowLeft" || e.key === "ArrowUp" ? "preview" : "source"; show(v); $("switch").querySelector(`[data-view=${v}]`).focus(); e.preventDefault(); } });
   show(markdown && setting("previewFirst") !== "source" ? "preview" : "source");
   window.PreviewPage = { show, state: () => ({ view: $("preview").hidden ? "source" : "preview", switch: !$("switch").hidden, blocks: document.querySelectorAll("#preview .page > *").length, spans: document.querySelectorAll("#source span").length, syntax }) };
 })();

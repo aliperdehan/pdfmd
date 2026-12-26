@@ -10,14 +10,20 @@ import WebKit
     private var done: ((Error?) -> Void)?
     private var file: URL?
 
-    override func loadView() { view = NSView(frame: NSRect(x: 0, y: 0, width: 820, height: 900)) }      // Finder keeps to the screen and to what the person dragged it to
+    private var folder: URL? { Bundle(for: PreviewController.self).resourceURL?.appendingPathComponent("web") }
+    private var settings: UserDefaults? { UserDefaults(suiteName: PreviewPage.settingsDomain) }
+
+    override func loadView() {
+        let size = PreviewPage.size(folder: folder, settings: settings)
+        view = NSView(frame: NSRect(origin: .zero, size: size)); preferredContentSize = size
+    }
 
     func preparePreviewOfFile(at url: URL, completionHandler: @escaping (Error?) -> Void) {
         done = completionHandler; file = url
         view.subviews.forEach { $0.removeFromSuperview() }
         do {
-            guard let folder = Bundle(for: PreviewController.self).resourceURL?.appendingPathComponent("web") else { throw CocoaError(.fileNoSuchFile) }
-            let web = try PreviewPage.view(for: url, folder: folder, settings: UserDefaults(suiteName: PreviewPage.settingsDomain), frame: view.bounds, delegate: self)
+            guard let folder else { throw CocoaError(.fileNoSuchFile) }
+            let web = try PreviewPage.view(for: url, folder: folder, settings: settings, frame: view.bounds, delegate: self)
             view.addSubview(web)
         } catch { plain(because: error) }
     }

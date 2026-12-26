@@ -22,7 +22,7 @@ enum PreviewSmoke {
     }
 
     private static func open(_ file: URL, _ folder: URL, _ settings: UserDefaults, dark: Bool = false) -> (NSWindow, WKWebView)? {
-        let waiter = Waiter(), window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 900), styleMask: [.borderless], backing: .buffered, defer: true)
+        let waiter = Waiter(), window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 700), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false; window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         guard let web = try? PreviewPage.view(for: file, folder: folder, settings: settings, frame: window.contentView!.bounds, delegate: waiter) else { return nil }
         window.contentView!.addSubview(web)
@@ -78,6 +78,7 @@ enum PreviewSmoke {
         if let (_, web) = open(file, folder, settings) {
             check("Markdown is shown as it will look, with the switch", js(web, "JSON.stringify(PreviewPage.state())").contains("\"view\":\"preview\",\"switch\":true"), js(web, "JSON.stringify(PreviewPage.state())"))
             check("heading, metadata, table and formula", js(web, "['h1','.front .syn-key','td','math msup'].map(s => document.querySelectorAll('#preview ' + s).length).join()") == "1,1,2,1", js(web, "document.querySelector('#preview').innerHTML.slice(0, 600)"))
+            check("the switch stands beside the text, over none of it", js(web, "(() => { const s = document.querySelector('#switch').getBoundingClientRect(), p = document.querySelector('#preview p').getBoundingClientRect(); return [s.left >= p.right, s.right <= innerWidth, s.width > 0].join() })()") == "true,true,true")
             check("a formula it does not know stands as written", js(web, "document.querySelector('#preview .asis').textContent") == "$\\foo$")
             _ = js(web, "document.querySelector('#preview').scrollTop = 1e6; document.querySelector('[data-view=source]').click(); 1")
             check("a press on Source shows the text in the editor's colours, at the same place", js(web, "[PreviewPage.state().view, document.querySelectorAll('#source .syn-heading').length, document.querySelector('#source').scrollTop > 100].join()") == "source,1,true", js(web, "document.querySelector('#source').scrollTop"))
@@ -94,6 +95,9 @@ enum PreviewSmoke {
             check("YAML has its source only, coloured", js(web, "[PreviewPage.state().view, PreviewPage.state().switch, document.querySelectorAll('#source .syn-key').length, document.querySelectorAll('#source .syn-comment').length].join()") == "source,false,1,1")
         } else { check("the YAML page opens", false) }
 
+        check("the window's size is a setting", PreviewPage.size(folder: folder, settings: settings) == NSSize(width: 800, height: 700))
+        settings.set(640, forKey: "previewWindowWidth"); settings.set(-1, forKey: "previewWindowHeight")
+        check("... and one that makes no sense counts as none", PreviewPage.size(folder: folder, settings: settings) == NSSize(width: 640, height: 700))
         settings.set("source", forKey: "previewFirst"); settings.set(18, forKey: "previewSourceSize"); settings.set(1, forKey: "previewMaxKB"); settings.set("#112233", forKey: "color.heading")
         settings.set("#FFEEDD,#101820", forKey: "previewBackground"); settings.set("serif", forKey: "previewFont"); settings.set(20, forKey: "previewSize"); settings.set(0, forKey: "previewMetadata")
         if let (_, web) = open(file, folder, settings) {

@@ -31,7 +31,7 @@ enum SettingsWords {
             ("New Documents", ["newFileName", "newFileExtension"]),
         ],
         "Studio": [("", ["startupWindow", "studioPaneMode", "studioFollow"])],
-        "Preview": [("In Finder's Preview", ["previewFirst", "previewMetadata", "previewBreaks"]), ("Look", ["previewFont", "previewSize", "previewLineHeight", "previewWidth", "previewBackground"]), ("Source", ["previewSourceSize"])],
+        "Preview": [("In Finder's Preview", ["previewFirst", "previewMetadata", "previewBreaks"]), ("Look", ["previewFont", "previewSize", "previewLineHeight", "previewWidth", "previewWindowWidth", "previewWindowHeight", "previewBackground"]), ("Source", ["previewSourceSize"])],
         "PDF": [("Pages", ["pdfDisplayMode", "pdfOpenFit"]), ("Sidebar", ["pdfThumbnails", "pdfSidebarMode"]), ("File", ["pdfAutoReload"])],
         "Popup": [
             ("Snippets", ["popEngine", "popMode", "popPdfmdEngine"]),
@@ -41,7 +41,7 @@ enum SettingsWords {
     ]
 
     /// Numbers are for Advanced, but for these; and these, though no numbers, are.
-    static let everyday: Set = ["fontSize", "lineHeight", "tabWidth", "previewSize", "previewLineHeight", "previewWidth", "previewSourceSize"]
+    static let everyday: Set = ["fontSize", "lineHeight", "tabWidth", "previewSize", "previewLineHeight", "previewWidth", "previewWindowWidth", "previewWindowHeight", "previewSourceSize"]
     static let rare: Set = ["lineNumberSeparator", "textKit", "encodings", "themeCanvas", "pandocCommand", "htmlPreviewArguments", "htmlPreviewCSS", "buildWhenWatched", "pdfInterpolation", "pdfFindColor"]
 
     static func advanced(_ item: Settings.Item) -> Bool { if case .number = item.kind { return !everyday.contains(item.key) }; return rare.contains(item.key) }
@@ -121,9 +121,9 @@ enum SettingsWords {
         "popMenuBar": "An icon there and the shortcut open the equation window from any app, also when no window is open.",
         "popHotkey": "For example ⌥⇧T or option+shift+t; none for no shortcut.", "popLaunchAtLogin": "", "popNoStartWindow": "Colophon starts with its icon in the menu bar only.",
         "keySwitchMode": "",
-        "previewFirst": "Select a Markdown file in Finder and press the space bar; the switch at the top of the preview goes to the other.",
+        "previewFirst": "Select a Markdown file in Finder and press the space bar; the switch at its right edge goes to the other.",
         "previewMetadata": "The YAML at the top of the file.", "previewBreaks": "As Obsidian does. Otherwise a paragraph runs on, as in the PDF.",
-        "previewFont": "sans, serif or the name of a font on this Mac.", "previewSize": "", "previewLineHeight": "As a multiple of the size.", "previewWidth": "0 means as wide as the window.",
+        "previewFont": "sans, serif or the name of a font on this Mac.", "previewSize": "", "previewLineHeight": "As a multiple of the size.", "previewWidth": "0 means as wide as the window.", "previewWindowWidth": "Finder may keep a size that you dragged the window to.", "previewWindowHeight": "",
         "previewBackground": "system, theme or a colour such as #FFFFFF; two with a comma are for light and dark.", "previewSourceSize": "Its font and colours are the editor's; YAML files are shown like this too.",
         "previewMaxKB": "A longer file is shown up to here.",
         // numbers whose help speaks to somebody who knows the program

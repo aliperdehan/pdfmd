@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.121"
+let appVersion = "0.5.122"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -89,9 +89,11 @@ enum Settings {
         Item(key: "htmlCoverMs", value: 150, label: "Keep the old page for (ms)", help: "after a reload the old picture of the page stays on the screen this long after the new one has loaded (0 = at once: the page may blink)", tab: "HTML"),
         Item(key: "htmlZoomStepPercent", value: 10, label: "Zoom step (%)", help: "each Zoom In or Zoom Out changes the size of the page by this many percent", tab: "HTML"),
         // the preview at the space bar: the same defaults stand in gui/web/preview/defaults.json (--smoke-preview compares them)
-        Item(key: "previewSize", value: 14, label: "Size of the text (px)", help: "the size of the text in Finder's preview at the space bar", tab: "Preview"),
-        Item(key: "previewLineHeight", value: 1.55, label: "Line height", help: "the height of a line in the preview, as a multiple of the size of its letters", tab: "Preview"),
-        Item(key: "previewWidth", value: 760, label: "Widest line (px)", help: "the text of the preview gets no wider than this; 0 = as wide as the window", tab: "Preview"),
+        Item(key: "previewSize", value: 15, label: "Size of the text (px)", help: "the size of the text in Finder's preview at the space bar", tab: "Preview"),
+        Item(key: "previewLineHeight", value: 1.5, label: "Line height", help: "the height of a line in the preview, as a multiple of the size of its letters", tab: "Preview"),
+        Item(key: "previewWidth", value: 700, label: "Widest line (px)", help: "the text of the preview gets no wider than this; 0 = as wide as the window", tab: "Preview"),
+        Item(key: "previewWindowWidth", value: 800, label: "Width of the window (pt)", help: "the size that the preview asks Finder for; a window that you have resized by hand may keep yours, and none is larger than the screen", tab: "Preview"),
+        Item(key: "previewWindowHeight", value: 700, label: "Height of the window (pt)", help: "the size that the preview asks Finder for", tab: "Preview"),
         Item(key: "previewMetadata", value: 1, label: "Show the metadata", help: "1 = the YAML front matter of a Markdown file stands above its text in the preview", tab: "Preview", kind: .flag),
         Item(key: "previewBreaks", value: 0, label: "Keep single line breaks", help: "1 = a line break inside a paragraph is shown as one, as Obsidian does; 0 = the paragraph runs on, as Pandoc sets it", tab: "Preview", kind: .flag),
         Item(key: "previewSourceSize", value: 12, label: "Size of the source (px)", help: "the size of the letters in the preview's source view; its font and colours are the editor's", tab: "Preview"),

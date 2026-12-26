@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.224g — 2026-12-27 — Colophon 0.5.122
+
+Pre-edit state: commit `a9802a55`.
+
+**The preview at the space bar looks like a reading window.** Its switch between the text
+and the source stood in a row of its own above the text, a strip that held nothing else,
+and the window was taller and its text smaller than those of other previews. Now two small
+signs (a book, `</>`) stand in the right margin, which is wider than they are, so they
+cover no text; they are quiet until the pointer is on them, carry their names for
+VoiceOver and as a tooltip, and the arrow keys work in both directions.
+
+The preview asks Finder for a window of 800 x 700 points (820 x 900 before), with a margin
+of 50, text of 15 px with a line height of 1.5 and lines of at most 700 px. The size of
+the window is two new settings, `previewWindowWidth` and `previewWindowHeight` (Settings >
+Space Bar); a value that makes no sense counts as none. A piece of code that runs over two
+lines keeps its ground on both. Settings that somebody has changed stay as they are.
+
+Tests: `--smoke-preview` (the switch beside the text, the window's size with a setting and
+with a wrong one), `tests/test_preview.py` (the defaults of the page and of the settings
+are the same). Not verified by hand: the window in Finder itself, whose size macOS decides
+in the end.
+
 ## v3.35.224f — 2026-12-27 — Colophon 0.5.121
 
 Pre-edit state: commit `07334494`.

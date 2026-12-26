@@ -24,6 +24,16 @@ enum PreviewPage {
         return "window.PREVIEW = " + String(decoding: data, as: UTF8.self) + ";"
     }
 
+    /// How large a window the preview asks for: Finder keeps it to the screen.
+    static func size(folder: URL?, settings: UserDefaults?) -> NSSize {
+        let defaults = folder.flatMap { try? Data(contentsOf: $0.appendingPathComponent("preview/defaults.json")) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] } ?? [:]
+        func side(_ key: String) -> CGFloat? {
+            let own = settings?.object(forKey: key).flatMap { ($0 as? NSNumber)?.doubleValue ?? Double("\($0)") }
+            return [own, Double(defaults[key] ?? "")].compactMap { $0 }.first { $0.isFinite && $0 > 0 }.map { CGFloat($0) }
+        }
+        return NSSize(width: side("previewWindowWidth") ?? 800, height: side("previewWindowHeight") ?? 700)      // the numbers here only where the page is missing too
+    }
+
     private static func theme(_ name: String, _ folder: URL) -> Any? {
         guard !name.contains("/") else { return nil }
         // the real home: in the sandbox NSHomeDirectory() is the extension's own folder

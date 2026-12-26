@@ -128,7 +128,7 @@ this is **not tested yet** in this alpha.
 
 **The preview at the space bar.** Select a Markdown or YAML file in Finder and press the space bar: Markdown is shown as it will look, with a switch to its source in the editor's
 colours; YAML is shown coloured. It works without pdfmd and Pandoc and shows headings, lists, tables, code, footnotes, everyday math, `\ce{}` and the metadata; what it cannot show (pictures,
-TeX, grid tables, blocks that pdfmd fills in) is named. Settings > Space Bar has the first view, font, size, background and more. It is an extension inside the app
+TeX, grid tables, blocks that pdfmd fills in) is named. Settings > Space Bar has the first view, font, size, the window's size, background and more. It is an extension inside the app
 (`Preview/`, built by `preview.sh`; the page is `../web/preview`). If another app's preview comes up for `.md` (Obsidian has one), turn that one off in System Settings, General, Login Items &
 Extensions, Quick Look.
 
