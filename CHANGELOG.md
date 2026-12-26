@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.209h — 2026-12-26 — Colophon 0.5.77
+
+Pre-edit state: commit `327f4bcd`.
+
+- A mark in a PDF can be moved and deleted. With the arrow, a click on a mark chooses it
+  (a frame shows it), dragging the frame moves the mark within its page, Delete takes it
+  away, Esc or a click beside it lets go; each is one step for Undo. Marks that the file
+  had already can be moved too. A drag that begins on text still selects text.
+- A highlight can be chosen and deleted but not moved: it belongs to its words. A drawn
+  mark with a comment or with several lines, from another program, stays where it is as
+  well, since writing it anew would lose them.
+- Nothing is saved while a mark is being dragged.
+- Tests: seven checks in the page's self-test, on an upright and on a turned page (328 ok
+  in Edge), and the numbers in `test_web`. With a real mouse in Edge a pen stroke of an
+  earlier session was moved and saved: the PDF's own bytes were kept, and Poppler drew it
+  in its new place. Not verified by hand in the Mac's or the Windows window.
+
 ## v3.35.209g — 2026-12-26 — Colophon 0.5.76
 
 Pre-edit state: commit `b6afb7f1`.

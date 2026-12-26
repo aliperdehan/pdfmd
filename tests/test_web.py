@@ -214,6 +214,13 @@ const quad = M.toSaved({page: 2, kind: "highlight", color: "#ff8000", opacity: .
 assert.deepEqual([quad.pageIndex, quad.color, quad.quadPoints, quad.rect], [2, [255,128,0], [1,4,3,4,1,2,3,2], [1,2,3,4]]);
 assert.equal(M.fromFile({subtype: "Link", id: "1R", rect: [0,0,1,1]}, 0), null);
 assert.deepEqual(M.fromFile({subtype: "Highlight", id: "7R", rect: [0,0,9,9], quadPoints: [1,4,3,4,1,2,3,2]}, 1), {page: 1, file: "7R", popup: "", quads: [[1,2,3,4]]});
+const ink = {subtype: "Ink", id: "9R", borderStyle: {width: 3}, inkLists: [[1,2,3,4]], color: [255,128,0], opacity: .5}, own = M.fromFile(ink, 0);
+assert.deepEqual([own.kind, own.color, own.opacity, M.movable(own)], ["marker", "#ff8000", .5, true]);
+for (const more of [{popupRef: "3R"}, {contentsObj: {str: "why"}}, {color: null}, {inkLists: [[1,2,3,4],[5,6,7,8]]}]) assert.equal(M.movable(M.fromFile({...ink, ...more}, 0)), false, JSON.stringify(more));
+assert.equal(M.movable({quads: [[0,0,1,1]]}), false);
+assert.deepEqual(M.bounds(own), [-.5,.5,4.5,5.5]); const page = [0,0,100,100];
+assert.deepEqual(M.moved(own, [10,20], page), {page: 0, kind: "marker", color: "#ff8000", opacity: .5, width: 3, strokes: [[[11,22],[13,24]]]});
+assert.deepEqual(M.moved(own, [-50,500], page).strokes, [[[1,96.5],[3,98.5]]], "it was over the left edge already, and goes no further");
 assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, inkLists: [[1,2,3,4]]}, 0).strokes, [[[1,2],[3,4]]]);
 ''')
 

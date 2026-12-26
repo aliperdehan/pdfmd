@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.76; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.77; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -399,7 +399,10 @@ the lines, and asks for one of the versions where both changed the same lines.
   pages are searched in about half a second.
 - Built (Colophon 0.5.75): Print PDF… (⌘P, Ctrl+P) prints the PDF in front, its marks saved first; from a text it prints the PDF of the last build, and says so when
   there is none. A browser prints it in a frame; the Mac prints it with the system's panel (`PDFPrint.swift`: the studio's page, a PDF's window, a text's window).
-- Not built: text notes (they need the embedded font), moving a mark.
+- Built (Colophon 0.5.77): moving a mark. With the arrow a click on a mark chooses it (a frame), a drag of the frame moves it within its page, Delete takes it away; a drag
+  that begins on text still selects text. A highlight can be chosen but not moved, it belongs to its words; neither can a mark of the file with a comment, or with several
+  lines, which would lose them (`movable` in `js/marks.js`). The click reaches half as far as the eraser.
+- Not built: text notes (they need the embedded font).
 - Open, the author's call: whether this viewer also takes the place of the browser's in the result pane.
 
 #### Settings

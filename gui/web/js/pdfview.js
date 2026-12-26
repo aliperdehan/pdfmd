@@ -17,7 +17,7 @@
   })().catch(e => { library = null; throw e; });
   const base64 = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(s); };
   const colours = text => text.split(",").map(s => s.trim()).filter(s => /^#[0-9a-f]{6}$/i.test(s));
-  const TOOLS = [["select", "Select text", "cursor"], ["highlight", "Highlighter: over text it follows the letters, elsewhere it paints", "highlighter"], ["pen", "Pen", "pen"], ["eraser", "Eraser: takes every mark it touches", "eraser"]];
+  const TOOLS = [["select", "Select text; a click on a mark chooses it, to drag it elsewhere or to delete it", "cursor"], ["highlight", "Highlighter: over text it follows the letters, elsewhere it paints", "highlighter"], ["pen", "Pen", "pen"], ["eraser", "Eraser: takes every mark it touches", "eraser"]];
 
   // `o`: {path, bytes(): Promise<Uint8Array>, api, store, setting, toast, changed(): the tab's dot and the like, openCopy(path)}
   function open(o) {
@@ -42,7 +42,7 @@
       swatches.replaceChildren(...palette(t).map(c => { const b = el("button", { type: "button", title: "Colour " + c, disabled: !paints, onclick: () => { o.store.set("pdf.colour." + t, c); showBar(); } }, el("i", {})); b.firstChild.style.background = c; b.classList.toggle("on", paints && c === colourOf(t)); return b; }));
       undoBtn.disabled = !done.length || !canMark(); for (const b of zoomSays.parentNode.querySelectorAll("button")) b.disabled = !scale; zoomSays.textContent = scale ? Math.round(100 * scale / UNIT) + " %" : ""; list.dataset.tool = tool;
     }
-    function setTool(id) { tool = id !== "select" && !canMark() ? "select" : id; showBar(); }
+    function setTool(id) { choose(null); tool = id !== "select" && !canMark() ? "select" : id; showBar(); }
     // One line above the pages: why this PDF takes no marks, or what became of them.
     function say(words, ...more) { says.hidden = !words; says.replaceChildren(...(words ? [el("span", {}, words), ...more] : [])); }
     const act = (label, run) => el("button", { type: "button", className: "btn", textContent: label, onclick: run });
@@ -165,6 +165,7 @@
     }
 
     // ---- the marks over a page ----
+    let way = null;
     function shape(m) {
       if (m.quads) return m.quads.map(([x0, y0, x1, y1]) => svg("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: m.color, "fill-opacity": m.opacity, class: "over" }));
       const [s] = m.strokes, d = "M" + s[0] + (s.length === 1 ? "l0 0" : m.kind === "pen" ? root.AppMarks.curve(s).map(c => "C" + c).join("") : s.slice(1).map(q => "L" + q).join(""));
@@ -174,8 +175,15 @@
       if (!p.view) return;
       p.over.setAttribute("viewBox", `0 0 ${p.view.width} ${p.view.height}`); p.group.setAttribute("transform", `matrix(${p.view.transform})`);
       p.group.replaceChildren(...[...marks.values()].filter(m => m.page === p.index).flatMap(shape));
+      if (chosen && chosen.page === p.index && !way?.moves) { const [x0, y0, x1, y1] = frame(chosen); p.group.append(svg("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: "chosen", "vector-effect": "non-scaling-stroke" })); }
     }
+    // The mark a click with the arrow has chosen: a frame round it, to drag it by; Delete takes it away.
+    let chosen = null; const near_ = () => num("pdfEraserSize") / 4, frame = m => { const b = root.AppMarks.bounds(m), k = near_(); return [b[0] - k, b[1] - k, b[2] + k, b[3] + k]; };
+    const inside = (p, at) => { if (!chosen || chosen.page !== p.index) return false; const b = frame(chosen); return at[0] >= b[0] && at[0] <= b[2] && at[1] >= b[1] && at[1] <= b[3]; };
+    function choose(m) { if (m === chosen) return; const was = chosen; chosen = m; for (const x of new Set([was, m])) if (x) overlay(pages[x.page]); if (!m) delete list.dataset.grab; }
+    const there = p => [...(known.get(p.index) || []).filter(m => !gone.has(m.file)), ...[...marks.values()].filter(m => m.page === p.index)];
     function change(add, drop_, back) {
+      if (drop_.includes(chosen)) choose(null);
       for (const m of drop_) if (m.file) gone.set(m.file, m); else marks.delete(m.id);
       for (const m of add) if (m.file) gone.delete(m.file); else marks.set(m.id ||= ++count, m);
       if (!back) done.push({ add, drop: drop_ });
@@ -187,10 +195,15 @@
     // ---- the tools ----
     const pageOf = e => { const n = e.target.closest?.(".pdfPage"); return n && list.contains(n) ? pages[+n.dataset.page] : null; };
     const point = (p, e) => { const r = p.box.getBoundingClientRect(); return p.view.convertToPdfPoint((e.clientX - r.left) / r.width * p.view.width, (e.clientY - r.top) / r.height * p.view.height); };
-    let way = null;
     list.addEventListener("pointerdown", e => {
-      if (tool === "select" || e.button || !e.isPrimary) return;
-      const p = pageOf(e); if (!p || !p.view) return;
+      if (e.button || !e.isPrimary) return;
+      const p = pageOf(e); if (!p || !p.view) { choose(null); return; }
+      if (tool === "select") {
+        if (!canMark()) return; const at = point(p, e);
+        if (inside(p, at) && root.AppMarks.movable(chosen)) { e.preventDefault(); root.getSelection()?.removeAllRanges(); list.focus({ preventScroll: true }); try { list.setPointerCapture(e.pointerId); } catch { /* gone already */ } way = { p, moves: chosen, from: at }; }
+        else way = { p, click: at, x: e.clientX, y: e.clientY, link: !!e.target.closest("a") };          // a click chooses; a drag selects the text, as ever
+        return;
+      }
       if (tool === "highlight" && e.target.closest(".textLayer span")) { way = { text: true }; return; }           // the browser selects, and the selection becomes the mark
       e.preventDefault(); root.getSelection()?.removeAllRanges(); list.focus({ preventScroll: true }); try { list.setPointerCapture(e.pointerId); } catch { /* a pointer that is gone already */ }
       const at = point(p, e);
@@ -199,19 +212,36 @@
       way.shape = shape(way.mark)[0]; p.group.append(way.shape);
     });
     list.addEventListener("pointermove", e => {
-      if (!way || way.text) return;
+      if (!way && chosen) { const p = pageOf(e); if (p?.view && inside(p, point(p, e)) && root.AppMarks.movable(chosen)) list.dataset.grab = "1"; else delete list.dataset.grab; }
+      if (!way || way.text || way.click) return;
+      if (way.moves) { shift(way, point(way.p, e)); return; }
       for (const one of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const at = point(way.p, one); if (way.taken) rub(at); else way.mark.strokes[0].push(at); }
       if (way.mark) { const next = shape(way.mark)[0]; way.shape.replaceWith(next); way.shape = next; }
     });
+    // While it is dragged the mark is out of the page, and what is seen is the new one.
+    function shift(w, at) {
+      const m = w.moves, by = [at[0] - w.from[0], at[1] - w.from[1]]; if (!w.next && Math.hypot(...by) * scale < 3) return;          // 3 pixels: a click that trembles moves nothing
+      if (!w.next) { if (m.file) { gone.set(m.file, m); draw(w.p); } else marks.delete(m.id); }
+      w.next = root.AppMarks.moved(m, by, w.p.view.viewBox); overlay(w.p); w.p.group.append(...shape(w.next));
+    }
     // The marks an eraser touches go at once from the view and as one step from the PDF.
     function rub(at) {
-      const { p, taken, last } = way, all = [...[...marks.values()].filter(m => m.page === p.index), ...(known.get(p.index) || []).filter(m => !gone.has(m.file))];
+      const { p, taken, last } = way, all = there(p);
       for (const m of all) if (!taken.has(m) && root.AppMarks.touches(m, last, at, num("pdfEraserSize") / 2)) { taken.add(m); if (!m.file) { marks.delete(m.id); overlay(p); } else { gone.set(m.file, m); draw(p); } }
       way.last = at;
     }
     function end(e) {
       const w = way; way = null; if (!w) return;
       if (w.text) { fromSelection(); return; }
+      if (w.click) {
+        if (e.type === "pointercancel" || w.link || Math.hypot(e.clientX - w.x, e.clientY - w.y) > 3 || root.getSelection()?.toString()) { choose(null); return; }
+        const m = there(w.p).reverse().find(m => root.AppMarks.touches(m, w.click, w.click, near_())); choose(m || null); if (m) list.focus({ preventScroll: true }); return;
+      }
+      if (w.moves) {
+        const m = w.moves; if (!w.next) return; if (m.file) gone.delete(m.file); else marks.set(m.id, m);
+        if (e.type === "pointercancel") { overlay(w.p); draw(w.p); return; }
+        change([w.next], [m]); choose(w.next); return;
+      }
       if (w.taken) { if (w.taken.size) { for (const m of w.taken) if (!m.file) marks.set(m.id, m); change([], [...w.taken]); } return; }
       w.shape.remove(); if (e.type === "pointercancel") return;
       w.mark.strokes[0] = root.AppMarks.thin(w.mark.strokes[0], SMOOTH); change([w.mark], []);
@@ -239,12 +269,16 @@
       }
       s.removeAllRanges(); if (add.length) change(add, []);
     }
+    list.addEventListener("keydown", e => {
+      if (!chosen || way || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "Escape") { e.stopPropagation(); choose(null); } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); e.stopPropagation(); change([], [chosen]); }
+    });
     list.addEventListener("keydown", e => { if (e.key === "Escape" && tool !== "select") { e.stopPropagation(); setTool("select"); } });
     list.addEventListener("scroll", () => { showPage(); nearby(); }, { passive: true });
     list.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 30) { step(-wheel, { x: e.clientX, y: e.clientY }); wheel = 0; } } }, { passive: false }); let wheel = 0;
 
     // ---- saving ----
-    function soon(ms = num("autosaveDelayMs")) { clearTimeout(timer); if (num("autosaveDelayMs") > 0 && ms > 0 && dirty()) timer = setTimeout(save, ms); }
+    function soon(ms = num("autosaveDelayMs")) { clearTimeout(timer); if (num("autosaveDelayMs") > 0 && ms > 0 && dirty()) timer = setTimeout(() => (way ? soon(ms) : save()), ms); }          // not while a mark is in the hand: it is in neither place then
     async function save() {
       clearTimeout(timer); if (saving) { await saving; if (!dirty()) return true; }
       if (!dirty() || !canMark()) return !dirty();
@@ -289,7 +323,7 @@
     }
     showBar(); const ready = start();
     return {
-      box, ready, dirty, save, undo, zoom: step, setTool, find, next, askPage, get found() { return { hits, at, says: foundSays.textContent }; }, get tool() { return tool; }, get marks() { return [...marks.values()]; }, get pages() { return pages; }, get scale() { return scale; }, canUndo: () => done.length > 0,
+      box, ready, dirty, save, undo, zoom: step, setTool, find, next, askPage, get found() { return { hits, at, says: foundSays.textContent }; }, get tool() { return tool; }, get marks() { return [...marks.values()]; }, get chosen() { return chosen; }, get pages() { return pages; }, get scale() { return scale; }, canUndo: () => done.length > 0,
       shown() { if (doc) { resize(); nearby(); } },
       close() { closed = true; clearTimeout(timer); clearTimeout(resize.t); document.removeEventListener("pointerup", outside); watch.disconnect(); pages.forEach(drop); doc?.destroy(); box.remove(); },
     };

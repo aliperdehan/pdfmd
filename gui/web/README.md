@@ -85,7 +85,8 @@ The placeholder `APP` stands for the product name (undecided).
 - **A PDF from the files takes marks** (`js/pdfview.js`; its numbers in `js/marks.js`, what its search finds in `js/pdffind.js`): a highlighter that follows the letters where it starts on text and
   paints elsewhere, a pen, an eraser that takes every mark it is dragged across, Undo. They are standard annotations, added after the PDF's own bytes,
   which never change, and are saved after a pause like a text. The PDF a document of the folder makes offers Mark Up a Copy instead. Find, Go to Line
-  (a page's number) and Print PDF… work on it. Not yet: text notes, moving a mark. The PDF in the result pane is still the browser's viewer.
+  (a page's number) and Print PDF… work on it; a click with the arrow chooses
+  a mark, to drag it elsewhere or to delete it. Not yet: text notes. The PDF in the result pane is still the browser's viewer.
 - **The live view** (setting `renderMode`: auto, instant, watch or manual; their numbers are settings): headings, text, lists and tables render while you type, and an
   unfinished `**bold` is closed for display (dimmed). A selection in the source marks its block in the preview; a block under the pointer marks its lines in the source.
   On a served project Pandoc uses the build’s metadata order for the title, authors and

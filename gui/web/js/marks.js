@@ -83,9 +83,21 @@
     if (a.subtype === "Ink") {
       mark.width = a.borderStyle?.width || 1;
       mark.strokes = (a.inkLists || []).map(l => Array.from({ length: l.length / 2 }, (_, i) => [l[2 * i], l[2 * i + 1]])).filter(s => s.length);
-      return mark.strokes.length ? mark : null;
+      if (!mark.strokes.length) return null;
+      // One line in one colour with no comment can be written anew somewhere else and is still the same; anything else stays where it is.
+      if (mark.strokes.length === 1 && a.color && !mark.popup && !a.contentsObj?.str) { mark.opacity = a.opacity ?? 1; mark.color = "#" + [...a.color].map(v => v.toString(16).padStart(2, "0")).join(""); mark.kind = mark.opacity < 1 ? "marker" : "pen"; }
+      return mark;
     }
     return a.subtype === "FreeText" ? { ...mark, quads: [[...a.rect]] } : null;
   }
-  root.AppMarks = { lines, touches, thin, curve, ribbon, toSaved, fromFile };
+  // ---- a mark that is moved ----
+  const bounds = mark => { const half = mark.quads ? 0 : (mark.width || 0) / 2, b = box(mark.quads ? mark.quads.flatMap(q => [[q[0], q[1]], [q[2], q[3]]]) : mark.strokes.flat()); return [b[0] - half, b[1] - half, b[2] + half, b[3] + half]; };
+  // Only what was drawn: a highlight belongs to its letters.
+  const movable = mark => !!mark.strokes && mark.strokes.length === 1 && !!mark.color;
+  // The same mark elsewhere, a new one: by `by`, but not over the edge of `page` ([x0, y0, x1, y1]) further than it was already.
+  function moved(mark, by, page) {
+    const b = bounds(mark), [dx, dy] = [0, 1].map(i => Math.max(Math.min(0, page[i] - b[i]), Math.min(Math.max(0, page[i + 2] - b[i + 2]), by[i])));
+    return { page: mark.page, kind: mark.kind, color: mark.color, opacity: mark.opacity, width: mark.width, strokes: mark.strokes.map(s => s.map(([x, y]) => [x + dx, y + dy])) };
+  }
+  root.AppMarks = { bounds, movable, moved, lines, touches, thin, curve, ribbon, toSaved, fromFile };
 })(typeof window === "undefined" ? globalThis : window);
