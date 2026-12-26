@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.5.113"
+let appVersion = "0.5.114"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -185,6 +185,7 @@ enum Settings {
         Text(key: "pandocCommand", value: "", label: "pandoc for the preview", help: "the path of the pandoc that makes the HTML preview; empty = the first pandoc on the login shell's PATH", tab: "Studio"),
         Text(key: "htmlPreviewArguments", value: "", label: "pandoc options for the preview", help: "words added to the pandoc command of the preview, as typed in a shell (for example --citeproc --number-sections, or --lua-filter ~/x.lua); the page is made from the text of the window, in its folder", tab: "Studio"),
         Text(key: "htmlPreviewCSS", value: "", label: "Style sheet for the preview", help: "the path of a .css file that is added to the preview's own style (empty = none)", tab: "Studio"),
+        Text(key: "fileIcons", value: "colour", label: "Icons in the file list", help: "the icons of the files in the sidebar: colour (a mark for each type of file, in the colour of its group: color.fileText and so on), plain (the same marks in grey), page (the mark on a small sheet) or simple (the system's own, a sheet for most files)", tab: "Editor", kind: .options(["colour", "plain", "page", "simple"])),
         Text(key: "newFileName", value: "Untitled", label: "Name of a new document", help: "what a new, unsaved document is called (its window's title, and the name the save panel proposes: a second one is “name 2”). Empty = Untitled", tab: "Editor"),
         Text(key: "pictureFolder", value: "images", label: "Folder for pictures", help: "the folder beside the document that a picture from elsewhere is copied into (Insert > Image)", tab: "Editor"),
         Text(key: "pictureName", value: "{document}-{number}", label: "Name of a copied picture", help: "the name of such a copy: {document}, {name} (the picture's own) and {number}", tab: "Editor"),

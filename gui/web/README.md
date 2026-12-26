@@ -81,7 +81,7 @@ The placeholder `APP` stands for the product name (undecided).
 
 ## What is in it
 - **Overleaf's layout, free**: one row with the menus, Build (its menu has the engines, the log and Export As, the table
-  `lib/pdfmd_serve/formats.json`) and a button each for the sidebar and the result; the sidebar (Files and outline, Search, Settings); tabs of open files; the
+  `lib/pdfmd_serve/formats.json`) and a button each for the sidebar and the result; the sidebar (Files and outline, Search, Settings; the icons of the files come from `fileicons.json`, which the Mac app reads too, setting `fileIcons`); tabs of open files; the
   result (Live, PDF, Log); five layouts in View (both, editor only, result only, in a browser tab, focus), a resizable splitter, light and dark from the system.
   The menus work by the keys too. Up to 700 px of width the result stands under the text.
 - **A PDF from the files takes marks** (`js/pdfview.js`; its numbers in `js/marks.js`, what its search finds in `js/pdffind.js`): a highlighter that follows the letters where it starts on text and

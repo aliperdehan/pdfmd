@@ -134,6 +134,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
             center.addObserver(forName: NSText.didChangeNotification, object: owner.parts.textView, queue: .main) { [weak self] _ in self?.textEdited() },
             center.addObserver(forName: NSTextView.didChangeSelectionNotification, object: owner.parts.textView, queue: .main) { [weak self] _ in self?.markHeading() },
             center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: owner.window, queue: .main) { [weak self] _ in self?.server?.refresh() },
+            center.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in self?.repaintFiles() },
             center.addObserver(forName: FolderServer.changed, object: nil, queue: .main) { [weak self] n in if let self, n.object as? FolderServer === self.server { self.showFiles() } },
         ]
         documentChanged()
@@ -255,10 +256,14 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
     func outlineView(_ view: NSOutlineView, viewFor column: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? Node else { return nil }
         let cell = SidebarCell.reuse(in: view, id: "file")
-        cell.show(node.name, symbol: Self.symbols[node.kind] ?? "doc", more: node.path == server?.project.main ? "main" : "", indent: 0)
+        let mark = node.children == nil ? FileIcons.mark(for: node.path) : nil
+        cell.show(node.name, symbol: Self.symbols[node.kind] ?? "doc", mark: mark?.image, tint: mark?.colour, more: node.path == server?.project.main ? "main" : "", indent: 0)
         cell.toolTip = node.path
         return cell
     }
+
+    /// The rows anew, as they stand: another look or colour of their icons.
+    private func repaintFiles() { files.reloadData(forRowIndexes: IndexSet(0..<files.numberOfRows), columnIndexes: [0]) }
 
     @objc private func fileClicked(_ sender: Any?) {
         let row = files.clickedRow >= 0 ? files.clickedRow : files.selectedRow
@@ -374,6 +379,10 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
 /// A row: a symbol (or none), the name, and a word at the end of the row.
 final class SidebarCell: NSTableCellView {
     private let name = NSTextField(labelWithString: ""), more = NSTextField(labelWithString: ""), icon = NSImageView()
+    /// On a row that is selected in a strong colour the icon has the colour of its text.
+    private(set) var tint: NSColor? { didSet { colourIcon() } }
+    override var backgroundStyle: NSView.BackgroundStyle { didSet { colourIcon() } }
+    private func colourIcon() { icon.contentTintColor = backgroundStyle == .emphasized ? nil : tint }
     private var leading: NSLayoutConstraint!, iconWidth: NSLayoutConstraint!, gap: NSLayoutConstraint!
 
     static func reuse(in list: NSTableView, id: String) -> SidebarCell {
@@ -403,10 +412,12 @@ final class SidebarCell: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func show(_ text: String, symbol: String?, more word: String, indent: CGFloat) {
+    /// `mark`: a drawing in place of the symbol; `tint`: its colour, nil = the list's own.
+    func show(_ text: String, symbol: String?, mark: NSImage? = nil, tint: NSColor? = nil, more word: String, indent: CGFloat) {
         name.stringValue = text
         more.stringValue = word
-        icon.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+        icon.image = mark ?? symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+        self.tint = tint
         iconWidth.constant = symbol == nil ? 0 : 18
         gap.constant = symbol == nil ? 0 : 5
         leading.constant = indent

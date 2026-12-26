@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.219e — 2026-12-26 — Colophon 0.5.114
+
+Pre-edit state: commit `ba35e744`.
+
+- **The file list shows what kind of file each one is:** 23 outline marks, on the Mac and
+  in the page, each in the soft colour of its group (texts, data and pictures, settings
+  and styles, results). The setting "Icons in the file list" has four looks: Colour (the
+  default), Plain, On a page, and Simple, the icons it had before.
+- The colours of the groups stand under Colours in the settings, for light and for dark.
+  They follow the look of the window, which a dark theme makes dark whatever the system
+  has.
+- One table, `gui/web/fileicons.json`, has the drawings, the endings and the colours for
+  both windows. A file is known by its last ending; folders, raster pictures and every
+  other type keep their icon.
+- In the page a grey icon takes the colour of the text on the selected row.
+- Tests: `test_file_icons` (the table, the rules of the page, the same words and names on
+  both sides, Finder's types against the list's); the page's self-test and
+  `--smoke-sidebar` go through the four looks and a colour of one's own. The page was
+  looked at in light and dark; the Mac's sidebar only as a picture drawn off the screen,
+  its window was not checked by hand.
+
 ## v3.35.219d — 2026-12-26 — Colophon 0.5.113
 
 Pre-edit state: commit `590c26bc`.

@@ -186,7 +186,7 @@ body[data-file=off] #status > :not(.grow, #stBuild, #stCore) { visibility: hidde
 .row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 6px; padding: 2px 8px; border-radius: var(--r); cursor: pointer; } .row:hover { background: var(--hover); } .row.on { background: var(--active); }
 .row .pin { flex: none; width: 18px; height: 18px; padding: 1px; margin-left: auto; border: 0; border-radius: 3px; background: none; cursor: pointer; opacity: 0; } .row .meta + .pin { margin-left: 0; } .row:hover .pin, .row .pin:focus-visible, .row.main .pin { opacity: .55; } .row .pin:hover, .row .pin.on { opacity: 1; } .row .pin.on .i { color: var(--accent); }
 .row.on::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--accent); }
-.row .i { color: var(--dim); } .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row .meta { margin-left: auto; color: var(--dim); font-size: 11px; }
+.row .i { color: var(--dim); } .row.on > .i { color: var(--fg); } .row > .i.tinted { color: var(--tint); } .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row .meta { margin-left: auto; color: var(--dim); font-size: 11px; }
 .panel input[type=search] { width: calc(100% - 24px); margin: 4px 12px 8px; }
 .hit { padding: 4px 12px; cursor: pointer; } .hit:hover { background: var(--hover); } .hit .where { color: var(--dim); font-size: 11px; } .hit mark { background: var(--mirror); color: inherit; }
 .item { padding: 6px 12px; border-bottom: 1px solid var(--line); cursor: pointer; } .item:hover { background: var(--hover); } .item.on { background: var(--active); }

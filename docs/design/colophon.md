@@ -11,7 +11,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.113; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.114; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md). The author has worked in it since 2026-12-26; what they find comes first. [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -1004,6 +1004,10 @@ the SVGs they come from, one for 64 pixels and up and one below), `scripts/build
 - Not claimed: `.mdz` and `.kitz`, until Colophon opens them. Finder gives all files of a type one icon, so a mark for each kind of `.kitz`, and
   for a backup of each type, needs a thumbnail extension that reads its `kind` or the ending before `.bak`.
 - Not built: the same icons on Windows (`.ico` files and the installer's file types).
+- The file list has outline marks of its own, on the Mac and in the page (Colophon 0.5.114), since the coloured sheets stand out too much there. The setting `fileIcons` has four looks: `colour` (default, each mark
+  in the soft colour of its group), `plain` (in the list's grey), `page` (small, on a sheet) and `simple` (the few icons it had before). `gui/web/fileicons.json` holds the drawings, the endings and the colours
+  for both; `color.fileText`, `color.fileData`, `color.fileStyle` and `color.fileResult` replace the colours (Settings, Colours). A file is known by its last ending, not by the server's `kind`; folders, raster
+  pictures and every other type keep the icon they had. On the Mac a row selected in a strong colour gives its mark the colour of the text; in the page a grey mark takes the text's colour on the selected row.
 - CotEditor compatibility, two directions: publish our syntaxes as `.cotsyntax` files that users install (support for
   user-installed syntaxes not verified), or let Colophon read `.cotsyntax` bundles. A pull request for a niche type is
   unlikely to be taken upstream. Decide after syntax highlighting settles.

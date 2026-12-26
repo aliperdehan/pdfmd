@@ -79,6 +79,31 @@ enum SidebarSmoke {
         check("the open file is marked, and the document's main file named", side.files.selectedRow == names().firstIndex(of: "report.md") && side.server?.project.main == "report.md")
         check("nothing is said when all is well", side.note.isHidden && side.again.isHidden, side.note.stringValue)
 
+        // the icons of the files: the four looks
+        func icon(_ path: String) -> (image: NSImage?, tint: NSColor?) {
+            guard let row = names().firstIndex(of: path), let cell = side.files.view(atColumn: 0, row: row, makeIfNecessary: true) as? SidebarCell else { return (nil, nil) }
+            return (cell.imageView?.image, cell.tint)
+        }
+        let usual = Settings.string("fileIcons")
+        for (name, type) in [("a.MD", "md"), ("x/b.markdown", "md"), ("r.20261226-184135.md.bak", "bak"), (".kit", "kit"), ("t.html5", "template"), ("p.ltx", "tex"), ("s.yml", "yaml"), ("f.svg", "svg"), ("a.png", nil), ("Makefile", nil), ("d.md/x", nil)] as [(String, String?)] {
+            check("the type of \(name) is \(type ?? "none of the table's")", FileIcons.type(of: name) == type, FileIcons.type(of: name) ?? "none")
+        }
+        check("every mark can be drawn", ["plain", "page"].allSatisfy { look in FileIcons.table!.types.values.allSatisfy { (FileIcons.mark(for: "x." + $0.endings[0], look: look)?.image.size.width ?? 0) == 16 } }, "\(FileIcons.table?.types.count ?? 0) types")
+        check("the table and the setting have the same looks", FileIcons.table?.looks == ["colour", "plain", "page", "simple"])
+        check("in colour: the mark of the type, tinted; a folder and an unknown file as before", icon("report.md").tint != nil && icon("refs.bib").tint != nil && icon("figures").tint == nil && icon("letter.docx").tint == nil)
+        let coloured = icon("report.md").image, shots = CommandLine.arguments.firstIndex(of: "--png").flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil }
+        for look in ["colour", "plain", "page", "simple"] {
+            Settings.set("fileIcons", look)
+            PDFSmoke.wait(0.1) { false }
+            let now = icon("report.md"), same = now.image === coloured
+            check("the look \(look) is taken at once", (now.tint != nil) == (look == "colour") && same == (look == "colour" || look == "plain") && side.files.selectedRow == names().firstIndex(of: "report.md"))
+            if let shots { picture(side.view, shots + "/icons-\(look).png") }
+        }
+        Settings.set("fileIcons", "colour")
+        Settings.set("color.fileText", "#102030,#405060")
+        check("a group has the colour that is set for it", Palette.hex(Palette.resolved("fileText", dark: false)) == "#102030" && Palette.hex(Palette.resolved("fileText", dark: true)) == "#405060" && Palette.forPage().contains("\"fileText\":[\"#102030\",\"#405060\"]"), Palette.forPage())
+        Settings.remove(["color.fileText"]); Settings.set("fileIcons", usual)
+
         // the outline follows the caret and the typing
         func caret(_ word: String) { tv.setSelectedRange(NSRange(location: (tv.string as NSString).range(of: word).location, length: 0)) }
         caret("title: T")

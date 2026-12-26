@@ -153,6 +153,12 @@
       const moved = $$("#editor .cm-line").find(l => l.textContent.trim().startsWith("four"));
       check("... a wrapped line keeps its indent on top of it", parseFloat(getComputedStyle(moved).paddingLeft) > 40, getComputedStyle(moved).paddingLeft);
       await choose("textInset", "6"); await choose("lineNumberSeparator", false);
+      { const marks = () => $$("#side .row > .i").filter(i => i.className === "i" || i.classList.contains("tinted")), was = S.panel, type = n => Object.keys(S.fileIcons.types).find(k => S.fileIcons.types[k] === AppFileIcons.typeOf(S.fileIcons, n));
+        check("a file's type is its last ending", [["a.MD", "md"], ["x/b.markdown", "md"], ["r.20261226-184135.md.bak", "bak"], [".kit", "kit"], ["t.html5", "template"], ["p.ltx", "tex"], ["s.yml", "yaml"], ["f.svg", "svg"], ["a.png"], ["Makefile"], ["d.md/x"]].every(([n, t]) => type(n) === t));
+        const usualLook = setting("fileIcons"), look = async v => { S.settings.fileIcons = v; for (const panel of ["search", "files"]) if (S.panel !== panel) $(`#rail [data-panel=${panel}]`).click(); await sleep(40); return marks(); };
+        const c = await look("colour"), one = c.find(i => i.classList.contains("tinted")), hue = one && getComputedStyle(one).backgroundColor, masks = c.length && getComputedStyle(one).getPropertyValue("--i"), seen = c.length;
+        const p = await look("plain"), grey = p.length && !p.some(i => i.classList.contains("tinted")) && getComputedStyle(p[0]).getPropertyValue("--i") === masks, sheet = await look("page"), other = sheet.length && getComputedStyle(sheet[0]).getPropertyValue("--i") !== masks, none = (await look("simple")).length;
+        check("the four looks of the file list's icons", seen > 0 && /^rgb/.test(hue) && p.length === seen && grey && other && none === 0, [seen, hue, p.length, grey, !!other, none].join(" ")); await look(usualLook); if (was && was !== S.panel) $(`#rail [data-panel=${was}]`).click(); await sleep(40); }
       const paint = () => getComputedStyle($("#editor .cm-gutters")).color, usual = paint();
       if (!window.__colophonColours) {      // the Mac's window hands its own colours over
       S.settings["color.lineNumbers"] = "#102030,#405060"; window.appColours(null); await sleep(20);

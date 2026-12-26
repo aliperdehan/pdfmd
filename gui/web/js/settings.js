@@ -23,6 +23,7 @@
     tableGridColumns: ["Boxes side by side", "In Insert Table; the table can have more columns."],
     tableGridRows: ["Boxes below each other", "In Insert Table, with the head; the table can have more rows."],
     tableAskCells: ["Ask before a table with more cells than", "0 never asks."],
+    fileIcons: ["Icons in the file list", "Their colours stand under Colours.", { colour: "Colour", plain: "Plain", page: "On a page", simple: "Simple" }],
     reopenTabs: ["Open the tabs of the last time", "Otherwise a folder opens with its main document."],
     mainDocument: ["Main document of a folder", "What Build makes with Shift, when no file is pinned.", { keep: "The one it was opened with", newest: "The one saved last" }],
     encodings: ["Encodings to read", "Offered for a file that is not UTF-8. IANA names with commas between them."],
@@ -39,12 +40,13 @@
   };
   const ROLES = { heading: "Headings", key: "Keys in YAML", list: "List markers", emphasis: "Bold", link: "Link text", url: "Link targets", math: "Maths", code: "Code", fence: "Code blocks", comment: "Comments", quote: "Quote markers",
     italic: "Italic", cite: "Citations and footnotes", attribute: "Attributes in braces", div: "Div fences", calc: "Calculator", tex: "TeX commands", tag: "HTML tags", entry: "BibTeX entries, TeX environments",
-    string: "Quoted text in tables", number: "Numbers in tables", punct: "Separators in tables", lineNumbers: "Line numbers" };
+    string: "Quoted text in tables", number: "Numbers in tables", punct: "Separators in tables", lineNumbers: "Line numbers",
+    fileText: "File list: texts", fileData: "File list: data and pictures", fileStyle: "File list: settings and styles", fileResult: "File list: results" };
   // the groups of a page by title; what none names stands first, or behind Advanced
   const GROUPS = {
     PDF: [["Highlighter", ["pdfHighlightColors"]], ["Pen and eraser", ["pdfPenColors", "pdfPenWidth", "pdfEraserSize"]]],
     Colours: [["Theme", ["theme", "themeDark", "themeWindow"]]],
-    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["Pictures and tables", ["pictureFolder", "pictureName", "tableFolder", "tableName", "tableGridColumns", "tableGridRows", "tableAskCells"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
+    Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["File list", ["fileIcons"]], ["Pictures and tables", ["pictureFolder", "pictureName", "tableFolder", "tableName", "tableGridColumns", "tableGridRows", "tableAskCells"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
   };
   const EVERYDAY = new Set(["fontSize", "tabWidth", "pdfPenWidth", "pdfEraserSize"]), RARE = new Set(["encodings", "editorKind", "lineNumberSeparator", "themeCanvas"]);
 

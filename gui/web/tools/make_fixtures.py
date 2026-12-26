@@ -98,6 +98,7 @@ out = {"project": project, "files": files, "outline": outline, "preview": previe
        "history": history, "checks": checks, "build": build}
 out["syntaxes"] = json.loads((HERE / "syntax" / "syntaxes.json").read_text(encoding="utf-8"))      # the table the editor colours by; a page opened from disk cannot fetch it
 out["commands"] = json.loads((HERE / "commands.json").read_text(encoding="utf-8"))      # its menus and keys, for the same reason
+out["fileIcons"] = json.loads((HERE / "fileicons.json").read_text(encoding="utf-8"))      # and the icons of its file list
 sys.path.insert(0, str(HERE / "tools"))
 import sync_syntax_fixture  # noqa: E402
 

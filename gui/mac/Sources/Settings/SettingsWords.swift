@@ -24,7 +24,7 @@ enum SettingsWords {
         "Editor": [
             ("Text", ["fontName", "fontSize", "lineHeight", "wrapLines"]),
             ("Typing", ["tabWidth", "tabSpaces", "spellCheck"]),
-            ("On the Screen", ["lineNumbers", "markBrackets", "markSameWords", "sidebarShown"]),
+            ("On the Screen", ["lineNumbers", "markBrackets", "markSameWords", "sidebarShown", "fileIcons"]),
             ("When Another Program Changes the File", ["reloadOnDiskChange", "outsideMarks"]),
             ("Pictures and Tables", ["pictureFolder", "pictureName", "tableFolder", "tableName", "tableGridColumns", "tableGridRows", "tableAskCells"]),
             ("New Documents", ["newFileName", "newFileExtension"]),
@@ -60,6 +60,7 @@ enum SettingsWords {
     /// The words of an `.options` setting that a person would not guess.
     static let options: [String: [String: String]] = [
         "popMode": ["display": "Display math", "inline": "Inline math", "text": "LaTeX text"],
+        "fileIcons": ["colour": "Colour", "plain": "Plain", "page": "On a page", "simple": "Simple"],
         "popEngine": ["pdfmd": "pdfmd (Markdown)"],
         "popPdfmdEngine": ["auto": "Chosen by pdfmd"],
     ]
@@ -86,7 +87,7 @@ enum SettingsWords {
         "tabSpaces": "Otherwise a tab character, which YAML front matter does not allow. Option-Tab always puts one in.",
         "markBrackets": "When the cursor stands beside ( [ or {, both brackets of the pair are marked.",
         "markSameWords": "When a word is selected, the other places on the screen where it stands are marked.",
-        "sidebarShown": "The files of the folder and the outline.",
+        "sidebarShown": "The files of the folder and the outline.", "fileIcons": "Their colours stand under Colours.",
         "reloadOnDiskChange": "What you typed stays. Otherwise the window keeps its text until you save or reload.",
         "outsideMarks": "A sign at the edge shows what stood there, with Put Back and Keep. Lines that both of you changed are always shown.",
         "pictureFolder": "Beside the document. A picture that the project has already stays where it is.", "pictureName": "{document}, {number} and {name}, the picture's own.",

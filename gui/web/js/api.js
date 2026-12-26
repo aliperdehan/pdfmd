@@ -116,6 +116,7 @@
     { key: "tableGridColumns", kind: "number", default: "10", tab: "Editor", help: "how many boxes Insert Table shows side by side; the table can have more" },
     { key: "tableGridRows", kind: "number", default: "8", tab: "Editor", help: "how many boxes Insert Table shows below each other, with the head; the table can have more" },
     { key: "tableAskCells", kind: "number", default: "10000", tab: "Editor", help: "Insert Table asks before it puts in more cells than this (0 = never)" },
+    { key: "fileIcons", kind: "choice", choices: ["colour", "plain", "page", "simple"], default: "colour", tab: "Editor", help: "the icons of the file list: colour = a mark for each type of file, in the colour of its group (color.fileText and so on); plain = the same marks in grey; page = the mark on a small sheet; simple = a sheet for most files" },
     { key: "reopenTabs", kind: "flag", default: "1", tab: "Editor", help: "1 = a folder opens with the tabs it had the last time (0 = with its main document)" },
     { key: "mainDocument", kind: "choice", choices: ["keep", "newest"], default: "keep", tab: "Editor", help: "the main document of a folder (Build with Shift makes it) when none is pinned: keep = the one the folder was opened with stays; newest = pdfmd chooses again each time, and of equals it takes the one that was saved last" },
     { key: "pdfHighlightColors", kind: "text", default: "#ffd60a, #7ee08a, #7cc4ff, #ff9ccb", tab: "PDF", help: "the highlighter's colours, as #rrggbb with commas between them; the last one used is kept" },
@@ -131,7 +132,8 @@
   // the colours follow the syntax table, so that a role added there has its row; the themes are what the page carries
   const shared = F.settingsSchema.filter(s => !EXTRA.some(e => e.key === s.key) && !/^(color|category)\./.test(s.key)).map(s => (/^theme(Dark)?$/.test(s.key) ? { ...s, kind: "choice", choices: Object.keys(F.themes) } : s));
   const groups = ["attributes", "characters", "commands", "comments", "keywords", "numbers", "strings", "types", "values", "variables", "text"], colour = (key, what) => ({ key: "color." + key, kind: "text", default: "", tab: "Colours", help: `colour of ${what}: #RRGGBB or #LIGHT,#DARK (empty = the theme's)` });
-  const schema = [...EXTRA, ...shared, ...F.syntaxes.roles.flatMap(r => [colour(r.key, r.help || r.key), { key: "category." + r.key, kind: "choice", choices: groups, default: r.category, tab: "Colours", help: `the theme category that colours ${r.help || r.key} (text = no colouring)` }]), colour("lineNumbers", "the line numbers")];
+  const schema = [...EXTRA, ...shared, ...F.syntaxes.roles.flatMap(r => [colour(r.key, r.help || r.key), { key: "category." + r.key, kind: "choice", choices: groups, default: r.category, tab: "Colours", help: `the theme category that colours ${r.help || r.key} (text = no colouring)` }]), colour("lineNumbers", "the line numbers"),
+    ...Object.entries({ fileText: "texts", fileData: "data and pictures", fileStyle: "settings and styles", fileResult: "results" }).map(([key, what]) => ({ ...colour(key, ""), help: `colour of the icons of ${what} in the file list: #RRGGBB or #LIGHT,#DARK (empty = the usual one)` }))];
   // The other rows are the Mac app's: the page obeys its own and those of the colours, and shows no switch that does nothing.
   const OURS = k => EXTRA.some(e => e.key === k) || /^(theme|color\.|category\.)/.test(k);
   const bySchema = Object.fromEntries(schema.map(s => [s.key, s]));
@@ -192,6 +194,7 @@
       versions[p] = versionOf(r, versions[p]); if (wanted[p] === chosen) delete wanted[p]; return r;
     },
     commands: async () => { try { const r = await fetch("commands.json"); return r.ok ? await r.json() : F.commands; } catch { return F.commands; } },      // the menus and keys of every Colophon window
+    fileIcons: async () => { try { const r = await fetch("fileicons.json"); return r.ok ? await r.json() : F.fileIcons; } catch { return F.fileIcons; } },      // the icons of the file list, the Mac's too
     lastTabs: () => call("GET", "/api/tabs"),                           // {open: [files], front}: what was open in this folder
     keepTabs: (open, front) => call("PUT", "/api/tabs", { open, front }),
     hints: async () => (await call("GET", "/api/hints")).seen,
@@ -250,6 +253,7 @@
     peekFile: p => later(F.files[p]),
     createFile: (name, text = "") => { F.files[name] = { text }; if (!F.project.tree.some(n => n.name === name)) F.project.tree.push({ name, kind: "markdown" }); F.outline[name] = F.outline[name] || []; F.preview[name] = F.preview[name] || ""; return later({ ok: true }); },   // POST /file (new)
     writeFile: (p, text) => { F.files[p].text = text; return later({ ok: true, mtime: new Date().toISOString() }); },   // PUT /file (409 on a newer mtime)
+    fileIcons: () => later(F.fileIcons),                               // fileicons.json, as syntaxes
     commands: () => later(F.commands),                                 // commands.json, as syntaxes
     document: () => later(null),                                       // GET /document?path=
     outline: p => later(F.outline[p] || []),                           // GET /outline?path=

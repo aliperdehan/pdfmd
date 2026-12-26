@@ -122,7 +122,7 @@
     if (!S.syntaxes) return;
     S.look = look || S.look;
     const both = S.look || { light: AppColours.resolve(S.syntaxes, api.themes, setting, false), dark: AppColours.resolve(S.syntaxes, api.themes, setting, true) };
-    const css = AppColours.css(S.syntaxes, both); AppLook.use(both);
+    const css = AppColours.css(S.syntaxes, both) + (S.fileIcons ? " " + AppFileIcons.css(S.fileIcons, setting, S.look?.files) : ""); AppLook.use(both);
     let style = $("#syntaxColours"); if (!style) document.head.append(style = el("style", { id: "syntaxColours" }));
     style.textContent = css;
   }
@@ -857,7 +857,7 @@
         r.classList.add("dir"); panel.append(r);
         if (open) walk(sub, path + "/", depth + 1);
       }
-      for (const n of d.files.sort((a, b) => byName(a.name, b.name))) panel.append(row(n.name.split("/").pop(), ICONS.has(n.kind) ? n.kind : "file", n.name === S.cur, () => window.appOpen(n.name), n.name === S.project.main ? "main" : "", depth * 14)), n.kind === "markdown" && pinButton(panel.lastChild, n.name), panel.lastChild.addEventListener("contextmenu", e => rowMenu(e, n));
+      for (const n of d.files.sort((a, b) => byName(a.name, b.name))) panel.append(row(n.name.split("/").pop(), fileIcon(n), n.name === S.cur, () => window.appOpen(n.name), n.name === S.project.main ? "main" : "", depth * 14)), n.kind === "markdown" && pinButton(panel.lastChild, n.name), panel.lastChild.addEventListener("contextmenu", e => rowMenu(e, n));
     };
     walk(root, "", 0);
   }
@@ -871,7 +871,12 @@
     const main = path === S.project.main, on = main && !!S.project.mainPinned, b = el("button", { className: "pin" + (on ? " on" : ""), title: on ? "The main document of this folder, pinned. Click to take the pin away." : (main ? "The main document: " + (S.project.mainWhy || "") + ". Click to pin it." : "Pin as the main document"), onclick: e => { e.stopPropagation(); pinMain(path); } }, icon("pin"));
     b.setAttribute("aria-label", "Pin " + path + " as the main document"); b.setAttribute("aria-pressed", String(on)); if (main) r.classList.add("main"); r.append(b);
   }
-  function row(label, name, on, run, meta = "", indent = 0) { const r = el("div", { className: "row" + (on ? " on" : ""), style: "padding-left:" + (12 + indent) + "px" }, name ? icon(name) : "", el("span", { className: "name" }, label), meta ? el("span", { className: "meta" }, meta) : ""); r.onclick = run; return r; }
+  // The mark of a file's type (js/fileicons.js), else the icon of its kind.
+  function fileIcon(n) {
+    const mark = AppFileIcons.icon(S.fileIcons, n.name, setting("fileIcons")); if (!mark) return icon(ICONS.has(n.kind) ? n.kind : "file");
+    const i = el("i", { className: "i" + (mark.colour ? " tinted" : "") }); i.style.setProperty("--i", mark.mask); if (mark.colour) i.style.setProperty("--tint", `var(--${mark.colour})`); return i;
+  }
+  function row(label, name, on, run, meta = "", indent = 0) { const r = el("div", { className: "row" + (on ? " on" : ""), style: "padding-left:" + (12 + indent) + "px" }, name ? (typeof name === "string" ? icon(name) : name) : "", el("span", { className: "name" }, label), meta ? el("span", { className: "meta" }, meta) : ""); r.onclick = run; return r; }
   const headings = AppOutline.headings;
   // ---------- the settings (their words and groups: js/settings.js) ----------
   // A search over all pages, the pages, and one of them: its groups, its numbers behind Advanced, the way back to the defaults.
@@ -923,7 +928,7 @@
   }
   // One role of the colouring: its colour while the window's system is light and while it is dark, and the way back to the theme's.
   function colourRow(s) {
-    const role = s.key.slice(6), row = el("div", { className: "field wells" }, el("label", { title: s.key }, AppSettings.label(s))), now = dark => { const c = AppColours.resolve(S.syntaxes, api.themes, setting, dark); return (role === "lineNumbers" ? c.numbers : c.roles[role]) || c.text || (dark ? "#e6e6e8" : "#1d1d1f"); };
+    const role = s.key.slice(6), row = el("div", { className: "field wells" }, el("label", { title: s.key }, AppSettings.label(s))), now = dark => { if (S.fileIcons.colours[role]) return AppFileIcons.colours(S.fileIcons, role, setting)[+dark]; const c = AppColours.resolve(S.syntaxes, api.themes, setting, dark); return (role === "lineNumbers" ? c.numbers : c.roles[role]) || c.text || (dark ? "#e6e6e8" : "#1d1d1f"); };
     const wells = [false, true].map(dark => { const w = el("input", { type: "color", value: now(dark), title: dark ? "Dark" : "Light" }); w.setAttribute("aria-label", AppSettings.label(s) + (dark ? ", dark" : ", light")); return w; });
     const back = el("button", { className: "link", textContent: "Reset", title: "Back to the theme's colour", onclick: () => { api.clearSetting(s.key); S.settings[s.key] = ""; applySetting(s.key); wells.forEach((w, i) => { w.value = now(!!i); }); back.style.visibility = "hidden"; } });
     const own = () => { back.style.visibility = setting(s.key) ? "" : "hidden"; };         // its place is kept
@@ -979,6 +984,7 @@
     if (key === "textInset" || key === "lineNumberSeparator") spaceText();
     if (key === "autosaveDelayMs") saveSoon();
     if (key === "scrollTogether") { S.together?.followText(); reportState(); }
+    if (key === "fileIcons" && S.panel === "files") renderSide();
     if (key === "mainDocument") api.project().then(p => { S.project = p; showMain(); }, () => {});
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
     if (key === "renderMode") { banner(""); if (setting(key) !== "manual") renderLive(); }
@@ -1416,7 +1422,7 @@
     if (location.hash === "#result") return startResult();
     S.channel = new BroadcastChannel("app-preview"); S.channel.onmessage = e => { if (e.data.hello && S.lastHtml) S.channel.postMessage({ html: S.lastHtml }); };
     let commands;
-    [S.project, S.schema, S.settings, S.exports, S.syntaxes, commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.commands()]);
+    [S.project, S.schema, S.settings, S.exports, S.syntaxes, S.fileIcons, commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.fileIcons(), api.commands()]);
     takeCommands(commands);
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };

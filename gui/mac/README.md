@@ -150,7 +150,8 @@ Export As.
 
 **The sidebar** (the bar's left button, View > Sidebar, ⌥⌘S) lists the files of the document's folder and under them the headings of the text. The files
 come from pdfmd (`pdfmd --serve`, one per folder, started when the first sidebar opens, ended with the last); without pdfmd it says so and the outline
-works all the same. A click on a file goes to its tab or opens one, a click on a heading goes there, and the heading the caret is under is marked. The
+works all the same. A click on a file goes to its tab or opens one, a click on a heading goes there, and the heading the caret is under is marked. A
+file has the mark of its type (`../web/fileicons.json`; setting `fileIcons`: `colour`, `plain`, `page` or `simple`; colours `color.fileText`, `color.fileData`, `color.fileStyle`, `color.fileResult`). The
 settings `sidebarShown`, `sidebarWidth`, `sidebarFilesPercent` (and `studioPaneWidth` for the result) follow what you do; `sidebarMinWidth` and `outlineDelayMs` are yours to set.
 
 **Insert and Format** (their menus, their keys, the bar's plus) work in the text as in the studio: bold, italic, code, links, citations, maths and comments go

@@ -34,7 +34,8 @@ enum Palette {
     private(set) static var darkTheme = Theme.load(named: Settings.string("themeDark")) ?? lightTheme
 
     /// What has a colour of its own beside the roles, and its name in the Settings window (`color.<key>`).
-    static let marks: [(key: String, title: String)] = [("lineNumbers", "Line numbers"), ("outside", "Lines another program changed"), ("bothChanged", "Lines both of you changed"), ("pdfDesk", "Behind the pages of a PDF")]
+    static let marks: [(key: String, title: String)] = [("lineNumbers", "Line numbers"), ("outside", "Lines another program changed"), ("bothChanged", "Lines both of you changed"), ("pdfDesk", "Behind the pages of a PDF"),
+                                                       ("fileText", "File list: texts"), ("fileData", "File list: data and pictures"), ("fileStyle", "File list: settings and styles"), ("fileResult", "File list: results")]
 
     /// Reads the theme settings again and forgets the colours worked out from them (after a setting changed).
     static func reload() {
@@ -47,7 +48,7 @@ enum Palette {
     static func resolved(_ key: String, dark: Bool) -> NSColor {
         var out = NSColor.textColor
         asking(dark: dark) {
-            let c = key == "lineNumbers" ? lineNumbers ?? text : key == "outside" ? outside : key == "bothChanged" ? bothChanged : key == "pdfDesk" ? desk : color(key)
+            let c = key == "lineNumbers" ? lineNumbers ?? text : key == "outside" ? outside : key == "bothChanged" ? bothChanged : key == "pdfDesk" ? desk : FileIcons.table?.colours[key] != nil ? fileColour(key) : color(key)
             out = c.usingColorSpace(.sRGB) ?? .textColor
         }
         return out
@@ -129,6 +130,12 @@ enum Palette {
         let parts = ownParts("pdfDesk")
         return parts.first.map { light in NSColor(name: nil) { isDark($0) ? parts.last! : light } } ?? systemDesk
     }
+    /// The colour of a group of files in the sidebar (`color.fileText` and so on in the same form, else the table's). It goes by the look of the window, as `desk` does.
+    static func fileColour(_ key: String) -> NSColor {
+        let own = ownParts(key), usual = FileIcons.table?.colours[key]
+        guard let light = own.first ?? usual.flatMap({ parse($0.light) }), let dark = own.last ?? usual.flatMap({ parse($0.dark) }) else { return .secondaryLabelColor }
+        return NSColor(name: nil) { isDark($0) ? dark : light }
+    }
     private static let systemDesk = NSColor(name: nil) { appearance in
         var out = NSColor.underPageBackgroundColor
         appearance.performAsCurrentDrawingAppearance {
@@ -171,7 +178,8 @@ enum Palette {
             }
             return out
         }
-        return (try? JSONSerialization.data(withJSONObject: ["light": look(false), "dark": look(true)], options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+        let files = (FileIcons.table?.colours ?? [:]).mapValues { $0.light }.reduce(into: [String: [String]]()) { $0[$1.key] = [hex(resolved($1.key, dark: false)), hex(resolved($1.key, dark: true))] }
+        return (try? JSONSerialization.data(withJSONObject: ["light": look(false), "dark": look(true), "files": files], options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
     }
 
     /// The ground and the text of pandoc's own page beside the text, as the text has them now; empty when the theme does not colour the canvas.
