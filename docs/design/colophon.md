@@ -264,8 +264,8 @@ Partly built (3.35.202, Colophon 0.5.59; the first-time line in 3.35.205, Coloph
 - A bare `pdfmd` follows the pin too, by default and with a way to turn it off (agreed on 2026-12-26; not built, today the command does not know the pin).
   Its rank is the one it has in Colophon: after everything typed (`pdfmd NAME`, `--newest`, `--all`), before the whole ranking (`priority`, names, newest). It counts
   only in the very folder it was made for; the build and `--which` say "pinned in Colophon"; a pinned file that is gone is passed over with a note. Only a
-  pin is shared: "the one the folder was opened with" ends with the window. Open: the name of the way out; `--ignore-colophon-pin` was thought too long, proposed
-  are `--no-pin` for one run and the key `follow-pin: false` for good. Naming the file (`pdfmd report`) stays the recommended way in any case.
+  pin is shared: "the one the folder was opened with" ends with the window. The way out is `--no-pin` for one run (agreed); for good a key,
+  proposed `follow-pin: false`. Naming the file (`pdfmd report`) stays the recommended way in any case.
 - What is not obvious is explained once to each person, the first time it matters: one line above the text, with a button that changes it and
   Got It, no window over the work. It stays with its file until a button is pressed; a notice about changes from outside goes before it. The
   sentence names the key in force, the person's own when they changed it, and the menu when there is none. Each line is a row of `HINTS` in
@@ -573,8 +573,8 @@ Built: on the page in Colophon 0.5.54, in the Mac's own editor in 0.5.55 (`Edito
 ### Menus and Help
 Partly built.
 - Built (Colophon 0.5.85): a Help menu, which holds macOS's own search over all menu rows and nothing else yet; Services, Show All and Bring All to Front.
-- Not built: the list of keys in Help (agreed on 2026-12-26), made from `commands.json` and the user's own changes. What else stands there waits for the
-  documentation site; the texts that `pdfmd --doc` shows (reference, recipes, agents) are the candidates.
+- Not built: the list of keys in Help, made from `commands.json` and the user's own changes, and pdfmd's own texts beside it, as `pdfmd --doc` and `--help` print
+  them (agreed on 2026-12-26, until the documentation site exists).
 - Built: each kind of window has its own menus (editor, PDF, HTML, studio; Colophon 0.4.38).
 
 ### PDF viewer: links, layouts and Print
@@ -726,7 +726,18 @@ another format exports instead of saving the source, so that export is noticed. 
 popup with the common formats first, an engine popup under PDF, the pdfmd command shown) stays proposed, not chosen.
 
 ### History panel
-Not built (design approved). The page's History panel shows sample data.
+Not built. The author's wish of 26 December 2026, which goes before the older points below where they differ:
+- A version is kept by itself: every so many minutes when something changed (1, 15, 30 or any number), and before every build. Each of these is a setting.
+- The user can take a version, or a file, out of the history for good, and say what never enters it. Pictures and other binaries stay out by default.
+- Built PDFs do not go in with the texts: they are kept only from builds, the newest N, older ones packed together.
+- The viewer is like the one in Google Docs: the versions by time at the side, the text with its changes marked, Restore This Version, names for the ones that matter.
+- Proposed, open: the versions live in a git store of pdfmd's own in its data folder, one per project folder, never in the user's repository. So nothing appears in their
+  `git log`, nothing is pushed by accident, a folder needs no `git init`, and taking something out for good rewrites only our store. A user's own commits
+  are shown in the same list, read only. Without git on the machine: plain copies as `.backups/` has them.
+- What exists today: `backup:` in pdfmd (off by default; a copy of the source, and with `pdfs: N` of the PDF, after each good build). The page's History panel
+  is hidden and holds sample data.
+
+The older design:
 - One panel, two lanes: EDITS from git when the folder is a repository (log, diff, restore); BUILDS from `.hst` and the
   build record (what was built, when, with which settings). The engines are not merged.
 - A setting offers `git init` for a folder that is not a repository, with the choice to make a NEW folder as the
@@ -746,7 +757,7 @@ Not built (design approved). The page's History panel shows sample data.
 - Existing `.backups/` pairs need an import and prune path (a dry run first, nothing deleted without asking). Open: does
   `.backups/` stay for folders that are not repositories (a compressed store?) or is git required.
 - Wished, like a word processor: an autosave commit ("AUTOSAVE: file"), periodically and on every render.
-- Autosave to a hidden git ref (such as `refs/colophon/autosave`) or a branch is a setting proposal, NOT approved. A ref
+- An earlier proposal, not approved: autosave to a hidden git ref (such as `refs/colophon/autosave`) in the user's repository. A ref
   outside `refs/heads` is not listed by `git branch` or `git log`, survives gc and is not pushed unless named;
   `git commit-tree` on a temporary index (`GIT_INDEX_FILE`) leaves the user's staging alone.
 
@@ -879,12 +890,11 @@ Text boxes and floating shapes come later, perhaps drawn by LibreOffice and crop
 survive).
 
 ### Pasting pictures and files
-Not built; the direction is agreed (2026-11-18), a file beside the text. Open: its folder and its name.
-- Obsidian, with its settings untouched, puts `Pasted image 20260718230326.png` (the moment, to the second) into the vault's top folder and writes
-  `![[Pasted image 20260718230326.png]]`. pdfmd builds that form, by looking the name up; GitHub, Pandoc and most other programs show it as plain text.
-- Proposed, both settings: the folder (`images` beside the text by default) and the name (`{document}-{number}`, so `notes-1.png`; a pattern with the time gives
-  Obsidian's names). The link is `![](images/notes-1.png)`, which every program reads. In a folder that is an Obsidian vault, Obsidian's own
-  folder setting and `![[...]]` instead.
+Not built; agreed (2026-11-18, the folder and the name on 2026-12-26).
+- A paste writes `images/notes-1.png` beside the text and puts in `![](images/notes-1.png)`, which every program reads. Both are settings: the folder (`images`) and the
+  name (`{document}-{number}`; a pattern with the time gives names like Obsidian's).
+- In a folder that is an Obsidian vault: Obsidian's own attachment folder and `![[...]]`. With its settings untouched Obsidian writes
+  `![[Pasted image 20260718230326.png]]` and puts the file into the vault's top folder; pdfmd builds that form too, most other programs show it as plain text.
 - By default a paste writes an attachment file. The inline form is a reference-style data URI: `![cap][img1]` in the
   text and `[img1]: data:...` with its attributes at the end of the file.
 - Compression only when asked, for SVG, BMP and TIFF; SVG stays readable by default. BMP and TIFF become PNG on paste.

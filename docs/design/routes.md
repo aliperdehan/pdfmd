@@ -548,6 +548,21 @@ fences is reported as a LaTeX block that could not be drawn. A whole `multicols`
 inside, not fenced, is one raw block: Word output warns that it could not draw it and the table is lost (probed with
 the default reader). Not tried with a kit's own filter.
 
+### Raw LaTeX in HTML output
+Not built. Raw LaTeX that is not maths (`\textbf{x}`, a `tikzpicture`, `\md{...}` alone in its paragraph) is missing from `-t html` without a word (tried on
+2026-12-26); an inline `\md{...}` works. The Word route has what is needed: its filter turns simple commands into text with formatting and has LaTeX draw the rest.
+- First, agreed: one warning with the number of places, and where the first one is.
+- Then, agreed as a wish: the same filter for HTML, native formatting first, then an SVG drawn by LaTeX, a PNG last; the same order for every
+  writer that has no LaTeX of its own. A setting chooses, in pdfmd and in Colophon.
+
+### An output over a file of the project
+Not built, agreed on 2026-12-26. `pdfmd notes.md -o metadata.yaml` writes a web page over the project's settings (Pandoc does not know the ending and
+falls back to HTML); a preamble or a bibliography goes the same way.
+- An output that is `metadata.yaml`, or a preamble, bibliography, style or template that this build reads, is refused. Every refusal of this kind has a way past it, an
+  option for one run (its name is open).
+- An ending that no writer has is an error instead of Pandoc's fallback to HTML, unless `-t` names the format (proposed).
+- `-o other.md` over a Markdown text that is not an input: a warning. Proposed: the old text goes to `.backups/` first, also with backups off, and the warning says where.
+
 ### The built-in renderer and `pdfmd-options`
 Built (3.35.114). The warning "front-matter keys not used" names a key inside the block as `pdfmd-options.KEY`, and only
 one of `NATIVE_UNUSED_OPTIONS` (lib/pdfmd_native): the keys that only Pandoc, its filters or a PDF engine read, each built
