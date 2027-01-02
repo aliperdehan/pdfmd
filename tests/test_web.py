@@ -304,13 +304,16 @@ assert.deepEqual(M.fromFile({subtype: "Ink", id: "8R", borderStyle: {width: 3}, 
 S.project = {main: "notes.md", tree: []}; S.editor = {kind: "textarea"};
 S.cur = "view.pdf"; S.files[S.cur] = {view: "pdf"};
 const hidden = window.test.nativeState().hiddenCommands;
-assert.deepEqual(hidden, ["file.build", "file.buildWhole", "file.export", "file.pinMain", "file.pack", "file.share"]);
+assert.deepEqual(hidden, ["file.build", "file.buildWhole", "file.export", "file.pinMain", "file.pack", "file.share", "view.inline"]);
 assert.equal(window.appHas("build"), false);
 assert.equal(window.appCommand("buildWhole"), false);
 assert.equal(window.appCommand("file.pinMain"), false);
 S.cur = "notes.md"; S.files[S.cur] = {text: "", saved: ""};
-assert.deepEqual(window.test.nativeState().hiddenCommands, []);
+assert.deepEqual(window.test.nativeState().hiddenCommands, ["view.inline"]);
 assert.equal(window.appHas("build"), true);
+S.editor = {kind: "codemirror", setInline() {}};
+assert.deepEqual(window.test.nativeState().hiddenCommands, []);
+assert.equal(window.appHas("view.inline"), true);
 ''', platform="MacIntel")
 
     def test_viewer_commands_leave_the_main_document_alone(self):

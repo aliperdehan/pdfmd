@@ -3515,9 +3515,9 @@ window.FIXTURES = {
     "title": "View",
     "items": [
      "view.split",
-     "view.inline",
      "view.editorOnly",
      "view.previewOnly",
+     "view.inline",
      "view.previewTab",
      "view.focus",
      "-",
