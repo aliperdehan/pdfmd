@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.36.192a — 2027-01-02 — Colophon 0.7.69
+
+Pre-edit state: commit `11a7542b`.
+
+Windows taskbar destinations and Merge with Colophon (PR #85, commits `4519ca11`,
+`27d4e55a`):
+
+- `gui/win/Sources/App/ShellTasks.cs`, `CommandLineTarget.cs`, `ConvertHub.cs`,
+  `MainWindow.Convert.cs` and `gui/win/installer/colophon.iss` add four Windows taskbar
+  jump-list tasks (new text, PDF picker, Convert Files, PDF table) and an optional
+  **Merge with Colophon** Explorer verb for PDFs (off by default in the installer) with a
+  separate listener that collects Explorer's individual launches into the PDF table while
+  keeping single PDFs in the reader and mixed selections in Convert.
+- `gui/web/js/app.js` and `gui/web/js/convert.js` support launching straight into the PDF
+  table for merged selections.
+- Verified on macOS (`test_colophon_installer`, `test_docs_consistency`, `test_web`: 79
+  passed) and by contributor on Windows (shell self-tests and Inno compilation). Installed
+  Explorer and taskbar behaviour on Windows not verified by hand.
+
 ## v3.36.192 — 2027-01-02 — Colophon 0.7.68
 
 Pre-edit state: commit `1a40ec05`.
