@@ -1,5 +1,33 @@
 # Changelog — pdfmd.py
 
+## v3.36.196b — 2027-01-02 — Colophon 0.7.74
+
+Pre-edit state: commit `9b2a83a0`.
+
+Inline editing drag selection and scroll anchoring (PR #90, commits `43b63033`,
+`5e464c48`, `1d442e48`):
+
+- The initial trial opened a rendered paragraph on mouse-down, removing the text under
+  the pointer before a drag could select it. `gui/web/vendor/cm/inline.js` (rebuilt into
+  `codemirror.js`) and `gui/web/css/app.css` now keep rendered blocks intact while
+  dragging, tint crossed blocks with `.inl-drag` (`var(--mirror)`), and open them with
+  the Markdown selection on release. Shift-click extends from the existing anchor.
+- When a click or vertical arrow step changes a block's height (such as opening or
+  closing a display equation), `keepLine()` measures the laid-out caret position on the
+  next frame via `view.requestMeasure()` and adjusts `scrollDOM.scrollTop` within the
+  available scroll range. Inline editing remains opt-in and off by default; updated
+  `docs/design/colophon.md`.
+- Verified on macOS: `esbuild` rebuild of `gui/web/vendor/cm/codemirror.js` matched byte
+  for byte; 267 tests across 12 modules (`test_web`, `test_web_mdz`, `test_web_share`,
+  `test_web_history`, `test_web_convert`, `test_web_setup`, `test_setup`,
+  `test_docs_consistency`, `test_packaging`, `test_colophon_version`,
+  `test_syntax_table`, `test_command_table`) plus `test_wrap_changelog` (12) passed.
+  Contributor verified `tests/inline-browser.cjs` in headless Edge on Windows with Pandoc
+  (forward, backward and multi-block drags, plus click-open and arrow-close equation
+  anchoring within 3 CSS pixels in a long document). Not verified on macOS browser
+  (Playwright not installed here), or with touch, input methods, screen readers, WebKit,
+  WebView2, dragging beyond the viewport or late-loading images.
+
 ## v3.36.196a — 2027-01-02 — Colophon 0.7.73
 
 Pre-edit state: commit `f29261f7`.
