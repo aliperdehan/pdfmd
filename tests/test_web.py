@@ -553,7 +553,31 @@ assert.doesNotMatch(rows("view"), /Browser Tab/);
 const keys = pageKeys();
 assert.equal(keys.has(mac ? "meta+," : "ctrl+,"), !mac, "the Mac's window has its own Settings");
 assert.ok(![...keys.values()].some(id => /undo|redo|openFolder/.test(id)), "the editor's and the shell's own keys");
-if (!mac) { menuItems("file")[1].run(); assert.equal(S.posted.command, "openFolder"); }
+if (!mac) {
+  menuItems("file")[1].run(); assert.equal(S.posted.command, "openFolder");
+  window.__colophonHost.editableFolder = true;
+  useKeys({"file.openFolder":"Alt+F8"});
+  assert.equal(pageKeys().get("alt+F8"), "file.openFolder");
+  assert.equal(pageKeys().get("ctrl+shift+K"), "insert.citation");
+  assert.match(rows("file"), /Open Folder in Studio… Alt\+F8/);
+  window.__colophonHost.openFolderLabel = "Alt+F24";
+  useKeys({});
+  assert.equal(pageKeys().get(window.AppKeys.pressed({altKey:true,key:"F24",code:"F24"})), "file.openFolder");
+  window.__colophonHost.openFolderLabel = "Alt+F7";
+  useKeys({"file.openFolder":"Ctrl+S"});
+  assert.equal(S.force.refused["file.openFolder"], "file.save");
+  assert.equal(pageKeys().get("alt+F7"), "file.openFolder");
+  useKeys({"file.openFolder":"none"});
+  assert.ok(![...pageKeys().values()].includes("file.openFolder"));
+  useKeys({});
+  assert.equal(pageKeys().get("alt+F7"), "file.openFolder");
+  useKeys({"file.openFolder":"Ctrl+1"});
+  assert.ok(S.force.refused["file.openFolder"]);
+  window.__colophonHost.openFolderLabel = "Ctrl+Shift+K";
+  useKeys({});
+  assert.equal(pageKeys().get("ctrl+shift+K"), "insert.citation");
+  assert.equal(pageKeys().get("ctrl+O"), "file.openFolder");
+}
 '''
         for platform in ("Win32", "MacIntel"):
             with self.subTest(platform=platform):

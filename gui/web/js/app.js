@@ -13,7 +13,25 @@
   // elsewhere they are the page's setting `shortcuts`.
   const keyIds = () => S.commands.menus.flatMap(m => m.items).filter(id => id in COMMANDS && !(ABSENT[id] && ABSENT[id]()));
   const shell = () => (window.__colophonHost && window.__colophonHost.openFolderLabel ? { "file.openFolder": window.__colophonHost.openFolderLabel } : {});     // the Windows shell's own setting
-  const force = own => AppKeys.inForce(S.commands.commands, keyIds(), { ...own, ...shell() }, MAC);
+  const editableFolder = () => !!window.__colophonHost?.editableFolder;
+  const tabKeys = () => editableFolder() ? Array.from({ length: 9 }, (_, i) =>
+    S.commands.commands["window.tabs"].winNumbers + "+" + (i + 1)) : [];
+  const defaults = () => {
+    const commands = S.commands.commands;
+    if (!editableFolder()) return commands;
+    const id = "file.openFolder";
+    const checked = AppKeys.inForce(commands, keyIds(), shell(), MAC, tabKeys());
+    return checked.refused[id] !== undefined ? commands :
+      { ...commands, [id]: { ...commands[id], win: window.__colophonHost.openFolderLabel } };
+  };
+  function force(own) {
+    const reserved = tabKeys();
+    const result = AppKeys.inForce(defaults(), keyIds(), editableFolder() ? own : { ...own, ...shell() }, MAC, reserved);
+    for (const id of Object.keys(result.refused)) {
+      if (reserved.includes(result.refused[id])) result.refused[id] = "window.tabs";
+    }
+    return result;
+  }
   function useKeys(own) { S.own = own; S.force = force(own); S.keys = pageKeys(); }
   const browserKeeps = key => !window.NATIVE && /^(ctrl|meta|ctrl\+shift|shift\+meta)\+([NTW]|Tab)$/.test(key);      // a browser never hands these over
   const keyLabel = id => (browserKeeps(keyOf(id)) ? "" : AppKeys.label(keyOf(id), MAC));
@@ -1328,7 +1346,7 @@
     }
     return shown;
     function choose(id, text, line) {
-      const own = { ...S.own }; if (text === undefined || (text !== "none" && AppKeys.parse(text) === AppKeys.keyOf(S.commands.commands[id], MAC))) delete own[id]; else own[id] = text;
+      const own = { ...S.own }; if (text === undefined || (text !== "none" && AppKeys.parse(text) === AppKeys.keyOf(defaults()[id], MAC))) delete own[id]; else own[id] = text;
       const now = force(own).refused, bad = Object.keys(now).find(i => i === id || !(i in S.force.refused));         // another own choice is not pushed out either
       if (bad) {
         const other = bad === id ? now[bad] : bad, shown = AppKeys.label(AppKeys.parse(own[bad]), MAC) || text;
@@ -1439,7 +1457,7 @@
     const items = [...menu.items, "-", ...moved].filter(c => c === "-" || ((c in COMMANDS || c === "file.export") && !(ABSENT[c] && ABSENT[c]())));
     return items.filter((c, i) => c !== "-" || (i > 0 && items[i - 1] !== "-" && items.slice(i).some(o => o !== "-"))).map(c => (c === "-" ? c
       : c === "file.export" ? { label: titleOf(c), sub: exportTree() }
-      : { label: titleOf(c), keys: c === "file.openFolder" ? window.__colophonHost.openFolderLabel : keyLabel(c), check: !!(CHECKED[c] && CHECKED[c]()), run: COMMANDS[c] }));
+      : { label: titleOf(c), keys: c === "file.openFolder" && !editableFolder() ? window.__colophonHost.openFolderLabel : keyLabel(c), check: !!(CHECKED[c] && CHECKED[c]()), run: COMMANDS[c] }));
   }
   // Asks for a line of the open file: its number, `line:column`, or `-1` for the last one.
   function goToLine() {
@@ -1520,7 +1538,7 @@
     layoutFocus: "view.focus", nextTab: "window.nextTab", previousTab: "window.previousTab", toggleSide: "view.sidePanel" };
   // key -> command. Undo and Redo are the editor's own keys, the folder's key is the Windows shell's (a setting of it), and the Mac's window has its own
   // Settings and About.
-  const ownKey = id => !(/^(edit\.(undo|redo)|file\.openFolder)$/.test(id) || (/^app\./.test(id) && window.NATIVE && !window.__colophonHost) || (ABSENT[id] && ABSENT[id]()));
+  const ownKey = id => !((/^edit\.(undo|redo)$/.test(id) || (id === "file.openFolder" && !editableFolder())) || (/^app\./.test(id) && window.NATIVE && !window.__colophonHost) || (ABSENT[id] && ABSENT[id]()));
   const pageKeys = () => new Map(Object.keys(COMMANDS).filter(id => keyOf(id) && ownKey(id)).map(id => [keyOf(id), id]));
   // The number keys of the Windows window (`winNumbers` in the table): 1 to 8 is that tab, 9 the last one.
   const tabOf = key => {
@@ -1935,6 +1953,7 @@
     AppConvert.drops(S.words.front, input => openDrop(input).catch(e => toast(e.message, 5000)));
     takeCommands(commands);
     $("#viewSeg [data-view=convert]").textContent = titleOf("file.convert");
+    if (editableFolder()) window.__colophonHost.folderHandled = true;
     useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
     window.outsidePictures = AppOutsidePicture.start($("#outsidePicture"), { state: S, api, el, setting, added: listAnew, undoTo });

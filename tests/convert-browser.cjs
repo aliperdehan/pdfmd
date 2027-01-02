@@ -44,6 +44,11 @@ const page=await browser.newPage({locale:'en-US',viewport:{width:1480,height:840
 page.setDefaultTimeout(12000);
 await page.route('**/*',r=>new URL(r.request().url()).origin===u.origin?r.continue():r.abort());
 const errors=[];
+if(process.argv.includes('--shell-keys'))await page.addInitScript(()=>{
+  window.folders=0;
+  window.webkit={messageHandlers:{colophon:{postMessage(m){if(m.command==='openFolder')window.folders++;}}}};
+  window.__colophonHost={openFolder:true,editableFolder:true,openFolderLabel:'Alt+F7'};
+});
 page.on('pageerror',e=>errors.push(e.stack));
 if(viewer){
   await page.setContent('<h1>Hydrolysis</h1>');
@@ -227,6 +232,23 @@ if(process.argv.includes('--paste')){
   await require('./paste-picture-browser.cjs')(page,project);
   assert.deepEqual(errors,[]);
   console.log('Picture paste passed');
+  return;
+}
+if(process.argv.includes('--shell-keys')){
+  await page.evaluate(()=>window.appCommand('app.settings'));
+  await page.locator('#settingFind').fill('Open Folder');
+  const key=page.locator('.shortcut .key[data-id="file.openFolder"]');
+  await key.click();
+  await page.keyboard.press('Control+Shift+F8');
+  assert.equal(await key.innerText(),'Ctrl+Shift+F8');
+  await page.keyboard.press('Alt+F7');
+  await page.keyboard.press('Control+Shift+F8');
+  assert.equal(await page.evaluate(()=>window.folders),1);
+  await key.locator('..').getByText('Default').click();
+  assert.equal(await key.innerText(),'Alt+F7');
+  await page.keyboard.press('Alt+F7');
+  assert.equal(await page.evaluate(()=>window.folders),2);
+  assert.deepEqual(errors,[]);
   return;
 }
 if(process.argv.includes('--trays')){

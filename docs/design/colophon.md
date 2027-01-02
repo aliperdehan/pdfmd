@@ -762,7 +762,7 @@ another command of the same kind of window has, or that picks a tab, is refused 
 stays; so is a change that would take the key from another own choice; two commands can change places in one `settings set`.
 The studio's page gets the Mac's choices for its tooltips. In a browser and on Windows the page has the same rows in its
 settings panel (Colophon 0.4.43), kept with the page's other settings: the Windows shell keeps those, a browser only as long as
-the server has the same address. Undo, Redo and the shell's Open Folder have no row there. Not built: presets.
+the server has the same address. Undo and Redo stay with the editor. Windows Studio shows Open Folder beside the other rows. Default uses OpenFolderKey when free, falling back to Ctrl+O on conflict. The reader keeps the shell binding. Not built: presets.
 The page recognises a Latin
 letter as it is written on the keyboard (Z on a German one too) and goes by the position (`e.code`) on a Russian or Greek
 layout or where Option makes another character of the letter; AltGr is no shortcut. Shared by the Mac

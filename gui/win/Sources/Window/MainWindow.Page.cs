@@ -227,7 +227,7 @@ public partial class MainWindow
   // (POST /api/build), as in a browser. The key that opens a folder
   // is a setting (OpenFolderKey), found by its position (e.code) so a Russian or Greek layout works; Ctrl+B is Bold in the page.
   window.__colophonHost = {
-    openFolder: true, openFile: true, closeWindow: true, openFiles: true, readerPrinting: true,
+    openFolder: true, editableFolder: true, openFile: true, closeWindow: true, openFiles: true, readerPrinting: true,
     keys: { openFolder: @@CHORD@@ }, openFolderLabel: @@LABEL@@
   };
   // The page's top row is the title bar: the page gets the room of the window's buttons (appFrame) and draws the row. It says here that it
@@ -311,6 +311,7 @@ public partial class MainWindow
     window.chrome.webview.postMessageWithAdditionalObjects({ type: 'dropped' }, files);
   };
   window.addEventListener('keydown', function (e) {
+    if (window.__colophonHost.folderHandled) return;
     var command = window.__colophonKey(e);
     if (!command) return;
     e.preventDefault();
