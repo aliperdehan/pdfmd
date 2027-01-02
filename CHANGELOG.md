@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.36.194 — 2027-01-02 — Colophon 0.7.72
+
+Pre-edit state: commit `fb003aee`.
+
+Combine uploaded and project Markdown chapters in the chosen order (PR #88, commits
+`5799f55a`, `4acf5903`, `9eee1215`):
+
+- `lib/pdfmd_routing/outside.py` (`join_checked`, `cleaned(..., chapter=True)`),
+  `lib/pdfmd_report/__init__.py`, `lib/pdfmd_run/__init__.py`, `lib/pdfmd_serve/chapters.py`,
+  `lib/pdfmd_serve/core.py` and `lib/pdfmd_serve/results.py` extend Convert's **All in one
+  file** mode to uploaded `.md` chapters and mixed project+upload selections. Each chapter
+  passes through the sanitised outside-file checks, joins only checked Pandoc trees (never
+  reparsing uploads as trusted Markdown), preserves later headings and collects omissions
+  from every chapter.
+- `gui/web/js/convert.js` keeps **All in one file** available with uploads/mixed selections:
+  the first chapter supplies the output name; an upload first uses desktop save/Undo, while
+  a project chapter first produces a private download with explicit project save without
+  overwriting existing files.
+- Verified on macOS (`test_outside`, `test_ordered_report`, `test_docs_consistency`) and by
+  contributor on Windows + Edge. Desktop save-beside-original and desktop Undo remain to
+  verify in the native shells.
+
 ## v3.36.193a — 2027-01-02 — Colophon 0.7.71
 
 Pre-edit state: commit `3f439957`.
