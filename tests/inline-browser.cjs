@@ -42,6 +42,20 @@ async function test() {
     await page.locator('#live strong').waitFor({state: 'attached'});
     assert.deepEqual(errors, []);
     assert.equal(await rendered.locator('strong').count(), 1, 'inactive paragraph renders in the editor');
+    await command('edit.find');
+    const query = page.locator('#findText');
+    await query.fill('e');
+    const hits = page.locator('#editor .cm-found');
+    await hits.first().waitFor();
+    await page.waitForFunction(() => document.querySelector('#findSays').textContent.includes(' of '));
+    assert.equal(await hits.count(), source.match(/e/gi).length, 'every source hit remains visible in inline mode');
+    assert.equal(await page.locator('#editor .cm-found-now').count(), 1);
+    await query.press('Enter');
+    assert.equal(await page.locator('#editor .cm-found-now').count(), 1);
+    await query.press('Escape');
+    await page.locator('#find').waitFor({state: 'hidden'});
+    await page.keyboard.press('Control+Home');
+    await rendered.locator('strong').waitFor();
     // A drag must not replace the block under the pointer until release.
     const point = async (locator, end = false) => {
       const r = await locator.boundingBox();

@@ -998,8 +998,9 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
   text as read-only blocks. A mouse drag starting on rendered text tints the blocks it
   crosses and opens them on release. Clicks and vertical steps compensate for the change
   in height after CodeMirror measures the new lines, within the scrollable range.
-  Find, outside changes and folding need separate checks before the layout is offered in
-  the menu.
+  Find opens the source of matching blocks so all the usual text marks are visible.
+  Closing Find returns the blocks outside the selection to their rendered form.
+  Outside changes and folding need separate checks before the layout is offered in the menu.
 
 ### Previews for other text formats
 Not built. The studio builds an open `.tex` or `.typ` (3.35.214); its live view says that Build shows it as a PDF. Wanted for them: the PDF built again after a save. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by

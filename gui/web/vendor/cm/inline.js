@@ -2,6 +2,7 @@
 import { EditorView, Decoration, WidgetType, ViewPlugin } from "@codemirror/view"
 import { syntaxTree } from "@codemirror/language"
 import { StateField, StateEffect } from "@codemirror/state"
+export const setFound = StateEffect.define()
 export const setInline = StateEffect.define()
 function position(view, box, e) {
   const from = view.posAtDOM(box),
@@ -128,12 +129,17 @@ class Block extends WidgetType {
   }
 }
 const open = (state, b) => state.selection.ranges.some((r) => r.from <= b.to && r.to >= b.from)
-function draw(state, blocks) {
+// Find supplies sorted pairs of source offsets. Leave matching blocks open
+// so the existing editor marks and replace actions use the exact same text.
+function draw(state, blocks, hits) {
+  let hit = 0
   const out = []
   for (const b of blocks) {
+    while (hit < hits.length && hits[hit + 1] <= b.from) hit += 2
+    const matched = hit < hits.length && hits[hit] < b.to
     if (b.kind === "generated")
       out.push(Decoration.widget({ widget: new Block(b.node, b.kind), block: true, side: 1 }).range(state.doc.length))
-    else if (b.node && !open(state, b))
+    else if (b.node && !matched && !open(state, b))
       out.push(Decoration.replace({ widget: new Block(b.node, b.kind), block: true }).range(b.from, b.to))
     else if (b.kind) {
       if (b.kind === "math" && b.node)
@@ -148,8 +154,10 @@ function draw(state, blocks) {
   return Decoration.set(out, true)
 }
 export const inline = StateField.define({
-  create: () => ({ blocks: [], deco: Decoration.none }),
+  create: () => ({ blocks: [], hits: [], deco: Decoration.none }),
   update(v, tr) {
+    let hits = v.hits
+    if (tr.docChanged && hits.length) hits = Array.from(hits, (pos, i) => tr.changes.mapPos(pos, i % 2 ? 1 : -1))
     let blocks = v.blocks,
       fresh = false
     if (tr.docChanged && blocks.length) {
@@ -168,7 +176,10 @@ export const inline = StateField.define({
         .filter((b) => b.to >= b.from)
     }
     for (const e of tr.effects)
-      if (e.is(setInline)) {
+      if (e.is(setFound)) {
+        fresh = true
+        hits = e.value
+      } else if (e.is(setInline)) {
         fresh = true
         const d = tr.state.doc
         blocks = e.value
@@ -178,7 +189,7 @@ export const inline = StateField.define({
           )
       }
     if (!fresh && !tr.selection) return v
-    return { blocks, deco: draw(tr.state, blocks) }
+    return { blocks, hits, deco: draw(tr.state, blocks, hits) }
   },
   provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
 })
