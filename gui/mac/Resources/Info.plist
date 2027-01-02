@@ -19,6 +19,31 @@
   <key>CFBundleURLSchemes</key><array><string>colophon</string></array>
  </dict>
 </array>
+<key>NSServices</key><array>
+ <dict>
+  <key>NSMenuItem</key><dict>
+   <key>default</key><string>Convert with Colophon</string>
+  </dict>
+  <key>NSMessage</key><string>convertWithColophon</string>
+  <key>NSPortName</key><string>Colophon</string>
+  <key>NSSendTypes</key><array>
+   <string>public.file-url</string>
+  </array>
+  <key>NSSendFileTypes</key><array>
+   <string>net.daringfireball.markdown</string>
+   <string>io.github.aliperdehan.pdfmd.qmd</string>
+   <string>public.plain-text</string>
+   <string>org.openxmlformats.wordprocessingml.document</string>
+   <string>org.openxmlformats.wordprocessingml.document.macroenabled</string>
+   <string>com.microsoft.word.doc</string>
+   <string>org.oasis-open.opendocument.text</string>
+   <string>org.oasis-open.opendocument.text-template</string>
+   <string>public.rtf</string>
+   <string>org.mdzip.mdz</string>
+   <string>com.adobe.pdf</string>
+  </array>
+ </dict>
+</array>
 <!-- One entry for each kind of file, since an icon belongs to an entry. An entry has LSItemContentTypes or CFBundleTypeExtensions, never both: macOS then
      ignores the extensions (measured, 26 December 2026). Extensions stand where the name of the type depends on which other apps are installed.
      The icons show only for types whose default app is Colophon; "Alternate" never takes a type over. Not here: .kitz, which Colophon cannot open yet.

@@ -1236,21 +1236,19 @@ On the page:
 - Download is the first button (`zip` when the answer says so), Save into the Project the second. Several results are downloaded one by one, or as one ZIP later.
 
 ### Convert with Colophon in the right-click menu
-Partly built; agreed 2026-12-30. Windows: Colophon 0.7.14 (pull request 48); the Mac is open. A file in the Finder or the Explorer has "Convert with Colophon": it opens Colophon
+Built on Windows (Colophon 0.7.14, pull request 48) and on the Mac (Colophon 0.7.63; not yet tried by hand in Finder). A file in the Finder or the Explorer has "Convert with Colophon": it opens Colophon
 on the Convert tab with the chosen files in the list, all of them in one window.
-- File types: those that Convert takes from outside. The files come in as outside files also when they lie in the open project's folder.
-- The app hands the files to the server itself (`POST /api/outside` with its token) and tells the page their ids: the page never gets a path. On Windows a Markdown file brings the
-  pictures it names that lie beside or below it. With `pictures=1` the server asks Pandoc for image names.
-  Windows skips links and checks the open file against the original folder before sending it with the document id. The page still names missing pictures and takes them.
-- With no window open one opens without a project; with one open it is used.
+- File types: those that Convert takes from outside (plus PDFs for the PDF table). The files come in as outside files also when they lie in the open project's folder.
+- The app hands the files to the server itself (`POST /api/outside` with its token) and tells the page their ids: the page never gets a path. Both Windows and the Mac bring the
+  pictures a Markdown file names that lie beside or below it (`pictures=1` asks Pandoc for image names), skipping links (`O_NOFOLLOW` + `F_GETPATH` on macOS) and verifying the open file stays inside the original folder before uploading it with the document id. The page still names missing pictures and takes them.
+- With no window open one opens without a project; with an editable Studio window open it is used (protected read-only `.mdz` windows are skipped on both platforms).
 - Windows: a tick in the installer, entries for this user under `SystemFileAssociations`, taken away by the uninstaller. It stands under "Show more options" on Windows 11;
   the short menu needs a signed package and waits. The Explorer starts the program once for each file: the first Colophon of this login listens (`ConvertHub`, a pipe that only this login may use) and
   collects them, the others hand their file over and end. Files that come while a conversion runs wait until it has ended.
-  If the first window closes, another open Studio in the same process takes the next files, including those waiting to be sent. Open: a window with a protected archive (somebody else's `.mdz`, open to read only)
-  takes them too, and its server refuses them until Enable Editing. Not tried by hand: pictures in a OneDrive folder, kept on the computer or online only
+  If the first window closes, another open Studio in the same process takes the next files, including those waiting to be sent. Not tried by hand: pictures in a OneDrive folder, kept on the computer or online only
   (such files may count as links and be refused); the real menu,
   a choice of many files, taking the tick away with an update, the uninstaller.
-- Mac: an entry of the Services menu (`NSServices` in the app's property list), which the Finder shows under Quick Actions or Services.
+- Mac: an entry of the Services menu (`NSServices` in `gui/mac/Resources/Info.plist`, `convertWithColophon:` in `App.swift`, `Sources/Web/ConvertService.swift`, checked headlessly by `pdfmdedit --smoke-convert`), which the Finder shows under Quick Actions or Services; not yet verified by hand in Finder.
 
 ### Convert and an `.mdz`
 Built: the page and the server take an `.mdz` from outside, Windows keeps files away from a protected archive, and the Explorer's entry covers it (pull requests 52 and 73). Agreed 2026-12-30.

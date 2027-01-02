@@ -58,6 +58,22 @@ class FileTypes(unittest.TestCase):
         named = set(re.findall(r"CFBundleTypeIconFile</key><string>([^<]+)", (RESOURCES / "Info.plist").read_text(encoding="utf-8")))
         self.assertEqual(icons - named, {"kitz-template", "kitz-engine", "kitz-code", "kitz-theme", "kitz-app"})
 
+    def test_convert_with_colophon_service_is_declared(self):
+        services = self.plist.get("NSServices", [])
+        hit = next((item for item in services if item.get("NSMessage") == "convertWithColophon"), None)
+        self.assertIsNotNone(hit, services)
+        self.assertEqual(hit["NSMenuItem"]["default"], "Convert with Colophon")
+        self.assertIn("public.file-url", hit["NSSendTypes"])
+        for uti in (
+            "net.daringfireball.markdown",
+            "org.openxmlformats.wordprocessingml.document",
+            "org.oasis-open.opendocument.text",
+            "public.rtf",
+            "org.mdzip.mdz",
+            "com.adobe.pdf",
+        ):
+            self.assertIn(uti, hit["NSSendFileTypes"])
+
 
 if __name__ == "__main__":
     unittest.main()

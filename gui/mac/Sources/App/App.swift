@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationDidFinishLaunching(_ note: Notification) {
         buildMenus()
         followWindows()
+        NSApp.servicesProvider = self
         LiveSettings.install(domain: Bundle.main.bundleIdentifier ?? "io.github.aliperdehan.pdfmdedit")
         let paths = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") && FileManager.default.fileExists(atPath: $0) }
         let waiting = CommandLine.arguments.contains("--colophon-wait")
@@ -139,6 +140,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func handleURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         guard let text = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue, let url = URL(string: text) else { return }
         if url.host == "pdfmd" { showPdfmdVersions(nil) }
+    }
+
+    /// Finder Services / Quick Actions: "Convert with Colophon" (`NSServices` in Info.plist).
+    @objc func convertWithColophon(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        let urls = ConvertService.fileURLs(from: pboard)
+        guard !urls.isEmpty else {
+            error.pointee = "No files were passed to Colophon." as NSString
+            return
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        ConvertService.open(urls: urls)
     }
 
     @objc func openWebStudio(_ sender: Any?) { WebStudioController.open() }

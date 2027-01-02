@@ -13,6 +13,9 @@ final class StudioServer {
     private(set) var folder: URL?
     /// The .mdz that is opened instead of a folder; pdfmd says where its working folder is.
     private(set) var archive: URL?
+    /// The loopback base URL (`http://127.0.0.1:PORT`) and bearer token announced by `pdfmd --serve`.
+    private(set) var baseURL: URL?
+    private(set) var token: String?
     /// The first pdfmd that opens an .mdz and names those that are in use (`open` in `/api/mdz/left`): without that an archive in use would be forgotten.
     static let archivesFrom = "3.36.20"
     private var process: Process?
@@ -39,17 +42,26 @@ final class StudioServer {
     }
 
     /// The first loopback HTTP URL announced by pdfmd, and the folder where it says one. The login shell may print other lines before it.
-    static func announced(in text: String) -> (url: URL, folder: URL?, archive: URL?)? {
+    static func announced(in text: String) -> (url: URL, folder: URL?, archive: URL?, token: String?)? {
         for line in text.split(whereSeparator: \.isNewline) where line.hasPrefix("{") {
             if let data = line.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let s = o["url"] as? String, let u = URL(string: s),
                u.scheme?.lowercased() == "http", let host = u.host?.lowercased(),
                ["127.0.0.1", "::1", "[::1]", "localhost"].contains(host) {
                 let archive = (o["archive"] as? String).map { URL(fileURLWithPath: $0) }, root = archive == nil ? nil : (o["root"] as? String).map { ($0 as NSString).expandingTildeInPath }
-                return (u, (o["folder"] as? String ?? root).map { URL(fileURLWithPath: $0) }, archive)
+                let token = (o["token"] as? String) ?? URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "t" })?.value
+                return (u, (o["folder"] as? String ?? root).map { URL(fileURLWithPath: $0) }, archive, token)
             }
         }
         return nil
+    }
+
+    static func origin(of url: URL) -> URL? {
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        parts.path = ""
+        parts.query = nil
+        parts.fragment = nil
+        return parts.url
     }
 
     /// Starts the server; `done` (on the main thread) gets the page's URL, or why there is none. `commandOverride` is for the self-test.
@@ -98,7 +110,12 @@ final class StudioServer {
             guard !chunk.isEmpty else { return }
             lock.lock(); printed += String(decoding: chunk, as: UTF8.self); let text = printed; lock.unlock()
             guard let told = StudioServer.announced(in: text) else { return }
-            lock.lock(); if let own = told.folder { self.folder = own }; if let own = told.archive { self.archive = own }; lock.unlock()
+            lock.lock()
+            if let own = told.folder { self.folder = own }
+            if let own = told.archive { self.archive = own }
+            self.token = told.token
+            self.baseURL = StudioServer.origin(of: told.url)
+            lock.unlock()
             answer(.success(told.url))
         }
         err.fileHandleForReading.readabilityHandler = { h in

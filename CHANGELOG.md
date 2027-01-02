@@ -1,5 +1,33 @@
 # Changelog — pdfmd.py
 
+## v3.36.187a — 2027-01-02 — Colophon 0.7.63
+
+Pre-edit state: commit `cbdbcc81`.
+
+- **Colophon (Mac): "Convert with Colophon" Finder Services menu (`NSServices`)**
+  (`gui/mac/Resources/Info.plist`, `gui/mac/Sources/Web/ConvertService.swift`,
+  `gui/mac/Sources/Web/StudioServer.swift`, `gui/mac/Sources/App/App.swift`,
+  `gui/mac/Sources/App/main.swift`, `gui/mac/Sources/Checks/ConvertSmoke.swift`,
+  `tests/test_mac_filetypes.py`, `docs/design/colophon.md`, `TODO.md`):
+  - Declared `"Convert with Colophon"` (`convertWithColophon`) in `NSServices` in
+    `gui/mac/Resources/Info.plist` for Markdown, Quarto, plain text, Word/OpenDocument/RTF,
+    `.mdz` and PDF files, and registered `NSApp.servicesProvider = self` in `App.swift`.
+  - Captured the announced loopback origin and bearer token on `StudioServer` so the Mac
+    shell uploads chosen files directly to `POST /api/outside` (`Authorization: Bearer`)
+    without exposing local file paths to the page, routes to an existing editable Studio
+    window (skipping read-only protected `.mdz` archives via `GET /api/mdz`) or opens a
+    new unsaved Studio window, and invokes `window.appConvertOutside(ids)`.
+  - For Markdown inputs whose response lists `wanted` relative pictures,
+    `ConvertService.openPicture()` reads pictures strictly beside or below the Markdown
+    file's folder, rejecting symlinks (`lstat` + `O_NOFOLLOW`) and verifying the opened
+    descriptor's real path (`F_GETPATH`) before uploading each picture under the document
+    id.
+  - Verified: `gui/mac/build.sh`, headless `pdfmdedit --smoke-convert` (17/17 checks
+    passed), `test_mac_filetypes` (6 passed), `test_colophon_version` (7 passed),
+    `test_docs_consistency` (21 passed), `test_wrap_changelog` (11 passed). Live Finder
+    Quick Actions / Services menu invocation and uploading through a live Studio window
+    were not verified by hand on screen.
+
 ## v3.36.187 — 2027-01-02
 
 Pre-edit state: commit `ccc8d198`.
