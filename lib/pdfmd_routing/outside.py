@@ -734,7 +734,7 @@ def _own_front_matter(text: str) -> str:
     return "---\n" + core.yaml.safe_dump(kept, allow_unicode=True, sort_keys=False) + "---\n" + "\n".join(lines[count:])
 
 
-def cleaned(source: Path, folder: Path, *, verbose: bool = False) -> tuple[Path, dict]:
+def cleaned(source: Path, folder: Path, *, verbose: bool = False, chapter=False) -> tuple[Path, dict]:
     """`source` as a tree and as Markdown in `folder`, with its pictures; the Markdown's path, and what was left out."""
     from pdfmd_lua import path as shipped_filter
     from pdfmd_reader import lua_reader_parts
@@ -756,7 +756,7 @@ def cleaned(source: Path, folder: Path, *, verbose: bool = False) -> tuple[Path,
     reader, _ = core.resolve_from_format(copy, None, [])
     reader = "markdown" if reader is None or lua_reader_parts(reader) else reader
     prepared = table_source(core.block_comment_source(copy.read_text(encoding="utf-8"), copy, []), shown, reader=reader)
-    prepared, shifted = core.promote_bare_title(prepared)
+    prepared, shifted = (prepared, False) if chapter else core.promote_bare_title(prepared)
     copy.write_text(prepared, encoding="utf-8")
     first = work / "text.json"
     done = _pandoc(copy, reader, first, *(["--shift-heading-level-by=-1"] if shifted else []), verbose=verbose)
@@ -821,14 +821,14 @@ def join_checked(files):
     office_tree(files[0]).write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
 
 
-def take_in(source: Path, *, verbose: bool = False, omissions=None) -> Path:
+def take_in(source: Path, *, verbose: bool = False, omissions=None, chapter=False) -> Path:
     """The Markdown that stands for `source` in the rest of the run. What was left out goes into the file that `PDFMD_OUTSIDE` names."""
     if source.suffix.lower() not in MARKDOWN:
         raise UsageError(f"{core.display_path(source)}: a file from outside the project is Markdown, Word, OpenDocument or Rich Text.")
     scratch = Path(mkdtemp(prefix="pdfmd-outside-")).resolve()
     atexit.register(shutil.rmtree, scratch, ignore_errors=True)
     try:
-        markdown, left = cleaned(source, scratch, verbose=verbose)
+        markdown, left = cleaned(source, scratch, verbose=verbose, chapter=chapter)
     except RecursionError:
         raise SystemExit(f"{core.display_path(source)}: its lists, quotations or HTML lie too deep inside one another to be converted.") from None
     core.DISPLAY_ALIAS[markdown] = core.DISPLAY_ALIAS[markdown.resolve()] = source

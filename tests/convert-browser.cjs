@@ -942,6 +942,44 @@ if(many){
   await dialog.getByText('Apply').click();
   const cards=tab.locator('.cvItem'), papers=cards.locator('button.cvPaper');
   assert.equal(await cards.count(),4);
+  if(process.argv.includes('--combine-uploads')){
+    await page.evaluate(async()=>{
+      const ids=[];
+      for(const title of ['North','South'])ids.push((await window.api.takeOutside(new File(['# '+title+'\n\nBody.'],'same.md'))).id);
+      await window.appConvertOutside(ids);
+    });
+    await tab.getByRole('button',{name:'One result each'}).click({timeout:3000});
+    await tab.getByRole('menuitemradio',{name:'All in one file'}).click();
+    assert.equal(await tab.locator('.cvNumber').count(),2);
+    await papers.last().press('Alt+ArrowLeft');
+    await tab.getByText('Plain text',{exact:true}).click();
+    const link=tab.locator('.cvStatus a[download]');
+    await link.waitFor({timeout:20000});
+    const download=page.waitForEvent('download');
+    await link.click();
+    const made=fs.readFileSync(await (await download).path(),'utf8');
+    assert.ok(made.includes('South')&&made.indexOf('North')>made.indexOf('South'),made);
+    assert.ok(!fs.existsSync(path.join(project,'same.txt')));
+    await tab.getByText('Save into the Project',{exact:true}).click({timeout:2500});
+    const undo=tab.getByRole('button',{name:'Undo',exact:true});
+    await undo.waitFor({timeout:4000});
+    assert.equal(fs.readFileSync(path.join(project,'same.txt'),'utf8'),made);
+    await undo.click({timeout:4000});
+    await undo.waitFor({state:'hidden',timeout:4000});
+    assert.ok(!fs.existsSync(path.join(project,'same.txt')));
+    await tab.getByText('Choose All').click({timeout:2500});
+    assert.equal(await tab.locator('.cvNumber').count(),6);
+    await tab.getByText('Plain text',{exact:true}).click();
+    await link.waitFor({timeout:15000});
+    const mixed=page.waitForEvent('download');
+    await link.click();
+    const text=fs.readFileSync(await (await mixed).path(),'utf8');
+    assert.ok(text.includes('Hydrolysis')&&text.indexOf('South')>text.indexOf('Hydrolysis')&&text.indexOf('North')>text.indexOf('South'),text);
+    assert.equal(fs.readFileSync(path.join(project,'report.txt'),'utf8'),'keep');
+    assert.deepEqual(errors,[]);
+    console.log('Ordered uploads and mixed report passed');
+    return;
+  }
   if(process.argv.includes('--combine')){
     await tab.getByRole('button',{name:'One result each'}).click({timeout:2500});
     await tab.getByRole('menuitemradio',{name:'All in one file'}).click();
