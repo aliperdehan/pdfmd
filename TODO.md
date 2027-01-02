@@ -18,7 +18,7 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] 5c. Before Colophon, finish Obsidian inter-note link cases, properties and community-plugin support, and decide when to build the Obsidian plugin [flavour.md: Inter-note link cases; Obsidian property semantics; Community plugins] [install.md: Obsidian plugin]
 - [ ] 6. Check Cmd-Q with an unsaved tab by hand, then the GUI decisions [colophon.md: Checks by hand; 8. Decisions pending]
 - [ ] Colophon on Windows (`gui/win/`): the rest of the try on screen [colophon.md: Windows shell: what is left]
-- [ ] Colophon: the Windows shell's own keys as rows beside the page's shortcuts; presets; a second look at the default keys once the author works in Colophon [colophon.md: Shortcuts as settings]
+- [ ] Colophon: shortcut presets; a second look at the default keys once the author works in Colophon [colophon.md: Shortcuts as settings]
 
 ## Decide first
 

@@ -8,13 +8,16 @@
   const PLACES = { Comma: ",", Period: ".", Slash: "/", Equal: "=", Minus: "-", Semicolon: ";", Quote: "'", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Backquote: "`" };
   const chord = (mods, key) => (key ? ORDER.filter(m => mods.has(m)).concat(key).join("+") : "");
 
+  // The Windows shell also accepts modified function keys through F24.
+  const extended = key => root.__colophonHost?.editableFolder && /^F(1[3-9]|2[0-4])$/.test(key);
+
   // a written key as one word, the same for every way of writing it ("" when it is none): "ctrl+shift+S"
   function parse(text) {
     const mods = new Set(); let rest = text || "";
     while (SIGNS[rest[0]]) { mods.add(SIGNS[rest[0]]); rest = rest.slice(1); }
     for (let m; (m = /^(ctrl|alt|shift|win)\+(?=.)/i.exec(rest)); rest = rest.slice(m[0].length)) mods.add(m[1].toLowerCase() === "win" ? "meta" : m[1].toLowerCase());
     rest = SHOWN[rest] || rest;
-    return chord(mods, rest.length === 1 ? rest.toUpperCase() : /^(Return|Tab|Space|Up|Down|F[1-9]|F1[0-2])$/.test(rest) ? rest : "");
+    return chord(mods, rest.length === 1 ? rest.toUpperCase() : /^(Return|Tab|Space|Up|Down|F[1-9]|F1[0-2])$/.test(rest) || extended(rest) ? rest : "");
   }
   // the key a command has on this system: what is written for Windows and Linux, else the Mac's with Ctrl, Alt and Shift ("" = none; a key with ⌃ has no other form)
   function keyOf(command, mac) {
@@ -35,7 +38,7 @@
     if (e.getModifierState && e.getModifierState("AltGraph")) return "";
     const mods = new Set(ORDER.filter(m => e[m + "Key"])), place = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(e.code || ""), sign = PLACES[e.code];
     if (!e.altKey && [...e.key || ""].length === 1 && /\p{L}/u.test(e.key)) foreign = !/[a-z]/i.test(e.key);
-    const named = NAMED[e.key] || (/^F([1-9]|1[0-2])$/.test(e.key || "") ? e.key : ""), typed = !e.altKey && /^[!-~]$/.test(e.key || "") ? e.key : "";
+    const named = NAMED[e.key] || (/^F([1-9]|1[0-2])$/.test(e.key || "") || extended(e.key) ? e.key : ""), typed = !e.altKey && /^[!-~]$/.test(e.key || "") ? e.key : "";
     if (named) return chord(mods, named);
     if (/[a-z]/i.test(typed)) return chord(mods, typed.toUpperCase());
     if (place) return chord(mods, place[1] || place[2]);

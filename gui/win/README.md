@@ -78,7 +78,7 @@ Windows' frame is replaced (`WindowFrame.cs`); the other three edges, dragging, 
 A thin bar under the page appears only when the page cannot speak (no folder yet, the server did not start, the server
 stopped, a job warning) and then carries an Open Folder button.
 
-Opening a folder: File, Open Folder… in the page, or the key in `OpenFolderKey` (Ctrl+O by default). The shell starts
+Opening a folder: File, Open Folder… in the page, or its row in Settings → Shortcuts. Default uses `OpenFolderKey` (Ctrl+O by default) when free. Outside Studio the shell uses `OpenFolderKey` directly. The shell starts
 `pdfmd --serve FOLDER` and loads the URL the server prints; the server chooses a free localhost port and its own token. A
 file argument opens that folder on that file. The child runs in a job object that kills it when the shell closes, including
 when the shell is killed or crashes; the bar says when a server has stopped.

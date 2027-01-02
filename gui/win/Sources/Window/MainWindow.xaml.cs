@@ -214,6 +214,8 @@ public partial class MainWindow : Window
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        // Studio records and dispatches the user's current shortcuts inside WebView2.
+        if (_pageReady && _readers == null && Web.IsKeyboardFocusWithin) return;
         if (_settings.OpenFolderChord.Matches(key, Keyboard.Modifiers))
         {
             e.Handled = true;
