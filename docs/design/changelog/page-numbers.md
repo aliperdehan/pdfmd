@@ -1,6 +1,6 @@
 # Page numbers on PDF pages
 
-Commits: `12fe613a` (writer), `a46d43af` (PDF table).
+Commits: `12fe613a`, `a46d43af`, `f529c588`.
 
 In Convert, open PDF, More, Page Numbers. Choose where numbers go,
 a prefix, how to count, size and margin. Check the thumbnails or undo
@@ -17,3 +17,6 @@ The original streams and font dictionaries can still be shared safely.
 
 The tray tests read back Kazakh text, check all four rotations on an
 offset crop, and check that a repeated cover keeps its original stream.
+
+Windows tests and Edge covered the new table controls and numbering.
+Physical output and other operating systems still need checking.
