@@ -344,6 +344,13 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
     if target_format == "pdf" and native_engines and not cards:
         ok, reason = render_native(native_engines)
         if ok:
+            from pdfmd_routing.capabilities import report_ignored_options
+
+            report_ignored_options(
+                md_path, "pdf", core.BUILD.get("engine") or native_engines[0],
+                font=font, slide_level=slide_level, presentation=presentation,
+                self_contained=self_contained, variables=variables, pandoc_options=pandoc_options,
+            )
             core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [],
                                  stamp_overrides, output, verbose)
         flush_summary()
@@ -860,6 +867,14 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     finish_body_classes(output, body_classes)
                 if not routed_office:
                     core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides, output, verbose)
+                if cache_engine is None:
+                    from pdfmd_routing.capabilities import report_ignored_options
+
+                    report_ignored_options(
+                        md_path, target_format, None,
+                        font=font, slide_level=slide_level, presentation=presentation,
+                        self_contained=self_contained, variables=variables, pandoc_options=pandoc_options,
+                    )
             flush_summary()
             return md_path, result.returncode == 0 and not ascii_problem, ascii_problem or WriterDiagnostics(result.stderr)
 
@@ -1300,6 +1315,13 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
             return md_path, False, ("no PDF engine could build this. Install a LaTeX or Typst engine "
                                     "(pdfmd --install typst) or use --to html")
         if result.returncode == 0:
+            from pdfmd_routing.capabilities import report_ignored_options
+
+            report_ignored_options(
+                md_path, "pdf", core.BUILD.get("engine") or engine,
+                font=font, slide_level=slide_level, presentation=presentation,
+                self_contained=self_contained, variables=variables, pandoc_options=pandoc_options,
+            )
             core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides, output, verbose)
         flush_summary()
         result_event("writer", result.stderr)

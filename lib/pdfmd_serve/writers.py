@@ -8,6 +8,7 @@ from pdfmd_base import bound
 from pdfmd_bridge import converters
 from pdfmd_bridge.goals import OFFICE_INPUT_EXTENSIONS
 from pdfmd_engines import LATEX_ENGINES, builtin_engine_order, native
+from pdfmd_routing.capabilities import format_options, supported_options
 
 from .core import PAGE_PICTURES, ApiError, export_formats
 
@@ -48,8 +49,14 @@ def catalogue(studio, rows):
 
     made = []
     for row in rows:
-        row = {**row, "programs": [entry(n) for n in names(row)]}
-        if row["programs"] and row["pdfmd"][1] == "pdf":
+        words = row["pdfmd"]
+        target = words[1] if len(words) >= 2 and words[0] == "-t" else ""
+        programs = [
+            {**entry(n), "options": list(supported_options(target, n) or ())}
+            for n in names(row)
+        ]
+        row = {**row, "options": list(format_options(words)), "programs": programs}
+        if row["programs"] and target == "pdf":
             row["office"] = [p for p in row["programs"] if p["name"] == "soffice"]      # pdfmd makes a PDF of an office file with nothing else
         made.append(row)
     return made

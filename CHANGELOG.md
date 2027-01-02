@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.36.187 — 2027-01-02
+
+Pre-edit state: commit `ccc8d198`.
+
+- **Per-format and per-engine option capability table and `option-ignored-by-writer` NOTE**
+  (`lib/pdfmd_routing/capabilities.py`, `lib/pdfmd_build/__init__.py`,
+  `lib/pdfmd_run/__init__.py`, `lib/pdfmd_serve/writers.py`,
+  `lib/pdfmd_result/explain.py`, `docs/reference.md`, `docs/design/colophon-one-app.md`,
+  `docs/generated/diagnostics.md`, `tests/test_capabilities.py`):
+  - Added one canonical table (`lib/pdfmd_routing/capabilities.py`) listing which formatting
+    options (`paper`, `margins`, `font`, `fontsize`, `toc`, `number-sections`, `css`,
+    `self-contained`, `header`, `footer`, `page-numbers`, `paragraph-spacing`, `slides`)
+    each Pandoc writer and PDF engine honours, grounded in pdfmd's own build pipeline.
+  - Exposed each format's and each program's supported `options` in `GET /api/formats`
+    (`lib/pdfmd_serve/writers.py`) without mutating cached program entries across formats,
+    unblocking Colophon's per-format Convert options UI.
+  - Wired `report_ignored_options()` into `convert_one()` (non-PDF, native PDF and standard
+    PDF builds; skipped on `--cache`'s intermediate `.tex` pass and for unknown custom Lua
+    writers) so explicit command-line formatting options that the chosen target or engine
+    ignores emit one `NOTE` (`option-ignored-by-writer`, silences with `--mute`, never
+    triggered by shared config or front-matter defaults).
+  - Verified: `test_capabilities` (6 passed with Pandoc; 5 passed, 1 skipped without
+    Pandoc), `test_diagnostic_ids`, `test_docs_consistency`, `test_gen_reference`,
+    `test_wrap_changelog`. `test_serve_jobs` loopback socket tests were blocked by the
+    sandbox (`Operation not permitted`) and not run live over HTTP.
+
 ## v3.36.186 — 2027-01-02
 
 Pre-edit state: commit `cc115855`.

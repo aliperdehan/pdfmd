@@ -413,6 +413,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     configured = core.config_options()          # the config file's defaults (pdfmd --setup); the command line wins
     core.POLISH_CLI.update(header=args.header or configured.get("header") or None,
                       footer=args.footer or configured.get("footer") or None,
+                      header_cli=bool(args.header),
+                      footer_cli=bool(args.footer),
+                      presentation_cli=bool(args.presentation),
                       bookmarks=args.bookmarks or bool(configured.get("bookmarks")),
                       attach_links=args.attach_links or bool(configured.get("attach-links")),
                       crop=(args.crop, args.crop_pad, args.crop_ignore_bottom, args.crop_page),

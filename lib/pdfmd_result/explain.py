@@ -569,6 +569,9 @@ def catalogue():
     add("office-import",
         "An Office document was unpacked into a new pdfmd project folder by `pdfmd --import`.",
         "Edit the extracted Markdown file in that folder and rebuild with pdfmd, or --mute office-import to silence this line.")
+    add("option-ignored-by-writer",
+        "One or more command-line formatting options have no effect on the selected output format or PDF engine.",
+        "Drop the named option, choose an output format or engine that honours it, or --mute option-ignored-by-writer to silence this note.")
     add("office-kit-preamble-changed office-kit-preamble-invalid-utf8 "
         "office-kit-preamble-mode-conflict office-kit-preamble-unsettled office-latex-preamble",
         "An Office preamble could not be used consistently.",

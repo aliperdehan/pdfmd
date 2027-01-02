@@ -6909,8 +6909,8 @@ pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF,
 # DELETE /api/programs?id=typst                        # stops one, waiting or running; what has arrived stays in the cache
 ```
 
-In the studio, each format from `GET /api/formats` lists its built-in `programs`. Each entry gives a `name`, a display
-`title` and a `found` flag. A PDF row also has `office`, the programs for a Word, OpenDocument or other office file. To request one program, include its name in `POST /api/build`, for example
+In the studio, each format from `GET /api/formats` lists its honoured formatting `options` and its built-in `programs`. Each program entry gives a `name`, a display
+`title`, a `found` flag and its own honoured `options` (`paper`, `margins`, `font`, `fontsize`, `toc`, `number-sections`, `css`, `self-contained`, `header`, `footer`, `page-numbers`, `paragraph-spacing`, `slides`). On the command line, passing an explicit formatting option that the chosen output format or PDF engine ignores emits one `NOTE` (`option-ignored-by-writer`). A PDF row also has `office`, the programs for a Word, OpenDocument or other office file. To request one program, include its name in `POST /api/build`, for example
 `{"file":"report.md","format":"txt","program":"pandoc","keep":false}`. An unlisted name returns HTTP 400.
 An unavailable choice returns HTTP 409 (`converter-missing`). Omit `program` for automatic selection.
 Colophon remembers the choice per format in its own settings. Terminal builds keep their usual defaults.
