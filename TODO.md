@@ -140,7 +140,7 @@ is low priority.
 
 - [ ] A person tries on the Mac and on Windows what came with pull requests 54 to 80 [colophon-one-app.md: Actions follow the file in front; PDF tools: merge, split and arrange]
 - [ ] A start (**ask** for its look); on the Mac, results beside the original and single files without the sidebar [colophon-one-app.md: Single files without a project; Results beside the original]
-- [ ] The icon's menu and Merge with Colophon [colophon-one-app.md: From outside: the icon's menu and Merge]
+- [ ] The Dock menu on Mac [colophon-one-app.md: From outside: the icon's menu and Merge]
 - [ ] Of the earlier designs: a format's options in Convert, programs on and off, settings exported and imported, the Kits page [colophon-one-app.md: Left of the earlier designs]
 - [ ] **later** All files of a folder as pages [colophon-one-app.md: All files as pages]
 - [ ] **later**, when the author says so: Android; telling pen and finger apart and pinching in the page can come before it [colophon-one-app.md: Android]

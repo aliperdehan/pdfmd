@@ -6,6 +6,7 @@ namespace ColophonWin;
 // Explorer can run one command per document. Collect arrivals while WebView2 starts and during an upload.
 internal sealed class ConvertHub
 {
+    private readonly string _verb;
     private readonly List<string> _pending = new();
     private MainWindow? _window;
     private bool _sending;
@@ -25,7 +26,11 @@ internal sealed class ConvertHub
 
     private readonly Func<string[], MainWindow>? _create;
 
-    internal ConvertHub(Func<string[], MainWindow>? create = null) => _create = create;
+    internal ConvertHub(Func<string[], MainWindow>? create = null, bool merge = false)
+    {
+        _create = create;
+        _verb = merge ? "--merge" : "--convert";
+    }
 
     // The listener belongs to the process. Never ask for trust just to convert an unrelated file.
     private async Task<MainWindow?> DestinationAsync(MainWindow first)
@@ -35,7 +40,7 @@ internal sealed class ConvertHub
             if (next != first && await next.CanReceiveConversionAsync()) return next;
 
         if (Application.Current.Dispatcher.HasShutdownStarted) return null;
-        var args = new[] { "--convert", _pending[0] };
+        var args = new[] { _verb, _pending[0] };
         var window = _create?.Invoke(args) ?? new MainWindow(CommandLineTarget.Parse(args));
         window.Show();
         // Tried anew for each selection, since pdfmd may be there by now; the window that said it was not gives its place to this one.
@@ -52,7 +57,7 @@ internal sealed class ConvertHub
         try { files = JsonSerializer.Deserialize<string[]>(message); }
         catch (JsonException) { return false; }
         if (files == null || files.Any(file => string.IsNullOrWhiteSpace(file) || !System.IO.Path.IsPathRooted(file))) return false;
-        var target = CommandLineTarget.Parse(new[] { "--convert" }.Concat(files).ToArray());
+        var target = CommandLineTarget.Parse(new[] { _verb }.Concat(files).ToArray());
         if (target.Error != null) return false;
         _pending.AddRange(target.Conversion);
         _ = SendAsync();

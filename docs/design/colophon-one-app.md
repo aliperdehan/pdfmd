@@ -73,7 +73,7 @@ Built. A separate cancellable renderer takes no build or result slot. Show the P
 - Without LibreOffice: the text only, and it says so. docx-preview (Apache-2.0) was read about, not tried.
 
 ### From outside: the icon's menu and Merge
-Not built. The menu of the Dock and taskbar icon has the parts; "Merge with Colophon" on several PDFs comes with the PDF tools. The Mac's right-click entries are in colophon.md, "Convert with Colophon in the right-click menu".
+Built on Windows. The taskbar menu offers New Text, Read a PDF, Convert Files and Merge and Split PDFs. The optional Explorer command Merge with Colophon gathers PDF selections in the PDF table. A normal double-click still opens the reader. The Dock menu is pending on Mac. The Mac's right-click entries are in colophon.md, "Convert with Colophon in the right-click menu".
 
 ### PDF tools: merge, split and arrange
 The tray writer is in `pdfmd_trays`. The table is in Convert. The reader opens the table from a page thumbnail. Right-click or Shift+F10 offers the page actions. Drag or Alt with Up or Down prepares a move. Save makes a separate download. A file opened with a password stays out of the table, and pending marks must be saved first.

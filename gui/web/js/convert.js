@@ -1403,6 +1403,7 @@
     // Files of the right-click menu may come at any moment. A list that is being converted, saved or looked at is not drawn anew under it.
     let arriving = Promise.resolve();
     tab.takeDrop = async input => { await restored; await take(input); };
+    tab.pdfTable = pdfTable;
     tab.acceptOutside = ids => arriving = arriving.then(() => takeIn(ids)).catch(e => { status.textContent = e.message; });
     async function takeIn(ids) {
       await restored;

@@ -31,6 +31,16 @@ public partial class MainWindow
     }
 
     // Send only the chosen bytes to our server. Even a file in the open project is an outside file here.
+    internal async Task OpenToolsAsync(bool pdfTable)
+    {
+        var session = _serve;
+        if (session == null) return;
+        var until = DateTime.UtcNow + PageLimit;
+        while (!_pageReady && !_closed && session == _serve && DateTime.UtcNow < until) await Task.Delay(100);
+        if (_closed || session != _serve || !_pageReady || !Origins.IsServeOrigin(Browser?.Source ?? "", session.Info.Port)) return;
+        await EvalAsync(pdfTable ? "void window.appPdfTable()" : "void window.appCommand('file.convert')", PageLimit);
+    }
+
     internal async Task ConvertFilesAsync(string[] paths)
     {
         var session = _serve;

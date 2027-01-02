@@ -97,6 +97,8 @@ public partial class App : Application
         }
 
         _isOpen = new Mutex(false, "ColophonIsOpen");
+        ShellTasks.Register(this);
+        var task = ShellTasks.Destination(e.Args);
         var target = CommandLineTarget.Parse(e.Args);
         if (target.Error is not null)
         {
@@ -115,17 +117,18 @@ public partial class App : Application
             await ColophonWin.MainWindow.OpenReaderAsync(target);
             return;
         }
-        var conversions = new ConvertHub();
+        var merge = e.Args.FirstOrDefault() == "--merge";
+        var conversions = new ConvertHub(merge: merge);
         // Only explicit Explorer conversions use the restricted --convert listener.
-        bool selection = target.Conversion.Length > 0 && e.Args.FirstOrDefault() != "--convert";
-        if (conversions.ForwardOrListen(selection ? Array.Empty<string>() : target.Conversion))
+        bool selection = target.Conversion.Length > 0 && !merge && e.Args.FirstOrDefault() != "--convert";
+        if (conversions.ForwardOrListen(selection ? Array.Empty<string>() : target.Conversion, merge ? "Merge" : "Convert"))
         {
             Shutdown();
             return;
         }
         FirstStart? first = null;
         var left = "";
-        if (target.Conversion.Length == 0 && FirstStart.IsDue(target))
+        if (task == null && target.Conversion.Length == 0 && FirstStart.IsDue(target))
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;      // the small window closes before the big one is there
             first = new FirstStart(AppSettings.Load());
@@ -141,7 +144,12 @@ public partial class App : Application
         window.Show();
         ShutdownMode = ShutdownMode.OnLastWindowClose;      // texts and archives of a crash may come in windows of their own, and each asks when it is closed
         if (first is not null) _ = first.WatchAsync(window.SayInstalling);
-        await window.StartAsync(left);
+        await window.StartAsync(task == "--read-pdf" ? "pdf" : left, text: task == null ? null : "");
+        if (task != null)
+        {
+            if (task is "--convert-files" or "--pdf-table") await window.OpenToolsAsync(task == "--pdf-table");
+            return;
+        }
         conversions.Ready(window, selection ? Array.Empty<string>() : target.Conversion);
         if (selection && !window.HasNoServer) await window.ConvertFilesAsync(target.Conversion);
         if (target.Conversion.Length > 0) return;

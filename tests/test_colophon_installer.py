@@ -88,6 +88,18 @@ class Installer(unittest.TestCase):
         self.assertIn('""{app}\\colophon-win.exe"" --convert ""%1""', verb)
         self.assertIn('ValueName: "MultiSelectModel"; ValueData: "Document"', verb)
 
+    def test_merge_task_only_routes_pdfs_to_the_dedicated_listener(self):
+        task = next((line for line in section("Tasks").splitlines() if line.startswith('Name: "merge";')), "")
+        self.assertIn("unchecked", task)
+        entries = [line for line in section("Registry").splitlines() if "Colophon.Merge" in line]
+        self.assertTrue(entries)
+        for line in entries:
+            self.assertIn(r"Software\Classes\SystemFileAssociations\.pdf\shell\Colophon.Merge", line)
+            self.assertIn("HKCU", line)
+        self.assertTrue(any(' --merge ""%1""' in line and 'Tasks: merge' in line for line in entries))
+        self.assertTrue(any('uninsdeletekey' in line for line in entries))
+        self.assertTrue(any('Tasks: not merge' in line and 'deletekey' in line for line in entries))
+
     def test_new_document_opens_after_explorer_names_the_copy(self):
         import pdfmd  # noqa: F401
         from pdfmd_mdz import workspace

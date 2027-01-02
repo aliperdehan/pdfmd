@@ -140,7 +140,7 @@ puts it on its page under GitHub's Releases.
 - **What goes in** is written in `installer/parts.json`: version, address and SHA-256. An archive that is not in `FOLDER\archives` yet is fetched; one whose SHA-256 differs stops the
   build. pdfmd is packed from the last commit, not from the checkout, with the setuptools named there.
 - **For whom:** the person who runs it, without an administrator, in `%LOCALAPPDATA%\Programs\Colophon` and nowhere else (`/DIR=` with another folder is refused). The `pdfmd` command is not added to the PC.
-- **One page:** the file types for which Colophon is offered in Open With, "Convert with Colophon" for the right-click menu (off until it is ticked), and a shortcut. It never becomes the default program; only `.mdz` opens in it by a double click where no
+- **One page:** the file types for which Colophon is offered in Open With, "Convert with Colophon" and "Merge with Colophon" for the right-click menu (both off until ticked), and a shortcut. It never becomes the default program; only `.mdz` opens in it by a double click where no
   other program has the type. Colophon starts by itself at the end. An update shows one sentence instead and keeps the ticks.
 - **New → Colophon Document** in Explorer goes with the `.mdz` tick where Colophon has the type and no other New entry exists. The installer packs a blank archive made by its own pdfmd.
   Explorer names the copy. The text inside is `untitled.md`. It opens for editing at once, because it is empty.

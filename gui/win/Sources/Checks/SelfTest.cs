@@ -112,9 +112,23 @@ internal static class SelfTest
                 True(CommandLineTarget.Parse(new[] { "--convert", file + ".docx" }).Error != null, "require an existing file");
                 var pdf = file + ".pdf";
                 File.WriteAllText(pdf, "");
+                True(CommandLineTarget.Parse(new[] { "--merge", pdf }).Conversion.SequenceEqual(new[] { pdf }),
+                    "one invocation per selected PDF goes to the table");
+                True(CommandLineTarget.Parse(new[] { "--merge", pdf, file }).Error != null, "Merge rejects mixed files");
+                True(CommandLineTarget.Parse(new[] { pdf }).File != null, "ordinary single PDF still opens the reader");
+                Equal(2, CommandLineTarget.Parse(new[] { pdf, file }).Conversion.Length, "ordinary mixed selection");
                 True(CommandLineTarget.Parse(new[] { "--convert", pdf }).Error != null, "reject unsupported input");
             }
             finally { Directory.Delete(dir, true); }
+        });
+
+        Check("taskbar: four distinct destinations", () =>
+        {
+            var tasks = ShellTasks.Items("colophon-win.exe").ToArray();
+            Equal(4, tasks.Length, "task count");
+            True(tasks.Select(t => ShellTasks.Destination(new[] { t.Arguments })).SequenceEqual(
+                new[] { "--new-text", "--read-pdf", "--convert-files", "--pdf-table" }), "launch each destination");
+            Equal(null, ShellTasks.Destination(new[] { "--pdf-table", "x.pdf" }), "do not swallow file arguments");
         });
 
         Check("command line: no argument opens the welcome page", () =>

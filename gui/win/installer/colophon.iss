@@ -82,6 +82,7 @@ Name: "web\css"; Description: ".css   web style"; Flags: unchecked
 Name: "web\json"; Description: ".json   data"; Flags: unchecked
 Name: "web\svg"; Description: ".svg   drawing"; Flags: unchecked
 Name: "convert"; Description: "Convert with Colophon"; GroupDescription: "In File Explorer"; Flags: unchecked
+Name: "merge"; Description: "Merge with Colophon (PDF files)"; GroupDescription: "In File Explorer"; Flags: unchecked
 Name: "desktop"; Description: "Put a shortcut on the desktop"; Flags: unchecked
 
 ; An update takes away what the last version put here, so that no old module stays.
@@ -170,6 +171,11 @@ Root: HKCU; Subkey: "Software\Classes\Colophon.File.{#Ext}"; ValueType: none; Ta
 #expr OpenWith
 
 #include "convert.ish"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Colophon.Merge"; ValueType: string; ValueData: "Merge with Colophon"; Tasks: merge; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Colophon.Merge"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\colophon-win.exe"; Tasks: merge
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Colophon.Merge"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Document"; Tasks: merge
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Colophon.Merge\command"; ValueType: string; ValueData: """{app}\colophon-win.exe"" --merge ""%1"""; Tasks: merge
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Colophon.Merge"; ValueType: none; Tasks: not merge; Flags: deletekey
 
 [Icons]
 Name: "{autoprograms}\Colophon"; Filename: "{app}\colophon-win.exe"

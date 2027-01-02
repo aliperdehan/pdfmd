@@ -253,6 +253,12 @@ if(process.argv.includes('--trays')){
   await tab.waitFor();
   const pdf=tab.locator('.cvViews').getByText('PDF',{exact:true});
   assert.ok(await pdf.isVisible(),'PDF belongs with Files, All Formats and Map');
+  if(process.argv.includes('--jump-table')){
+    await page.evaluate(()=>window.appPdfTable());
+    await tab.locator('.ptTable').waitFor();
+    assert.equal(await tab.locator('.ptTray').count(),0);
+    return;
+  }
   await pdf.click();
   const table=tab.locator('.ptTable');
   const tool=name=>table.getByRole('button',{name,exact:true});

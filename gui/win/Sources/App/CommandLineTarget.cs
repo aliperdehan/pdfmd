@@ -24,11 +24,19 @@ public sealed record CommandLineTarget(string? Folder, string? File, string? Err
 
     public static CommandLineTarget Parse(string[] args)
     {
-        if (args.FirstOrDefault() == "--convert")
+        var merge = args.FirstOrDefault() == "--merge";
+        if (merge || args.FirstOrDefault() == "--convert")
         {
             try
             {
                 var paths = args.Skip(1).Select(path => Path.GetFullPath(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                if (merge)
+                {
+                    if (paths.Length == 0 || paths.Any(p => !System.IO.File.Exists(p) ||
+                            !string.Equals(Path.GetExtension(p), ".pdf", StringComparison.OrdinalIgnoreCase)))
+                        return new(null, null, "Choose PDF files to merge.");
+                    return new(null, null, null) { Conversion = paths };
+                }
                 if (paths.Length == 0 || paths.Any(path => !Convertible.Contains(Path.GetExtension(path)) || !System.IO.File.Exists(path)))
                     return new(null, null, "Choose Markdown, MDZip, Word, OpenDocument or Rich Text files to convert.");
                 return new(null, null, null) { Conversion = paths };

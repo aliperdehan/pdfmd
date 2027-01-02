@@ -1270,6 +1270,7 @@
     await window.appOpen(result.path);
   }
   const convertTab = "/Convert";
+  window.appPdfTable = () => convert("", null, null, true);
   window.appConvertOutside = ids => convert("", ids);
   function conversionPanel(beside = null) {
     const labels = S.words.convert;
@@ -1293,12 +1294,13 @@
       }
     });
   }
-  async function convert(path = S.cur, ids = null, input = null) {
+  async function convert(path = S.cur, ids = null, input = null, pdfTable = false) {
     if (S.mdz?.refuse()) return;
     const panel = S.files[convertTab]?.panel || conversionPanel();
     S.files[convertTab] = { view: "convert", panel, text: "", saved: "", original: "", sel: 0 };
     await openFile(convertTab);
-    if (input) await panel.takeDrop(input);
+    if (pdfTable) panel.pdfTable();
+    else if (input) await panel.takeDrop(input);
     else if (ids) await panel.acceptOutside(ids);
     else panel.choose(S.files[path]?.outside ? "" : path, S.project.tree);
   }
