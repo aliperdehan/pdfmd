@@ -1,5 +1,35 @@
 # Changelog — pdfmd.py
 
+## v3.36.196a — 2027-01-02 — Colophon 0.7.73
+
+Pre-edit state: commit `f29261f7`.
+
+Colophon inline editing trial (PR #89, commits `7608bac5`, `c62edcae`, `65a5f3d8`):
+
+- The editor could show a result beside the source but could not show the two in one pane.
+  An opt-in experiment in Editor Only (`gui/web/vendor/cm/inline.js`, `entry.js`,
+  `codemirror.js`, `gui/web/js/app.js`, `editor.js`, `gui/web/css/app.css`) uses the live
+  view's sanitised blocks and their source lines inside CodeMirror. The selection opens a
+  whole block, or one list item; an open equation keeps its rendered result underneath;
+  generated footnotes, references and contents follow the editable text as read-only
+  blocks; the file, selection and undo history stay in one CodeMirror document throughout.
+- Off by default, with no menu entry or saved layout yet (Editor and Result stays the
+  default). For a browser trial set local storage `app.inlineEditing` to `true` and
+  reload; all marks of the open paragraph show dimmed unless `app.inlineMarks` holds the
+  JSON string `"cursor"`. Recorded in `docs/design/colophon.md`.
+- Verified on macOS: `esbuild` rebuild of `gui/web/vendor/cm/codemirror.js` matched byte
+  for byte; `test_web` (46), `test_web_mdz` (17), `test_web_picture` (8), `test_web_share`
+  (14), `test_web_history` (5), `test_web_convert` (14, 12 skipped), `test_web_setup`
+  (12), `test_setup` (78, 1 skipped), `test_docs_consistency` (21), `test_packaging` (23),
+  `test_colophon_version` (7), `test_syntax_table` (10), `test_command_table` (20) and
+  `test_wrap_changelog` (12) all passed. Contributor verified `tests/inline-browser.cjs`
+  in headless Edge on Windows with Pandoc (clicks, typing, undo, every line in both
+  directions, Select All, lists, equations, tables, front matter, footnotes and both
+  styles). Dragging from rendered text, scroll anchoring, find, outside changes and
+  folding remain for later steps. Not verified on macOS browser (Playwright not installed
+  here), or with input methods, touch, screen readers, right-to-left text, WebView2 or
+  WebKit.
+
 ## v3.36.196 — 2027-01-02
 
 Pre-edit state: commit `97384ea1`.
