@@ -91,6 +91,7 @@ Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\licences"
 
 [Files]
+Source: "uninstall.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\Resources\filetypes\*.ico"; DestDir: "{app}\filetypes"; Flags: ignoreversion
 Source: "{#Bootstrapper}"; DestName: "webview2.exe"; Flags: dontcopy
@@ -305,7 +306,61 @@ begin
     RegWriteStringValue(HKCU, NewMdzKey, 'FileName', ExpandConstant('{app}\Colophon.mdz'));
 end;
 
+procedure OptionalRemoval;
+var
+  Dialog: TSetupForm;
+  SettingsBox, ProgramsBox: TNewCheckBox;
+  Keep, Remove: TNewButton;
+  Args: String;
+  ResultCode: Integer;
+begin
+  if UninstallSilent then exit;
+  Dialog := CreateCustomForm(445, 150, False, True);
+  try
+    Dialog.Caption := 'Remove Colophon';
+    Dialog.ClientWidth := ScaleX(445);
+    Dialog.ClientHeight := ScaleY(150);
+    Dialog.Position := poScreenCenter;
+    SettingsBox := TNewCheckBox.Create(Dialog);
+    SettingsBox.Parent := Dialog;
+    SettingsBox.SetBounds(ScaleX(16), ScaleY(18), ScaleX(410), ScaleY(24));
+    SettingsBox.Caption := 'Also remove Colophon settings and window layout';
+    SettingsBox.Checked := False;
+    ProgramsBox := TNewCheckBox.Create(Dialog);
+    ProgramsBox.Parent := Dialog;
+    ProgramsBox.SetBounds(ScaleX(16), ScaleY(50), ScaleX(410), ScaleY(24));
+    ProgramsBox.Caption := 'Also remove verified programs in the default pdfmd folder';
+    ProgramsBox.Checked := False;
+    Keep := TNewButton.Create(Dialog);
+    Keep.Parent := Dialog;
+    Keep.SetBounds(ScaleX(135), ScaleY(100), ScaleX(125), ScaleY(28));
+    Keep.Caption := 'Keep both';
+    Keep.ModalResult := mrCancel;
+    Keep.Cancel := True;
+    Keep.Default := True;
+    Remove := TNewButton.Create(Dialog);
+    Remove.Parent := Dialog;
+    Remove.SetBounds(ScaleX(270), ScaleY(100), ScaleX(155), ScaleY(28));
+    Remove.Caption := 'Remove selected';
+    Remove.ModalResult := mrOk;
+    if Dialog.ShowModal <> mrOk then exit;
+    Args := '';
+    if SettingsBox.Checked then Args := Args + ' --settings';
+    if ProgramsBox.Checked then Args := Args + ' --programs';
+    if Args = '' then exit;
+    if not Exec(ExpandConstant('{app}\python\python.exe'),
+        ExpandConstant('-I -B "{app}\uninstall.py"') + Args, '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+        or (ResultCode <> 0) then
+      MsgBox('Some extra files could not be removed. Colophon will still be uninstalled.', mbInformation, MB_OK);
+  finally
+    Dialog.Free;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usUninstall then LetMdzGo;
+  if CurUninstallStep = usUninstall then begin
+    OptionalRemoval;
+    LetMdzGo;
+  end;
 end;

@@ -100,6 +100,53 @@ class Installer(unittest.TestCase):
         self.assertTrue(any('uninsdeletekey' in line for line in entries))
         self.assertTrue(any('Tasks: not merge' in line and 'deletekey' in line for line in entries))
 
+    def test_silent_uninstall_never_requests_extra_removal(self):
+        code = section("Code")
+        self.assertIn("if UninstallSilent then exit;", code)
+        for choice in ("SettingsBox", "ProgramsBox"):
+            self.assertIn(choice + ".Checked := False", code)
+            self.assertIn("if " + choice + ".Checked then", code)
+        self.assertIn('Source: "uninstall.py"', section("Files"))
+
+    def test_uninstall_keeps_recovery_documents_and_modified_tools(self):
+        import hashlib
+        import runpy
+        import pdfmd  # noqa: F401
+        from pdfmd_install import extract_tree
+
+        script = HERE / "uninstall.py"
+        self.assertTrue(script.is_file(), "missing uninstall choices")
+        clean = runpy.run_path(str(script))["clean"]
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            app, tools = home / "Colophon", home / "pdfmd/bin"
+            app.mkdir()
+            tools.mkdir(parents=True)
+            for name in ("settings.json", "page-settings.json", "waiting-texts.json", "open-archives.json", "my.md"):
+                (app / name).write_text("keep until selected")
+            for name in ("typst.exe", "pandoc.exe", "other.exe"):
+                (tools / name).write_bytes(b"program")
+                (tools / ("." + name + ".pdfmd-program")).write_text(hashlib.sha256(b"program").hexdigest())
+            (tools / "typst.exe").write_bytes(b"changed")
+            archive = home / "test.zip"
+            with zipfile.ZipFile(archive, "w") as bundle:
+                bundle.writestr("bin/qpdf.exe", b"program")
+                bundle.writestr("bin/extra.dll", b"library")
+            extract_tree(archive, tools / "qpdf")
+            (tools / "qpdf/bin/user.pdf").write_bytes(b"keep")
+            clean(home, settings=False, programs=False)
+            self.assertTrue((app / "settings.json").exists())
+            self.assertTrue((tools / "pandoc.exe").exists())
+            clean(home, settings=True, programs=False)
+            self.assertEqual({p.name for p in app.iterdir()}, {"my.md", "open-archives.json", "waiting-texts.json"})
+            self.assertTrue((tools / "pandoc.exe").exists())
+            clean(home, settings=False, programs=True)
+            self.assertEqual((tools / "typst.exe").read_bytes(), b"changed")
+            self.assertTrue((tools / "other.exe").exists())
+            self.assertFalse((tools / "pandoc.exe").exists())
+            self.assertFalse((tools / "qpdf/bin/qpdf.exe").exists())
+            self.assertEqual((tools / "qpdf/bin/user.pdf").read_bytes(), b"keep")
+
     def test_new_document_opens_after_explorer_names_the_copy(self):
         import pdfmd  # noqa: F401
         from pdfmd_mdz import workspace

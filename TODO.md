@@ -148,7 +148,7 @@ is low priority.
 ## Colophon for Windows, what is left of the installer, in this order
 
 - [ ] Colophon's first window: a person tries it on Windows [colophon-setup.md: The first window]
-- [ ] The Windows installer: a person tries it on Windows; then what goes with Colophon when it is removed, and the guide past SmartScreen [colophon-setup.md: The Windows installer]
+- [ ] The Windows installer: a person tries it on Windows; then Russian words and the guide past SmartScreen [colophon-setup.md: The Windows installer]
 - [ ] **later**, after the release: TinyTeX, LibreOffice and the rest under More; removal, then the Mac; the live view without Pandoc [colophon-setup.md: The programs under More; Removal and the Mac; The live view without Pandoc]
 
 ## Colophon, agreed on 2026-11-16, in this order

@@ -149,7 +149,7 @@ puts it on its page under GitHub's Releases.
   (`CloseApplications=no`).
 - **WebView2** is fetched by Microsoft's bootstrapper, which is inside, on a PC without it. The build takes only one with Microsoft's signature.
 - **The Python is closed**: its `._pth` file names the only folders it reads, so no other Python on the PC changes it, and it changes none.
-- **An update** removes the old `python` and `licences` folders first. Uninstalling leaves `%LOCALAPPDATA%\Colophon` (settings) and `%LOCALAPPDATA%\pdfmd` (the programs that were fetched).
+- **An update** removes the old `python` and `licences` folders first. Uninstall keeps settings and fetched programs by default. The two optional boxes remove Colophon preferences or verified downloads under the default `%LOCALAPPDATA%\pdfmd\bin`. Silent removal keeps both. A detectable pdfmd on PATH keeps the tools. Old folders without per-file receipts, changed files, custom tool folders and recovery data stay.
 - **Licences** are in the `licences` folder, with a page that says what is whose.
 
 It is not signed, so Windows SmartScreen warns when it is started. `installer/try.ps1` installs it on a PC of the tests, runs the installed Colophon's own checks, updates and removes it.

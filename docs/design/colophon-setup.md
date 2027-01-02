@@ -72,7 +72,7 @@ who runs it, without an administrator.
 - An open Colophon has to be closed first: Setup looks when it starts and again before it copies, and closes nothing itself. So the question about unsaved text is Colophon's own.
 - Signing out of Windows waits for the same question (Colophon 0.6.58).
 - An update asks nothing again; it shows one sentence.
-- Open: the choice what goes with Colophon when it is removed (the fetched programs, the settings; both stay for now), and Russian words. The guide past SmartScreen stands on the release's page.
+- On removal two unchecked boxes offer to remove settings and verified fetched programs. Silent removal keeps both. The default program folder alone is checked. Modified files, other documents, recovery data and old folders without an inventory stay. A pdfmd on PATH keeps the programs. Open: Russian words. The guide past SmartScreen stands on the release's page.
 
 ### The programs under More
 Not built, after the release: TinyTeX (somebody has to run `tlmgr install` for a missing package; pdfmd names the command), LibreOffice and Calibre by their own installers, the Python packages (pip run from its

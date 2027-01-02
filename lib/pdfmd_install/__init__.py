@@ -1090,7 +1090,7 @@ def probe_executable(path: Path, *, stop=None) -> str:
     return lines[0] if lines else path.stem
 
 
-def _copy_bounded(src, dst, limit: int, label: str, *, expected_size: int | None = None, stop=None) -> int:
+def _copy_bounded(src, dst, limit: int, label: str, *, expected_size: int | None = None, stop=None, digest=None) -> int:
     written = 0
     chunk_size = install_chunk_bytes()
     while True:
@@ -1106,6 +1106,8 @@ def _copy_bounded(src, dst, limit: int, label: str, *, expected_size: int | None
             )
         try:
             dst.write(chunk)
+            if digest is not None:
+                digest.update(chunk)
         except OSError as error:
             raise _os_install_error(error, f"could not unpack {label}") from None
     if expected_size is not None and written != expected_size:
@@ -1394,6 +1396,7 @@ def extract_tree(archive: Path, target: Path, *, max_bytes: int | None = None,
     except OSError as error:
         raise _os_install_error(error, f"could not create staging folder in {target.parent}") from None
     staged_root = staged.resolve()
+    inventory = {}
     written_total = 0
     try:
         if is_zip:
@@ -1413,7 +1416,10 @@ def extract_tree(archive: Path, target: Path, *, max_bytes: int | None = None,
                         dest.parent.mkdir(parents=True, exist_ok=True)
                         remaining = (limit_bytes - written_total) if limit_bytes else 0
                         with bundle.open(info) as member_stream, dest.open("wb") as out:
-                            written_total += _copy_bounded(member_stream, out, remaining, f"{archive.name}: {info.filename}", stop=stop)
+                            digest = hashlib.sha256()
+                            written_total += _copy_bounded(member_stream, out, remaining, f"{archive.name}: {info.filename}",
+                                                           stop=stop, digest=digest)
+                            inventory[rel.as_posix()] = digest.hexdigest()
                         if os.name != "nt" and ((info.external_attr >> 16) & 0o111):
                             dest.chmod(0o755)
             except ProgramInstallError:
@@ -1448,7 +1454,8 @@ def extract_tree(archive: Path, target: Path, *, max_bytes: int | None = None,
                 raise
             except tar_errors as error:
                 raise ProgramInstallError("broken", f"damaged tar archive {archive.name}: {error}", cause=error) from None
-        (staged / TREE_MARK).write_text("pdfmd unpacked this folder and replaces it with the next version.\n", encoding="utf-8")
+        receipt = json.dumps(inventory) if inventory else "pdfmd unpacked this folder and replaces it with the next version."
+        (staged / TREE_MARK).write_text(receipt + "\n", encoding="utf-8")
     except BaseException:
         _rmtree_quiet(staged)
         raise
