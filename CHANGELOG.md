@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.36.189 — 2027-01-02 — Colophon 0.7.65
+
+Pre-edit state: commit `36d02d11`.
+
+Page numbers on PDF pages (PR #81, commits `12fe613a`, `a46d43af`, `f529c588`,
+`05ee05a9`):
+
+- In Convert, open PDF, More, Page Numbers to choose where numbers go, a prefix, how to
+  count, size, margin, total and cover handling, preview on thumbnails or undo the change.
+  Conflicting numbering styles on merge ask for one style before saving, and a number that
+  would be clipped stops the save with advice on adjusting size, margin or prefix.
+- `lib/pdfmd_trays/numbers.py` draws searchable Unicode numbers in the visible, turned
+  page coordinates using the bundled DejaVu Sans font via `lib/pdfmd_pdffont` (embedded
+  once per output, preserving shared streams and isolating page transforms).
+- Verified on macOS (`test_pdf_trays`, `node tests/trays.cjs`, `test_docs_consistency`,
+  `test_packaging`, `test_syntax_table`: 78 passed) and by contributor on Windows + Edge.
+  Physical printing not verified.
+
 ## v3.36.188 — 2027-01-02 — Colophon 0.7.64
 
 Pre-edit state: commit `ec10a1f7`.
