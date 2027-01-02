@@ -155,6 +155,7 @@
   // A picture or a PDF is shown, not edited: the viewer takes the editor's place (the editor keeps the text of the tab it was on).
   async function showViewer(path, kind) {
     const v = $("#viewer"), editor = $("#editor");
+    wordPanel?.leave();
     if (kind !== "convert") v.querySelector(".convertTab")?.pausePreview();
     v.hidden = !path; editor.hidden = !!path;
     if (!path) return;

@@ -66,7 +66,7 @@ Built for Markdown in Studio. A receipt for a single result lasts for the server
 - Convert as a tab of its own stays for several files, All Formats, the Map and the PDF tools.
 
 ### A Word file and its page
-Not built.
+Partly built. A separate cancellable renderer takes no build or result slot. Show the Page starts it. The cache and automatic mode are pending.
 - Left what can be done with it, right its page, drawn by LibreOffice; a setting turns that off. First with Show the Page only, then the store, then by itself.
 - The store: by the SHA-256 of the file and LibreOffice's version, private to the person as the results are, with a limit as a setting, and a way to clear it. It holds other people's documents.
 - A stranger's `.mdz` draws nothing by itself. Outside pictures stay left out. Walking through the list starts nothing, leaving a file cancels.

@@ -414,6 +414,7 @@ class Core:
         self.outside_link_files: dict[str, tuple[Path, str]] = {}   # session tokens -> (resolved path, mime) for outside images/PDFs
         self.shares = shares                    # where a copy for sharing waits until the window has it (share.py)
         self.result_limit, self.result_warn = result_limit, result_warn     # how many stay (None: all); say so when this share of them is left, in per cent
+        self.word_page = None
         self.results = {}
         self.outside = {}                       # the files from outside the project that Convert holds (outside.py)
         self.outside_seconds = outside_seconds
@@ -994,6 +995,18 @@ class Core:
             self.job = begin()
             return 202, {"job": self.job.id}
 
+    def word_start(self, query, body):
+        from .word_page import reserve
+        return reserve(self, body)
+
+    def word_render(self, query, body):
+        from .word_page import render
+        return render(self, body.get("id"))
+
+    def word_cancel(self, query, body):
+        from .word_page import cancel
+        return cancel(self, query.get("id"))
+
     def pdf_trays(self, query, body):
         from . import trays
         return trays.arrange(self, body)
@@ -1121,6 +1134,8 @@ class Core:
         program_jobs = None
         with self.lock:
             self.closed = True
+            if self.word_page is not None:
+                self.word_page.stop.set()
             if self.job is not None:
                 self.job.stop()
             program_jobs = self.program_jobs
@@ -1479,6 +1494,9 @@ ROUTES: dict = {
     ("POST", "/api/paste-picture"): Core.paste_picture,
     ("POST", "/api/outside"): Core.outside_take,
     ("DELETE", "/api/outside"): Core.outside_drop,
+    ("POST", "/api/word-page"): Core.word_start,
+    ("PUT", "/api/word-page"): Core.word_render,
+    ("DELETE", "/api/word-page"): Core.word_cancel,
     ("POST", "/api/pdf-trays"): Core.pdf_trays,
     ("GET", "/api/result"): Core.result_fetch,
     ("POST", "/api/result"): Core.result_save,

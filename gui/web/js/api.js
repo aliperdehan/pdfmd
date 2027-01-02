@@ -411,6 +411,9 @@
       if (!response.ok) throw Object.assign(new Error(answer.error), { status: response.status, code: answer.code, answer });
       return answer;
     },
+    wordStart: file => call("POST", "/api/word-page", { file }),
+    wordRender: id => call("PUT", "/api/word-page", { id }),
+    wordCancel: id => call("DELETE", "/api/word-page?id=" + encodeURIComponent(id)),
     trays: body => call("POST", "/api/pdf-trays", body),
     traySource: id => "/api/outside?tray=" + encodeURIComponent(id),
     trayDownload: id => "/api/result?id=" + encodeURIComponent(id),

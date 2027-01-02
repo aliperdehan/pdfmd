@@ -14,6 +14,7 @@ else if(process.argv.includes('--copy-picture'))fs.writeFileSync(path.join(proje
   '# The harbour\n\nAralsk was a fishing port, until the water drew back.\n\n![The harbour in 1960](D:\\Photos\\harbour.png)\n\nThe boats stood on the sand.\n' +
   (process.argv.includes('--repeat-picture') ? '![Again](<D:\\Photos\\harbour.png> "Summer")\n\n`![Example](D:\\Photos\\harbour.png)`\n\n[Ordinary link](D:\\Photos\\harbour.png)\n\n![From reference][photo]\n\n[See also][photo]\n\n[photo]: D:\\Photos\\harbour.png\n' : ''));
 const word=process.argv.includes('--word');
+const wordPage=process.argv.includes('--word-page');
 if(word){
   const dir=path.join(project,'Letters');fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir,'image.png'),Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64'));
@@ -44,6 +45,23 @@ const page=await browser.newPage({locale:'en-US',viewport:{width:1480,height:840
 page.setDefaultTimeout(12000);
 await page.route('**/*',r=>new URL(r.request().url()).origin===u.origin?r.continue():r.abort());
 const errors=[];
+const previewCalls=[];
+if(wordPage){
+  await page.route('**/api/formats',async r=>{
+    const response=await r.fetch(), json=await response.json();
+    json.formats.find(f=>f.id==='pdf').office=[{name:'soffice',found:true}];
+    await r.fulfill({response,json});
+  });
+  await page.route('**/api/word-page*',async r=>{
+    const method=r.request().method();
+    previewCalls.push(method);
+    if(method==='PUT'&&previewCalls.length>2){
+      await page.waitForEvent('request',{predicate:req=>req.method()==='DELETE',timeout:5000});
+      return r.fulfill({status:409,json:{error:'Stopped'}});
+    }
+    await r.fulfill({json:method==='POST'?{id:'page'}:{pdf:fs.readFileSync('gui/web/fixtures/report.pdf','base64')}});
+  });
+}
 page.on('pageerror',e=>errors.push(e.stack));
 if(viewer){
   await page.setContent('<h1>Hydrolysis</h1>');
@@ -515,6 +533,22 @@ if(word){
   else {
     assert.equal(await button('Save as PDF').count(),0,'no unusable PDF button without LibreOffice');
     assert.ok(await page.locator('.wordPanel').getByText(/LibreOffice/).isVisible());
+  }
+  if(wordPage){
+    assert.deepEqual(previewCalls,[]);
+    await button('Show the Page').click({timeout:3000});
+    await page.locator('.wordPreview canvas').waitFor();
+    assert.deepEqual(previewCalls,['POST','PUT']);
+    await page.evaluate(()=>window.appOpen('report.md'));
+    await page.evaluate(p=>window.appOpen(p),source);
+    const pending=page.waitForRequest(r=>r.url().includes('/api/word-page')&&r.method()==='PUT');
+    await button('Show the Page').click();
+    await pending;
+    await page.evaluate(()=>window.appOpen('report.md'));
+    for(let n=0;n<50&&!previewCalls.includes('DELETE');n++)await page.waitForTimeout(50);
+    assert.deepEqual(previewCalls,['POST','PUT','POST','PUT','DELETE']);
+    assert.deepEqual(errors,[]);
+    return;
   }
   const panel=page.locator('.wordPanel');
   await panel.locator('img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));

@@ -75,6 +75,79 @@ window.AppWord = (() => {
       }
     }
 
+    let current;
+    function leave() {
+      const session = current;
+      current = null;
+      if (session?.id) api.wordCancel(session.id).catch(() => {});
+      session?.task?.destroy().catch(() => {});
+    }
+
+    function preview(path, main, view) {
+      const box = el("section", { className: "wordPreview", hidden: true });
+      const status = el("span", { role: "status" });
+      const showPage = button(w.showPage, start);
+      const stop = button(w.stopPage, () => {
+        leave();
+        box.hidden = true;
+        showPage.hidden = false;
+        stop.hidden = true;
+        status.textContent = "";
+      });
+      stop.hidden = true;
+      main.append(showPage, stop, status);
+      view.append(box);
+      async function start() {
+        const session = current = {};
+        showPage.hidden = true;
+        stop.hidden = false;
+        status.textContent = w.working;
+        try {
+          const { id } = await api.wordStart(path);
+          if (current !== session) return api.wordCancel(id);
+          session.id = id;
+          const result = await api.wordRender(id);
+          session.id = null;
+          if (current !== session) return;
+          const pdf = await AppPdf.load();
+          if (current !== session) return;
+          const data = Uint8Array.from(atob(result.pdf), c => c.charCodeAt(0));
+          session.task = pdf.getDocument({ data, isEvalSupported: false });
+          const doc = await session.task.promise;
+          if (current !== session) return;
+          const count = el("span", { role: "status" }), sheet = el("div");
+          const prev = button(w.prevPage, () => paint(index - 1)), next = button(w.nextPage, () => paint(index + 1));
+          let index = 1;
+          async function paint(n) {
+            prev.disabled = next.disabled = true;
+            const page = await doc.getPage(n);
+            const bounds = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: Math.min(1400 / bounds.width, 2400 / bounds.height) });
+            const canvas = el("canvas", { width: viewport.width, height: viewport.height });
+            await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+            sheet.replaceChildren(canvas);
+            index = n;
+            count.textContent = index + " / " + doc.numPages;
+            prev.disabled = index === 1;
+            next.disabled = index === doc.numPages;
+            page.cleanup();
+          }
+          await paint(1);
+          if (current !== session) return;
+          box.replaceChildren(el("nav", { hidden: doc.numPages < 2 }, prev, count, next), sheet);
+          status.textContent = result.omitted ? w.linkedLeft : "";
+          stop.hidden = true;
+          box.hidden = false;
+        } catch (e) {
+          if (current !== session) return;
+          leave();
+          showPage.hidden = false;
+          stop.hidden = true;
+          status.textContent = e.message;
+        }
+      }
+    }
+
     function show(view, path) {
       const panel = el("div", { className: "wordPanel" }), status = el("div", { role: "status" });
       const picture = id => el("img", { alt: "", src: "convert/" + id + ".svg" });
@@ -102,8 +175,11 @@ window.AppWord = (() => {
       panel.append(main);
       if (actions.childElementCount) panel.append(el("div", { className: "wordSave" }, w.save, actions));
       view.append(panel);
+      if (api.wordStart && !S.mdz?.readOnly() && S.exports.find(f => f.id === "pdf")?.office?.some(p => p.found)) {
+        preview(path, main, view);
+      }
     }
-    return { show, notice };
+    return { show, notice, leave };
   }
   return { create };
 })();
