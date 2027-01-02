@@ -168,7 +168,7 @@ def inspect(source):
     return len(reader.pages), warnings
 
 
-def compose(pages, sources=None, *, labels=None, hide=False, attachments=None, geometry=None, layers=None):
+def compose(pages, sources=None, *, labels=None, hide=False, attachments=None, geometry=None, layers=None, numbers=None):
     """Return bytes without ever opening the input files for writing."""
     files, blanks = {}, {}
     for index, (path, number, turn) in enumerate(pages):
@@ -193,20 +193,20 @@ def compose(pages, sources=None, *, labels=None, hide=False, attachments=None, g
     times = Counter((path, n) for path, n, _ in pages if type(n) is int)
     for part, (path, positions) in enumerate(files.items(), 1):
         reader = read(path)
-        numbers = sorted(positions)
-        if numbers[-1] >= len(reader.pages):
+        indices = sorted(positions)
+        if indices[-1] >= len(reader.pages):
             raise ValueError("No such page.")
         labelled, headings, attached = reader.page_labels, _outline(reader, reader.outline, positions), reader.attachments
-        _forget(reader, set(numbers))
+        _forget(reader, set(indices))
         names = set(reader.get_fields() or {})
         if names & fields:
             reader.add_form_topname(f"part{part}")
         fields.update(names)
         # Append just the selected pages in one pass per file so cross-page links survive.
         start = len(writer.pages)
-        writer.append(reader, pages=numbers, import_outline=False)
-        _keep_layers(writer, reader, numbers)
-        for offset, n in enumerate(numbers):
+        writer.append(reader, pages=indices, import_outline=False)
+        _keep_layers(writer, reader, indices)
+        for offset, n in enumerate(indices):
             page = writer.pages[start + offset]
             refs[path, n] = page.indirect_reference
             if times[path, n] > 1 and not page.get("/Annots"):
@@ -254,6 +254,10 @@ def compose(pages, sources=None, *, labels=None, hide=False, attachments=None, g
         if artwork:
             paint(ref.get_object(), artwork, index)
         order.append(ref)
+
+    if numbers is not None:
+        from .numbers import number_pages
+        number_pages(writer, order, **numbers)
 
     # The writer appends to a flat page tree. Reorder its references without cloning the original page tree.
     tree = writer._pages.get_object()

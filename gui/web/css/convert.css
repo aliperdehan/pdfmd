@@ -362,6 +362,9 @@ body.converting #viewer { padding:0; align-items:stretch; overflow:hidden; }
 
 .ptDetails { width:min(460px,90vw); padding:20px; color:var(--fg); background:var(--raised); border:1px solid var(--line);
   border-radius:12px; overflow-wrap:anywhere; }
+.ptNumbers select { width:130px; padding:6px; color:inherit; background:var(--raised); border:1px solid var(--line); border-radius:6px; }
+.ptNumbers output { display:block; text-align:center; overflow-wrap:anywhere; padding:10px; margin:12px 0; background:var(--line); border-radius:6px; }
+.ptNumbers input[type=checkbox] { width:auto; }
 .ptDetails dl { display:grid; grid-template-columns:auto 1fr; gap:6px; }
 .ptDetails dd { margin:0; }
 .ptDetails dt,.ptDetails p { color:var(--dim); }

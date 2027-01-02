@@ -273,6 +273,19 @@ if(process.argv.includes('--trays')){
   await tool('Undo').click();
   await pages.nth(1).click();
   await tool('More').click();
+  await more.getByRole('button',{name:'Page Numbers…',exact:true}).click();
+  await table.getByLabel('Font size (pt)').fill('40');
+  await tool('Apply').click();
+  const numbered=pages.nth(1).locator('[data-number] canvas');
+  await numbered.waitFor();
+  assert.ok(await numbered.evaluate(c=>{
+    const {width:w,height:h}=c;
+    return c.getContext('2d').getImageData(w/2-12,h-32,24,32).data.some(v=>v<128);
+  }), 'A dark page number must be visible on the white bottom margin');
+  await tool('Undo').click();
+  assert.equal(await table.locator('[data-number]').count(),0);
+  await pages.nth(1).click();
+  await tool('More').click();
   await more.getByRole('button',{name:'Page Labels…',exact:true}).click();
   assert.ok(await tool('Cancel').isVisible());
   await table.getByLabel('Opening pages in Roman numerals').fill('1');
@@ -358,6 +371,18 @@ if(process.argv.includes('--trays')){
   await table.locator('.ptDetails input[type=file]').setInputFiles(inputs[0]);
   await tool('Apply').click();
   await table.locator('[data-letter][data-mark] canvas').first().waitFor();
+  await pages.first().click();
+  await tool('More').click();
+  await more.getByRole('button',{name:'Page Numbers…',exact:true}).click();
+  await table.getByLabel('Prefix').fill('Бет ');
+  await table.getByLabel('Start at').fill('0');
+  assert.ok(await tool('Apply').isDisabled());
+  await table.getByLabel('Start at').fill('7');
+  await table.getByLabel('Skip first page').check();
+  await table.getByLabel('Format',{exact:true}).selectOption('total');
+  await table.getByLabel('Position',{exact:true}).selectOption('top-right');
+  await tool('Apply').click();
+  assert.equal(await table.locator('[data-number]').count(),3);
   await tool('Save 1 PDF').click();
   const link=table.getByRole('link',{name:'lake-2.pdf'});
   await link.waitFor();
@@ -369,6 +394,9 @@ if(process.argv.includes('--trays')){
 import sys
 pages = PdfReader(sys.argv[1]).pages
 assert len(pages) == 4
+assert "Бет " not in pages[0].extract_text()
+for n in range(1, 4):
+    assert f"Бет {6+n} / 9" in pages[n].extract_text()
 for p in pages:
     content = p.get_contents().get_data()
     assert content.index(b'/Letter Do') < content.index(b'BT') < content.index(b'/Mark Do')

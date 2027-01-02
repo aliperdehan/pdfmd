@@ -45,6 +45,60 @@ class Trays(unittest.TestCase):
         self.a.write_bytes(data(document("first", "removed-statement", "last")))
         self.b.write_bytes(data(document("middle")))
 
+    def test_numbers_reject_invalid_settings_before_save(self):
+        from pdfmd_serve import Core
+        studio = Core(self.root)
+        self.addCleanup(studio.close)
+        for bad in [None, {"start": True}, {"prefix": "a\nb"}, {"vertical": "centre"},
+                    {"margin": -1}, {"size": 0}, {"total": 1}, {"prefix": "漢"}]:
+            status, answer = studio.handle("POST", "/api/pdf-trays", {
+                "trays": [[["a.pdf", 0, 0]]], "options": [{"numbers": bad}]})
+            self.assertEqual((status, answer.get("code")), (400, "numbers"), bad)
+
+    def test_numbers_too_large_for_crop_explain_how_to_fit(self):
+        from pdfmd_serve import Core
+        studio = Core(self.root)
+        self.addCleanup(studio.close)
+        status, answer = studio.handle("POST", "/api/pdf-trays", {
+            "trays": [[["a.pdf", 0, 0]]], "save": True,
+            "options": [{"numbers": {"size": 72, "prefix": "Very long prefix "}}]})
+        self.assertEqual((status, answer.get("code")), (400, "number_fit"))
+        self.assertEqual(set(self.root.glob("*.pdf")), {self.a, self.b})
+
+    def test_numbers_follow_visible_crop_and_leave_repeated_cover_alone(self):
+        from pdfmd_serve import Core
+        writer = PdfWriter()
+        page = writer.add_blank_page(300, 400)
+        page.cropbox.lower_left = (20, 30)
+        page.cropbox.upper_right = (280, 380)
+        stream = DecodedStreamObject()
+        stream.set_data(b"2 0 0 2 0 0 cm")
+        page[NameObject("/Contents")] = writer._add_object(stream)
+        self.a.write_bytes(data(writer))
+        studio = Core(self.root)
+        self.addCleanup(studio.close)
+        options = dict(prefix="Қазақша бет ", start=7, total=True, skip=True,
+                       vertical="bottom", horizontal="left", size=12, margin=15)
+        status, answer = studio.handle("POST", "/api/pdf-trays", {
+            "trays": [[["a.pdf", 0, n] for n in (0, 0, 90, 180, 270)]],
+            "options": [{"numbers": options}], "save": True})
+        self.assertEqual(status, 200, answer)
+        pdf = PdfReader(self.root / answer["outputs"][0])
+        self.assertEqual(pdf.pages[0].get_contents().get_data(), stream.get_data())
+        fonts = set()
+        for n, (page, expected) in enumerate(zip(pdf.pages[1:], [
+                (1, 0, 0, 1, 20, 30), (0, 1, -1, 0, 280, 30),
+                (-1, 0, 0, -1, 280, 380), (0, -1, 1, 0, 20, 380)])):
+            self.assertEqual(page.extract_text().strip(), f"Қазақша бет {7+n} / 10")
+            ops = page.get_contents().operations
+            self.assertEqual([op for _, op in ops[:3]], [b"q", b"cm", b"Q"])
+            self.assertEqual([tuple(args) for args, op in ops if op == b"cm"][-1], expected)
+            x, y = next(args for args, op in ops if op == b"Td")
+            self.assertEqual(x, 15)
+            self.assertAlmostEqual(y, 17.83, delta=0.1)
+            fonts.add(page["/Resources"]["/Font"].raw_get("/PageNumber").idnum)
+        self.assertEqual(len(fonts), 1)
+
     def test_layers_wrap_existing_content_and_share_images(self):
         from pdfmd_serve import Core
         studio = Core(self.root)

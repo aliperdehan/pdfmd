@@ -134,6 +134,32 @@ assert.ok(details.pages().every(p=>!p.hide));
 details.undo();
 assert.equal(details.changes().length,0);
 
+const numbered=table();
+numbered.add('cover',1);
+numbered.add('body',3);
+numbered.select(numbered.pages()[2]);
+const settings={prefix:'Бет ',start:3,skip:true,total:true};
+numbered.number(settings);
+assert.equal(numbered.changes().length,1);
+assert.equal(numbered.numbering(numbered.trays[0]),undefined);
+assert.deepEqual(numbered.numbering(numbered.trays[1]),settings);
+numbered.cut(1,1);
+assert.deepEqual(numbered.numbering(numbered.trays[2]),settings);
+numbered.undo();
+numbered.undo();
+assert.equal(numbered.changes().length,0);
+
+numbered.select(numbered.pages()[0]);
+numbered.number({...settings,start:5});
+numbered.select(numbered.pages()[1]);
+numbered.number(settings);
+numbered.join(0);
+assert.throws(()=>numbered.numbering(numbered.trays[0], 'Choose one format'), /Choose one format/);
+numbered.number(settings);
+assert.deepEqual(numbered.numbering(numbered.trays[0], 'Choose one format'),settings);
+numbered.number(undefined);
+assert.equal(numbered.numbering(numbered.trays[0]),undefined);
+
 const embedded=table();
 embedded.add('source',3);
 embedded.attach({'notes.txt':'TQ=='});

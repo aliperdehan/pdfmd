@@ -25,6 +25,7 @@ def arrange(studio, body):
         from pdfmd_trays import compose, inspect
         from pdfmd_trays.geometry import valid
         from pdfmd_trays.layers import decode
+        from pdfmd_trays.numbers import NumberFitError, valid as valid_numbers
         from pypdf.errors import PyPdfError
     except ImportError:
         raise ApiError(501, "pypdf", "PDF tools need pypdf.") from None
@@ -40,9 +41,11 @@ def arrange(studio, body):
         raise ApiError(400, "options", "Expected one set of options per tray.")
     decoded = []
     for option, tray in zip(options, trays):
-        if (not isinstance(option, dict) or option.keys() - {"labels", "hide", "attachments", "geometry", "layers"}
+        if (not isinstance(option, dict) or option.keys() - {"labels", "hide", "attachments", "geometry", "layers", "numbers"}
                 or type(option.get("hide", False)) is not bool):
             raise ApiError(400, "options", "Choose PDF options.")
+        if "numbers" in option and not valid_numbers(option["numbers"]):
+            raise ApiError(400, "numbers", "Check the page number settings and prefix.")
         if "geometry" in option:
             geometry = option["geometry"]
             if (not isinstance(geometry, list) or len(geometry) != len(tray)
@@ -107,6 +110,8 @@ def arrange(studio, body):
     # Prepare every tray from the inspected bytes before publishing any of them.
     try:
         documents = [compose(pages, sources, **option) for pages, option in zip(planned, decoded)]
+    except NumberFitError:
+        raise ApiError(400, "number_fit", "Page numbers do not fit. Shorten the prefix or reduce the size or margin.") from None
     except (PyPdfError, ValueError, TypeError, IndexError, KeyError, RecursionError):
         raise ApiError(400, "pdf", "These PDF pages could not be combined.") from None
     outputs, receipts = [], []
