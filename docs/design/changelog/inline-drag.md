@@ -1,6 +1,6 @@
 # Inline editing with the mouse and arrow keys
 
-Commits: `fa1be656`.
+Commits: `43b63033`.
 
 The trial opened a rendered paragraph on mouse-down, removing the text under
 the pointer before a drag could select it. A drag now tints the blocks it
