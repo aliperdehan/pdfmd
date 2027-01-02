@@ -7,7 +7,7 @@ import {foldGutter, foldKeymap, indentUnit} from "@codemirror/language"
 import Engine from "../../syntax/engine.js"
 import {outside, places, marks as outsideMarks, taking, next, keep, keeping, putAllBack} from "./outside.js"
 import {pressLine} from "./lines.js"
-import {inline, setInline, step, softMarks} from "./inline.js"
+import {inline, setInline, setFound, step, softMarks} from "./inline.js"
 
 // colours come from the page's CSS variables, so one theme (light and dark) serves the whole window
 const look = EditorView.theme({
@@ -140,7 +140,6 @@ const pairs = ViewPlugin.fromClass(class {
 
 // The matches of the find bar (../../js/findbar.js): start and end of each, in the order of the text. Only those on the screen are drawn; an edit moves them
 // until the bar has looked again.
-const setFound = StateEffect.define()
 const found = Decoration.mark({class: "cm-found"}), foundNow = Decoration.mark({class: "cm-found cm-found-now"})
 const finds = ViewPlugin.fromClass(class {
   constructor() { this.places = []; this.decorations = Decoration.none }
