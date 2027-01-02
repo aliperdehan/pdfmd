@@ -1159,7 +1159,11 @@ with a warning). On LaTeX engines, whenever the code font is Monaspace Neon
 (by default or named explicitly) and neither the document, its metadata files,
 a kit nor `-V` sets `monofontoptions:`, pdfmd adds `Scale=0.87` and
 `StylisticSet={1,2,3,6,9}` so bold keywords keep the same column width as
-regular text and programming ligatures work. On Typst, pdfmd passes
+regular text and programming ligatures work; when JetBrains Mono is also
+installed (and per-character Unicode fallback is active), box-drawing
+characters (`U+2500`--`U+257F`) in code are taken from JetBrains Mono at
+`Scale=0.899` so vertical lines touch without gaps at the exact same column
+width. On Typst, pdfmd passes
 `codefont` from the document's `monofont:` or the default (first in the
 list, before any per-script fallback families) unless `codefont:` is set
 itself, and adds `#show raw: set text(stylistic-set: (1, 2, 3, 6, 9))`

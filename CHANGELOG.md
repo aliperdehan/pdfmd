@@ -1,5 +1,34 @@
 # Changelog — pdfmd.py
 
+## v3.36.196 — 2027-01-02
+
+Pre-edit state: commit `97384ea1`.
+
+Take box-drawing characters (`U+2500`–`U+257F`) in Monaspace Neon code from JetBrains Mono
+at `Scale=0.899` on LaTeX engines when JetBrains Mono is installed.
+
+- **Cause**: Monaspace Neon's box-drawing glyphs span 1.255 em vertically (versus JetBrains
+  Mono's 1.52 em), leaving an approximately 1 pt vertical gap between rows of a drawn table
+  or tree at `Scale=0.87` and 12 pt leading.
+- **Fix**: Reused pdfmd's existing single-character code-fallback machinery without adding
+  a second mechanism. Added an optional `scale` field on `Choice` and `Plan.override_code()`
+  in `lib/pdfmd_unicode/plan.py` (letting `_font_line()` emit `Scale=0.899` instead of
+  `Scale=MatchLowercase`, matching Monaspace Neon's advance width at `Scale=0.87`:
+  `0.600 * 0.899 == 0.620 * 0.87 == 0.5394 em`). In `lib/pdfmd_unicode/fonts_choice.py`
+  (`script_fallback()`), when a LaTeX build uses Monaspace Neon with pdfmd's default scale
+  (no custom `monofontoptions`, `monofont` not in `no-auto`, Unicode fallback active) and
+  code contains characters in `U+2500`–`U+257F`, those code points are reassigned to
+  JetBrains Mono at `Scale=0.899` when installed. Updated `docs/reference.md`.
+- **Verification**: Added `test_box_drawing_in_neon_uses_jetbrains_mono_at_0_899` in
+  `tests/test_unicode.py` (covering JetBrains Mono present/absent, custom `monofontoptions`,
+  `no-auto: [monofont]`, non-Neon monofont, Typst, and coexistence with CJK code fallback).
+  Passed `test_unicode`, `test_docs_consistency`, `test_diagnostic_ids`,
+  `test_wrap_changelog` and `PATH=/usr/bin:/bin` runs. Built and visually inspected a tree
+  and box-drawn table in both LuaLaTeX and XeLaTeX using the four public Monaspace Neon
+  v1.400 `.otf` files (loaded via `Path=`) alongside system `JetBrainsMono-Regular.ttf`,
+  confirming continuous vertical strokes with zero gaps and exact column alignment to
+  0.00 pt against a ruler. Not verified: Windows.
+
 ## v3.36.195 — 2027-01-02
 
 Pre-edit state: commit `5e7862ca`.

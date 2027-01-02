@@ -50,6 +50,9 @@ MONOFONT_NORMAL_FALLBACK = "JetBrains Mono"
 MONOFONT_STAND_INS = (MONOFONT_NORMAL_FALLBACK, "Menlo", "DejaVu Sans Mono", "Liberation Mono", "Courier New")
 MONASPACE_NEON = "Monaspace Neon"
 MONASPACE_NEON_LATEX_OPTIONS = ("Scale=0.87", "StylisticSet={1,2,3,6,9}")
+# JetBrains Mono's box-drawing glyphs (U+2500..U+257F) span 1.52 em vertically (touching across
+# 12 pt lines), vs Neon's 1.255 em; 0.600 * 0.899 == 0.620 * 0.87 == 0.5394 em matches Neon's width.
+MONASPACE_NEON_BOX_SCALE = "0.899"
 MONASPACE_NEON_TYPST_RULE = "#show raw: set text(stylistic-set: (1, 2, 3, 6, 9))"
 # For DEFAULT_FONT's missing-glyph retry: system serifs that, like DejaVu,
 # cover the arrows/comparison/Greek that STIX Two Text lacks (it has no ≥).
@@ -611,6 +614,16 @@ def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables:
             if code_plan.choices:
                 for line in code_plan.describe():
                     note("UNICODE", f"{md_paths[0]}: code in {mono} lacks {line}")
+        if (latex and fonts_on and code_text.strip() and mono.casefold() == MONASPACE_NEON.casefold()
+                and not core.auto_disabled(no_auto, "monofont")
+                and not any(variable.startswith("monofontoptions=") for variable in variables)
+                and not core.font_options("monofont", md_paths, metadata_files)):
+            box_chars = {ord(character) for character in set(code_text) if 0x2500 <= ord(character) <= 0x257F}
+            if box_chars:
+                reassigned = plan.override_code(box_chars, MONOFONT_NORMAL_FALLBACK, index, MONASPACE_NEON_BOX_SCALE)
+                if reassigned:
+                    note("UNICODE", f"{md_paths[0]}: {reassigned} box-drawing character(s) in {mono} "
+                                    f"taken from {MONOFONT_NORMAL_FALLBACK} at Scale={MONASPACE_NEON_BOX_SCALE}")
     if plan is None:
         note("UNICODE", f"{md_paths[0]}: {main} is not among the installed fonts, so what it lacks "
                         "cannot be told")

@@ -1611,6 +1611,72 @@ class MonaspaceNeonDefault(unittest.TestCase):
             self.assertIn("git_sha1", item)
             self.assertNotIn("zip", item)
 
+    def test_box_drawing_in_neon_uses_jetbrains_mono_at_0_899(self):
+        from unittest import mock
+        from pdfmd_unicode import fonts_choice
+        fonts_dir = self.root / "box-fonts"
+        fonts_dir.mkdir()
+        box_range = [(0x20, 0x7E), (0x2500, 0x257F)]
+        make_font(fonts_dir / "main.ttf", "Main Test", [(0x20, 0x7E)])
+        make_font(fonts_dir / "neon.ttf", "Monaspace Neon", box_range)
+        make_font(fonts_dir / "jb.ttf", "JetBrains Mono", box_range)
+        make_font(fonts_dir / "songti.ttf", "Songti SC", [(0x4E00, 0x9FFF)])
+        doc = self.root / "box.md"
+        doc.write_text("prose\n\n```\n┌──┐\n│hi│\n└──┘\n```\n", encoding="utf-8")
+        pdfmd._FONT_INDEX = pu.FontIndex(fonts_dir, use_system=False)
+        self.addCleanup(lambda: setattr(pdfmd, "_FONT_INDEX", None))
+        with mock.patch.object(fonts_choice, "font_missing", return_value=False):
+            pdfmd.reset_font_caches()
+            pdfmd._FONT_INDEX = pu.FontIndex(fonts_dir, use_system=False)
+            notes = []
+            with pdfmd.script_fallback([doc], [], [], [], "Main Test", "lualatex", None,
+                                       lambda *a: notes.append(a)) as (header, filter_file):
+                self.assertIsNotNone(header)
+                self.assertIsNotNone(filter_file)
+                tex = header.read_text(encoding="utf-8")
+                lua = filter_file.read_text(encoding="utf-8")
+            self.assertIn("Scale=0.899", tex)
+            self.assertIn("jb.ttf", tex)
+            self.assertIn(f"[{0x250C}]=", lua)
+            self.assertIn(f"[{0x2502}]=", lua)
+            self.assertTrue(any("box-drawing" in msg for _, msg in notes), notes)
+
+            # Own monofontoptions, no-auto monofont, non-Neon monofont, or Typst skips the override
+            for vars_in, no_auto_in, engine_in in (
+                (["monofontoptions=Scale=0.95"], None, "lualatex"),
+                ([], ["monofont"], "lualatex"),
+                (["monofont=JetBrains Mono"], None, "lualatex"),
+                ([], None, "typst"),
+            ):
+                with self.subTest(vars=vars_in, no_auto=no_auto_in, engine=engine_in):
+                    with pdfmd.script_fallback([doc], [], vars_in, [], "Main Test", engine_in, no_auto_in,
+                                               lambda *a: None) as (header, _):
+                        self.assertIsNone(header)
+
+            # Coexists with another missing-glyph code fallback (e.g. CJK inside the same code block)
+            both = self.root / "both.md"
+            both.write_text("prose\n\n```\n┌──┐\n│命│\n└──┘\n```\n", encoding="utf-8")
+            with pdfmd.script_fallback([both], [], [], [], "Main Test", "xelatex", None,
+                                       lambda *a: None) as (header, filter_file):
+                tex = header.read_text(encoding="utf-8")
+                lua = filter_file.read_text(encoding="utf-8")
+            self.assertIn("Scale=0.899", tex)
+            self.assertIn("songti.ttf", tex)
+            self.assertIn(f"[{0x250C}]=", lua)
+            self.assertIn(f"[{0x547D}]=", lua)
+
+        # Without JetBrains Mono installed, nothing is overridden
+        no_jb = self.root / "no-jb"
+        no_jb.mkdir()
+        make_font(no_jb / "main.ttf", "Main Test", [(0x20, 0x7E)])
+        make_font(no_jb / "neon.ttf", "Monaspace Neon", box_range)
+        with mock.patch.object(fonts_choice, "font_missing", lambda fam: fam != "Monaspace Neon"):
+            pdfmd.reset_font_caches()
+            pdfmd._FONT_INDEX = pu.FontIndex(no_jb, use_system=False)
+            with pdfmd.script_fallback([doc], [], [], [], "Main Test", "lualatex", None,
+                                       lambda *a: None) as (header, _):
+                self.assertIsNone(header)
+
 
 class Integration(unittest.TestCase):
     def test_a_document_with_its_own_script_setup_is_left_alone(self):

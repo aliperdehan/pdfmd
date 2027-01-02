@@ -32,6 +32,7 @@ class Choice:
     scripts: dict[str, int] = field(default_factory=dict)  # script -> characters of it set in this font
     styles: dict[str, Face] = field(default_factory=dict)
     lang: str | None = None  # a language tag for CJK runs (zh, ja, ko): the glyph shapes depend on it
+    scale: str | None = None  # explicit fontspec Scale= (None -> MatchLowercase)
 
     @property
     def script(self) -> str | None:
@@ -71,7 +72,7 @@ class Plan:
         remap: dict[str, str] = {}
         for key, choice in code.choices.items():
             for existing_key, existing in self.choices.items():
-                if existing.family == choice.family and existing.script == choice.script:
+                if existing.family == choice.family and existing.script == choice.script and existing.scale == choice.scale:
                     remap[key] = existing_key
                     break
             else:
@@ -82,6 +83,27 @@ class Plan:
         self.code_candidates = {code_point: [remap[key] for key in keys] for code_point, keys in code.candidates.items()}
         self.code_common = set(code.common)
         self.code_emoji = bool(code.emoji)
+
+    def override_code(self, code_points: set[int], family: str, index: FontIndex, scale: str) -> int:
+        """Take the code characters in ``code_points`` from ``family`` at ``scale`` (LaTeX only),
+        even when the monofont covers them (for example, JetBrains Mono's full-height box-drawing
+        glyphs beside Monaspace Neon). Returns how many distinct code points were reassigned."""
+        face = index.regular(family)
+        if face is None:
+            return 0
+        present = [code_point for code_point in sorted(code_points) if index.covers(family, code_point)]
+        if not present:
+            return 0
+        key = next((existing_key for existing_key, existing in self.choices.items()
+                    if existing.family == family and existing.scale == scale and existing.script in (None, "Zyyy")), None)
+        if key is None:
+            key = _key(len(self.choices))
+            self.choices[key] = Choice(key, family, face, {"Zyyy": len(present)},
+                                       index.styles(face) if face.managed else {}, scale=scale)
+        for code_point in present:
+            self.code_candidates[code_point] = [key]
+            self.code_common.discard(code_point)
+        return len(present)
 
     def describe(self) -> list[str]:
         """One line per font: what it was chosen for."""
@@ -278,7 +300,7 @@ def _font_line(choice: Choice) -> str:
     script = FONTSPEC_SCRIPTS.get(choice.script or "")
     if script:
         options.append(f"Script={script}")
-    options.append("Scale=MatchLowercase")  # the fallback's x-height follows the main font's
+    options.append(f"Scale={choice.scale or 'MatchLowercase'}")  # explicit scale or the main font's x-height
     face = choice.face
     if face.managed:
         directory = _tex_option_path(str(Path(face.path).parent)) + "/"
