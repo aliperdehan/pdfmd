@@ -150,6 +150,98 @@ class OpenedArchive(unittest.TestCase):
   openArchive(null); S.mdz = null; context.api.project = async () => S.project; await click("notes.md"); assert.deepEqual(opened, ["notes.md", "notes.md"], "a folder is as it was: its parts are read from the top"); assert.equal(sent.length, 2);
 });''')
 
+    def test_outside_link_asks_and_opens_read_only_tab(self):
+        self.run_js(r'''run(async () => {
+  const d = document.querySelector("#dialog"), toast = document.querySelector("#toast");
+  let modalOpen = false, dialogs = [], nextChoice = "", locked = null, scrolled = 0, editorText = "# Hi", syntax = "";
+  const collectText = node => typeof node === "string" ? node : (node.textContent || "") + (node.children || []).map(collectText).join(" ");
+  const findButtons = node => {
+    if (!node || typeof node === "string") return [];
+    let out = node.onclick ? [node] : [];
+    for (const c of node.children || []) out = out.concat(findButtons(c));
+    return out;
+  };
+  Object.defineProperty(d, "open", {get: () => modalOpen});
+  d.removeEventListener = () => {};
+  d.querySelector = () => ({focus() {}});
+  d.close = () => { modalOpen = false; d.children = []; d.on?.close?.(); };
+  d.showModal = () => {
+    modalOpen = true;
+    const btns = findButtons(d);
+    dialogs.push({text: collectText(d), buttons: btns.map(b => b.textContent)});
+    const pick = btns.find(b => b.textContent === (nextChoice || "Cancel"));
+    if (pick) pick.onclick(); else d.close();
+  };
+  let keptTabs = null, posted = [];
+  Object.assign(context.api, api, {
+    fileVersion: () => ({}),
+    linkFileUrl: id => "/api/link?id=" + encodeURIComponent(id),
+    keepTabs: async (open, front) => { keptTabs = {open, front}; },
+    linkMdz: async (from, to) => {
+      if (to === "../Notes.md#heading") return {path: null, why: to + " leads out of report.mdz, and is not followed", target: "/vault/Notes.md", allowed: posted.includes("/vault/Notes.md")};
+      if (to === "../photo.png") return {path: null, why: to + " leads out of report.mdz, and is not followed", target: "/vault/photo.png", allowed: false};
+      if (to === "../Missing.md") return {path: null, why: to + " leads out of report.mdz, and is not followed", target: "/vault/Missing.md", allowed: false};
+      if (to === "../Swapped.md") return {path: null, why: to + " leads out of report.mdz, and is not followed", target: "/vault/Old.md", allowed: false};
+      if (to === "../run.sh") return {path: null, why: "run.sh cannot be opened from outside report.mdz: only Markdown, plain text, pictures and PDFs are opened"};
+      return {path: null, why: "Not in report.mdz: " + to};
+    },
+    openLinkMdz: async (from, to, target) => {
+      posted.push(target);
+      if (target === "/vault/Missing.md") throw refusal(404, "no_file", "Missing.md is not there");
+      if (target === "/vault/Old.md") throw refusal(409, "target_changed", "../Swapped.md now points to another file: look at it again");
+      if (target === "/vault/photo.png") return {kind: "image", name: "photo.png", target, place: "", id: "tok1", readOnly: true};
+      return {kind: "markdown", name: "Notes.md", target, place: "heading", text: "# Top\n\n## Heading\n\nHi\n", readOnly: true};
+    },
+  });
+  S.settings = {}; S.project = {name: "report", tree: [{name: "index.md", kind: "markdown"}], main: "index.md"};
+  S.tabs = ["index.md"]; S.cur = "index.md"; S.files["index.md"] = {text: "# Hi", saved: "# Hi", original: "# Hi"};
+  S.editor = {
+    getText: () => editorText, size: () => editorText.length, lineCount: () => 4, selectedSize: () => 0,
+    selection: () => ({from: 0, to: 0}), setText(t) { editorText = t; }, setReadOnly(on) { locked = on; },
+    forgetDocument() {}, setSelection() {}, focus() {}, scrollTo(line) { scrolled = line; }, setSyntax(_t, s) { syntax = s; },
+  };
+  const click = href => followLink({target: {closest: () => ({getAttribute: () => href})}, button: 0, preventDefault() {}});
+
+  there = state({protected: true, why: "not-saved-here"}); openArchive({...there});
+  // Cancel opens nothing and never calls POST /api/link
+  nextChoice = "Cancel"; await click("../Notes.md#heading");
+  assert.equal(dialogs.length, 1); assert.deepEqual(dialogs[0].buttons, ["Cancel", "Open Anyway"]);
+  assert.match(dialogs[0].text, /\/vault\/Notes\.md/); assert.deepEqual(posted, []); assert.equal(S.cur, "index.md");
+
+  // Open Anyway opens the outside Markdown file read-only and jumps to #heading
+  nextChoice = "Open Anyway"; await click("../Notes.md#heading");
+  assert.deepEqual(posted, ["/vault/Notes.md"]);
+  assert.equal(S.cur, "/outside:/vault/Notes.md"); assert.equal(S.files[S.cur].outside, true);
+  assert.equal(locked, true); assert.equal(scrolled, 3); assert.equal(window.appDirty(), false);
+  renderNotice(); assert.match(document.querySelector("#outsideNotice").children[0].textContent, /\/vault\/Notes\.md/);
+  // Enabling editing on the .mdz keeps the outside tab read-only
+  there.protected = false; openArchive({...there}); assert.equal(locked, true);
+  // Links from inside an outside file are not followed
+  await click("../other.md"); assert.match(toast.textContent, /outside the \.mdz/);
+  // Disallowed file (.sh) refuses with a toast and asks no question
+  await openFile("index.md"); assert.equal(locked, false, "editable archive tab is unlocked");
+  const beforeDialogs = dialogs.length; await click("../run.sh");
+  assert.equal(dialogs.length, beforeDialogs); assert.match(toast.textContent, /only Markdown, plain text, pictures and PDFs/);
+  // Missing file shows the exact same question, and reports missing only after Open Anyway
+  nextChoice = "Open Anyway"; await click("../Missing.md");
+  assert.equal(dialogs.length, beforeDialogs + 1); assert.match(dialogs[dialogs.length - 1].text, /\/vault\/Missing\.md/);
+  assert.match(toast.textContent, /not there/); assert.equal(S.cur, "index.md");
+  // Target changed between question and yes: refused with toast, nothing opened
+  nextChoice = "Open Anyway"; await click("../Swapped.md");
+  assert.match(toast.textContent, /another file/); assert.equal(S.cur, "index.md");
+  // Picture opens in read-only viewer tab with /api/link?id=TOKEN
+  nextChoice = "Open Anyway"; await click("../photo.png");
+  assert.equal(S.cur, "/outside:/vault/photo.png"); assert.equal(S.files[S.cur].view, "image");
+  assert.equal(S.files[S.cur].outsideUrl, "/api/link?id=tok1");
+  // Second click on already-allowed target skips the dialog
+  await openFile("index.md"); const beforeSecond = dialogs.length; await click("../Notes.md#heading");
+  assert.equal(dialogs.length, beforeSecond, "already allowed during this opening");
+  assert.equal(S.cur, "/outside:/vault/Notes.md"); assert.equal(locked, true, "outside tab stays read-only");
+  // Outside tabs are excluded from appCheckpoint and never dirty
+  const cp = window.appCheckpoint(); assert.deepEqual(cp.tabs.map(t => t[0]), ["index.md"]);
+  assert.equal(window.appDirty(), false);
+});''')
+
     def test_the_window_says_why_no_file_is_open_and_offers_the_texts(self):
         self.run_js(r'''run(async () => {
   const tree = [{name: "a.md", kind: "markdown"}, {name: "b.md", kind: "markdown"}], why = document.querySelector("#mainWhy"), box = document.querySelector("#projectTie");

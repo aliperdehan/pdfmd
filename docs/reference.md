@@ -6853,9 +6853,14 @@ this request over HTTP, because it writes outside the project. `DELETE /api/unsa
   why and `mainCandidates` are its Markdown files. `PUT /api/project {"main": NAME}` chooses another Markdown file, and the next save writes it as
   `entryPoint`. A save that would leave the archive without a first file answers 409 `first` with the `candidates`: send `{"main": NAME}`.
 - `GET /api/link?from=NAME&to=LINK` says where a link of the text NAME leads, by MDZip's rule: `{path, place}`, or `{path: null, why}` for one that
-  leads out of the archive or names no file of it. The pictures of `POST /api/render` go by the same rule: one that is not there stays empty,
-  and no file of the same name elsewhere takes its place. In an archive that pdfmd wrote, what a part of a document names counts from
-  the document's folder as well, as in its build.
+  leads out of the archive or names no file of it. When a link leads out of an archive that is still where it was opened to an ordinary file of a
+  viewable kind (Markdown, plain text, picture or PDF; not a folder or another `.mdz`), the answer also carries `target` (the full path relative to
+  the archive's own folder, with symbolic links followed) and `allowed` (whether the person already said Open Anyway during this opening).
+  `POST /api/link {"from": NAME, "to": LINK, "target": TARGET}` (allowed while protected too) re-resolves the link on the server, refuses if the
+  target changed (409 `target_changed`), is missing (404 `no_file`) or is not a viewable kind (415 `unsupported_type`), and returns read-only text or
+  a session `id` streamed by `GET /api/link?id=TOKEN`. Allowances last only while this `.mdz` is open and are never stored; the file is never
+  written, run or included in saves, and pictures (`POST /api/render`), includes and builds stay confined to the archive even after a yes. In an
+  archive that pdfmd wrote, what a part of a document names counts from the document's folder as well, as in its build.
 - `changed` is what is not in the archive yet: `""`, `"results"` (only what builds left, by their records) or `"text"`. `DELETE /api/mdz` closes it, saves mere
   results by itself and refuses, unless `{"discard": true}`, to lose text (409 `changed`) or the folder of an archive that was moved or
   deleted meanwhile (409 `gone`), which may be the last copy. In a protected archive any change is `"text"`: another program made it.

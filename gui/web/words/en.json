@@ -1615,5 +1615,13 @@
     "newer": "Version {{version}} is out",
     "tip": "Opens its page on GitHub. Nothing is installed by itself.",
     "hide": "Don’t show this version again"
+  },
+  "mdzLink": {
+    "title": "This link leads out of {{file}}",
+    "body": "Opening it shows this file in a tab to read only. Nothing is changed, run, or saved with {{file}}.",
+    "open": "Open Anyway",
+    "banner": "Read only — opened from outside {{file}}: {{path}}",
+    "readOnly": "This file is from outside the .mdz and is open to read only.",
+    "fromOutside": "Links inside a file opened from outside the .mdz are not followed."
   }
 }

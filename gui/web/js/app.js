@@ -29,6 +29,9 @@
   const flag = k => setting(k) === "1";
   const num = k => +setting(k);
   const file = () => S.files[S.cur];
+  const outsideTab = () => !!file()?.outside;
+  const outsideKey = target => "/outside:" + target;
+  const refuseOutside = () => { if (outsideTab()) { toast(S.words.mdzLink.readOnly); return true; } return false; };
   // An open file. While it is typed in its text stays in the editor (`ahead`) and is taken out, as one string, when somebody asks for it: with a big file that is too slow for every key.
   const opened = f => { let text = f.text; return Object.defineProperty({ ...f, ahead: false }, "text", { enumerable: true, get() { if (this.ahead) this.text = S.editor.getText(); return text; }, set(t) { text = t; this.ahead = false; } }); };
   const isDirty = f => f.ahead && S.editor.size() !== f.saved.length || f.text !== f.saved;
@@ -95,9 +98,9 @@
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
     S.editor.onScroll(() => S.together?.textScrolled());
-    setIndent(); sizeText(); spaceText(); setPairs(); S.editor.setReadOnly?.(!!S.mdz?.readOnly());
+    setIndent(); sizeText(); spaceText(); setPairs(); S.editor.setReadOnly?.(!!S.mdz?.readOnly() || outsideTab());
     if (!S.find) S.find = AppFindBar($("#find"), {
-      editor: () => S.editor, ticksHost: () => $("#editor"), readable: () => !!file() && !file().view, locked: () => !!S.mdz?.refuse(),
+      editor: () => S.editor, ticksHost: () => $("#editor"), readable: () => !!file() && !file().view, locked: () => !!S.mdz?.refuse() || refuseOutside(),
       num, label: keyLabel, words: () => S.words?.find || {},
       live: {
         sheets: () => {
@@ -120,7 +123,8 @@
   }
   // The syntax of a file: the table's `extensions` decide (a file no syntax claims is Markdown); the engine is the editor component's (syntax/engine.js).
   function applySyntax(path) {
-    if (S.syntaxes && window.AppSyntax) S.editor.setSyntax(S.syntaxes, window.AppSyntax.syntaxFor(S.syntaxes, path || "x.md"));
+    const named = S.files[path]?.outsideName || path;
+    if (S.syntaxes && window.AppSyntax) S.editor.setSyntax(S.syntaxes, window.AppSyntax.syntaxFor(S.syntaxes, named || "x.md"));
   }
   // The text of an open file in the editor. A text the editor does not know yet starts without colours, so the syntax goes with it every time.
   function showText(path) { S.editor.setText(S.files[path].text, path); applySyntax(path); }
@@ -147,7 +151,7 @@
 
   // ---------- tabs and files --------------------------------------------------------------------------------------------------
   // What a file is, by the project's own listing (the core says it by extension), else by its name.
-  const kindOf = path => (S.project.tree.find(n => n.name === path) || {}).kind || (/\.(png|jpe?g|gif|svg|webp)$/i.test(path) ? "image" : /\.pdf$/i.test(path) ? "pdf" : "text");
+  const kindOf = path => S.files[path]?.outsideKind || (S.project.tree.find(n => n.name === path) || {}).kind || (/\.(png|jpe?g|gif|svg|webp)$/i.test(path) ? "image" : /\.pdf$/i.test(path) ? "pdf" : "text");
   // A picture or a PDF is shown, not edited: the viewer takes the editor's place (the editor keeps the text of the tab it was on).
   async function showViewer(path, kind) {
     const v = $("#viewer"), editor = $("#editor");
@@ -159,18 +163,19 @@
     if (kind === "foreign") { await showForeign(path, v); return; }
     if (kind === "word") { wordActions().show(v, path); return; }
     if (kind === "binary" || kind === "external") { showBinary(path, v); return; }
-    const url = await api.rawUrl(path);
+    const f = S.files[path], url = f?.outside ? f.outsideUrl : await api.rawUrl(path);
     if (path !== S.cur) return;                  // another tab was chosen meanwhile
-    if (url && kind === "pdf" && !S.files[path].plain) { const pdf = S.files[path].pdf || openPdf(path, url); v.append(pdf.box); pdf.shown(); return; }
+    if (url && kind === "pdf" && !f.plain) { const pdf = f.pdf || openPdf(path, url); v.append(pdf.box); pdf.shown(); return; }
     if (!url) v.append(el("div", { className: "dim" }, "This file is shown only in the app with a project folder (the demo has no " + (kind === "pdf" ? "PDF" : "picture") + ")."));
-    else v.append(kind === "image" ? el("img", { src: url, alt: path }) : el("iframe", { src: url, title: path }));
+    else v.append(kind === "image" ? el("img", { src: url, alt: f?.outside ? f.outsideName : path }) : el("iframe", { src: url, title: f?.outside ? f.outsideName : path }));
   }
   // The page's own viewer (js/pdfview.js), kept with its tab: its marks can be undone as long as the tab is open. Not enumerable: a checkpoint is JSON.
   function openPdf(path, url) {
     const f = S.files[path], again = plain => { f.pdf?.close(); f.pdf = null; f.plain = plain; if (S.cur === path) showViewer(path, "pdf"); };
-    Object.defineProperty(f, "pdf", { configurable: true, enumerable: false, writable: true, value: AppPdf.open({ path, api, setting, toast, pickerWords: S.words, words: S.words.front, openText: p => window.appOpen(p), store: api.store,
+    const pdfApi = f.outside ? { ...api, pdfState: async () => null } : api;
+    Object.defineProperty(f, "pdf", { configurable: true, enumerable: false, writable: true, value: AppPdf.open({ path: f.outside ? f.outsideName : path, api: pdfApi, setting, toast, pickerWords: S.words, words: S.words.front, openText: p => window.appOpen(p), store: api.store,
       bytes: async () => { const r = await fetch(url, { credentials: "same-origin", cache: "no-store" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "the server answered " + r.status); return new Uint8Array(await r.arrayBuffer()); },
-      changed: () => { if (f.pdf?.dirty()) changedHere(); if (S.files[path] === f) renderTabs(); }, locked: () => !!S.mdz?.readOnly(), openCopy: p => openFile(p).catch(e => toast(e.message)), reopen: () => again(false), plain: () => again(true) }) });
+      changed: () => { if (f.pdf?.dirty()) changedHere(); if (S.files[path] === f) renderTabs(); }, locked: () => !!S.mdz?.readOnly() || !!f.outside, openCopy: p => openFile(p).catch(e => toast(e.message)), reopen: () => again(false), plain: () => again(true) }) });
     return f.pdf;
   }
   const pdfHere = () => file()?.pdf || null, unsavedMarks = p => !!S.files[p]?.pdf?.dirty();
@@ -223,7 +228,7 @@
       if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
       S.files[path] = S.files[path] || { view: kind, text: "", saved: "", sel: 0, original: "", ...(kind === "foreign" ? { encoding: likely || "iso-8859-1" } : {}) };
       if (!S.tabs.includes(path)) S.tabs.push(path);
-      S.cur = path; S.find?.shown(); showCounts(); await showViewer(path, kind); renderTabs(); renderSide(); refreshAll(); if (kind !== "convert") listAnew(path);
+      S.cur = path; S.find?.shown(); showCounts(); await showViewer(path, kind); renderTabs(); renderSide(); refreshAll(); if (kind !== "convert" && !S.files[path].outside) listAnew(path);
       return;
     }
     await showViewer(null);          // after the read: a file that is refused leaves the window as it was
@@ -231,11 +236,12 @@
     if (!S.tabs.includes(path)) S.tabs.push(path);
     S.cur = path;
     showText(path);
+    S.editor.setReadOnly?.(!!S.mdz?.readOnly() || !!S.files[path]?.outside);
     S.editor.setSelection(S.files[path].sel || 0);
     if (line) S.editor.scrollTo(line);
     S.find?.shown();
     renderTabs(); renderSide(); refreshAll(); S.editor.focus();
-    learnWhole(path).then(findPdf); listAnew(path);
+    if (!S.files[path]?.outside) { learnWhole(path).then(findPdf); listAnew(path); }
   }
   async function newFile() {      // a new empty file as a new tab of the project (the native command T)
     if (S.mdz?.refuse()) return;
@@ -281,16 +287,18 @@
   async function closeTab(path, told = false) {
     const f = S.files[path];
     if (f?.closing) return;
-    if (f && !f.view) {
+    if (f && !f.view && !f.outside) {
       f.closing = true;
       try { if (!await mayClose(path, f, told)) return; } finally { f.closing = false; }
       if (S.files[path] !== f) return;            // the server was replaced meanwhile: the tab holds another copy, which was not asked about
       S.left[path] = path === S.cur ? S.editor.selection().from : f.sel;
     }
     if (f?.pdf) {
-      f.closing = true;
-      try { if (!await f.pdf.save() && !confirm(path + " has marks that are not saved. Close it anyway?")) return; } finally { f.closing = false; }
-      if (S.files[path] !== f) return;
+      if (!f.outside) {
+        f.closing = true;
+        try { if (!await f.pdf.save() && !confirm(path + " has marks that are not saved. Close it anyway?")) return; } finally { f.closing = false; }
+        if (S.files[path] !== f) return;
+      }
       f.pdf.close();
     }
     if (f?.view === "convert") f.panel.dispose();
@@ -381,7 +389,9 @@
     box.style.setProperty("--least", `calc(${least} * .85ch + 22px)`);          // .85: most letters are narrower than the figure that `ch` measures
     for (const p of S.tabs) {
       const f = S.files[p], on = p === S.cur;
-      const tab = el("div", { className: "tab" + (on ? " on" : "") + (least > 0 && p.length > least ? " long" : ""), title: f.view === "convert" ? titleOf("file.convert") : f.lost ? p + LOST[f.lost] : waits(p) ? "You and another program changed the same lines of " + p : p }, el("span", { className: "name" }, f.view === "convert" ? titleOf("file.convert") : p), waits(p) ? el("span", { className: "dot waits" }, "!") : (f.view ? unsavedMarks(p) : isDirty(f)) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", title: "Close" }, icon("close")));
+      const label = f.outside ? f.outsideName : f.view === "convert" ? titleOf("file.convert") : p;
+      const tip = f.outside ? f.outsidePath : f.view === "convert" ? titleOf("file.convert") : f.lost ? p + LOST[f.lost] : waits(p) ? "You and another program changed the same lines of " + p : p;
+      const tab = el("div", { className: "tab" + (on ? " on" : "") + (least > 0 && label.length > least ? " long" : ""), title: tip }, el("span", { className: "name" }, label), f.outside ? "" : waits(p) ? el("span", { className: "dot waits" }, "!") : (f.view ? unsavedMarks(p) : isDirty(f)) ? el("span", { className: "dot" }, "●") : "", el("span", { className: "x", title: "Close" }, icon("close")));
       tab.dataset.path = p; tab.addEventListener("click", e => { if (e.target.closest(".x")) closeTab(p); else if (!on) openFile(p); });
       box.append(tab);
     }
@@ -433,8 +443,10 @@
   // The folder opens with the tabs it had (`reopenTabs`). The server remembers them, as a window's own store belongs to an address that is another one each time.
   function keepTabs() {
     if (S.single || S.tabsKept === undefined) return;                              // not before the last ones are back
-    const now = JSON.stringify([S.tabs, S.cur]); if (now === S.tabsKept) return;
-    S.tabsKept = now; api.keepTabs(S.tabs.filter(p => p !== convertTab), S.cur === convertTab ? S.tabs.find(p => p !== convertTab) || null : S.cur).catch(() => {});       // an older server has no place for them
+    const kept = S.tabs.filter(p => p !== convertTab && !S.files[p]?.outside);
+    const front = kept.includes(S.cur) ? S.cur : kept[0] || null;
+    const now = JSON.stringify([kept, front]); if (now === S.tabsKept) return;
+    S.tabsKept = now; api.keepTabs(kept, front).catch(() => {});       // an older server has no place for them
   }
   async function openLast() {
     const last = flag("reopenTabs") ? await api.lastTabs().catch(() => null) : null;
@@ -485,15 +497,15 @@
   // ---------- an opened .mdz: js/mdz.js says what the line is and when the file is written; every text and mark goes into its folder first ----------
   function openArchive(state) {
     S.mdz = state ? AppMdz.start({ state, api, ask, toast, draw: showArchive,
-      saveTexts: async () => { const f = file(); if (f && !f.view && !await saveText(S.cur, f)) return false; await saveAll(); await saveMarks(); return !anyDirty() && !S.tabs.some(p => S.files[p]?.lost || unsavedMarks(p)); },
+      saveTexts: async () => { const f = file(); if (f && !f.view && !f.outside && !await saveText(S.cur, f)) return false; await saveAll(); await saveMarks(); return !anyDirty() && !S.tabs.some(p => !S.files[p]?.outside && (S.files[p]?.lost || unsavedMarks(p))); },
       files: (list, means) => el("div", {}, means + " Allow it only when you trust who sent the file.",
         el("div", { className: "codeFiles" }, list.map(f => el("details", {}, el("summary", {}, (f.kind === "latex" ? "LaTeX in " : "") + f.path), el("pre", {}, f.preview))))),
       allowed: async what => {
-        S.editor.setReadOnly?.(S.mdz.readOnly());
+        S.editor.setReadOnly?.(S.mdz.readOnly() || outsideTab());
         if (what !== "editing") { S.project = await api.project().catch(() => S.project); renderSide(); }          // files that a program runs by itself are in the folder only now; or the save named another first file
         refreshAll(); S.editor.focus?.();
       } }) : null;
-    S.editor?.setReadOnly?.(!!S.mdz?.readOnly()); showArchive();
+    S.editor?.setReadOnly?.(!!S.mdz?.readOnly() || outsideTab()); showArchive();
   }
   function showArchive() {
     if (!S.mdz) return;
@@ -571,7 +583,7 @@
     if (S.editor.composing?.()) { saveSoon(); return; }                // a character is being composed: the text is not ready
     let wrote = false, failed = false;
     for (const p of [...S.tabs]) {
-      const f = S.files[p]; if (!f || f.view) continue;
+      const f = S.files[p]; if (!f || f.view || f.outside) continue;
       const text = p === S.cur ? S.editor.getText() : f.text;
       if (text === f.saved) { delete f.unsaved; continue; }
       if (f.conflict || f.lost || outsideOf(p).both) continue;
@@ -634,9 +646,9 @@
     counting("selectTimer", size, () => S.editor.selectedTexts(), n => { S.chosen = n; showCounts(); });
   }
   // How the lines of the file end. A choice in its menu is saved at once: the text in the editor has no line ends of its own.
-  const ENDS = { lf: "LF (macOS, Linux)", crlf: "CRLF (Windows)" }, endsHere = () => (S.cur && !file()?.view && api.lineEnds ? api.lineEnds(S.cur) : []);
+  const ENDS = { lf: "LF (macOS, Linux)", crlf: "CRLF (Windows)" }, endsHere = () => (S.cur && !file()?.view && !file()?.outside && api.lineEnds ? api.lineEnds(S.cur) : []);
   function showEnds() { const ends = endsHere(); $("#stEnds").textContent = ends.map(e => e.toUpperCase()).join(" + "); $("#stEnds").hidden = !ends.length; showEncoding(); }
-  const ENCODINGS = { "utf-8": "UTF-8", "utf-8-sig": "UTF-8 with BOM" }, encodingHere = () => (S.cur && !file()?.view && api.encodingOf ? api.encodingOf(S.cur) : "");
+  const ENCODINGS = { "utf-8": "UTF-8", "utf-8-sig": "UTF-8 with BOM" }, encodingHere = () => (S.cur && !file()?.view && !file()?.outside && api.encodingOf ? api.encodingOf(S.cur) : "");
   function showEncoding() { const e = encodingHere(); $("#stEncoding").textContent = ENCODINGS[e] || e; $("#stEncoding").hidden = !e; }
   function encodingMenu(e) {
     const here = encodingHere(); if (S.mdz?.refuse()) return;
@@ -718,13 +730,13 @@
     const late = () => S.cur !== path || turn < drawn;      // another file is in front meanwhile, or a newer text of this one was quicker
     S.liveStatus = "rendering"; S.find?.liveRendering?.();
     let html;
-    try { html = await api.renderLive(path, text, unchanged, force); } catch (e) { if (!late()) { $("#liveWait").hidden = true; S.liveStatus = "failed"; banner("The live view could not render: " + e.message + " (it shows the last render)"); S.find?.liveFailed?.(); } return; }
+    try { html = await api.renderLive(f.outside ? "" : path, text, unchanged, force, !!f.outside); } catch (e) { if (!late()) { $("#liveWait").hidden = true; S.liveStatus = "failed"; banner("The live view could not render: " + e.message + " (it shows the last render)"); S.find?.liveFailed?.(); } return; }
     if (late()) return;
     drawn = turn; $("#liveWait").hidden = true;
     const live = $("#live"), top = $("#liveView").scrollTop;
     const another = S.renderedFor !== path;
     const made = harmless(html); placeTitle(made.content, text, path); webPictures(made.content);
-    window.outsidePictures?.(made.content, text, path);
+    if (!f.outside) window.outsidePictures?.(made.content, text, path);
     if (S.channel) html = made.innerHTML;
     live.replaceChildren(made.content); webStrip(); $("#liveView").scrollTop = top; liveBlocks = null;
     const st = api.lastRender || {}, says = (st.warnings || []).map(w => w.replace(/^(WARN|NOTE)\s+/, ""));
@@ -734,6 +746,7 @@
     S.renderedFor = S.cur; S.lastHtml = html;
     if (S.channel) S.channel.postMessage({ html });
     if (S.liveStatus === "stopped") S.find?.liveFailed?.(); else S.find?.liveRendered?.();
+    if (S.pendingJump?.path === path) { const id = S.pendingJump.id; S.pendingJump = null; jumpToId(id); }
     mirror(S.editor.selection());
     if (another) S.together?.followText();              // while one types the view stays where it is
   }
@@ -822,17 +835,76 @@
   });
 
   // A link in the live view: a place on this page is scrolled to, a file of the project opens in its tab, a web address in another tab. Left alone, a browser would leave Colophon.
+  function jumpToId(id) {
+    const n = id && document.getElementById(id);
+    if (n && $("#live").contains(n)) {
+      n.scrollIntoView();
+      const r = blockLines(n);
+      if (r && S.editor?.scrollTo) S.editor.scrollTo(r[0]);
+    } else if (id) toast("Nothing here is called " + id);
+  }
+  function headingLine(text, id) {
+    const want = id.toLowerCase();
+    for (const h of AppOutline.headings(text)) {
+      const explicit = /\{[^{}]*#([^\s{}]+)/.exec(h.title);
+      if (explicit && explicit[1].toLowerCase() === want) return h.line;
+      const slug = h.title.replace(/\s*\{[^{}]*\}\s*$/, "").toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").trim().replace(/\s+/g, "-");
+      if (slug === want) return h.line;
+    }
+    return 0;
+  }
+  async function openOutside(r) {
+    const key = outsideKey(r.target), isView = r.kind === "image" || r.kind === "pdf", text = asText(r.text || "");
+    const was = S.files[key];
+    if (was?.pdf) was.pdf.close();
+    S.files[key] = isView
+      ? { outside: true, outsidePath: r.target, outsideName: r.name, outsideKind: r.kind, outsideUrl: r.id ? api.linkFileUrl(r.id) : null, view: r.kind, text: "", saved: "", original: "", sel: 0 }
+      : opened({ outside: true, outsidePath: r.target, outsideName: r.name, outsideKind: r.kind, outsideUrl: null, text, saved: text, original: text, sel: 0 });
+    const place = decoded(r.place || "");
+    const line = !isView && place ? headingLine(text, place) : 0;
+    S.pendingJump = !isView && r.kind === "markdown" && place ? { path: key, id: place } : null;
+    await openFile(key, line || undefined);
+    if (place && S.renderedFor === key) { S.pendingJump = null; jumpToId(place); }
+  }
+  async function followOutsideMdz(from, href, to) {
+    const w = S.words.mdzLink;
+    if (!to.allowed) {
+      const said = await ask(fill(w.title, { file: S.mdz.file() }), [fill(w.body, { file: S.mdz.file() }), el("pre", { className: "cmd" }, to.target)], [["open", w.open]], true);
+      if (said !== "open") return;
+    }
+    try {
+      const r = await api.openLinkMdz(from, href, to.target);
+      await openOutside(r);
+    } catch (err) {
+      toast(err.message || ("Could not open " + href), 5000);
+    }
+  }
   async function followLink(e) {
     const a = e.target.closest && e.target.closest("#live a[href]"); if (!a || e.defaultPrevented || e.button) return;
     const href = a.getAttribute("href");
     if (/^(https?:|\/\/)/i.test(href)) { a.target = "_blank"; a.rel = "noopener"; return; }          // the browser's own way, in a tab beside this one (the Mac app hands it to the browser)
     if (/^mailto:/i.test(href)) return;
     e.preventDefault();
-    const jump = id => { const n = id && document.getElementById(id); if (n && $("#live").contains(n)) n.scrollIntoView(); else if (id) toast("Nothing here is called " + id); };
-    if (href.startsWith("#")) { jump(decoded(href.slice(1))); return; }
+    if (href.startsWith("#")) { jumpToId(decoded(href.slice(1))); return; }
     if (/^[a-z][a-z0-9+.-]*:/i.test(href)) { toast("This kind of link is not opened: " + href.split(":")[0] + ":"); return; }
     if (S.mdz) {                                                       // MDZip has a rule of its own, and the server knows it
-      try { const to = await api.linkMdz(S.cur, href); if (!to.path) toast(to.why); else if (to.path === S.cur) jump(decoded(to.place)); else await (S.editor.openFile || openFile)(to.path); } catch (err) { toast("Could not open " + href + ": " + err.message); }
+      if (outsideTab()) { toast(S.words.mdzLink.fromOutside); return; }
+      try {
+        const to = await api.linkMdz(S.cur, href);
+        if (to.path) {
+          if (to.path === S.cur) jumpToId(decoded(to.place));
+          else {
+            const place = decoded(to.place || "");
+            S.pendingJump = place ? { path: to.path, id: place } : null;
+            await (S.editor.openFile || openFile)(to.path);
+            if (place && S.renderedFor === to.path) { S.pendingJump = null; jumpToId(place); }
+          }
+        } else if (to.target) {
+          await followOutsideMdz(S.cur, href, to);
+        } else {
+          toast(to.why);
+        }
+      } catch (err) { toast("Could not open " + href + ": " + err.message); }
       return;
     }
     // beside this file first, then from the top of the folder: pandoc reads the parts of a document from there
@@ -842,7 +914,7 @@
     try {
       if (!find()) S.project = await api.project();                    // another program may have made it since
       const to = find() || (S.project.treeTruncated != null ? places[1] : null);        // a list that was cut short proves nothing
-      if (!to) toast("Not in this folder: " + places[1].path); else if (to.path === S.cur) jump(to.place); else await (S.editor.openFile || openFile)(to.path);
+      if (!to) toast("Not in this folder: " + places[1].path); else if (to.path === S.cur) jumpToId(to.place); else await (S.editor.openFile || openFile)(to.path);
     } catch (err) { toast("Could not open " + places[1].path + ": " + err.message); }
   }
   const decoded = s => { try { return decodeURIComponent(s); } catch { return s; } };
@@ -894,7 +966,7 @@
     S.editor.replaceRange(sel.from, sel.to, put, sel.from + put.length - (tex.endsWith("{}") && !put.endsWith("$") ? 1 : tex.endsWith("{}") ? 2 : 0));
   }
   function symbolsPicker(anchor) {
-    if (!S.cur || file().view) return;
+    if (!S.cur || file().view || file().outside) return;
     closePops();
     const box = el("div", { className: "popover" });
     const mode = el("div", { className: "seg", style: "margin:2px 2px 4px" });
@@ -1020,7 +1092,7 @@
     buildHint();
   }
   const viewingFile = () => !!file()?.view;
-  const buildTarget = whole => viewingFile() ? null : S.single ? (isDocument(S.cur) ? S.cur : null) : ((whole || !isDocument(S.cur)) && ((S.files[S.cur] || {}).whole || S.project.main)) || (isDocument(S.cur) ? S.cur : null);
+  const buildTarget = whole => viewingFile() || outsideTab() ? null : S.single ? (isDocument(S.cur) ? S.cur : null) : ((whole || !isDocument(S.cur)) && ((S.files[S.cur] || {}).whole || S.project.main)) || (isDocument(S.cur) ? S.cur : null);
   function buildHint() {
     const away = hiddenCommands(); $("#buildBtn").hidden = away.includes("file.build"); $("#buildMore").hidden = away.includes("file.export");
     renderHint();
@@ -1125,8 +1197,8 @@
       fileTree(panel);
       if (treeNote(S.project)) panel.append(el("div", { className: "dim small", style: "padding:6px 12px" }, treeNote(S.project)));
       if (file()?.view === "convert") return;
-      const outline = S.cur ? await api.outline(S.cur).catch(() => []) : [];      // a file that is gone has none
-      const live = S.cur ? headings(file().text) : outline;
+      const outline = S.cur && !file()?.outside ? await api.outline(S.cur).catch(() => []) : [];      // a file that is gone has none
+      const live = S.cur ? (file()?.outside ? (file().outsideKind === "markdown" ? headings(file().text) : []) : headings(file().text)) : outline;
       if (S.cur) panel.append(el("h3", {}, "Outline"));
       if (S.cur && !live.length) panel.append(el("div", { className: "row dim" }, "no headings"));
       for (const h of live) panel.append(row(h.title, "", false, () => S.editor.scrollTo(h.line), "", (h.level - 1) * 12));
@@ -1204,7 +1276,7 @@
     return AppConvert.panel({
       beside, foldAfter: () => num("pdfFoldAfter"), cropPixels: () => num("pdfCropPixels"),
       api, words, alone: S.alone, tree: () => S.project.tree, syntaxes: S.syntaxes, formats: S.exports, limit: () => num("convertMost"), cards: () => setting("convertLayout") === "cards",
-      text: p => S.files[p] && !S.files[p].view ? S.files[p].text : null,
+      text: p => S.files[p] && !S.files[p].view && !S.files[p].outside ? S.files[p].text : null,
       open: p => opensFiles() && AppConvert.binary(p) ? openInItsApp(p) : window.appOpen(p),
       unsaved,
       async refresh() { S.project = await api.project().catch(() => S.project); renderSide(); },
@@ -1227,7 +1299,7 @@
     await openFile(convertTab);
     if (input) await panel.takeDrop(input);
     else if (ids) await panel.acceptOutside(ids);
-    else panel.choose(path, S.project.tree);
+    else panel.choose(S.files[path]?.outside ? "" : path, S.project.tree);
   }
   function rowMenu(e, n) {
     e.preventDefault(); e.stopPropagation();
@@ -1380,13 +1452,13 @@
   function startHistory() {
     const behind = ["#topbar", "#sidebar", "#splitSide", "#work", "#status", "#find", "#leaveFocus"];
     const through = run => { behind.forEach(s => ($(s).inert = false)); try { run(); } finally { if (view.isOpen()) behind.forEach(s => ($(s).inert = true)); } };      // an editor that takes no focus keeps no Undo
-    const view = AppHistory.start({ box: $("#history"), api, words: () => S.words.history, path: () => (file() && !file().view ? S.cur : null), now: () => S.editor.getText(), locked: () => !!S.mdz?.readOnly(),
+    const view = AppHistory.start({ box: $("#history"), api, words: () => S.words.history, path: () => (file() && !file().view && !file().outside ? S.cur : null), now: () => S.editor.getText(), locked: () => !!S.mdz?.readOnly() || outsideTab(),
       apply: edits => through(() => S.editor.change(edits)), undo: was => through(() => undoTo(was)), headings: AppOutline.headings, menu: showAt, toast, note: historyNote,
       left: () => { behind.forEach(s => ($(s).inert = false)); document.body.classList.remove("in-history"); S.editor.focus(); },
       copy: async text => { const [, stem, end] = /^(.*?)(\.[^./]*)?$/.exec(S.cur); let n = 2; while (S.project.tree.some(t => t.name === stem + "-" + n + (end || ""))) n++;
         const name = stem + "-" + n + (end || ""); await api.createFile(name, text); S.project = await api.project(); await openFile(name); } });
     S.history = { ...view, open: () => {
-      if (view.isOpen()) return view.close(); if (!file() || file().view) { toast(S.words.history.noText); return; }
+      if (view.isOpen()) return view.close(); if (!file() || file().view || file().outside) { toast(file()?.outside ? S.words.mdzLink.readOnly : S.words.history.noText); return; }
       if (S.project.unsaved) { toast(S.words.history.unsaved, 5000); return; }
       if (S.find?.isOpen()) S.find.close(); historyNote(null); behind.forEach(s => ($(s).inert = true)); document.body.classList.add("in-history"); return view.open(); } };
   }
@@ -1410,7 +1482,7 @@
   const conversions = new WeakMap();
   function followConversion() {
     const button = $("#viewSeg [data-view=convert]"), current = file();
-    const eligible = current && !current.view && window.AppConvert && S.exports && isDocument(S.cur) && AppConvert.choices(S.exports, S.cur).length;
+    const eligible = current && !current.view && !current.outside && window.AppConvert && S.exports && isDocument(S.cur) && AppConvert.choices(S.exports, S.cur).length;
     button.hidden = !eligible;
     if (besidePanel && (besidePanel.owner !== current || S.view !== "convert" || !eligible)) {
       besidePanel.dispose();
@@ -1465,7 +1537,7 @@
     splitter.addEventListener("pointerdown", e => { splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag"); const move = ev => onMove(ev); const up = () => { splitter.classList.remove("drag"); splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); }; splitter.addEventListener("pointermove", move); splitter.addEventListener("pointerup", up); });
   }
 
-  function refreshAll() { followConversion(); wordPanel?.notice(); const f = file(); document.body.classList.toggle("viewing", viewingFile()); document.body.classList.toggle("converting", f?.view === "convert"); buildHint(); document.body.dataset.file = S.cur ? "on" : "off"; showProjectStart(); document.title = (S.single && S.cur && S.cur !== convertTab ? S.cur : S.project.name) + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : f?.view === "pdf" ? "PDF" : f?.view === "word" ? S.words.front.word : "text") : ""; if (f) { if (f.view) { clearTimeout(S.countTimer); clearTimeout(S.selectTimer); showCounts(); } else countText(); renderLive(); } }
+  function refreshAll() { followConversion(); wordPanel?.notice(); const f = file(); document.body.classList.toggle("viewing", viewingFile()); document.body.classList.toggle("converting", f?.view === "convert"); buildHint(); document.body.dataset.file = S.cur ? "on" : "off"; showProjectStart(); document.title = (S.single && S.cur && S.cur !== convertTab ? S.cur : S.project.name) + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (f?.outside ? (f.outsideKind === "markdown" ? "Markdown" : f.outsideKind === "pdf" ? "PDF" : f.outsideKind === "image" ? "picture" : "text") : S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : f?.view === "pdf" ? "PDF" : f?.view === "word" ? S.words.front.word : "text") : ""; if (f) { if (f.view) { clearTimeout(S.countTimer); clearTimeout(S.selectTimer); showCounts(); } else countText(); renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   function turn(key) { S.settings[key] = flag(key) ? "0" : "1"; api.setSetting(key, S.settings[key]); applySetting(key); }
@@ -1491,12 +1563,12 @@
     "window.nextTab": () => cycleTab(1), "window.previousTab": () => cycleTab(-1),
   };
   // An .mdz that is open to read only: what would change something says so instead.
-  const CHANGES = /^(file\.newTab|edit\.(undo|redo|replace|symbol|keepChanges|putBackChanges))$/, unlessLocked = run => () => (S.mdz?.refuse() ? undefined : run());
-  for (const id in COMMANDS) if (CHANGES.test(id)) COMMANDS[id] = unlessLocked(COMMANDS[id]);
+  const CHANGES = /^(file\.newTab|edit\.(undo|redo|replace|symbol|keepChanges|putBackChanges))$/, EDITS = /^edit\.(undo|redo|replace|symbol|keepChanges|putBackChanges)$/, unlessLocked = (run, id) => () => (S.mdz?.refuse() || (EDITS.test(id) && refuseOutside()) ? undefined : run());
+  for (const id in COMMANDS) if (CHANGES.test(id)) COMMANDS[id] = unlessLocked(COMMANDS[id], id);
   // Insert and Format: every command of the table that puts something into the text.
   const puts = id => { const c = S.commands.commands[id]; return !!c && (c.text || c.lines || c.shift || c.heading) !== undefined; };
   const zooms = id => /^view\.(zoomIn|zoomOut|actualSize)$/.test(id);
-  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { const by = table.commands[id].shift; if (by && pdfHere()) pdfHere().travel(by); else if (S.cur && !file().view && !S.mdz?.refuse()) (S.asks[id] || insert)(id); }; }
+  function takeCommands(table) { S.commands = table; for (const id in table.commands) if (puts(id)) COMMANDS[id] = () => { const by = table.commands[id].shift; if (by && pdfHere()) pdfHere().travel(by); else if (S.cur && !file().view && !S.mdz?.refuse() && !refuseOutside()) (S.asks[id] || insert)(id); }; }
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
@@ -1510,10 +1582,10 @@
   // A build under way keeps its button, whatever file is in front: it is the only way to stop it.
   // One file and no project: only when whoever opened the page says so (`single=1`). `open` alone names the file to begin with, as the Mac's window does for a project.
   const launchedSingle = (launch, project) => !!launch && !!launch.get("open") && launch.get("single") === "1" && !project.unsaved && !project.mdz;
-  const hiddenCommands = () => (viewingFile() || (S.single && !isDocument(S.cur)) ? documentCommands : S.single ? folderCommands : []).filter(id => id !== "file.build" || !S.building);
+  const hiddenCommands = () => (viewingFile() || outsideTab() || (S.single && !isDocument(S.cur)) ? documentCommands : S.single ? folderCommands : []).filter(id => id !== "file.build" || !S.building);
   const ABSENT = {
     ...Object.fromEntries(documentCommands.map(id => [id, () => hiddenCommands().includes(id)])),
-    "file.closeWindow": () => !ownWindow(), "file.history": () => !file() || !!file().view, "file.open": () => !window.__colophonHost?.openFile, "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
+    "file.closeWindow": () => !ownWindow(), "file.history": () => !file() || !!file().view || outsideTab(), "file.open": () => !window.__colophonHost?.openFile, "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
   // What a native window asks for by an older name, or has no row in a menu.
   const NAMES = { save: "file.save", render: "view.reload", reload: "view.reload", build: "file.build", buildWhole: "file.buildWhole", newTab: "file.newTab", closeTab: "file.closeTab",
     undo: "edit.undo", redo: "edit.redo", settings: "app.settings", layoutSplit: "view.split", layoutEditor: "view.editorOnly", layoutPreview: "view.previewOnly",
@@ -1577,7 +1649,7 @@
     }
     if (here?.dirty() && !(await here.save())) { toast("Not printed: the marks in " + path + " are not saved yet", 4500); return; }
     if (window.NATIVE && !window.__colophonHost) { window.NATIVE.post({ type: "print", path }); return; }
-    const url = await api.rawUrl(path); if (!url) { toast("The demo has no PDF to print"); return; }
+    const url = S.files[path]?.outside ? S.files[path].outsideUrl : await api.rawUrl(path); if (!url) { toast("The demo has no PDF to print"); return; }
     $("#printFrame")?.remove();
     const frame = el("iframe", { id: "printFrame", title: "Printing", src: url + "&v=" + Date.now(), tabIndex: -1 }); frame.setAttribute("aria-hidden", "true");
     frame.onload = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { window.open(url, "_blank", "noopener"); } };      // a browser whose viewer may not be told to print: a tab of its own
@@ -1631,12 +1703,13 @@
   // A replacement server has another origin. Transfer open buffers and the exact versions they
   // were opened against, so an external edit during the restart still produces a conflict.
   window.appCheckpoint = () => {
-    if (file() && !file().view) {
+    if (file() && !file().view && !file().outside) {
       file().text = S.editor.getText();
       file().sel = S.editor.selection().from;
     }
     document.body.inert = true;
-    return { cur: S.cur, tabs: S.tabs.map(p => [p, S.files[p], api.fileVersion(p), S.editor.outside?.marks(p) || []]) };
+    const kept = S.tabs.filter(p => !S.files[p]?.outside);
+    return { cur: kept.includes(S.cur) ? S.cur : kept[0] || null, tabs: kept.map(p => [p, S.files[p], api.fileVersion(p), S.editor.outside?.marks(p) || []]) };
   };
   window.appResume = () => { document.body.inert = false; };
   window.appRestoreTabs = async checkpoint => {
@@ -1677,7 +1750,7 @@
   async function saveAll() {
     const failed = [];
     for (const p of [...S.tabs]) {
-      const f = S.files[p]; if (!f || f.view) continue;
+      const f = S.files[p]; if (!f || f.view || f.outside) continue;
       const text = p === S.cur ? (f.text = S.editor.getText()) : f.text;
       if (text === f.saved) continue;
       if (!await writeTab(p, f, text)) failed.push(p);
@@ -1786,10 +1859,11 @@
   // The notice over the text: lines that both changed, a file that was written anew, or the plain box's question. And the count in the status bar.
   function renderNotice() {
     renderHint();
-    const f = file(), box = $("#outsideNotice"), n = f && !f.view ? outsideOf(S.cur) : { taken: 0, both: 0 }, all = n.taken + n.both, name = S.cur;
+    const f = file(), box = $("#outsideNotice"), n = f && !f.view && !f.outside ? outsideOf(S.cur) : { taken: 0, both: 0 }, all = n.taken + n.both, name = S.cur;
     const count = $("#stOutside"); count.hidden = !all; count.textContent = all === 1 ? "1 change from outside" : all + " changes from outside";
     let says = "", buttons = [];
-    if (f?.conflict) { says = `You and another program changed the same lines of ${name}.`; buttons = [["Keep Mine", () => resolveConflict(false)], ["Load from Disk", () => resolveConflict(true)]]; }
+    if (f?.outside) { says = fill(S.words.mdzLink.banner, { file: S.mdz?.file() || ".mdz", path: f.outsidePath }); }
+    else if (f?.conflict) { says = `You and another program changed the same lines of ${name}.`; buttons = [["Keep Mine", () => resolveConflict(false)], ["Load from Disk", () => resolveConflict(true)]]; }
     else if (f?.lost) { says = name + LOST[f.lost] + "." + ONLY_HERE; buttons = [[f.lost === "gone" ? "Write It Again" : "Keep Mine", () => writeLost(name, f)], ["Close Tab", () => closeTab(name, true)]]; }
     else if (n.both) {
       says = n.both === 1 ? "You and another program changed the same lines. Yours are in the text, the other ones stand under them." : `You and another program changed the same lines in ${n.both} places. Yours are in the text, the other ones stand under them.`;
@@ -1820,7 +1894,7 @@
       let changed = false;
       for (const p of [...S.tabs]) {
         const f = S.files[p];
-        if (f && !f.view && !f.saving && await checkFileDisk(p, f)) changed = true;
+        if (f && !f.view && !f.outside && !f.saving && await checkFileDisk(p, f)) changed = true;
       }
       await S.mdz?.refresh();
       if (changed) { renderTabs(); saveSoon(); }              // a file that is back, or was merged: what waited for that is saved
@@ -1839,7 +1913,7 @@
     c(); return true;
   };
   window.appHas = name => (NAMES[name] || name) in COMMANDS && !hiddenCommands().includes(NAMES[name] || name);
-  function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
+  function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && !f.outside && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
   function nativeState() { return { type: "state", hiddenCommands: hiddenCommands(), project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: window.appDirty(), building: !!S.building, archive: S.mdz?.file() || null, checked: Object.keys(CHECKED).filter(id => CHECKED[id]()) }; }
   // The Mac's window has no title bar of its own: the page's bar is it. {left, right: the room its buttons take, height}; null in a full screen, where they are away.
   window.appFrame = room => {

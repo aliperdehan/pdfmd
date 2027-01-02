@@ -223,10 +223,47 @@ class FilesystemHostTests(unittest.TestCase):
         self.assertEqual(got_upper.archive, "MyVault/Upper.MDZ")
         self.assertEqual(got_upper.entry, "guide.md")
 
-        # Trust boundary blocks Secrets/key.txt
+        # Trust boundary blocks Secrets/key.txt and reports the denied target
         got_secret = links.resolve_link("../../Secrets/key.txt", origin, host)
         self.assertEqual(got_secret.kind, "unresolved")
         self.assertEqual(got_secret.reason, "denied")
+        self.assertEqual(got_secret.target, "Secrets/key.txt")
+
+    def test_denied_reports_target_and_allowed_paths_unlocks_navigate_only(self):
+        host = links.FilesystemHost(self.root)
+        origin = links.LinkOrigin(archive="MyVault/Project.mdz", path="index.md")
+        ctx = links.LinkContext(into_archive_links=False, trust_root=None)
+
+        denied = links.resolve_link("../Notes.md#sec", origin, host, context=ctx)
+        self.assertEqual((denied.kind, denied.reason, denied.path, denied.target), ("unresolved", "denied", None, "MyVault/Notes.md"))
+
+        allowed_ctx = links.LinkContext(into_archive_links=False, trust_root=None, allowed_paths=(denied.target,))
+        opened = links.resolve_link("../Notes.md#sec", origin, host, context=allowed_ctx)
+        self.assertEqual((opened.kind, opened.path, opened.fragment), ("host", "MyVault/Notes.md", "sec"))
+
+        # Allowing one target never unlocks another target or an embed
+        other = links.resolve_link("../../Secrets/key.txt", origin, host, context=allowed_ctx)
+        self.assertEqual((other.kind, other.reason, other.target), ("unresolved", "denied", "Secrets/key.txt"))
+        embed = links.resolve_link("../Notes.md", origin, host, context=allowed_ctx, use="embed")
+        self.assertEqual((embed.kind, embed.reason), ("unresolved", "denied"))
+
+        # Another .mdz is denied with its archive path as target, and unsupported even if allowed
+        arc_denied = links.resolve_link("../Upper.MDZ/guide.md", origin, host, context=ctx)
+        self.assertEqual((arc_denied.kind, arc_denied.reason, arc_denied.target), ("unresolved", "denied", "MyVault/Upper.MDZ"))
+        arc_ctx = links.LinkContext(into_archive_links=False, trust_root=None, allowed_paths=(arc_denied.target,))
+        arc_res = links.resolve_link("../Upper.MDZ/guide.md", origin, host, context=arc_ctx)
+        self.assertEqual((arc_res.kind, arc_res.reason), ("unresolved", "unsupported"))
+
+        # Missing target still reports the denied target before allowance, then not-found after
+        missing = links.resolve_link("../Missing.md", origin, host, context=ctx)
+        self.assertEqual((missing.kind, missing.reason, missing.target), ("unresolved", "denied", "MyVault/Missing.md"))
+        missing_after = links.resolve_link(
+            "../Missing.md",
+            origin,
+            host,
+            context=links.LinkContext(into_archive_links=False, trust_root=None, allowed_paths=(missing.target,)),
+        )
+        self.assertEqual((missing_after.kind, missing_after.reason), ("unresolved", "not-found"))
 
 
 class FilterTests(unittest.TestCase):

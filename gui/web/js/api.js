@@ -211,7 +211,8 @@
     keepTabs: (open, front) => call("PUT", "/api/tabs", { open, front }),
     // An opened .mdz (project().mdz, or null): {file, place, protected, why, code: {state, files}, changed, outside, recovered, links}
     mdz: () => call("GET", "/api/mdz", undefined, quick()),
-    linkMdz: (from, to) => call("GET", "/api/link?" + new URLSearchParams({ from, to })),       // where a link of the text `from` leads in the archive: {path, place}, or {path: null, why}
+    linkMdz: (from, to) => call("GET", "/api/link?" + new URLSearchParams({ from, to })),       // where a link of the text `from` leads in the archive: {path, place}, or {path: null, why, target?, allowed?}
+    openLinkMdz: (from, to, target) => call("POST", "/api/link", { from, to, target }),        // opens an outside link after Open Anyway: {kind, name, target, place, text?, id?, readOnly: true}
     allowMdz: what => call("PUT", "/api/mdz", what),                    // {editing: true}, or {code: "once" | "always", shown: code.shown}: two questions, never one. 409 `code_changed`: the code is not the one that was shown
     saveMdz: (links, main) => call("POST", "/api/mdz", { ...(links && { links }), ...(main && { main }) }), // {saved, conflict}: not limited in time, a big project takes a while. 409 `links`: what to do with its symbolic links; `first`: which of `candidates` opens first
     closeMdz: discard => call("DELETE", "/api/mdz", { discard: !!discard }),      // 409 `changed`: text that is not in it
@@ -238,7 +239,12 @@
     built: p => call("GET", "/api/built?path=" + encodeURIComponent(p)),                                  // {pdf, made, older}: the PDF beside a document
     document: async p => (await call("GET", "/api/document?path=" + encodeURIComponent(p))).document,      // the document a part belongs to, or null
     outline: async p => (await call("GET", "/api/outline?path=" + encodeURIComponent(p))).items,
-    renderLive: async (p, text, unchanged, force) => {
+    renderLive: async (p, text, unchanged, force, outside = false) => {
+      if (outside) {
+        const r = await call("POST", "/api/render", { path: "", text, outside: true });
+        api.lastRender = { live: true, kept: 0, rendered: 1, seconds: r.seconds, warnings: r.warnings };
+        return r.html;
+      }
       if (!/\.(md|markdown)$/i.test(p)) { api.lastRender = { live: true, kept: 0, rendered: 0 }; return ""; }
       if (!force && lastHtml[p] && lastHtml[p].text === text) { api.lastRender = lastHtml[p].stats; return lastHtml[p].html; }
       const r = await call("POST", "/api/render", { path: p, text });
@@ -305,7 +311,7 @@
     project: () => later(F.project),                                   // GET /project
     lastTabs: () => later({ open: [], front: null }), keepTabs: () => later({}), dropUnsaved: () => later({}),      // the demo opens as it is
     webPicture: () => Promise.reject(new Error("pdfmd fetches them, and it does not run here")),
-    mdz: () => later(null), linkMdz: () => later({ path: null, why: "" }), allowMdz: () => later(null), saveMdz: () => later(null), closeMdz: () => later(null),       // /api/mdz: the demo is a folder
+    mdz: () => later(null), linkMdz: () => later({ path: null, why: "" }), openLinkMdz: () => Promise.reject(new Error("pdfmd opens outside links, and it does not run here")), allowMdz: () => later(null), saveMdz: () => later(null), closeMdz: () => later(null),       // /api/mdz: the demo is a folder
     sharePlan: c => later({ name: "report.mdz", source: "report.md", folder: "", total_bytes: 48200, excluded_used: [], warnings: [], code: [], rows: [{ name: "pictures", kind: "pictures", choice: "all", options: ["all", "used", "none"], size_bytes: 41000, files: ["images/setup.png"] },
       { name: "images", kind: "folder", choice: c.without.includes("images") ? "out" : "in", options: ["in", "out"], size_bytes: 41000, files: ["images/setup.png"], left_out: c.without.includes("images") ? ["images/setup.png"] : [], always: [] },
       { name: "./", kind: "folder", choice: "in", options: ["in", "out"], size_bytes: 7200, files: ["report.md"], left_out: [], always: ["report.md"] }] }),
@@ -424,6 +430,7 @@
     keepResults: n => call("PUT", "/api/result", { keep: n }),         // how many conversions keep their downloads, also in the person's own setup
     discardResult: id => call("DELETE", "/api/result?id=" + encodeURIComponent(id)),
     rawUrl: async p => (await probe) ? "/api/raw?path=" + encodeURIComponent(p) : null,   // GET /api/raw: a picture or a PDF of the project, as it is (null: the demo has none)
+    linkFileUrl: id => "/api/link?id=" + encodeURIComponent(id),       // GET /api/link?id=TOKEN: an allowed outside picture or PDF, read only
     stoppable: () => probe,                                             // the build runs in the core, which can end it
     live: () => probe,                                                  // true when the core answers
     fileVersion: p => versions[p] ?? null,

@@ -410,6 +410,8 @@ class Core:
         self.archive = archive                  # the opened .mdz whose working folder this is (archive.py)
         self.archive_closed = False
         self.archive_links: str | None = None   # what the person wants done with its symbolic links
+        self.outside_links_allowed: set[str] = set()   # resolved paths allowed for this .mdz opening only (never stored)
+        self.outside_link_files: dict[str, tuple[Path, str]] = {}   # session tokens -> (resolved path, mime) for outside images/PDFs
         self.shares = shares                    # where a copy for sharing waits until the window has it (share.py)
         self.result_limit, self.result_warn = result_limit, result_warn     # how many stay (None: all); say so when this share of them is left, in per cent
         self.results = {}
@@ -677,9 +679,13 @@ class Core:
         from . import archive
         return archive.state(self, query, body)
 
-    def mdz_link(self, query: dict, body: dict) -> tuple[int, dict]:
+    def mdz_link(self, query: dict, body: dict) -> tuple[int, dict | FilePart]:
         from . import archive
         return archive.link(self, query, body)
+
+    def mdz_link_open(self, query: dict, body: dict) -> tuple[int, dict]:
+        from . import archive
+        return archive.open_link(self, query, body)
 
     def mdz_allow(self, query: dict, body: dict) -> tuple[int, dict]:
         from . import archive
@@ -1120,6 +1126,8 @@ class Core:
             program_jobs = self.program_jobs
             self.results.clear()
             self.outside.clear()
+            self.outside_links_allowed.clear()
+            self.outside_link_files.clear()
             self.receipts.clear()
             self.remakes.clear()
             self.removed.clear()
@@ -1188,6 +1196,8 @@ class Core:
         pandoc = self.which("pandoc")
         if not pandoc:
             raise ApiError(503, "no_pandoc", "the live view needs Pandoc, and it is not installed (pdfmd --check-dependencies)")
+        if body.get("outside"):
+            return self._render_outside(pandoc, text)
         folder, source, path = self.root, "", None
         if body.get("path"):
             path, source = self.resolve(body.get("path"))
@@ -1266,6 +1276,36 @@ class Core:
         html = POSITION.sub(lambda m: f'data-pos="{source}@{remap(one_position(m[1])) if remap else one_position(m[1])}"', html)
         # pandoc 3.13 prefers --math-method, older ones do not know it; pandoc 3.1.3 gives a list item two positions and warns about its own second one
         warnings = notes + [line for line in errors.splitlines() if not any(noise in line for noise in PANDOC_NOISE)]
+        return 200, {"html": html, "seconds": seconds, "engine": "pandoc", "warnings": warnings}
+
+    def _render_outside(self, pandoc: str, text: str) -> tuple[int, dict]:
+        """Live view for a read-only Markdown file opened from outside an `.mdz`: no project metadata, no filters, no local pictures."""
+        started = time.monotonic()
+        try:
+            with tempfile.TemporaryDirectory(prefix="pdfmd-live-outside-") as scratch:
+                scratch_dir = Path(scratch)
+                template = scratch_dir / "live.html"
+                template.write_text(LIVE_TEMPLATE, encoding="utf-8")
+                import pdfmd_lua
+
+                command = [pandoc, "-f", LIVE_READER, "-t", "html", "--mathml", "--wrap=none",
+                           "--template", str(template), "--variable", "pagetitle=Studio preview"]
+                with contained(scratch_dir, command, [*self.places(), Path(pdfmd_lua.__file__).resolve().parent]) as (extra, environment):
+                    done = pandoc_run(command + extra, input=text.encode("utf-8"), capture_output=True, cwd=str(scratch_dir),
+                                      timeout=RENDER_TIMEOUT, env=environment, started=self._view_started)
+        except subprocess.TimeoutExpired:
+            raise ApiError(504, "timeout", f"pandoc did not answer in {RENDER_TIMEOUT} s") from None
+        except OSError as error:
+            raise ApiError(503, "no_pandoc", f"pandoc could not be started: {error}") from None
+        seconds = round(time.monotonic() - started, 3)
+        errors = done.stderr.decode("utf-8", "replace").strip()
+        if done.returncode != 0:
+            raise ApiError(422, "render_failed", errors.splitlines()[0] if errors else f"pandoc exited with {done.returncode}",
+                           log=errors, seconds=seconds)
+        html = place_items(strip_wrappers(done.stdout.decode("utf-8", "replace")))
+        html = self.preview_images(html, self.root, lambda src: None if (src.startswith("//") or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", src)) else "/api/raw?missing")
+        html = POSITION.sub(lambda m: f'data-pos="@{one_position(m[1])}"', html)
+        warnings = [line for line in errors.splitlines() if not any(noise in line for noise in PANDOC_NOISE)]
         return 200, {"html": html, "seconds": seconds, "engine": "pandoc", "warnings": warnings}
 
     def _pictures(self, path: Path | None, missing: list[str]) -> Callable:
@@ -1425,6 +1465,7 @@ ROUTES: dict = {
     ("POST", "/api/mdz"): Core.mdz_save,
     ("DELETE", "/api/mdz"): Core.mdz_close,
     ("GET", "/api/link"): Core.mdz_link,
+    ("POST", "/api/link"): Core.mdz_link_open,
     ("GET", "/api/share"): Core.share_fetch,
     ("POST", "/api/share"): Core.share_start,
     ("POST", "/api/share/plan"): Core.share_plan,

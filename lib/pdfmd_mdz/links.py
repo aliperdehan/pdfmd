@@ -140,7 +140,10 @@ class FilesystemHost(HostModel):
     def _resolve_rel(self, rel: str) -> Path | None:
         if not rel or rel.startswith("/") or "\\" in rel:
             return None
-        candidate = (self.root / rel).resolve()
+        try:
+            candidate = (self.root / rel).resolve()
+        except (OSError, RuntimeError):
+            return None
         try:
             candidate.relative_to(self.root)
         except ValueError:
@@ -207,7 +210,12 @@ class LinkContext:
 
 @dataclass(frozen=True)
 class ResolvedLink:
-    """Result of resolving a link per MDZip v1.2.2 §9.3–§9.6."""
+    """Result of resolving a link per MDZip v1.2.2 §9.3–§9.6.
+
+    When ``reason == "denied"`` on a host target, ``target`` carries that normalized
+    host path (relative to the host model root) so a caller can ask the user and pass
+    it back in ``LinkContext(allowed_paths=(target,))``.
+    """
 
     kind: str
     entry: str | None = None
@@ -215,6 +223,7 @@ class ResolvedLink:
     archive: str | None = None
     fragment: str | None = None
     reason: str | None = None
+    target: str | None = None
 
 
 def _within_trust_root(path: str, trust_root: str | None) -> bool:
@@ -259,7 +268,7 @@ def _walk_host(
         current = "/".join(host_stack)
         if _is_mdz_name(seg) and not host.is_dir(current):
             if not _is_trusted(current, trust_root, allowed_paths, use):
-                return ResolvedLink(kind="unresolved", reason="denied")
+                return ResolvedLink(kind="unresolved", reason="denied", target=current)
             archive_set = host.get_archive(current)
             if archive_set is not None:
                 if not ctx.into_archive_links:
@@ -299,7 +308,7 @@ def _walk_host(
 
     target = "/".join(host_stack)
     if not _is_trusted(target, trust_root, allowed_paths, use):
-        return ResolvedLink(kind="unresolved", reason="denied")
+        return ResolvedLink(kind="unresolved", reason="denied", target=target)
     if trailing_slash:
         return ResolvedLink(kind="unresolved", reason="not-found")
     if host.is_file(target):

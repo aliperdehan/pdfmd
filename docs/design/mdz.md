@@ -394,6 +394,16 @@ it goes as there, in two steps that are kept apart:
   reported, not overwritten. A symbolic link is never made.
 - **Links out of the archive** lead nowhere by default. An unpacked folder has neighbours, though: a bibliography at `../outside.bib` was read when tried. So each archive lies alone, deeper than the two folders
   that pdfmd looks up, the outside check applies as for a project without trust, and a foreign archive is held to its own files (above).
+  - **"Open Anyway" on a click** (built in 3.36.188, Colophon 0.7.64; MDZip §9.4–§9.6): clicking a relative link that climbs out of an opened `.mdz`
+    resolves against the archive's own folder (`archive.archive.parent`, never the unpacked working folder) via `links.resolve_link()` with
+    `FilesystemHost` and `LinkContext(into_archive_links=False, trust_root=None)`. `GET /api/link` keeps `path: null` and adds the symlink-resolved
+    `target` to ask about (identical for missing and existing files so an untrusted archive learns nothing about what exists); folders, links into
+    another `.mdz`, absolute paths, unsupported file types and links when the `.mdz` has moved are refused without a question. On **Open Anyway**,
+    `POST /api/link` (in `WHILE_PROTECTED`, so it works while the `.mdz` is open to read only) re-resolves `{from, to, target}` on the server,
+    refuses if the target changed (409 `target_changed`), and opens Markdown, plain text, pictures and PDFs in a read-only tab (pictures and PDFs via
+    session-only `GET /api/link?id=TOKEN`). Allowances live in server memory for that opening alone, nothing is stored, outside tabs are excluded from
+    saves and tab persistence, and pictures, includes, CSS and builds continue using `inside.py` (`CLOSED`) and never load outside files even after a
+    yes.
 - **Size.** Settings with the specification's values as defaults: 1 GiB for one file, 4 GiB in all, 100,000 files, 1000:1 above 1 MiB. What comes out is counted, since a declared size can lie.
 - Pages from the web and remote pictures: not loaded by themselves. HTML scripts are off in the preview, as they are.
 - `AGENTS.md` in a foreign archive is content, no instruction to an assistant.

@@ -120,7 +120,7 @@ class Protected(Served):
         """A new endpoint is refused in a protected archive until somebody decides that it may answer."""
         from pdfmd_serve import archive, core
         open_ones = {route for route in core.ROUTES.keys() | core.EXCERPT_ROUTES.keys() if route[0] != "GET" and route in archive.WHILE_PROTECTED}
-        self.assertEqual(open_ones, {("PUT", "/api/project"), ("POST", "/api/render"), ("POST", "/api/picture"), ("PUT", "/api/tabs"), ("PUT", "/api/hints"), ("PUT", "/api/mdz"), ("DELETE", "/api/mdz")})
+        self.assertEqual(open_ones, {("PUT", "/api/project"), ("POST", "/api/render"), ("POST", "/api/picture"), ("PUT", "/api/tabs"), ("PUT", "/api/hints"), ("PUT", "/api/mdz"), ("DELETE", "/api/mdz"), ("POST", "/api/link")})
 
     def test_editing_is_allowed_and_the_code_still_held(self):
         state = self.ask("PUT", "/api/mdz", {"editing": True})
@@ -482,6 +482,196 @@ class LinksAndPictures(Served):
                 self.assertEqual(self.leads("parts/01-a.md", "images/logo.png"), "images/logo.png" if ours else "Not in report.mdz: images/logo.png")
                 self.assertIn("leads out of", self.leads("parts/01-a.md", "../../images/logo.png"))
                 self.space.close()
+
+
+class OutsideLinks(Served):
+    """Links that lead out of an opened `.mdz`: "Open Anyway" (docs/design/mdz.md, MDZip §9.4–§9.6)."""
+
+    def _query(self, cur: str, to: str) -> dict:
+        from urllib.parse import urlencode
+
+        return self.ask("GET", "/api/link?" + urlencode({"from": cur, "to": to}))
+
+    def _open(self, cur: str, to: str, target: str, status: int = 200) -> dict:
+        return self.ask("POST", "/api/link", {"from": cur, "to": to, "target": target}, status)
+
+    def _setup_tree(self):
+        nested = self.root / "outer" / "middle" / "leaf"
+        nested.mkdir(parents=True)
+        (nested / "Notes.md").write_text("# Top\n\n## Heading\n\nBeside the archive.\n", encoding="utf-8")
+        (nested / "My Notes.md").write_text("# Spaces\n\nWith spaces.\n", encoding="utf-8")
+        (nested / "Заметки 1.txt").write_text("Кириллица и текст\n", encoding="utf-8")
+        (nested / "photo.png").write_bytes(b"\x89PNG\r\n\x1a\nfake")
+        (nested / "paper.pdf").write_bytes(b"%PDF-1.4\nfake")
+        (nested / "run.sh").write_text("#!/bin/sh\necho hi\n", encoding="utf-8")
+        (nested / "page.html").write_text("<html><body>hi</body></html>\n", encoding="utf-8")
+        (nested / "sub").mkdir()
+        (nested / "sub" / "plain.txt").write_text("in subfolder\n", encoding="utf-8")
+        (self.root / "outer" / "two_up.md").write_text("# Two Up\n", encoding="utf-8")
+        other = nested / "other.mdz"
+        with zipfile.ZipFile(other, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("index.md", "# Other\n")
+        archive = nested / "report.mdz"
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("index.md", "# Index\n\n[notes](../Notes.md)\n")
+            zf.writestr("chapters/one.md", "# One\n")
+        return nested, archive
+
+    def test_beside_two_up_subfolder_spaces_cyrillic_and_heading_while_protected(self):
+        nested, archive = self._setup_tree()
+        self.serve(archive)
+        self.assertTrue(self.space.protected)
+        # Decoy beside the unpacked working folder must NEVER be read
+        (self.space.folder.parent / "Notes.md").write_text("DECOY IN WORKING FOLDER\n", encoding="utf-8")
+
+        cases = [
+            ("index.md", "../Notes.md#heading", nested / "Notes.md", "markdown", "heading", "Beside the archive."),
+            ("index.md", "../../../two_up.md", self.root / "outer" / "two_up.md", "markdown", "", "# Two Up"),
+            ("chapters/one.md", "../../sub/plain.txt", nested / "sub" / "plain.txt", "text", "", "in subfolder"),
+            ("index.md", "../My%20Notes.md", nested / "My Notes.md", "markdown", "", "With spaces."),
+            ("index.md", "../%D0%97%D0%B0%D0%BC%D0%B5%D1%82%D0%BA%D0%B8%201.txt", nested / "Заметки 1.txt", "text", "", "Кириллица"),
+            ("index.md", "../Заметки%201.txt", nested / "Заметки 1.txt", "text", "", "Кириллица"),
+        ]
+        for cur, link, expected_path, kind, place, snippet in cases:
+            with self.subTest(cur=cur, link=link):
+                asked = self._query(cur, link)
+                self.assertIsNone(asked["path"])
+                self.assertIn("leads out of report.mdz", asked["why"])
+                self.assertEqual(asked["target"], str(expected_path.resolve()))
+                opened = self._open(cur, link, asked["target"])
+                self.assertEqual((opened["kind"], opened["place"], opened["readOnly"]), (kind, place, True))
+                self.assertIn(snippet, opened["text"])
+                # Second ask during the same opening marks it allowed
+                again = self._query(cur, link)
+                self.assertTrue(again["allowed"])
+
+        # Nothing was written into the working folder or the archive; still protected & clean
+        self.assertTrue(self.space.protected)
+        self.assertEqual(self.ask("GET", "/api/mdz")["changed"], "")
+        self.assertNotIn("Notes.md", [entry["name"] for entry in self.ask("GET", "/api/project")["tree"]])
+
+        # Closing and reopening forgets the allowance (nothing stored on disk)
+        self.ask("DELETE", "/api/mdz", {})
+        self.serve(archive)
+        self.assertFalse(self._query("index.md", "../Notes.md")["allowed"])
+
+    def test_pictures_and_pdfs_open_read_only_and_embeds_stay_blocked_after_yes(self):
+        nested, archive = self._setup_tree()
+        self.serve(archive)
+
+        for link, kind, mime, expected_bytes in (
+            ("../photo.png", "image", "image/png", b"\x89PNG\r\n\x1a\nfake"),
+            ("../paper.pdf", "pdf", "application/pdf", b"%PDF-1.4\nfake"),
+        ):
+            with self.subTest(link=link):
+                asked = self._query("index.md", link)
+                self.assertEqual(asked["target"], str((nested / link[3:]).resolve()))
+                opened = self._open("index.md", link, asked["target"])
+                self.assertEqual((opened["kind"], opened["readOnly"]), (kind, True))
+                self.assertTrue(opened["id"])
+                status, part = self.core.handle("GET", f"/api/link?id={opened['id']}")
+                self.assertEqual((status, part.mime), (200, mime))
+                with part.file:
+                    self.assertEqual(part.file.read(), expected_bytes)
+
+        # Even after saying Open Anyway to ../photo.png, an embedded image in the live view STILL does not load
+        if PANDOC:
+            shown = self.ask("POST", "/api/render", {"path": "index.md", "text": "![outside](../photo.png)\n"})
+            self.assertEqual([html_lib.unescape(s) for s in re.findall(r'src="([^"]*)"', shown["html"])], ["/api/raw?missing"])
+            # And rendering the read-only outside Markdown file itself loads no local pictures either
+            outside_html = self.ask("POST", "/api/render", {"path": "", "text": "# Heading\n\n![pic](photo.png)\n", "outside": True})
+            self.assertEqual([html_lib.unescape(s) for s in re.findall(r'src="([^"]*)"', outside_html["html"])], ["/api/raw?missing"])
+            self.assertIn('id="heading"', outside_html["html"])
+
+    def test_missing_file_asks_identically_and_reports_missing_only_after_yes(self):
+        nested, archive = self._setup_tree()
+        self.serve(archive)
+
+        existing = self._query("index.md", "../Notes.md")
+        missing = self._query("index.md", "../DoesNotExist.md")
+        self.assertEqual(set(existing.keys()), set(missing.keys()))
+        self.assertIsNone(missing["path"])
+        self.assertEqual(missing["target"], str((nested / "DoesNotExist.md").resolve()))
+        self.assertFalse(missing["allowed"])
+        self.assertIn("leads out of report.mdz", missing["why"])
+
+        refused = self._open("index.md", "../DoesNotExist.md", missing["target"], 404)
+        self.assertEqual(refused["code"], "no_file")
+        self.assertIn("not there", refused["error"])
+        # Missing file is not remembered as allowed
+        self.assertFalse(self._query("index.md", "../DoesNotExist.md")["allowed"])
+
+    def test_refused_without_question_folder_other_mdz_disallowed_types_and_moved_archive(self):
+        nested, archive = self._setup_tree()
+        self.serve(archive)
+
+        for link, fragment in (
+            ("../sub", "folder"),
+            ("../sub/", "folder"),
+            ("..", "folder"),
+            ("../other.mdz", "another .mdz"),
+            ("../other.mdz/index.md", "another .mdz"),
+            ("../run.sh", "only Markdown, plain text, pictures and PDFs"),
+            ("../page.html", "only Markdown, plain text, pictures and PDFs"),
+            ("/etc/passwd", "Not in"),
+        ):
+            with self.subTest(link=link):
+                asked = self._query("index.md", link)
+                self.assertIsNone(asked["path"])
+                self.assertNotIn("target", asked)
+                self.assertIn(fragment, asked["why"])
+
+        # Direct POST on disallowed types or folders or another .mdz is refused too
+        self.assertEqual(self._open("index.md", "../run.sh", str((nested / "run.sh").resolve()), 415)["code"], "unsupported_type")
+        self.assertEqual(self._open("index.md", "../page.html", str((nested / "page.html").resolve()), 415)["code"], "unsupported_type")
+        self.assertEqual(self._open("index.md", "../sub", str((nested / "sub").resolve()), 400)["code"], "folder")
+        self.assertEqual(self._open("index.md", "../other.mdz", str((nested / "other.mdz").resolve()), 403)["code"], "archive_link")
+
+        # Once the .mdz is moved away, every outside link is refused without a question
+        archive.rename(nested / "moved.mdz")
+        moved = self._query("index.md", "../Notes.md")
+        self.assertIsNone(moved["path"])
+        self.assertNotIn("target", moved)
+        self.assertIn("no longer where it was opened", moved["why"])
+        self.assertEqual(self._open("index.md", "../Notes.md", str((nested / "Notes.md").resolve()), 404)["code"], "gone")
+
+    @unittest.skipIf(os.name == "nt", "POSIX symlinks")
+    def test_symlink_shows_resolved_target_and_rejects_swap_between_question_and_yes(self):
+        nested, archive = self._setup_tree()
+        real_a = self.root / "outer" / "real_a.md"
+        real_b = self.root / "outer" / "real_b.md"
+        real_a.write_text("# Real A\n", encoding="utf-8")
+        real_b.write_text("# Real B\n", encoding="utf-8")
+        sym = nested / "alias.md"
+        sym.symlink_to(real_a)
+        sym_sh = nested / "sneaky.md"
+        sym_sh.symlink_to(nested / "run.sh")
+        sym_dir = nested / "dirlink"
+        sym_dir.symlink_to(nested / "sub")
+        sym_mdz = nested / "mdzlink.md"
+        sym_mdz.symlink_to(nested / "other.mdz")
+
+        self.serve(archive)
+
+        # Symlink question names the fully resolved target path
+        asked = self._query("index.md", "../alias.md")
+        self.assertEqual(asked["target"], str(real_a.resolve()))
+        opened = self._open("index.md", "../alias.md", asked["target"])
+        self.assertIn("# Real A", opened["text"])
+
+        # Symlinks to disallowed type, folder, or another .mdz are refused without a question
+        for bad in ("../sneaky.md", "../dirlink", "../mdzlink.md"):
+            with self.subTest(bad=bad):
+                self.assertNotIn("target", self._query("index.md", bad))
+
+        # Swapping the symlink between question and yes is refused with 409 target_changed
+        shown = self._query("index.md", "../alias.md")["target"]
+        sym.unlink()
+        sym.symlink_to(real_b)
+        swapped = self._open("index.md", "../alias.md", shown, 409)
+        self.assertEqual(swapped["code"], "target_changed")
+        # Server never takes a bare path without matching from/to
+        self.assertEqual(self.ask("POST", "/api/link", {"path": str(real_b.resolve())}, 400)["code"], "body")
 
 
 class Endings(Served):

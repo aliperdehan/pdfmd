@@ -1,5 +1,52 @@
 # Changelog — pdfmd.py
 
+## v3.36.188 — 2027-01-02 — Colophon 0.7.64
+
+Pre-edit state: commit `ec10a1f7`.
+
+Add "Open Anyway" for relative links that lead out of an opened `.mdz` archive (MDZip
+§9.4–§9.6, `docs/design/mdz.md` "Links out of the archive"):
+
+- **`lib/pdfmd_mdz/links.py`**: `ResolvedLink` now carries `target` when `reason ==
+  "denied"` on a host target so callers know which normalized host path to show the user
+  and pass back in `LinkContext(into_archive_links=False, trust_root=None,
+  allowed_paths=(target,))`, while `use="embed"` and `lib/pdfmd_mdz/inside.py` (`CLOSED`)
+  stay denied for pictures and builds. `FilesystemHost._resolve_rel()` also catches
+  symlink-loop `RuntimeError`/`OSError` cleanly.
+- **`lib/pdfmd_serve/archive.py`, `lib/pdfmd_serve/core.py`**: `GET /api/link` keeps
+  returning `path: null` with `why` and adds `target` (the full path relative to
+  `archive.archive.parent` with symlinks followed, never the unpacked working folder) and
+  `allowed` (in-memory session state only; nothing persisted) for askable Markdown, plain
+  text, picture and PDF targets. Missing files return the exact same shape as existing
+  files so an untrusted archive cannot probe what exists. Folders, links into another
+  `.mdz`, unsupported file types (such as `.sh` and `.html`), absolute paths and links
+  when the `.mdz` is no longer where it was opened are refused without a question. New
+  `POST /api/link` (added to `WHILE_PROTECTED` so it works while the `.mdz` is open to
+  read only) takes `{from, to, target}`, never a bare path, re-resolves on the server,
+  refuses on target change (`409 target_changed`), missing file (`404 no_file`) or
+  unsupported type (`415 unsupported_type`), opens regular files with `O_NOFOLLOW` and
+  `serve-max-file-mb`, and returns read-only text or a session token streamed by
+  `GET /api/link?id=TOKEN`. `POST /api/render` adds an isolated `outside: true` path with
+  no archive metadata, filters or local pictures for read-only outside Markdown tabs.
+- **`gui/web/js/app.js`, `gui/web/js/api.js`, `gui/web/words/en.json`,
+  `gui/web/css/app.css`, `gui/web/fixtures/fixtures.js`**: `followLink()` prompts with
+  **Cancel** (default focus) and **Open Anyway** naming the resolved target path, opens
+  approved files in a read-only tab (excluded from saves, dirty state, disk checks,
+  checkpoints and tab persistence) with `#heading` jumps and a read-only notice banner,
+  and blocks editing, history, builds and relative link chaining from outside tabs.
+- **Docs & tests**: updated `docs/reference.md` and `docs/design/mdz.md`; added coverage
+  in `tests/test_mdz_links.py`, `tests/test_serve_mdz.py` and `tests/test_web_mdz.py`
+  covering beside/two-up/subfolder targets, spaces, Cyrillic, `%20`, `#heading`, missing
+  files, symlinks, folders, other `.mdz` files, moved `.mdz`, `.sh`/`.html`, swapped
+  targets, protected mode, and outside pictures staying blocked after a yes.
+- **Verified**: `test_mdz_links`, `test_mdz_spec`, `test_serve_mdz` (all 51 tests incl.
+  HTTP `CommandLine`), `test_web_mdz`, `test_web`, `test_web_setup`, `test_mdz_browser`,
+  `test_syntax_table`, `test_command_table`, `test_file_icons`, `test_colophon_version`,
+  `test_docs_consistency`, `test_wrap_changelog`, without-Pandoc run (`PATH=/usr/bin:/bin`),
+  and real-browser end-to-end verification on macOS (Microsoft Edge against live
+  `pdfmd --serve`). Not verified on Windows (drive-letter / junction paths and Colophon
+  Windows shell).
+
 ## v3.36.187a — 2027-01-02 — Colophon 0.7.63
 
 Pre-edit state: commit `cbdbcc81`.

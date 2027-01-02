@@ -8,13 +8,109 @@ stranger's file from being built. `core.archive` is the opened archive (`pdfmd_m
 
 from __future__ import annotations
 
+import errno
 import os
+import secrets
+import stat
+from dataclasses import dataclass
 from pathlib import Path
 
-from .core import ApiError
+from .core import RAW_TYPES, ApiError, is_binary, is_utf8
+from .stream import FilePart
 
-WHILE_PROTECTED = frozenset({("PUT", "/api/project"), ("POST", "/api/render"), ("POST", "/api/picture"), ("PUT", "/api/tabs"), ("PUT", "/api/hints"), ("PUT", "/api/mdz"), ("DELETE", "/api/mdz")})
+WHILE_PROTECTED = frozenset({("PUT", "/api/project"), ("POST", "/api/render"), ("POST", "/api/picture"), ("PUT", "/api/tabs"), ("PUT", "/api/hints"), ("PUT", "/api/mdz"), ("DELETE", "/api/mdz"), ("POST", "/api/link")})
 LINKS = ("keep", "remove", "regular")
+OUTSIDE_TEXT = frozenset({".txt"})
+
+
+@dataclass
+class OutsideFile(FilePart):
+    mime: str = "application/octet-stream"
+    headers = {}
+
+
+def _outside_kind(path: Path) -> tuple[str, str] | None:
+    """Kind and MIME type of an outside file Colophon may show in a read-only tab, or None."""
+    from pdfmd_routing.outside import MARKDOWN
+
+    suffix = path.suffix.lower()
+    if suffix in MARKDOWN:
+        return "markdown", "text/markdown; charset=utf-8"
+    if suffix in OUTSIDE_TEXT:
+        return "text", "text/plain; charset=utf-8"
+    if suffix == ".pdf":
+        return "pdf", "application/pdf"
+    if suffix in RAW_TYPES:
+        return "image", RAW_TYPES[suffix]
+    return None
+
+
+def _open_regular(path: Path, max_bytes: int | None):
+    """Open ``path`` without following a symlink at the leaf, verify it is a regular file within the size cap."""
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise ApiError(409, "target_changed", f"{path.name} changed while opening: look at it again") from None
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ApiError(400, "not_file", f"{path.name} is not a regular file")
+        if max_bytes is not None and st.st_size > max_bytes:
+            raise ApiError(413, "file_too_large", f"{path.name} is {st.st_size} bytes, over the limit of {max_bytes} (the setting serve-max-file-mb)")
+        handle = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    return handle, st.st_size
+
+
+def _outside_target(studio, path: Path, to: str):
+    """Resolve an outside link from ``path`` in the opened archive relative to ``archive.archive.parent``.
+
+    Returns ``(host, origin, denied_target, resolved, refusal)``. When ``refusal`` is not None it is
+    ``(status, code, message)`` for a link refused without a question.
+    """
+    from pdfmd_mdz.links import FilesystemHost, LinkContext, LinkOrigin, _is_mdz_name, resolve_link
+
+    archive = studio.archive
+    file = archive.archive.name
+    if not archive.archive.is_file():
+        return None, None, None, None, (404, "gone", f"{file} is no longer where it was opened, so {to} cannot be followed")
+    if to.split("#", 1)[0].split("?", 1)[0].endswith("/"):
+        return None, None, None, None, (400, "folder", f"{to} is a folder, not a file")
+    origin_archive = archive.archive.parent.resolve() / file
+    host = FilesystemHost(Path(origin_archive.anchor))
+    rel_archive = origin_archive.relative_to(host.root).as_posix()
+    origin_name = path.relative_to(archive.folder).as_posix()
+    origin = LinkOrigin(archive=rel_archive, path=origin_name)
+    found = resolve_link(to, origin, host, context=LinkContext(into_archive_links=False, trust_root=None), use="navigate")
+    if found.reason != "denied" or found.target is None:
+        return None, None, None, None, (403, "outside", f"{to} leads out of {file}, and is not followed")
+    if not found.target:
+        return None, None, None, None, (400, "folder", f"{to} is a folder, not a file")
+    if _is_mdz_name(Path(found.target).name):
+        return None, None, None, None, (403, "archive_link", f"{to} leads into another .mdz, which is not followed")
+    try:
+        resolved = (host.root / found.target).resolve()
+    except (OSError, RuntimeError):
+        return None, None, None, None, (400, "invalid", f"{to} could not be resolved")
+    return host, origin, found.target, resolved, None
+
+
+def _refuse_resolved(resolved: Path, to: str, archive_name: str):
+    """Refusal for a resolved host target that cannot be opened: another .mdz, a folder, or an unsupported type."""
+    from pdfmd_mdz.links import _is_mdz_name
+
+    if _is_mdz_name(resolved.name):
+        return 403, "archive_link", f"{to} leads into another .mdz, which is not followed"
+    if resolved.is_dir():
+        return 400, "folder", f"{to} is a folder, not a file"
+    if _outside_kind(resolved) is None:
+        return 415, "unsupported_type", f"{resolved.name} cannot be opened from outside {archive_name}: only Markdown, plain text, pictures and PDFs are opened"
+    return None
 
 
 def check(studio, route: tuple[str, str]) -> None:
@@ -71,12 +167,88 @@ def named(studio, path: Path | None):
     return find
 
 
-def link(studio, query: dict, body: dict) -> tuple[int, dict]:
-    """`GET /api/link?from=NAME&to=LINK`: the file of the opened archive that a link of the text NAME leads to (`path`, null for none, and then `why`), and the `place` in it."""
-    _opened(studio)
+def link(studio, query: dict, body: dict) -> tuple[int, dict | FilePart]:
+    """`GET /api/link?from=NAME&to=LINK`: the file of the opened archive that a link of the text NAME leads to (`path`, null for none, and then `why`),
+    and the `place` in it. For an askable link leading out of the archive, also names `target` (symlinks followed) and whether it was already `allowed`
+    in this opening. `GET /api/link?id=TOKEN` streams an already-allowed outside picture or PDF."""
+    archive = _opened(studio)
+    if "id" in query:
+        entry = studio.outside_link_files.get(query.get("id") or "")
+        if entry is None:
+            raise ApiError(404, "no_file", "that outside file is not open")
+        resolved, mime = entry
+        handle, size = _open_regular(resolved, studio.max_file_bytes)
+        return 200, OutsideFile(handle, 0, size, size, False, mime=mime)
     path, _name = studio.resolve(query.get("from"))
-    found, why, _near = named(studio, path)(query.get("to") or "")
-    return 200, {"path": found.entry, "place": found.fragment or "", **({"why": why or "Not a link to a file"} if found.entry is None else {})}
+    to = query.get("to") or ""
+    found, why, _near = named(studio, path)(to)
+    if found.entry is not None:
+        return 200, {"path": found.entry, "place": found.fragment or ""}
+    if found.reason == "unsupported":
+        _host, _origin, _rel, resolved, refusal = _outside_target(studio, path, to)
+        if refusal is None:
+            refusal = _refuse_resolved(resolved, to, archive.archive.name)
+        if refusal is not None:
+            return 200, {"path": None, "place": "", "why": refusal[2]}
+        shown = str(resolved)
+        return 200, {"path": None, "place": "", "why": why, "target": shown, "allowed": shown in studio.outside_links_allowed}
+    return 200, {"path": None, "place": "", "why": why or "Not a link to a file"}
+
+
+def open_link(studio, query: dict, body: dict) -> tuple[int, dict]:
+    """`POST /api/link {from, to, target}`: opens an outside file after the person said Open Anyway. Re-resolves the link on the server
+    against the archive's real folder, refuses if the target changed, is not an allowed type, or is missing, and returns read-only text
+    or a session token for a picture/PDF. Never takes a bare path from the page."""
+    from pdfmd_mdz.links import LinkContext, resolve_link
+
+    archive = _opened(studio)
+    if (not isinstance(body, dict) or set(body.keys()) != {"from", "to", "target"}
+            or not all(isinstance(body[k], str) and body[k] for k in ("from", "to", "target"))):
+        raise ApiError(400, "body", "`from`, `to` and `target` are needed")
+    path, _name = studio.resolve(body["from"])
+    to, shown = body["to"], body["target"]
+    found, why, _near = named(studio, path)(to)
+    if found.reason != "unsupported":
+        raise ApiError(400, "not_outside", why or f"{to} does not lead out of {archive.archive.name}")
+    host, origin, rel_target, resolved, refusal = _outside_target(studio, path, to)
+    if refusal is not None:
+        raise ApiError(*refusal)
+    if str(resolved) != shown:
+        raise ApiError(409, "target_changed", f"{to} now points to another file: look at it again")
+    refusal = _refuse_resolved(resolved, to, archive.archive.name)
+    if refusal is not None:
+        raise ApiError(*refusal)
+    kind, mime = _outside_kind(resolved)
+    allowed = resolve_link(
+        to,
+        origin,
+        host,
+        context=LinkContext(into_archive_links=False, trust_root=None, allowed_paths=(rel_target,)),
+        use="navigate",
+    )
+    if allowed.kind != "host":
+        raise ApiError(404, "no_file", f"{resolved.name} is not there")
+    place = allowed.fragment or ""
+    handle, _size = _open_regular(resolved, studio.max_file_bytes)
+    with handle:
+        if kind in ("markdown", "text"):
+            data = handle.read()
+            if is_binary(data):
+                raise ApiError(415, "binary", f"{resolved.name} is not a text file")
+            if not is_utf8(data):
+                raise ApiError(415, "not_text", f"{resolved.name} is not UTF-8 text")
+            encoding = "utf-8-sig" if data.startswith(b"\xef\xbb\xbf") else "utf-8"
+            text = data.decode(encoding).replace("\r\n", "\n")
+            with studio.lock:
+                studio.outside_links_allowed.add(shown)
+            return 200, {"kind": kind, "name": resolved.name, "target": shown, "place": place, "text": text, "readOnly": True}
+    with studio.lock:
+        studio.outside_links_allowed.add(shown)
+        ident = next((key for key, value in studio.outside_link_files.items() if value[0] == resolved), None)
+        if ident is None:
+            ident = secrets.token_hex(16)
+            studio.outside_link_files[ident] = (resolved, mime)
+    return 200, {"kind": kind, "name": resolved.name, "target": shown, "place": place, "id": ident, "readOnly": True}
 
 
 def allow(studio, query: dict, body: dict) -> tuple[int, dict]:
@@ -160,6 +332,8 @@ def finish(studio, *, discard: bool = False):
     for file in (studio._pin_file(), studio._folder_file(studio.tabs)):
         if file is not None:
             file.unlink(missing_ok=True)
+    studio.outside_links_allowed.clear()
+    studio.outside_link_files.clear()
     studio.archive, studio.archive_closed = None, True
     return kept
 
