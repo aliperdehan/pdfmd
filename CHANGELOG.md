@@ -1,5 +1,36 @@
 # Changelog — pdfmd.py
 
+## v3.36.186 — 2027-01-02
+
+Pre-edit state: commit `cc115855`.
+
+- **Open a Word/Office file as a pdfmd project (`pdfmd --import FILE [-o DIR]`)**
+  (`lib/pdfmd_routing/office.py`, `lib/pdfmd_lua/office_input.lua`,
+  `lib/pdfmd_args/__init__.py`, `lib/pdfmd_run/__init__.py`, `lib/pdfmd_help/__init__.py`,
+  `lib/pdfmd_setup/inventory.py`, `lib/pdfmd_result/explain.py`, `docs/reference.md`,
+  `docs/design/colophon.md`, `docs/generated/diagnostics.md`, `TODO.md`,
+  `tests/test_office_input.py`):
+  - `pdfmd --import FILE [-o DIR]` creates a new project folder (`NAME/` beside `FILE`, or
+    `-o DIR`, refusing symbolic links, existing files and non-empty directories) containing
+    `NAME.md`, extracted embedded pictures in `media/`, the original `.docx`/`.odt` (or
+    LibreOffice-converted `.doc`; macro-enabled `.docm` is never copied as a reference
+    document) saved as `reference.docx` / `reference.odt` for automatic discovery, and
+    `metadata.yaml` setting `pdf-engine: soffice` so builds preview through DOCX and
+    LibreOffice.
+  - Added opt-in `keep_changes=True` to `office_to_markdown()` (running Pandoc with
+    `--track-changes=all` and `-M pdfmd-office-track-changes=true`) and allowlisted review
+    spans (`insertion`, `deletion`, `comment-start`, `comment-end` with sanitized `id`,
+    `comment-id`, `author`, `date` attributes only) in `office_input.lua`; ordinary
+    conversions stay unchanged and still omit comments with `office-comments-left-out`.
+  - Registered the `office-import` diagnostic ID in `lib/pdfmd_result/explain.py` and
+    `docs/generated/diagnostics.md`, and listed `--import` in `lib/pdfmd_setup/inventory.py`
+    and `lib/pdfmd_help/__init__.py`.
+  - Verified: `test_office_input.WithoutPandoc` (6 passed with and without Pandoc),
+    `test_import_docx_creates_project_with_comments_tracked_changes_media_and_reference`,
+    `test_setup`, `test_docs_consistency`, `test_diagnostic_ids`, `test_gen_reference`
+    (141 passed, 1 skipped), `test_wrap_changelog`. LibreOffice `.doc` import and live
+    `-e soffice` PDF rendering were not verified inside the sandbox.
+
 ## v3.36.185 — 2027-01-02
 
 Pre-edit state: commit `7be52d0b`.

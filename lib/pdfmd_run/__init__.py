@@ -553,6 +553,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         raise SystemExit(core.api_command(list(args.api), profile=args.profile))
     if args.init_reference:
         raise SystemExit(0 if core.init_reference(args.init_reference) else 1)
+    if args.import_file is not None:
+        raise SystemExit(core.load_package("pdfmd_routing.office").import_office_project(
+            args.import_file, args.out, verbose=args.verbose))
     if args.completion:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(newline="\n")          # CRLF in a shell script breaks it in Git Bash and WSL

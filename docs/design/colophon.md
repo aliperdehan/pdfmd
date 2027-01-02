@@ -1177,11 +1177,8 @@ Built for the studio. Use “Made by” on a result or right-click a format to c
 - Only pdfmd's built-in programs are listed. Programs that come with a kit are a later step of ours.
 
 ### Opening a Word file as a project
-Not built; the core is agreed (2026-11-18). `pdfmd --import x.docx` makes a folder with `x.md`, `media/`, the comments
-and tracked changes, and the original kept as the reference document; the preview is the DOCX build through LibreOffice.
-Text boxes and floating shapes come later, perhaps drawn by LibreOffice and cropped to a PDF picture (lossy, but they
-survive).
-Until then the studio says that a Word file is no text (3.35.211; before, "Convert to UTF-8" destroyed it). Such a file has a card of its own with Open in Its Own App (Colophon 0.5.103; the Mac opens documents, pictures, sound and fonts, and only shows in the Finder what could be a program; the Windows shell needs `openFiles`). Next: Show as PDF (LibreOffice makes it).
+Partly built (3.36.186): `pdfmd --import x.docx [-o DIR]` (`lib/pdfmd_routing/office.py`, `lib/pdfmd_lua/office_input.lua`) creates a new project folder (`x/` beside the file, or `-o DIR`, refusing symlinks and non-empty folders) with `x.md` (comments and tracked changes kept via `--track-changes=all` and allowlisted review spans), embedded pictures in `media/`, the original `.docx`/`.odt` (or LibreOffice-converted `.doc`; macro-enabled `.docm` is omitted) kept as `reference.docx` / `reference.odt`, and `metadata.yaml` setting `pdf-engine: soffice` so the preview is the DOCX build through LibreOffice. Text boxes and floating shapes come later, perhaps drawn by LibreOffice and cropped to a PDF picture (lossy, but they survive).
+In the studio, a Word file is no text (3.35.211; before, "Convert to UTF-8" destroyed it) and has a card of its own with Open in Its Own App (Colophon 0.5.103; the Mac opens documents, pictures, sound and fonts, and only shows in the Finder what could be a program; the Windows shell needs `openFiles`). Next: Show as PDF (LibreOffice makes it) and exposing `--import` in Colophon if wanted.
 
 ### Convert: everything pdfmd can read
 Not built; wanted, put off (2026-12-30): first the release and the faults that trying it brings up. Convert takes Markdown, `.mdz` and the Word family (`.docx`, `.docm`, `.doc`, `.odt`, `.ott`, `.rtf`). The command line reads more, each kind by

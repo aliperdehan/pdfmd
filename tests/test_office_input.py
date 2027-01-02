@@ -220,6 +220,62 @@ class WithoutPandoc(unittest.TestCase):
         self.assertEqual(word_comment_count(corrupt), 0)
         self.assertEqual(word_comment_count(self.folder / "plain.odt"), 0)
 
+    def test_import_validation_refuses_missing_unsupported_symlink_and_nonempty(self):
+        from pdfmd_base import UsageError
+        from pdfmd_routing.office import _count_review_spans, _import_root, import_office_project
+
+        with self.assertRaises(UsageError):
+            import_office_project(self.folder / "missing.docx")
+
+        sheet = self.folder / "data.xlsx"
+        sheet.write_bytes(b"PK\x03\x04")
+        with self.assertRaises(UsageError):
+            import_office_project(sheet)
+
+        src = self.folder / "paper.docx"
+        src.write_bytes(b"PK\x03\x04")
+
+        existing_file = self.folder / "taken"
+        existing_file.write_text("hi", encoding="utf-8")
+        with self.assertRaises(SystemExit) as ctx:
+            _import_root(src, existing_file)
+        self.assertIn("file", str(ctx.exception))
+
+        nonempty = self.folder / "nonempty"
+        nonempty.mkdir()
+        (nonempty / "keep.md").write_text("keep", encoding="utf-8")
+        with self.assertRaises(SystemExit) as ctx:
+            _import_root(src, nonempty)
+        self.assertIn("not empty", str(ctx.exception))
+
+        empty_dir = self.folder / "empty_ok"
+        empty_dir.mkdir()
+        self.assertEqual(_import_root(src, empty_dir), empty_dir)
+
+        try:
+            link = self.folder / "link_dest"
+            link.symlink_to(empty_dir)
+        except OSError:
+            link = None
+        if link is not None:
+            with self.assertRaises(SystemExit) as ctx:
+                _import_root(src, link)
+            self.assertIn("symbolic link", str(ctx.exception))
+
+        ast = self.folder / "tree.json"
+        ast.write_text(json.dumps({
+            "blocks": [{
+                "t": "Para",
+                "c": [
+                    {"t": "Span", "c": [["", ["insertion"], [["author", "Ada"]]], [{"t": "Str", "c": "new"}]]},
+                    {"t": "Span", "c": [["", ["deletion"], [["author", "Ada"]]], [{"t": "Str", "c": "old"}]]},
+                    {"t": "Span", "c": [["0", ["comment-start"], [["author", "Ada"]]], [{"t": "Str", "c": "note"}]]},
+                    {"t": "Span", "c": [["0", ["comment-end"], []], []]},
+                ],
+            }]
+        }), encoding="utf-8")
+        self.assertEqual(_count_review_spans(ast), (1, 2))
+
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class OfficeInputConversions(unittest.TestCase):
@@ -1313,6 +1369,123 @@ class OfficeInputConversions(unittest.TestCase):
         muted = self.run_pdfmd("commented-1.docx", "--to", "html", "--mute", "office-comments-left-out")
         self.assertEqual(muted.returncode, 0, muted.stdout + muted.stderr)
         self.assertNotIn("Word comment left out", muted.stderr)
+
+    def test_import_docx_creates_project_with_comments_tracked_changes_media_and_reference(self):
+        base = self.make_office("paper.docx", "# Draft Title\n\nHello world.\n\n![dot](dot.png)\n", with_image=True)
+        with zipfile.ZipFile(base, "r") as zin:
+            doc_xml = zin.read("word/document.xml").decode("utf-8")
+            rels_xml = zin.read("word/_rels/document.xml.rels").decode("utf-8")
+            ct_xml = zin.read("[Content_Types].xml").decode("utf-8")
+        self.assertIn("Hello world.", doc_xml)
+        doc_xml = doc_xml.replace(
+            '<w:r><w:t xml:space="preserve">Hello world.</w:t></w:r>',
+            '<w:r><w:t xml:space="preserve">Hello </w:t></w:r>'
+            '<w:ins w:id="1" w:author="Ada" w:date="2026-11-18T10:00:00Z"><w:r><w:t xml:space="preserve">new </w:t></w:r></w:ins>'
+            '<w:del w:id="2" w:author="Ada" w:date="2026-11-18T10:00:00Z"><w:r><w:delText xml:space="preserve">old </w:delText></w:r></w:del>'
+            '<w:commentRangeStart w:id="0"/><w:r><w:t>world</w:t></w:r><w:commentRangeEnd w:id="0"/>'
+            '<w:r><w:commentReference w:id="0"/></w:r><w:r><w:t>.</w:t></w:r>',
+        )
+        comments_xml = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            '<w:comment w:id="0" w:author="Ada" w:date="2026-11-18T10:00:00Z">'
+            '<w:p><w:r><w:t>Check wording.</w:t></w:r></w:p></w:comment></w:comments>'
+        )
+        if "comments.xml" not in rels_xml:
+            rels_xml = rels_xml.replace(
+                "</Relationships>",
+                '<Relationship Id="rIdCom99" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/></Relationships>',
+            )
+        if "comments.xml" not in ct_xml:
+            ct_xml = ct_xml.replace(
+                "</Types>",
+                '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/></Types>',
+            )
+        reviewed = self.folder / "reviewed.docx"
+        _replace_zip_entries(base, reviewed, {
+            "word/document.xml": doc_xml.encode("utf-8"),
+            "word/comments.xml": comments_xml.encode("utf-8"),
+            "word/_rels/document.xml.rels": rels_xml.encode("utf-8"),
+            "[Content_Types].xml": ct_xml.encode("utf-8"),
+        })
+
+        # 1. Default destination beside source: reviewed/
+        done = self.run_pdfmd("--import", reviewed.name)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("IMPORT    reviewed.docx -> reviewed/", done.stdout)
+        self.assertIn("1 comment", done.stdout)
+        self.assertIn("2 tracked changes", done.stdout)
+
+        proj = self.folder / "reviewed"
+        md_file = proj / "reviewed.md"
+        meta_file = proj / "metadata.yaml"
+        ref_file = proj / "reference.docx"
+        self.assertTrue(md_file.is_file())
+        self.assertTrue(meta_file.is_file())
+        self.assertTrue(ref_file.is_file())
+        self.assertEqual(ref_file.read_bytes(), reviewed.read_bytes())
+
+        md_text = md_file.read_text(encoding="utf-8")
+        self.assertIn("# Draft Title", md_text)
+        self.assertIn(".insertion", md_text)
+        self.assertIn(".deletion", md_text)
+        self.assertIn(".comment-start", md_text)
+        self.assertIn(".comment-end", md_text)
+        self.assertIn("Check wording.", md_text)
+        self.assertIn('author="Ada"', md_text)
+        media = list((proj / "media").rglob("*.png"))
+        self.assertEqual(len(media), 1)
+        self.assertEqual(media[0].read_bytes(), PNG)
+
+        meta_text = meta_file.read_text(encoding="utf-8")
+        self.assertIn("pdf-engine: soffice", meta_text)
+
+        # 2. Rebuilding inside the imported project picks up reference.docx automatically
+        rebuilt = self.run_pdfmd("reviewed.md", "--to", "docx", "-o", "out.docx", "--verbose", cwd=proj)
+        self.assertEqual(rebuilt.returncode, 0, rebuilt.stdout + rebuilt.stderr)
+        self.assertTrue((proj / "out.docx").is_file())
+        self.assertIn("reference.docx", rebuilt.stdout + rebuilt.stderr)
+
+        # 3. Importing again into the same non-empty folder is refused
+        again = self.run_pdfmd("--import", reviewed.name)
+        self.assertNotEqual(again.returncode, 0)
+        self.assertIn("not empty", again.stderr)
+
+        # 4. Explicit -o DIR works
+        custom = self.folder / "custom_proj"
+        done_o = self.run_pdfmd("--import", reviewed.name, "-o", str(custom))
+        self.assertEqual(done_o.returncode, 0, done_o.stdout + done_o.stderr)
+        self.assertTrue((custom / "reviewed.md").is_file())
+        self.assertTrue((custom / "reference.docx").is_file())
+
+        # 5. Macro-enabled .docm never copies macros as reference.docx
+        docm = self.folder / "macro.docm"
+        shutil.copyfile(reviewed, docm)
+        done_docm = self.run_pdfmd("--import", docm.name)
+        self.assertEqual(done_docm.returncode, 0, done_docm.stdout + done_docm.stderr)
+        self.assertTrue((self.folder / "macro" / "macro.md").is_file())
+        self.assertFalse((self.folder / "macro" / "reference.docx").exists())
+
+        # 6. .odt keeps reference.odt; .rtf omits reference.*
+        odt = self.make_office("notes.odt", "# Notes\n\nBody.\n")
+        done_odt = self.run_pdfmd("--import", odt.name)
+        self.assertEqual(done_odt.returncode, 0, done_odt.stdout + done_odt.stderr)
+        self.assertTrue((self.folder / "notes" / "reference.odt").is_file())
+
+        rtf = self.make_office("memo.rtf", "# Memo\n\nBody.\n")
+        done_rtf = self.run_pdfmd("--import", rtf.name)
+        self.assertEqual(done_rtf.returncode, 0, done_rtf.stdout + done_rtf.stderr)
+        self.assertTrue((self.folder / "memo" / "memo.md").is_file())
+        self.assertFalse((self.folder / "memo" / "reference.docx").exists())
+        self.assertFalse((self.folder / "memo" / "reference.odt").exists())
+
+        # 7. Ordinary conversion (without --import) still omits comments and emits office-comments-left-out
+        plain = self.run_pdfmd(reviewed.name, "--to", "markdown", "-o", "plain.md")
+        self.assertEqual(plain.returncode, 0, plain.stdout + plain.stderr)
+        self.assertIn("1 Word comment left out", plain.stderr)
+        plain_text = (self.folder / "plain.md").read_text(encoding="utf-8")
+        self.assertNotIn(".comment-start", plain_text)
+        self.assertNotIn(".deletion", plain_text)
 
 
 if __name__ == "__main__":

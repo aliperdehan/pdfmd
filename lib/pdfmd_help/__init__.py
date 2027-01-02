@@ -58,7 +58,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
         "--emoji-fallback", "--paper")),
     "office": ("Word / OpenDocument output and direct .typ / .html builds. "
                "CSV and spreadsheet files outside the project need tool-paths permission or folder trust. Spreadsheet fallback follows soffice-timeout and PDFMD_NO_SOFFICE. Project timeouts only tighten by default.", (
-        "--check-docx", "--include-linked", "--init-reference", "--apply-defaults", "--no-apply-defaults", "--hybrid")),
+        "--check-docx", "--include-linked", "--init-reference", "--import", "--apply-defaults", "--no-apply-defaults", "--hybrid")),
     "crop": ("cutting and exporting PDF pages. Cropped Office exports use numbered names to protect existing files. "
              "For an existing PDF, set chatter and mute in its YAML metadata or use --chatter and "
              "--mute crop-empty-page,crop-already-pdf to hide notes about blank pages and PDFs left unchanged during a picture export",

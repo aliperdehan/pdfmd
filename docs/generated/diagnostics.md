@@ -401,6 +401,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `office-defaults-timeout` | [lib/pdfmd_config/pandoc_defaults.py](../../lib/pdfmd_config/pandoc_defaults.py), [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-drawing-failed` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-drawing-tool` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
+| `office-import` | [lib/pdfmd_routing/office.py](../../lib/pdfmd_routing/office.py) |
 | `office-input` | [lib/pdfmd_routing/office.py](../../lib/pdfmd_routing/office.py) |
 | `office-input-pictures` | [lib/pdfmd_routing/office.py](../../lib/pdfmd_routing/office.py) |
 | `office-kit-preamble-changed` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |

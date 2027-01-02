@@ -45,7 +45,7 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] `![[file]]` for every kind of file (parsed, verbatim or raw), beside a div form and Quarto's include; the design is settled with the author before code [flavour.md: Links and embeds of other files]
 - [ ] Several YAML blocks in one document: a later one applies to the text after it; which keys are local is settled with the author before code [flavour.md: Several YAML blocks in one document]
 - [ ] Calculator: data tables with computed cells; the design comes before code [calc.md: Data tables with computed cells]
-- [ ] Open a Word file as a project: `pdfmd --import x.docx` [colophon.md: Opening a Word file as a project]
+- [ ] Open a Word file as a project: floating shapes / text boxes in `pdfmd --import x.docx` (core CLI built in 3.36.186) [colophon.md: Opening a Word file as a project]
 - [ ] Parts: pass chosen front-matter keys on as styled blocks, and order parts by a key such as a date [docs-and-4.0.md: Part metadata and part order]
 
 ## Tables

@@ -312,10 +312,13 @@ def office_tree(markdown: Path) -> Path:
     return markdown.with_suffix(".json")
 
 
-def office_to_markdown(source: Path, directory: Path, *, verbose: bool = False) -> Path:
+def office_to_markdown(source: Path, directory: Path, *, verbose: bool = False,
+                       keep_changes: bool = False) -> Path:
     """Convert a Word, OpenDocument or Rich Text file into sanitized Markdown + media/ in `directory`, and its tree (`office_tree()`).
 
-    Reusable first half shared by conversion routing and future `pdfmd --import`.
+    Reusable first half shared by conversion routing and `pdfmd --import`. When `keep_changes` is True,
+    Pandoc runs with `--track-changes=all` and `office_input.lua` preserves review spans (insertions,
+    deletions and comments).
     """
     if not source.is_file():
         raise UsageError(f"{source}: no such file")
@@ -340,9 +343,12 @@ def office_to_markdown(source: Path, directory: Path, *, verbose: bool = False) 
     from pdfmd_lua import path as shipped_filter
 
     tree = office_tree(markdown)
+    first_cmd = ["pandoc", str(readable.resolve()), "-f", reader, "-s", "-t", "json", "--extract-media=media",
+                 "-o", str(tree), "--lua-filter", str(shipped_filter("office_input"))]
+    if keep_changes:
+        first_cmd += ["--track-changes=all", "-M", "pdfmd-office-track-changes=true"]
     # Two steps: what the build reads is the tree, and its text is never read as Markdown (office_input.lua).
-    for command in (["pandoc", str(readable.resolve()), "-f", reader, "-s", "-t", "json", "--extract-media=media",
-                     "-o", str(tree), "--lua-filter", str(shipped_filter("office_input"))],
+    for command in (first_cmd,
                     ["pandoc", str(tree), "-f", "json", "-s", "-t", "markdown", "--wrap=none",
                      "-o", str(markdown), "--lua-filter", str(shipped_filter("office_markdown"))]):
         core.log_cmd(command, directory, verbose)
@@ -451,3 +457,126 @@ def copy_media_beside(scratch: Path, output_dir: Path, *, copied: dict[Path, boo
                 continue
             if copied is not None:
                 copied[target] = True
+
+
+def _count_review_spans(tree_path: Path) -> tuple[int, int]:
+    """Return `(comments, tracked_changes)` recorded in a Pandoc JSON AST."""
+    import json
+
+    try:
+        data = json.loads(tree_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0, 0
+    comments = 0
+    changes = 0
+    stack = [data]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, list):
+            stack.extend(node)
+        elif isinstance(node, dict):
+            if node.get("t") == "Span":
+                content = node.get("c")
+                if isinstance(content, list) and len(content) == 2 and isinstance(content[0], list) and len(content[0]) >= 2:
+                    classes = content[0][1] if isinstance(content[0][1], list) else []
+                    if "comment-start" in classes:
+                        comments += 1
+                    elif "insertion" in classes or "deletion" in classes:
+                        changes += 1
+                    stack.append(content[1])
+                    continue
+            stack.extend(node.values())
+    return comments, changes
+
+
+def _import_root(source: Path, out_dir: Path | None) -> Path:
+    """Validate and return the destination folder for `pdfmd --import`, refusing links and non-empty directories."""
+    folder = out_dir if out_dir is not None else source.parent / source.stem
+    try:
+        if os.path.islink(folder):
+            raise ValueError("destination is a symbolic link; replace it with a directory or give another -o folder")
+        if folder.exists():
+            if not folder.is_dir():
+                raise ValueError("destination is a file, and -o names a folder here; give another -o folder")
+            if any(folder.iterdir()):
+                raise ValueError("destination folder is not empty; choose another folder with -o")
+        return folder
+    except (OSError, RuntimeError, ValueError) as error:
+        raise SystemExit(f"{core.display_path(folder)}: cannot import ({error})") from None
+
+
+def import_office_project(source: Path, out_dir: Path | None = None, *, verbose: bool = False) -> int:
+    """`pdfmd --import FILE [-o DIR]`: open a Word, OpenDocument or Rich Text file as a pdfmd project folder."""
+    import tempfile
+    from . import linked
+
+    if not source.is_file():
+        raise UsageError(f"{core.display_path(source)}: no such file")
+    suffix = source.suffix.lower()
+    if suffix not in PANDOC_OFFICE_EXTENSIONS:
+        raise UsageError(refusal_message(source))
+    if not core.which("pandoc"):
+        raise SystemExit(core.PANDOC_MISSING)
+
+    dest = _import_root(source, out_dir)
+    md_name = f"{source.stem}.md"
+    try:
+        core.deferred("pdfmd_assemble.paths", "check_portable_parts")((md_name,))
+    except ValueError as error:
+        raise SystemExit(f"{core.display_path(source)}: cannot import ({error})") from None
+
+    with tempfile.TemporaryDirectory(prefix="pdfmd-import-") as tmp:
+        scratch = Path(tmp)
+        markdown = office_to_markdown(source, scratch, verbose=verbose, keep_changes=True)
+        comments, changes = _count_review_spans(office_tree(markdown))
+
+        ref_source: Path | None = None
+        ref_name: str | None = None
+        if suffix == ".docx":
+            ref_source, ref_name = source, "reference.docx"
+        elif suffix == ".doc":
+            converted = scratch / "newer" / (source.stem + ".docx")
+            if converted.is_file():
+                ref_source, ref_name = converted, "reference.docx"
+        elif suffix in (".odt", ".ott"):
+            ref_source, ref_name = source, "reference.odt"
+
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(markdown, dest / md_name)
+        copied_media: dict[Path, bool] = {}
+        copy_media_beside(scratch, dest, copied=copied_media)
+        if ref_source is not None and ref_name is not None:
+            shutil.copyfile(ref_source, dest / ref_name)
+
+        safe_label = source.name.replace("\r", " ").replace("\n", " ")
+        meta_lines = [f"# Imported by pdfmd --import from {safe_label}"]
+        if ref_name is not None:
+            meta_lines.append(
+                f"# {ref_name} in this folder is picked up automatically for {ref_name.split('.')[1].upper()} builds."
+            )
+        meta_lines += [
+            "pdfmd-options:",
+            "  pdf-engine: soffice",
+            "",
+        ]
+        (dest / "metadata.yaml").write_text("\n".join(meta_lines), encoding="utf-8")
+
+    if not linked.wanted():
+        linked.report(source, linked.names(source))
+
+    details = [md_name, "metadata.yaml"]
+    if ref_name is not None:
+        details.append(ref_name)
+    if copied_media:
+        n_pic = len(copied_media)
+        details.append(f"{n_pic} {'picture' if n_pic == 1 else 'pictures'} in media/")
+    if comments:
+        details.append(f"{comments} {'comment' if comments == 1 else 'comments'}")
+    if changes:
+        details.append(f"{changes} tracked {'change' if changes == 1 else 'changes'}")
+    emit(
+        "normal",
+        "office-import",
+        f"IMPORT    {core.display_path(source)} -> {core.display_path(dest)}/ ({', '.join(details)})",
+    )
+    return 0

@@ -920,6 +920,11 @@ def build_parser() -> argparse.ArgumentParser:
                              "with pdfmd's look, to restyle in Word; pdfmd then uses it for every .docx/.odt/.pptx "
                              "it writes beside it (or below it, or in a metadata/ folder). office.replace values may use "
                              "metadata ($course$ $term$, $$ for a dollar), including office profile changes")
+    parser.add_argument("--import", dest="import_file", type=Path, default=None, metavar="FILE",
+                        help="open a Word (.docx, .docm, .doc), OpenDocument (.odt, .ott) or Rich Text (.rtf) file "
+                             "as a pdfmd project folder (NAME/ beside FILE, or -o DIR): extracts NAME.md with "
+                             "comments and tracked changes kept, embedded pictures in media/, keeps the original "
+                             "as reference.docx (or reference.odt) and writes metadata.yaml with pdf-engine: soffice")
     parser.add_argument("--completion", choices=("bash", "zsh", "fish"), metavar="SHELL",
                         help="print a tab-completion script for bash, zsh or fish (generated from this command "
                              "line, so it is never out of date), e.g. pdfmd --completion zsh > ~/.zfunc/_pdfmd")

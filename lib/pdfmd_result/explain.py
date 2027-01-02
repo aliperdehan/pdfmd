@@ -565,7 +565,10 @@ def catalogue():
         "Use default PDF output for direct LibreOffice conversion, or --mute office-input to silence this line.")
     add("office-comments-left-out",
         "The Word input carried margin comments, which Pandoc omits when converting to another format.",
-        "Use PDF or an Office target through LibreOffice to keep comments, or --mute office-comments-left-out to silence this note.")
+        "Use PDF or an Office target through LibreOffice to keep comments, `pdfmd --import FILE` to open the file as a project with comments kept, or --mute office-comments-left-out to silence this note.")
+    add("office-import",
+        "An Office document was unpacked into a new pdfmd project folder by `pdfmd --import`.",
+        "Edit the extracted Markdown file in that folder and rebuild with pdfmd, or --mute office-import to silence this line.")
     add("office-kit-preamble-changed office-kit-preamble-invalid-utf8 "
         "office-kit-preamble-mode-conflict office-kit-preamble-unsettled office-latex-preamble",
         "An Office preamble could not be used consistently.",

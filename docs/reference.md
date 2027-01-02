@@ -184,6 +184,17 @@ command line shapes the document (`--toc`, `-V`, `--css` ...).
 `--converter odt=pandoc`, `converters:` in the settings, `-e pandoc` and
 `--no-auto officedirect` ask for Pandoc.
 
+To open a Word (`.docx`, `.docm`, `.doc`), OpenDocument (`.odt`, `.ott`)
+or Rich Text (`.rtf`) document as an editable pdfmd project folder instead
+of converting it once, run `pdfmd --import FILE` (or `-o DIR`, v3.36.186).
+It creates `NAME/` beside the file (refusing symbolic links and non-empty
+folders), extracts `NAME.md` with Word comments and tracked changes kept
+(`--track-changes=all`), saves embedded pictures in `media/`, keeps the
+original `.docx`/`.odt` (or LibreOffice-converted `.doc`, never a
+macro-enabled `.docm`) as `reference.docx` / `reference.odt`, and writes a
+`metadata.yaml` setting `pdf-engine: soffice` so builds preview through
+DOCX and LibreOffice.
+
 An office file can link to a picture on a disk or in the web instead of
 holding it. Such a picture is left out of every format, PDF too, and the
 run names it (`office-links-left-out`), because a file from somebody else

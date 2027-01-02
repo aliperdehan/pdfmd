@@ -24,6 +24,15 @@ local ALLOWED_META = {
   abstract = true,
 }
 
+local REVIEW_CLASSES = {
+  insertion = true,
+  deletion = true,
+  ["comment-start"] = true,
+  ["comment-end"] = true,
+}
+
+local REVIEW_ATTRS = { "id", "comment-id", "author", "date" }
+
 local function safe_link_target(target)
   if not target or target == "" then return false end
   if target:sub(1, 1) == "#" then return true end
@@ -66,6 +75,11 @@ local function picture_name(path, mime, contents)
 end
 
 function Pandoc(doc)
+  local keep_changes = false
+  if doc.meta and doc.meta["pdfmd-office-track-changes"] then
+    local flag = pandoc.utils.stringify(doc.meta["pdfmd-office-track-changes"]):lower()
+    keep_changes = (flag == "true" or flag == "1" or flag == "yes")
+  end
   local targets = {}
   local used_media = {}
   local remapped_media = {}
@@ -142,6 +156,32 @@ function Pandoc(doc)
     end,
 
     Span = function(el)
+      if keep_changes then
+        local review_cls = nil
+        for _, cls in ipairs(el.classes or {}) do
+          if REVIEW_CLASSES[cls] then
+            review_cls = cls
+            break
+          end
+        end
+        if review_cls then
+          local ident = ""
+          if el.identifier and el.identifier:match("^[A-Za-z0-9_.-]+$") then
+            ident = el.identifier
+          end
+          local kept = {}
+          for _, key in ipairs(REVIEW_ATTRS) do
+            local val = el.attributes and el.attributes[key]
+            if type(val) == "string" then
+              val = val:gsub("[\r\n%z]+", " "):match("^%s*(.-)%s*$")
+              if val ~= "" then
+                kept[key] = val
+              end
+            end
+          end
+          return pandoc.Span(el.content, pandoc.Attr(ident, {review_cls}, kept))
+        end
+      end
       local is_underline = false
       for _, cls in ipairs(el.classes or {}) do
         if cls == "underline" then
