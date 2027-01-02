@@ -16,6 +16,7 @@ class Block extends WidgetType {
     const box = document.createElement("div")
     box.className = "inl inl-" + this.kind
     box.append(this.node.cloneNode(true))
+    if (this.kind === "generated" || this.kind === "under") return box
     box.addEventListener("mousedown", (e) => {
       if (e.button || e.target.closest("a")) return
       e.preventDefault()
@@ -62,7 +63,9 @@ const open = (state, b) => state.selection.ranges.some((r) => r.from <= b.to && 
 function draw(state, blocks) {
   const out = []
   for (const b of blocks) {
-    if (b.node && !open(state, b))
+    if (b.kind === "generated")
+      out.push(Decoration.widget({ widget: new Block(b.node, b.kind), block: true, side: 1 }).range(state.doc.length))
+    else if (b.node && !open(state, b))
       out.push(Decoration.replace({ widget: new Block(b.node, b.kind), block: true }).range(b.from, b.to))
     else if (b.kind) {
       if (b.kind === "math" && b.node)
@@ -84,6 +87,7 @@ export const inline = StateField.define({
     if (tr.docChanged && blocks.length) {
       fresh = true
       blocks = blocks
+        .filter((b) => b.kind !== "generated")
         .map((b) => {
           const touched = tr.changes.touchesRange(b.from, b.to)
           return {
@@ -100,8 +104,9 @@ export const inline = StateField.define({
         fresh = true
         const d = tr.state.doc
         blocks = e.value
-          .filter((b) => b.b <= d.lines)
-          .map((b) => ({ from: d.line(b.a).from, to: d.line(b.b).to, node: b.node, kind: b.kind }))
+          .filter((b) => b.kind === "generated" || b.b <= d.lines)
+          .map((b) => b.kind === "generated" ? b :
+            { from: d.line(b.a).from, to: d.line(b.b).to, node: b.node, kind: b.kind })
       }
     if (!fresh && !tr.selection) return v
     return { blocks, deco: draw(tr.state, blocks) }

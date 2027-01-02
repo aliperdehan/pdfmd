@@ -65,6 +65,35 @@ async function test() {
     await command('view.split');
     assert.equal(await rendered.count(), 0);
     assert.deepEqual(errors, []);
+    await page.evaluate(() => localStorage.setItem('app.inlineMarks', JSON.stringify('cursor')));
+    await page.reload();
+    await page.locator('#live strong').waitFor();
+    await command('view.editorOnly');
+    await rendered.locator('strong').click();
+    assert.equal(await open.locator('.inl-dim').count(), 2);
+    assert.equal(await open.innerText(), 'Acid and **acid** in water.');
+    await page.keyboard.press('Control+Home');
+    for (const dir of [1, -1]) {
+      const count = source.split('\n').length;
+      for (let i = 1; i < count; i++) {
+        await page.keyboard.press(dir > 0 ? 'ArrowDown' : 'ArrowUp');
+        assert.equal(parseInt(await page.locator('#stPos').innerText()), dir > 0 ? i + 1 : count - i);
+      }
+    }
+    await command('view.split');
+    fs.writeFileSync(path.join(project, 'data.md'), '---\ntitle: Rates\n...\n\nBody.[^n]\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\nAfter.\n\n[^n]: A note.');
+    url.searchParams.set('open', 'data.md');
+    await page.goto(url.href);
+    await page.locator('#live table').waitFor();
+    await command('view.editorOnly');
+    await rendered.locator('td').first().click();
+    assert.equal(await page.locator('.src-table').count(), 3);
+    assert.equal(await rendered.locator('header').count(), 1);
+    await rendered.locator('header').click();
+    assert.equal(await page.locator('.src-front').count(), 3);
+    assert.equal(await rendered.locator('.footnotes').count(), 1, 'generated footnotes follow the text');
+    assert.ok((await lines.allTextContents()).includes('[^n]: A note.'));
+    assert.deepEqual(errors, []);
     console.log('Inline editing passed');
   } finally {
     if (browser) await browser.close();

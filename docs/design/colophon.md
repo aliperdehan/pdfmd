@@ -994,7 +994,8 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
   blocks and source lines. The selection opens whole blocks, one item at a time in lists.
   The open paragraph shows all its marks dimmed. Set `app.inlineMarks` to the JSON string
   `"cursor"` for marks around the caret only. The editor waits for a matching render before
-  replacing edited lines again. Drag selection, scroll anchoring, find, outside changes and
+  replacing edited lines again. Generated notes, references and contents follow the editable
+  text as read-only blocks. Drag selection, scroll anchoring, find, outside changes and
   folding need separate checks before the layout is offered in the menu.
 
 ### Previews for other text formats

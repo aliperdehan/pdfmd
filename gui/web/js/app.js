@@ -743,11 +743,16 @@
       if (!range) return;
       const [a, b] = range;
       if (a < 1 || b < a || b > lines.length || a <= (blocks.at(-1)?.b || 0)) return;
-      // Copy the sanitised DOM without parsing its HTML again. Fragment links still target the live view.
+      blocks.push({a, b, node: copyOf(node), kind});
+    }
+    // Keep fragment targets out of the live view's ID space. Never parse the sanitised HTML again.
+    function copyOf(node) {
       const copy = node.cloneNode(true);
-      copy.removeAttribute("id");
-      for (const child of copy.querySelectorAll("[id]")) child.removeAttribute("id");
-      blocks.push({a, b, node: copy, kind});
+      for (const el of [copy, ...copy.querySelectorAll("[id]")]) {
+        if (el.id) el.dataset.inlineId = el.id;
+        el.removeAttribute("id");
+      }
+      return copy;
     }
     const title = live.querySelector("#title-block-header");
     if (title && /^---\s*$/.test(lines[0])) {
@@ -755,7 +760,7 @@
       if (end > 0) add(title, [1, end + 1], "front");
     }
     for (const top of live.querySelectorAll("[data-pos]")) {
-      if (top.closest("#title-block-header, .footnotes") || top.parentElement.closest("[data-pos]")) continue;
+      if (top.closest("#title-block-header, .footnotes, #refs, #TOC") || top.parentElement.closest("[data-pos]")) continue;
       // Older Pandoc puts the range on a wrapper around a paragraph or list.
       const n = top.matches("div:not([class])") && top.children.length === 1 ? top.firstElementChild : top;
       if (n.matches("ul,ol")) {
@@ -774,6 +779,8 @@
         n.querySelector("math[display=block]") ? "math" : "p";
       add(n, blockLines(top, lines), kind);
     }
+    for (const node of live.querySelectorAll(":scope > :is(.footnotes, #refs, #TOC)"))
+      blocks.push({kind: "generated", node: copyOf(node)});
     return blocks;
   }
 
@@ -903,6 +910,10 @@
 
   // A link in the live view: a place on this page is scrolled to, a file of the project opens in its tab, a web address in another tab. Left alone, a browser would leave Colophon.
   function jumpToId(id) {
+    if (id && document.body.classList.contains("inline")) {
+      const target = $$("#editor .inl [data-inline-id]").find(n => n.dataset.inlineId === id);
+      if (target) { target.scrollIntoView({block: "nearest"}); return; }
+    }
     const n = id && document.getElementById(id);
     if (n && $("#live").contains(n)) {
       n.scrollIntoView();
