@@ -356,13 +356,14 @@ body.viewing #work { grid-template-rows: auto minmax(0,1fr); }
 
 /* Inline editing uses the live view's typography and the editor theme's line colour. */
 body.inline #editor { contain: layout paint; }
-body.inline .cm-gutters { display: none; }
+body.inline .cm-gutter:not(.cm-bars) { display: none; }
 body.inline .cm-scroller { font: 15px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif !important; }
 body.inline .cm-content { max-width: 46em; margin: 0 auto; padding: 22px 28px 60px !important; font-family: inherit; color: var(--pv-fg); }
-body.inline .cm-line { padding: 0; background: none; }
+body.inline .cm-line { padding: 0; }
+body.inline .cm-line:not(.cm-outside) { background: none; }
 body.inline .cm-line:not(.src) { color: var(--dim); }
 body.inline .src { margin: 0 -12px; padding: 0 12px; }
-body.inline.inlineWhole .src, body.inline :is(.src-table,.src-pre,.src-math,.src-front) { background: var(--ed-line); }
+body.inline.inlineWhole .src:not(.cm-outside), body.inline :is(.src-table,.src-pre,.src-math,.src-front):not(.cm-outside) { background: var(--ed-line); }
 body.inline :is(.src-table,.src-pre,.src-math,.src-front) { font: 13px/1.55 var(--mono); }
 body.inline .src-h1 { font-size: 1.5em; line-height: 1.25; font-weight: 700; }
 body.inline .src-h2 { font-size: 1.2em; line-height: 1.25; font-weight: 700; }

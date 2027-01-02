@@ -56,6 +56,22 @@ async function test() {
     await page.locator('#find').waitFor({state: 'hidden'});
     await page.keyboard.press('Control+Home');
     await rendered.locator('strong').waitFor();
+    // A fresh render must not cover the changed line or its clickable gutter.
+    fs.writeFileSync(path.join(project, file), source.replace('End.', 'Revised ending.'));
+    await command('checkDisk');
+    await page.locator('#live').getByText('Revised ending.', {exact: true}).waitFor({state: 'attached'});
+    const changed = page.locator('#editor .cm-outside.taken');
+    assert.deepEqual(await changed.allTextContents(), ['Revised ending.']);
+    const bar = page.locator('#editor .cm-bar.taken');
+    assert.ok(await bar.isVisible(), 'outside change can be inspected from the gutter');
+    await bar.click();
+    assert.equal(await page.locator('#editor .cm-card pre').innerText(), 'End.');
+    await page.locator('#editor .cm-card').getByText('Keep', {exact: true}).click();
+    assert.equal(await changed.count(), 0);
+    await rendered.getByText('Revised ending.', {exact: true}).waitFor();
+    fs.writeFileSync(path.join(project, file), source);
+    await page.reload();
+    await rendered.locator('strong').waitFor();
     // A drag must not replace the block under the pointer until release.
     const point = async (locator, end = false) => {
       const r = await locator.boundingBox();
