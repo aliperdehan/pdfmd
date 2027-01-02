@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.36.192 — 2027-01-02 — Colophon 0.7.68
+
+Pre-edit state: commit `1a40ec05`.
+
+Private Word preview cache and optional automatic display (PR #84, commits `12174ff7`,
+`f8f48345`, `0016bb7f`):
+
+- `lib/pdfmd_serve/word_cache.py` and `/api/word-cache` (`PUT`, `DELETE`) cache Word page
+  previews privately under `cache_root()/word-pages` keyed by `(SHA-256 of file bytes,
+  LibreOffice version)` with atomic writes, size trimming (0–4096 MiB, default 128 MiB; 0
+  keeps none) and generation tracking so clearing the cache stops in-flight renders from
+  refilling it.
+- Live view settings (`gui/web/js/settings.js`, `gui/web/js/api.js`, `gui/web/js/app.js`,
+  `gui/web/js/word.js`) add **Show Word pages automatically**, **Word preview cache
+  (MiB)** and **Clear Word previews**; archives always require an explicit **Show the
+  Page** click (`403 archive`).
+- Verified on macOS (`test_word_page`, `test_web`, `test_docs_consistency`,
+  `test_serve_mdz.Protected`: 84 passed) and by contributor on Windows + Edge. Live
+  LibreOffice layout rendering not verified in sandbox.
+
 ## v3.36.191 — 2027-01-02 — Colophon 0.7.67
 
 Pre-edit state: commit `2dcd1c40`.
