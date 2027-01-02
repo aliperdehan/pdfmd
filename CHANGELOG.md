@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.36.185 — 2027-01-02
+
+Pre-edit state: commit `7be52d0b`.
+
+- **Front-matter bare URLs under GFM on Pandoc 3.1.3** (`lib/pdfmd_flavours/addresses.py`,
+  `docs/design/kits.md`, `tests/test_metadata_urls.py`): On Pandoc 3.1.3 with `--from gfm`,
+  encoding only the scheme colon (`http&#58;//www.example.org/`) left `www.example.org/`
+  exposed to GFM's `www.` autolink pass, turning `\url{$publisher$}` into
+  `\url{http://\href{http://www.example.org/}{www.example.org/}}`. `plain_addresses()` now
+  also encodes `www.` as `www&#46;` (preserving case) and `@` as `&#64;` within the matched
+  single-address front-matter value, while remaining idempotent and leaving prose, explicit
+  links and body autolinks untouched.
+  - Verified: `test_metadata_urls` (2 passed with Pandoc 3.13; 1 passed, 1 skipped without
+    Pandoc), `test_docs_consistency` (21 passed), `test_wrap_changelog` (11 passed). Not
+    verified directly against a local Pandoc 3.1.3 binary (only Pandoc 3.13 locally; the
+    GitHub `linux-pandoc (Pandoc 3.1.3)` job will confirm).
+
 ## v3.36.184 — 2027-01-02
 
 Pre-edit state: commit `958222e4`.

@@ -22,6 +22,8 @@ class Addresses(unittest.TestCase):
         before = """---
 site: 'https://example.org/a' # a note
 publisher: "http://example.org/"
+portal: http://www.example.org/
+account: https://user@WWW.example.org/
 title: See https://example.org/
 deliberate: <https://example.org/>
 literal: |
@@ -30,7 +32,11 @@ literal: |
 
 publisher: https://example.org/
 """
-        expected = before.replace("'https:", "'https&#58;").replace('"http:', '"http&#58;')
+        expected = (before
+                    .replace("'https:", "'https&#58;")
+                    .replace('"http:', '"http&#58;')
+                    .replace("http://www.", "http&#58;//www&#46;")
+                    .replace("https://user@WWW.", "https&#58;//user&#64;WWW&#46;"))
         self.assertEqual(plain_addresses(before, FRONT_MATTER_RE), expected)
         self.assertEqual(plain_addresses(expected, FRONT_MATTER_RE), expected)
         self.assertEqual(plain_addresses(before.replace("\n", "\r\n"), FRONT_MATTER_RE),
