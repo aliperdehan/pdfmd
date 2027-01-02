@@ -57,7 +57,7 @@ def safe_file(path):
 
 
 class Preview(Job):
-    def __init__(self, studio, source, output, row, outside=False, run=""):
+    def __init__(self, studio, source, output, row, outside=False, run="", chapters=()):
         self.studio, self.source, self.output = studio, source, output
         self.result = Result(output, source, row["id"], digest(source), outside=outside, run=run)
         # Names of pictures in the result are written for the source's folder, where it is saved. Those of a Word file come out of it, beside the result.
@@ -66,7 +66,11 @@ class Preview(Job):
             from .outside import environment
             self.upload = studio.outside.get(source.parent.name)
             beside = environment(source, output.parent, exact=bool(self.upload and self.upload.archive))
-        super().__init__(studio.build_command(source, "", words=tuple(row["pdfmd"]), output=output),
+        words = tuple(row["pdfmd"])
+        if chapters:
+            words = ("--report", "--report-in-order", *words)
+        command = studio.build_command(chapters[0] if chapters else source, "", words=words, output=output)
+        super().__init__([*command, *map(str, chapters[1:])],
                          source.parent if outside else studio.root, studio._name_of, env=beside)
 
     def _said(self, error):
@@ -164,13 +168,14 @@ def keep(studio, body):
     return 200, {"limit": studio.result_limit}
 
 
-def begin(studio, source: Path, row: dict, outside: bool = False, run: str = ""):
+def begin(studio, source: Path, row: dict, outside: bool = False, run: str = "", chapters=()):
     if studio.shares is None or studio.shares.resolve().is_relative_to(studio.root):
         raise ApiError(503, "no_preview", "No private folder is available outside the project.")
     folder = share._home(studio).resolve() / secrets.token_hex(16)      # a data folder may lie behind a link
     folder.mkdir(mode=0o700)
     try:
-        return Preview(studio, source, folder / source.with_suffix("." + row["extension"]).name, row, outside, run)
+        first = chapters[0] if chapters else source
+        return Preview(studio, source, folder / first.with_suffix("." + row["extension"]).name, row, outside, run, chapters)
     except BaseException:
         shutil.rmtree(folder, ignore_errors=True)
         raise

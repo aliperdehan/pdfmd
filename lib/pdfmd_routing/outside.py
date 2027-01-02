@@ -796,7 +796,32 @@ def cleaned(source: Path, folder: Path, *, verbose: bool = False) -> tuple[Path,
     return markdown, {name: found for name, found in maker.left.items() if found}
 
 
-def take_in(source: Path, *, verbose: bool = False) -> Path:
+def join_checked(files):
+    """Join only sanitised Pandoc trees, never reparse an upload as trusted Markdown."""
+    from .office import office_tree
+
+    home = files[0].parent
+    document = None
+    for index, path in enumerate(files):
+        part = json.loads(office_tree(path).read_text(encoding="utf-8"))
+        if not index:
+            document = part
+            continue
+        for node in _walk(part["blocks"]):
+            if node["t"] == "Image":
+                target = node["c"][-1]
+                picture = path.parent / target[0]
+                if picture.parent != path.parent / "media" or not picture.is_file():
+                    raise UsageError("A chapter picture was not prepared.")
+                (home / "media").mkdir(exist_ok=True)
+                name = f"{index}-{picture.name}"
+                shutil.copyfile(picture, home / "media" / name)
+                target[0] = "media/" + name
+        document["blocks"].extend(part["blocks"])
+    office_tree(files[0]).write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+
+
+def take_in(source: Path, *, verbose: bool = False, omissions=None) -> Path:
     """The Markdown that stands for `source` in the rest of the run. What was left out goes into the file that `PDFMD_OUTSIDE` names."""
     if source.suffix.lower() not in MARKDOWN:
         raise UsageError(f"{core.display_path(source)}: a file from outside the project is Markdown, Word, OpenDocument or Rich Text.")
@@ -807,7 +832,11 @@ def take_in(source: Path, *, verbose: bool = False) -> Path:
     except RecursionError:
         raise SystemExit(f"{core.display_path(source)}: its lists, quotations or HTML lie too deep inside one another to be converted.") from None
     core.DISPLAY_ALIAS[markdown] = core.DISPLAY_ALIAS[markdown.resolve()] = source
-    Path(os.environ[OUTSIDE]).write_text(json.dumps(left, ensure_ascii=False), encoding="utf-8")
+    if omissions is None:
+        omissions = {}
+    for key, values in left.items():
+        omissions.setdefault(key, []).extend(values)
+    Path(os.environ[OUTSIDE]).write_text(json.dumps(omissions, ensure_ascii=False), encoding="utf-8")
     if left:
         said = "; ".join(f"{WORDS[name]}: {', '.join(found[:3])}{' …' if len(found) > 3 else ''}" for name, found in left.items())
         emit("warning", "outside-left-out", f"WARN  {core.display_path(source)}: a file from outside the project is converted without {said}.", file=sys.stderr)

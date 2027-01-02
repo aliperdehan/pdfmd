@@ -524,6 +524,33 @@ class Api(Folder):
 
         return self.ask("POST", f"/api/outside?name={quote(name)}" + (f"&id={ident}" if ident else ""), data)
 
+    @PANDOC
+    def test_ordered_download(self):
+        first = self.take("same.md", b"---\nchapter: 3\n---\n\nNorth\n\n![gone](missing.png)")[1]["id"]
+        last = self.take("same.md", b"---\nchapter: 1\n---\n\n# South\n\nEnd.\n\n![Dot](dot.png)")[1]["id"]
+        self.take("dot.png", PNG, last)
+        (self.root / "book.md").write_text("Middle", encoding="utf8")
+        a, b = {"upload": first}, {"upload": last}
+        body = {"outside": first, "keep": False, "format": "txt", "run": "trip"}
+        for bad in ([a, a], [a, {"upload": "missing"}], [a, "../other.md"], [b, a], [a, 1]):
+            self.assertIn(self.ask("POST", "/api/build", dict(body, chapters=bad))[0], (400, 403, 404))
+        for chapters, expected, leaf in [
+                ([a, b], ["North", "South"], "same.txt"),
+                (["book.md", a, b], ["Middle", "North", "South"], "book.txt")]:
+            status, answer = self.ask("POST", "/api/build", dict(body, chapters=chapters))
+            self.assertEqual(status, 202, answer)
+            end = time.monotonic() + 60
+            while self.core.job.running and time.monotonic() < end:
+                time.sleep(.05)
+            answer = self.core.job.state()
+            self.assertTrue(answer["ok"], answer)
+            self.assertEqual(answer["result"]["name"], leaf)
+            self.assertEqual(answer["left_out"]["missing"], ["missing.png"])
+            _, data = self.bytes_of("/api/result?id=" + answer["result"]["id"])
+            text = data.decode()
+            self.assertEqual([word for word in text.split() if word in expected], expected)
+            self.assertEqual([p.name for p in self.root.iterdir()], ["book.md"])
+
     def test_pdf_table_download(self):
         try:
             from pypdf import PdfReader, PdfWriter
