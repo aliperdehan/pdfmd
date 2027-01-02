@@ -625,7 +625,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     elif os.environ.get("PDFMD_OUTSIDE") and args.path and args.path[0].suffix.lower() not in core.OFFICE_INPUT_EXTENSIONS:
         from pdfmd_routing.outside import take_in
 
-        args.path = [take_in(path, verbose=args.verbose) for path in args.path]     # after it the run is one on the cleaned copy
+        omissions = {}
+        # Only the opening chapter can supply the document title. Keep later headings in the body.
+        args.path = [take_in(path, verbose=args.verbose, omissions=omissions,
+                             chapter=bool(i and args.report_in_order)) for i, path in enumerate(args.path)]
     elif args.entry or args.mdz_lenient or args.mdz_kits:
         raise UsageError("--entry, --mdz-lenient and --mdz-kits go with an .mdz: pdfmd project.mdz --entry NAME.md")
     if (args.share_with or args.share_without or args.share_whole or args.share_keep) and args.share is None and not args.share_list:

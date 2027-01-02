@@ -954,7 +954,8 @@ class Core:
         if "outside" in body:
             from . import outside, results
             source, row = outside.request(self, body)
-            return self.start_job(lambda: results.begin(self, source, row, outside=True, run=body.get("run", "")))
+            return self.start_job(lambda: results.begin(self, source, row, outside=True,
+                                                        run=body.get("run", ""), chapters=chapters))
         source, engine, export = self.build_request(body)
         if chapters:
             export["words"] = ("--report", "--report-in-order", *export["words"])

@@ -209,7 +209,7 @@
       const program = programs[request.format], f = ctx.formats.find(f => f.id === request.format);
       const item = outside.get(request.file);
       const file = request.file;
-      if (item) request = { outside: item.id, format: request.format, keep: false, linked: request.linked, run: request.run };
+      if (item) request = { outside: item.id, format: request.format, keep: false, linked: request.linked, run: request.run, chapters: request.chapters };
       return ctx.build(program && offered(f, file).some(p => p.name === program) ? { ...request, program } : request).then(answer => { lost(answer.kept?.gone || []); return answer; });
     }
     // The server let the oldest downloads go: their rows say so, and a dead link does not stay.
@@ -427,6 +427,8 @@
         if (beside) return await besideText(f);
         if (order.active()) {
           const chapters = targets(files, chosen);
+          const upload = chapters.find(path => outside.has(path));
+          if (upload) return await combinedDownload(chapters, upload, f);
           const result = await make(chapters[0], f, request => convert({ ...request, chapters }));
           if (!result.ok) throw Error(result.summary || result.message || w.failed);
           offerUndo([result.undo]); remember(f);
@@ -1148,7 +1150,7 @@
       status.textContent = (chosen.size ? w.some : w.many).replace("{n}", chosen.size).replace("{total}", files.length);
       files.forEach(file => items.get(file).querySelector(".cvPaper").setAttribute("aria-pressed", chosen.has(file)));
       const paths = targets(files, chosen);
-      order.update(files, paths, items, !beside && !results.size && paths.every(p => !outside.has(p)));
+      order.update(files, paths, items, !beside && !results.size && !paths.some(archive));
       mapView.hidden = order.active();
       formats = common(ctx.formats, paths).filter(f => f.id !== "md" || !paths.some(p => outside.has(p) && !word(p)));
       draw();
@@ -1176,6 +1178,29 @@
           throw e;
         }
       });
+    }
+    let combined = null;
+    async function combinedDownload(paths, file, f) {
+      clearSaved();
+      const run = crypto.randomUUID();
+      const chapters = paths.map(p => outside.has(p) ? { upload: outside.get(p).id } : p);
+      const answer = await convert({ file, format: f.id, run, chapters });
+      if (!answer.ok || !answer.result) throw Error(answer.summary || answer.message || w.failed);
+      release(combined);
+      combined = answer.result;
+      remember(f);
+      offerUndo([]);
+      const save = button("cvAction", w.saveProject, () => saveOutside(paths[0], { ...answer, format: f }, save));
+      status.replaceChildren("✓ ", combined.name);
+      if (desktop && paths[0] === file) {
+        const receipt = await desktop("save", { upload: outside.get(file).id, result: combined.id, run });
+        if (receipt.key) savedLine([receipt], {});
+        if (receipt.failed) status.append(" · " + w.cannotSave);
+      }
+      head.classList.add("cvHasSaved");
+      status.append(" ", download(combined), " ", save);
+      if (answer.left_out) status.append(omissions(null, answer.left_out));
+      showWriter(f, combined.engine);
     }
     function download(result) {
       const a = el("a", "cvSave", w.download);
@@ -1205,7 +1230,7 @@
         line.title = line.textContent;
         lines.append(line);
       }
-      if (left?.missing?.length && !archive(file)) {
+      if (file && left?.missing?.length && !archive(file)) {
         const zone = el("small", "cvDrop", w.dropPictures);
         zone.ondrop = e => {
           if (!e.dataTransfer.types.includes("Files")) return;
@@ -1391,6 +1416,7 @@
       table?.dispose();
 
       clearSaved();
+      release(combined); combined = null;
       for (const answer of results.values()) release(answer.result);
       routeObserver?.disconnect(); stopping = true; cancelHold?.(); clearPreview(); observer?.disconnect(); tab.remove();
     };

@@ -109,6 +109,8 @@ def _run(core, *, records, unread,
         for path in paths:
             if not path.exists():
                 raise UsageError(f"{path}: no such file or directory")
+    from pdfmd_routing import outside
+
     empty, closed = [], []
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never,
                                      unread, empty, closed)
@@ -117,6 +119,10 @@ def _run(core, *, records, unread,
         if len(ordered) != len(files) or set(ordered) != set(files):
             raise UsageError("The report needs every selected Markdown chapter. Check for missing, repeated or excluded texts.")
         files = ordered
+        if outside.wanted() and len(files) > 1:
+            # The outside route reads one checked JSON tree. Never append raw Markdown parts.
+            outside.join_checked(files)
+            files = files[:1]
     if target_format == ASSEMBLED_FORMAT:
         from pdfmd_assemble.embed import left_assembled
 
@@ -188,7 +194,7 @@ def _run(core, *, records, unread,
 
         records.enter_context(office_defaults_preflights(files[0]))
     place, output = route.output_paths(core, args, target_format, export)
-    report_build = route.resolve_build(core, files[0], metadata_files)
+    report_build = "route" if outside.wanted() else route.resolve_build(core, files[0], metadata_files)
     numbered = report_build == "route" and target_format != ASSEMBLED_FORMAT and (export is None or export.keep_pdf)
     planned = route.destinations(core, place, export, target_format, writer_targets())
     own_folders = route.output_folders(planned, args.out, files[0], metadata_files)
