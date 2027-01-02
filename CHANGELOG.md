@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.36.193 — 2027-01-02 — Colophon 0.7.70
+
+Pre-edit state: commit `9130b419`.
+
+Choose what stays after uninstall on Windows (PR #86, commits `3c37171d`, `10f0296b`):
+
+- `gui/win/installer/colophon.iss` and `gui/win/installer/uninstall.py` offer two
+  unchecked opt-in choices at uninstall (default: keep both): Colophon preferences and
+  verified program files in the default tool folder. Silent uninstall skips optional
+  cleanup; a `pdfmd` on `PATH` preserves shared tools; recovery records, documents, custom
+  folders, older unitemised trees, changed files and symlinks/reparse points always stay.
+- `lib/pdfmd_install/__init__.py` (`extract_tree`, `_copy_bounded`) records each unpacked
+  ZIP member's SHA-256 checksum in `.pdfmd-program` as bytes pass through the copy loop.
+- Verified on macOS (`test_colophon_installer`: 14 passed; `test_serve_programs` and
+  `test_docs_consistency`) and by contributor on Windows (Inno compilation and scratch
+  cleanup). Interactive Windows uninstall not verified by hand.
+
 ## v3.36.192a — 2027-01-02 — Colophon 0.7.69
 
 Pre-edit state: commit `11a7542b`.
