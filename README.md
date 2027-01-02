@@ -51,7 +51,7 @@ Then build a document:
 ```console
 $ pdfmd lecture
 FOUND     metadata: metadata.yaml + preamble.tex
-DEFAULTS  margin 1in, font STIX Two Text, code in JetBrains Mono, title from heading
+DEFAULTS  margin 1in, font STIX Two Text, code in Monaspace Neon, title from heading
 AUTO: READER. Use --verbose to see in full
 OK    lecture.md > lecture.pdf  (lualatex)
 ```

@@ -1164,7 +1164,7 @@ class CodeFontsForOtherEngines(unittest.TestCase):
         self.assertEqual(fonts, [])
 
     def test_the_code_font_is_asked_for_only_by_a_document_with_code(self):
-        """Without JetBrains Mono every document was told which font its code gets, one without any code too."""
+        """Without the default code font every document was told which font its code gets, one without any code too."""
         import contextlib
         import io
         from unittest import mock
@@ -1179,7 +1179,7 @@ class CodeFontsForOtherEngines(unittest.TestCase):
                 with self.subTest(engine=engine, text=text), contextlib.redirect_stderr(error), \
                         mock.patch.object(fonts_choice, "font_missing", lambda family: family == pdfmd.DEFAULT_MONOFONT):
                     self.run_fallback(engine)
-                    self.assertEqual("for code (install it" in error.getvalue(), told, error.getvalue())
+                    self.assertEqual("for code (" in error.getvalue(), told, error.getvalue())
 
     def test_new_fonts_are_seen_in_the_same_run(self):
         """`reset_font_caches` named the two functions that no longer hold a cache, so the old answers stayed."""
@@ -1408,6 +1408,208 @@ class GlyphCandidateOrder(unittest.TestCase):
         self.assertIn("font1.ttf", text)                       # Libertinus Math, loaded by file
         self.assertNotIn("font2.ttf", text)                    # not STIX Two Math
         self.assertTrue(any("-> Libertinus Math" in line for line in notes), notes)
+
+
+class MonaspaceNeonDefault(unittest.TestCase):
+    """Monaspace Neon is pdfmd's default code font, with JetBrains Mono as the normal fallback."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.root = Path(self._dir.name)
+        pdfmd.reset_font_caches()
+        self.addCleanup(pdfmd.reset_font_caches)
+        self.addCleanup(pdfmd.UNICODE_CODE_FONTS.clear)
+
+    def _run_default(self, available: set[str]):
+        import contextlib
+        import io
+        from unittest import mock
+        from pdfmd_unicode import fonts_choice
+        from pdfmd_profile import degraded as degraded_mod
+        pdfmd.reset_font_caches()
+        stderr = io.StringIO()
+        events = []
+        orig_emit = fonts_choice.emit
+
+        def capture_emit(level, diag_id, text, **kw):
+            events.append((level, diag_id, text))
+            return orig_emit(level, diag_id, text, **kw)
+
+        degraded_calls = []
+        with contextlib.redirect_stderr(stderr), \
+                mock.patch.object(fonts_choice, "font_missing", lambda fam: fam not in available), \
+                mock.patch.object(fonts_choice, "emit", capture_emit), \
+                mock.patch.object(degraded_mod, "font_substituted", lambda: degraded_calls.append(True)):
+            chosen = pdfmd.default_monofont()
+        return chosen, events, degraded_calls, stderr.getvalue()
+
+    def test_default_with_neon_installed(self):
+        chosen, events, degraded, _ = self._run_default({"Monaspace Neon", "JetBrains Mono", "Menlo"})
+        self.assertEqual(chosen, "Monaspace Neon")
+        self.assertEqual(events, [])
+        self.assertEqual(degraded, [])
+
+    def test_fallback_to_jetbrains_mono_emits_note_and_does_not_degrade(self):
+        chosen, events, degraded, text = self._run_default({"JetBrains Mono", "Menlo"})
+        self.assertEqual(chosen, "JetBrains Mono")
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0][0], "note")
+        self.assertEqual(events[0][1], "mono-font-fallback")
+        self.assertIn("pdfmd --install fonts:neon", text)
+        self.assertNotIn("WARN", text)
+        self.assertEqual(degraded, [])
+
+    def test_fallback_to_menlo_warns_and_marks_degraded(self):
+        chosen, events, degraded, text = self._run_default({"Menlo"})
+        self.assertEqual(chosen, "Menlo")
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0][0], "warning")
+        self.assertEqual(events[0][1], "mono-font-missing")
+        self.assertIn("WARN", text)
+        self.assertEqual(len(degraded), 1)
+
+    def test_latex_options_added_for_default_and_explicit_neon_only(self):
+        from unittest import mock
+        from pdfmd_unicode import fonts_choice
+        doc = self.root / "d.md"
+        doc.write_text("`x != y => z`\n", encoding="utf-8")
+        with mock.patch.object(pdfmd, "system_font_missing", return_value=False), \
+                mock.patch.object(pdfmd, "managed_face", return_value=None), \
+                mock.patch.object(fonts_choice, "font_missing", return_value=False):
+            pdfmd.reset_font_caches()
+            args = pdfmd.monofont_args([doc], [], [], None, True)
+            self.assertEqual(args, [
+                "-V", "monofont=Monaspace Neon",
+                "-V", "monofontoptions=Scale=0.87",
+                "-V", "monofontoptions=StylisticSet={1,2,3,6,9}",
+            ])
+            # Explicit monofont: Monaspace Neon in front matter gets both options
+            explicit = self.root / "explicit.md"
+            explicit.write_text("---\nmonofont: Monaspace Neon\n---\n`x`\n", encoding="utf-8")
+            self.assertEqual(pdfmd.monofont_args([explicit], [], [], None, False), [
+                "-V", "monofontoptions=Scale=0.87",
+                "-V", "monofontoptions=StylisticSet={1,2,3,6,9}",
+            ])
+            # Other fonts get nothing extra
+            jb = self.root / "jb.md"
+            jb.write_text("---\nmonofont: JetBrains Mono\n---\n`x`\n", encoding="utf-8")
+            self.assertEqual(pdfmd.monofont_args([jb], [], [], None, False), [])
+            self.assertEqual(pdfmd.font_args("monofont", "JetBrains Mono"), ["-V", "monofont=JetBrains Mono"])
+            # Switched off by no-auto (including kit no-auto: [monofont] / [font])
+            self.assertEqual(pdfmd.monofont_args([doc], [], [], ["monofont"], True), [])
+            self.assertEqual(pdfmd.monofont_args([explicit], [], [], ["monofont"], False), [])
+            self.assertEqual(pdfmd.monofont_args([explicit], [], [], ["font"], False), [])
+
+    def test_own_monofontoptions_in_front_matter_metadata_kit_or_cli_suppresses_defaults(self):
+        from unittest import mock
+        from pdfmd_unicode import fonts_choice
+        with mock.patch.object(pdfmd, "system_font_missing", return_value=False), \
+                mock.patch.object(pdfmd, "managed_face", return_value=None), \
+                mock.patch.object(fonts_choice, "font_missing", return_value=False):
+            pdfmd.reset_font_caches()
+            # Front matter
+            fm = self.root / "fm.md"
+            fm.write_text("---\nmonofont: Monaspace Neon\nmonofontoptions: Scale=0.9\n---\n`x`\n", encoding="utf-8")
+            self.assertEqual(pdfmd.monofont_args([fm], [], [], None, False), [])
+            # Front matter monofontoptions with default monofont
+            fm_def = self.root / "fm_def.md"
+            fm_def.write_text("---\nmonofontoptions: Scale=0.9\n---\n`x`\n", encoding="utf-8")
+            self.assertEqual(pdfmd.monofont_args([fm_def], [], [], None, True), ["-V", "monofont=Monaspace Neon"])
+            # Metadata file (same mechanism as kit metadata)
+            plain = self.root / "plain.md"
+            plain.write_text("---\nmonofont: Monaspace Neon\n---\n`x`\n", encoding="utf-8")
+            meta = self.root / "meta.yaml"
+            meta.write_text("monofontoptions:\n  - Scale=0.92\n", encoding="utf-8")
+            self.assertEqual(pdfmd.monofont_args([plain], [meta], [], None, False), [])
+            # -V monofontoptions=...
+            self.assertEqual(pdfmd.monofont_args([plain], [], ["monofontoptions=Scale=0.85"], None, False), [])
+
+    def test_neon_only_in_managed_folder_combines_path_and_options(self):
+        import os
+        from unittest import mock
+        from pdfmd_unicode import fonts_choice
+        fonts_dir = self.root / "data" / "pdfmd" / "fonts" / "monaspace-neon"
+        fonts_dir.mkdir(parents=True)
+        for style in ("Regular", "Bold", "Italic", "BoldItalic"):
+            make_font(fonts_dir / f"MonaspaceNeon-{style}.ttf", "Monaspace Neon", [(0x20, 0x7E)], style=style)
+        prev_xdg = os.environ.get("XDG_DATA_HOME")
+        os.environ["XDG_DATA_HOME"] = str(self.root / "data")
+        self.addCleanup(lambda: (os.environ.__setitem__("XDG_DATA_HOME", prev_xdg)
+                                 if prev_xdg is not None else os.environ.pop("XDG_DATA_HOME", None)))
+        pdfmd.reset_font_caches()
+        doc = self.root / "m.md"
+        doc.write_text("`x != y`\n", encoding="utf-8")
+        explicit = self.root / "m_exp.md"
+        explicit.write_text("---\nmonofont: Monaspace Neon\n---\n`x`\n", encoding="utf-8")
+        own = self.root / "m_own.md"
+        own.write_text("---\nmonofont: Monaspace Neon\nmonofontoptions: Scale=0.9\n---\n`x`\n", encoding="utf-8")
+        with mock.patch.object(pdfmd, "system_font_missing", lambda fam: fam == "Monaspace Neon"), \
+                mock.patch.object(fonts_choice, "font_missing", lambda fam: fam != "Monaspace Neon"):
+            pdfmd.reset_font_caches()
+            for md, needed in ((doc, True), (explicit, False)):
+                args = pdfmd.monofont_args([md], [], [], None, needed)
+                self.assertIn("monofont=MonaspaceNeon-Regular.ttf", args)
+                self.assertTrue(any(a.startswith("monofontoptions=Path={") for a in args), args)
+                self.assertIn("monofontoptions=BoldFont={MonaspaceNeon-Bold.ttf}", args)
+                self.assertIn("monofontoptions=ItalicFont={MonaspaceNeon-Italic.ttf}", args)
+                self.assertIn("monofontoptions=BoldItalicFont={MonaspaceNeon-BoldItalic.ttf}", args)
+                self.assertIn("monofontoptions=Scale=0.87", args)
+                self.assertIn("monofontoptions=StylisticSet={1,2,3,6,9}", args)
+            # Own monofontoptions keeps Path= and own option, without Neon's Scale/StylisticSet
+            own_args = pdfmd.monofont_args([own], [], [], None, False)
+            self.assertIn("monofont=MonaspaceNeon-Regular.ttf", own_args)
+            self.assertIn("monofontoptions=Scale=0.9", own_args)
+            self.assertNotIn("monofontoptions=Scale=0.87", own_args)
+            self.assertNotIn("monofontoptions=StylisticSet={1,2,3,6,9}", own_args)
+
+    def test_typst_codefont_order_and_stylistic_set_rule(self):
+        from unittest import mock
+        from pdfmd_unicode import fonts_choice
+        doc = self.root / "t.md"
+        doc.write_text("`a != b`\n", encoding="utf-8")
+        with mock.patch.object(fonts_choice, "font_missing", return_value=False):
+            pdfmd.reset_font_caches()
+            # Default code font goes first, before UNICODE_CODE_FONTS
+            pdfmd.UNICODE_CODE_FONTS[:] = ["Songti SC", "Noto Sans Mono"]
+            args = pdfmd.typst_codefont_args([doc], [], [], None, True)
+            self.assertEqual(args, ["-V", "codefont=Monaspace Neon", "-V", "codefont=Songti SC", "-V", "codefont=Noto Sans Mono"])
+            # Explicit monofont goes first
+            exp = self.root / "t_exp.md"
+            exp.write_text("---\nmonofont: Fira Code\n---\n`a`\n", encoding="utf-8")
+            self.assertEqual(pdfmd.typst_codefont_args([exp], [], [], None, True),
+                             ["-V", "codefont=Fira Code", "-V", "codefont=Songti SC", "-V", "codefont=Noto Sans Mono"])
+            # Explicit codefont leaves it alone
+            cf = self.root / "t_cf.md"
+            cf.write_text("---\ncodefont: JetBrains Mono\n---\n`a`\n", encoding="utf-8")
+            self.assertEqual(pdfmd.typst_codefont_args([cf], [], [], None, True), [])
+            self.assertEqual(pdfmd.typst_codefont_args([doc], [], ["codefont=Menlo"], None, True), [])
+            # Stylistic-set rule only when Neon is active and Typst accepts a list
+            cmd_neon = ["pandoc", "-V", "codefont=Monaspace Neon"]
+            cmd_jb = ["pandoc", "-V", "codefont=JetBrains Mono"]
+            with mock.patch.object(fonts_choice, "typst_accepts_stylistic_set_list", return_value=True):
+                self.assertEqual(fonts_choice.typst_codefont_rule(doc, [], None, cmd_neon),
+                                 "#show raw: set text(stylistic-set: (1, 2, 3, 6, 9))")
+                self.assertEqual(fonts_choice.typst_codefont_rule(doc, [], None, cmd_jb), "")
+                self.assertEqual(fonts_choice.typst_codefont_rule(doc, [], ["monofont"], cmd_neon), "")
+            with mock.patch.object(fonts_choice, "typst_accepts_stylistic_set_list", return_value=False):
+                self.assertEqual(fonts_choice.typst_codefont_rule(doc, [], None, cmd_neon), "")
+
+    def test_install_catalog_has_monaspace_neon_in_core_and_keeps_jetbrains(self):
+        from pdfmd_unicode import install
+        self.assertIn("monaspace-neon", install.CORE)
+        self.assertNotIn("jetbrains-mono", install.CORE)
+        self.assertEqual(install.resolve(["neon"]), ["monaspace-neon"])
+        self.assertEqual(install.resolve(["mono"]), ["monaspace-neon"])
+        self.assertEqual(install.resolve(["jetbrains"]), ["jetbrains-mono"])
+        pkg = install.PACKAGES["monaspace-neon"]
+        self.assertEqual(pkg["license"], "OFL-1.1")
+        self.assertEqual(len(pkg["files"]), 4)
+        self.assertEqual(pkg["size"], 354660 + 356984 + 373704 + 380196)
+        for item in pkg["files"]:
+            self.assertIn("f31794b6e9e65698a062262e2f826f679dcb7070", item["url"])
+            self.assertIn("git_sha1", item)
+            self.assertNotIn("zip", item)
 
 
 class Integration(unittest.TestCase):

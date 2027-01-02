@@ -56,7 +56,7 @@ from . import page_numbers
 PREFERRED_FONT = "STIX Two Text"
 
 
-DEFAULT_MONOFONT = "JetBrains Mono"
+DEFAULT_MONOFONT = "Monaspace Neon"
 
 
 def managed_typst_fonts(engine):
@@ -683,19 +683,22 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         cmd += core.font_args("mainfont", first_font)
                         cmd += core.mathfont_args(first_font, md_path, metadata_files, variables, font or None, no_auto, None, note)
                     else:
-                        cmd += core.document_font_args([md_path, *parts_inputs], metadata_files, variables)
+                        cmd += core.document_font_args([md_path, *parts_inputs], metadata_files, variables,
+                                                       kinds=("mainfont", "sansfont"))
                     cmd += core.shaping_args([md_path, *parts_inputs], metadata_files, variables, first_font, None)
                     if geometry_needed:
                         cmd += ["-V", f"geometry:margin={core.DEFAULT_MARGIN}"]
                     elif margin_options:
                         for margin_option in margin_options:
                             cmd += ["-V", f"geometry:{margin_option}"]
-                    if monofont_needed:
-                        cmd += core.font_args("monofont", core.default_monofont())
                     if pagesize_typo:
                         cmd += ["-V", f"papersize={pagesize_typo}"]
                 for variable in variables:
                     cmd += ["-V", variable]
+                if is_tex_target:
+                    cmd += core.monofont_args([md_path, *parts_inputs], metadata_files, variables, no_auto, monofont_needed)
+                if target_format == "typst":
+                    cmd += core.typst_codefont_args([md_path, *parts_inputs], metadata_files, variables, no_auto, any_code_spans)
                 if target_format == "typst" and not core.auto_disabled(no_auto, "papersize"):
                     typst_size = core.typst_papersize_translation(
                         pagesize_typo or next((v.split("=", 1)[1] for v in variables
@@ -1046,16 +1049,13 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         cmd += ["-t", "beamer"]
                         if slide_level is not None:
                             cmd += ["--slide-level=" + str(slide_level)]
-                    if engine == "typst" and core.UNICODE_CODE_FONTS and not any(
-                            variable.startswith("codefont=") for variable in variables):
-                        for family in core.UNICODE_CODE_FONTS:
-                            cmd += ["-V", f"codefont={family}"]
                     if selected_font:
                         cmd += core.font_args("mainfont", selected_font, engine in core.LATEX_ENGINES)
                         cmd += core.mathfont_args(selected_font, md_path, metadata_files, variables, font or None, no_auto,
                                              engine, note, typst_fonts=typst_fonts)
                     elif engine in core.LATEX_ENGINES:
-                        cmd += core.document_font_args([md_path, *parts_inputs], metadata_files, variables)
+                        cmd += core.document_font_args([md_path, *parts_inputs], metadata_files, variables,
+                                                       kinds=("mainfont", "sansfont"))
                     if engine == "lualatex":
                         cmd += core.shaping_args([md_path, *parts_inputs], metadata_files, variables, selected_font, engine)
                     if fallback and not any(variable.startswith("mainfontfallback=") for variable in variables):
@@ -1065,14 +1065,17 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     elif margin_options and engine in core.LATEX_ENGINES:
                         for margin_option in margin_options:
                             cmd += ["-V", f"geometry:{margin_option}"]
-                    if monofont_needed and engine in core.LATEX_ENGINES:
-                        cmd += core.font_args("monofont", core.default_monofont())
                     page_variables, page_typo = core.paper_variables(md_path, metadata_files, variables, pagesize_typo,
                                                                 core.paper_kind(engine, no_auto))
                     if page_typo and engine in core.LATEX_ENGINES:
                         cmd += ["-V", f"papersize={page_typo}"]
                     for variable in page_variables:
                         cmd += ["-V", variable]
+                    if engine in core.LATEX_ENGINES:
+                        cmd += core.monofont_args([md_path, *parts_inputs], metadata_files, variables, no_auto, monofont_needed)
+                    elif engine == "typst":
+                        cmd += core.typst_codefont_args([md_path, *parts_inputs], metadata_files, variables, no_auto,
+                                                        any_code_spans, typst_fonts=typst_fonts)
                     if engine == "typst" and not core.auto_disabled(no_auto, "papersize"):
                         typst_size = core.typst_papersize_translation(
                             page_typo or next((v.split("=", 1)[1] for v in page_variables
@@ -1223,7 +1226,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
 
                 pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
                 typst_fonts = None
-                if engine == "typst" and mainfont_auto and not explicit_font:
+                if engine == "typst" and ((mainfont_auto and not explicit_font)
+                                          or (not core.auto_disabled(no_auto, "monofont") and any_code_spans)):
                     from pdfmd_unicode.fonts_choice import typst_families
                     typst_fonts = typst_families(pandoc_options, pandoc_cwd)
                 first_font = core.mainfont_choice([md_path, *parts_inputs], metadata_files, variables, font,

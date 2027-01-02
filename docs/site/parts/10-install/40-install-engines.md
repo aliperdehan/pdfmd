@@ -69,7 +69,7 @@ In the example outputs on this page, `$S` is a scratch folder used as `XDG_DATA_
 
 ## `core`, `core:typst` and `full`
 
-- **What they are:** Composite installs that run `pandoc`, `typst`, and `fonts:core` (STIX Two, JetBrains Mono, Noto Serif and symbols) in one command. `core` and `core:typst` are aliases for `full`.
+- **What they are:** Composite installs that run `pandoc`, `typst`, and `fonts:core` (STIX Two, Monaspace Neon, Noto Serif and symbols) in one command. `core` and `core:typst` are aliases for `full`.
 - **When to use them:** On a fresh machine when you want the complete Pandoc + Typst pipeline in one command without admin rights.
 - **What they need:** Same requirements as `pandoc`, `typst`, and `fonts:core`.
 - **What they install and where:** About 58 MB total download (Pandoc 35 MB, Typst 15 MB, fonts 8 MB). Each component goes to its own target (`pandoc` Python folder, `typst` tools folder, and `fonts-dir`).

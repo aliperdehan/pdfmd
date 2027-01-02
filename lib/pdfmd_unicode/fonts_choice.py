@@ -30,7 +30,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Iterator
+from typing import Iterator, Sequence
 
 from pdfmd_base import core
 from pdfmd_base import result_event
@@ -43,10 +43,14 @@ DEFAULT_FONT = "DejaVu Serif"
 
 
 # Installed-by-default stand-ins, tried in order when one of the three fonts
-# above isn't installed (a fresh machine rarely has JetBrains Mono or, on
+# above isn't installed (a fresh machine rarely has Monaspace Neon or, on
 # macOS, DejaVu Serif). Without this, every LaTeX engine failed with a
 # fontspec error and the build silently fell through to typst/HTML engines.
-MONOFONT_STAND_INS = ("Menlo", "DejaVu Sans Mono", "Liberation Mono", "Courier New")
+MONOFONT_NORMAL_FALLBACK = "JetBrains Mono"
+MONOFONT_STAND_INS = (MONOFONT_NORMAL_FALLBACK, "Menlo", "DejaVu Sans Mono", "Liberation Mono", "Courier New")
+MONASPACE_NEON = "Monaspace Neon"
+MONASPACE_NEON_LATEX_OPTIONS = ("Scale=0.87", "StylisticSet={1,2,3,6,9}")
+MONASPACE_NEON_TYPST_RULE = "#show raw: set text(stylistic-set: (1, 2, 3, 6, 9))"
 # For DEFAULT_FONT's missing-glyph retry: system serifs that, like DejaVu,
 # cover the arrows/comparison/Greek that STIX Two Text lacks (it has no ≥).
 SERIF_STAND_INS = ("Times New Roman", "Liberation Serif", "Georgia")
@@ -102,7 +106,7 @@ def system_font_missing(family: str) -> bool:
 def default_monofont() -> str:
     """DEFAULT_MONOFONT, or the first installed MONOFONT_STAND_INS entry."""
     family = _default_monofont()
-    if family != core.DEFAULT_MONOFONT:
+    if family not in (core.DEFAULT_MONOFONT, MONOFONT_NORMAL_FALLBACK):
         core.load_package("pdfmd_profile.degraded").font_substituted()
     return family
 
@@ -111,9 +115,16 @@ def default_monofont() -> str:
 def _default_monofont() -> str:
     for family in (core.DEFAULT_MONOFONT, *MONOFONT_STAND_INS):
         if not font_missing(family):
-            if family != core.DEFAULT_MONOFONT:
-                emit("warning", "mono-font-missing", f"WARN  font: {core.DEFAULT_MONOFONT} is not installed; using {family} for code "
-                      "(install it, or set monofont:, to change this)", file=sys.stderr, degraded="font-substituted")
+            if family == MONOFONT_NORMAL_FALLBACK and family != core.DEFAULT_MONOFONT:
+                emit("note", "mono-font-fallback",
+                     f"NOTE  font: {core.DEFAULT_MONOFONT} is not installed; using {family} for code "
+                     "(run `pdfmd --install fonts:neon` to get it, or set monofont: to choose another)",
+                     file=sys.stderr)
+            elif family != core.DEFAULT_MONOFONT:
+                emit("warning", "mono-font-missing",
+                     f"WARN  font: {core.DEFAULT_MONOFONT} is not installed; using {family} for code "
+                     "(install it with `pdfmd --install fonts:neon`, or set monofont:, to change this)",
+                     file=sys.stderr, degraded="font-substituted")
             return family
     return core.DEFAULT_MONOFONT
 
@@ -216,20 +227,131 @@ EMOJI_FAMILIES = ("Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Tw
 UNICODE_ENGINES = ("lualatex", "xelatex", "tectonic", "typst", "weasyprint")
 
 
-def font_args(kind: str, family: str, latex: bool = True) -> list[str]:
+def monofont_default_options(family: str) -> tuple[str, ...]:
+    """Extra fontspec options a LaTeX code font needs when the document sets no monofontoptions of its own."""
+    return MONASPACE_NEON_LATEX_OPTIONS if family.casefold() == MONASPACE_NEON.casefold() else ()
+
+
+def font_args(kind: str, family: str, latex: bool = True, *, add_options: bool = True,
+              own_options: Sequence[str] = ()) -> list[str]:
     """`-V` arguments that select ``family`` as mainfont/monofont. One only found in pdfmd's own
     folder (not installed system-wide) is named by file, with the folder as its Path, which
-    is how fontspec loads a font it cannot find by name."""
+    is how fontspec loads a font it cannot find by name. On LaTeX engines, Monaspace Neon as
+    the code font gets its fixed scale and stylistic sets unless the document gives its own."""
+    extra = monofont_default_options(family) if (latex and kind == "monofont" and add_options and not own_options) else ()
     face = core.managed_face(family) if latex else None
     if face is None or not core.system_font_missing(family):
-        return ["-V", f"{kind}={family}"]
+        args = ["-V", f"{kind}={family}"]
+        for option in extra:
+            args += ["-V", f"{kind}options={option}"]
+        return args
     directory = str(Path(face.path).parent).replace("\\", "/") + "/"
     args = ["-V", f"{kind}={Path(face.path).name}", "-V", f"{kind}options=Path={{{directory}}}"]
     for style, option in (("bold", "BoldFont"), ("italic", "ItalicFont"), ("bolditalic", "BoldItalicFont")):
         other = core.managed_index().styles(face).get(style)
         if other is not None:
             args += ["-V", f"{kind}options={option}={{{Path(other.path).name}}}"]
+    for option in (*own_options, *extra):
+        args += ["-V", f"{kind}options={option}"]
     return args
+
+
+def monofont_args(md_paths: list[Path], metadata_files: list[Path], variables: list[str],
+                  no_auto: list[str] | None, monofont_needed: bool) -> list[str]:
+    """`-V` arguments for the LaTeX code font: pdfmd's default when `monofont_needed`, or the
+    document's own `monofont:` when it needs managed-folder `Path=` or Monaspace Neon's options.
+    Nothing is added when `monofont` is switched off with `no-auto` or taken over by a kit,
+    and Neon's options are skipped when front matter, metadata files, a kit or `-V` set `monofontoptions`."""
+    if core.auto_disabled(no_auto, "monofont"):
+        return []
+    cli_options = any(variable.startswith("monofontoptions=") for variable in variables)
+    own_options = () if cli_options else tuple(core.font_options("monofont", md_paths, metadata_files))
+    has_options = cli_options or bool(own_options)
+    if monofont_needed:
+        return core.font_args("monofont", core.default_monofont(), latex=True,
+                              add_options=not has_options, own_options=own_options)
+    family = core.document_font_setting("monofont", md_paths, metadata_files, variables)
+    if not family:
+        return []
+    managed = not cli_options and core.managed_face(family) is not None and core.system_font_missing(family)
+    if managed:
+        return core.font_args("monofont", family, latex=True, add_options=not has_options, own_options=own_options)
+    if has_options:
+        return []
+    return [item for option in monofont_default_options(family) for item in ("-V", f"monofontoptions={option}")]
+
+
+def typst_accepts_stylistic_set_list() -> bool:
+    """Whether the installed Typst accepts a list in `#show raw: set text(stylistic-set: (1, 2, 3, 6, 9))`."""
+    executable = core.which("typst")
+    return bool(executable and _typst_accepts_stylistic_set_list(executable))
+
+
+@lru_cache(maxsize=None)
+def _typst_accepts_stylistic_set_list(executable: str) -> bool:
+    done = core.run_probe([executable, "compile", "-", "-"], input=MONASPACE_NEON_TYPST_RULE + "\n`a`\n")
+    return done is not None and done.returncode == 0
+
+
+def _first_codefont(md_paths: list[Path], metadata_files: list[Path], variables: list[str]) -> str | None:
+    for variable in variables:
+        if variable.startswith("codefont="):
+            value = variable.split("=", 1)[1].strip()
+            if value:
+                return value
+    for path in [*md_paths[:1], *core.metadata_files_by_priority(metadata_files)]:
+        try:
+            data = (core.front_matter_dict(path.read_text(encoding="utf-8-sig"))
+                    if path.suffix.lower() in (".md", ".markdown", ".txt", "") else core.metadata_file_yaml(path))
+        except (OSError, UnicodeDecodeError):
+            continue
+        value = data.get("codefont") if isinstance(data, dict) else None
+        if isinstance(value, list):
+            for item in value:
+                if isinstance(item, (str, int, float)) and str(item).strip():
+                    return str(item).strip()
+        elif isinstance(value, (str, int, float)) and str(value).strip():
+            return str(value).strip()
+    return None
+
+
+def typst_codefont_args(md_paths: list[Path], metadata_files: list[Path], variables: list[str],
+                        no_auto: list[str] | None, has_code: bool, *,
+                        typst_fonts: frozenset[str] | None = None) -> list[str]:
+    """`-V codefont=...` list for Typst: the document's `monofont` or else the default code font
+    first, before any fallback families `UNICODE_CODE_FONTS` adds. Adds nothing when `codefont`
+    is set by the document, metadata, a kit or `-V`."""
+    if core.has_font_setting("codefont", md_paths[0], variables, metadata_files):
+        return []
+    primary = core.document_font_setting("monofont", md_paths, metadata_files, variables)
+    if not primary and not core.auto_disabled(no_auto, "monofont") and (has_code or core.UNICODE_CODE_FONTS):
+        candidate = core.default_monofont()
+        if typst_fonts is not None and candidate.casefold() not in typst_fonts:
+            primary = next((family for family in (core.DEFAULT_MONOFONT, *MONOFONT_STAND_INS)
+                            if family.casefold() in typst_fonts), None)
+        else:
+            primary = candidate
+    families: list[str] = []
+    if primary:
+        families.append(primary)
+    for family in core.UNICODE_CODE_FONTS:
+        if family not in families:
+            families.append(family)
+    return [item for family in families for item in ("-V", f"codefont={family}")]
+
+
+def typst_codefont_rule(document: Path | None, metadata_files: list[Path],
+                        no_auto: list[str] | None, command: list[str]) -> str:
+    """Typst show rule enabling Monaspace Neon's stylistic sets when Neon is the active code font
+    and the installed Typst accepts a list for `stylistic-set`."""
+    if core.auto_disabled(no_auto, "monofont"):
+        return ""
+    from pdfmd_config.pandoc_defaults import option_values
+    variables = option_values(command, "--variable", "-V")
+    family = _first_codefont([document] if document is not None else [], list(metadata_files), variables)
+    if family and family.casefold() == MONASPACE_NEON.casefold() and typst_accepts_stylistic_set_list():
+        return MONASPACE_NEON_TYPST_RULE
+    return ""
 
 
 def unicode_code_text(md_paths: list[Path]) -> str:
@@ -464,10 +586,19 @@ def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables:
         latex = engine is None or engine in core.LATEX_ENGINES
         code_plan = None
         if code_text.strip():       # `default_monofont` says when its font is missing, which is no news for a document without code
-            mono = (core.document_font_setting("monofont", md_paths, metadata_files, variables)
-                    or (default_monofont() if latex else next(
-                        (family for family in (CODE_FONTS_TYPST if engine == "typst" else CODE_FONTS_HTML)
-                         if index.has(family)), "DejaVu Sans Mono")))
+            if engine == "typst":
+                explicit = (_first_codefont(md_paths, metadata_files, variables)
+                            or core.document_font_setting("monofont", md_paths, metadata_files, variables))
+                if explicit:
+                    mono = explicit
+                elif not core.auto_disabled(no_auto, "monofont") and index.has(default_monofont()):
+                    mono = default_monofont()
+                else:
+                    mono = next((family for family in CODE_FONTS_TYPST if index.has(family)), "DejaVu Sans Mono")
+            else:
+                mono = (core.document_font_setting("monofont", md_paths, metadata_files, variables)
+                        or (default_monofont() if latex else next(
+                            (family for family in CODE_FONTS_HTML if index.has(family)), "DejaVu Sans Mono")))
             code_plan = module.plan_text(code_text, mono, index, language, fonts=fonts_on)
         if code_plan is not None:
             code_uncovered = set(code_plan.uncovered)

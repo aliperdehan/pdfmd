@@ -16,7 +16,7 @@ _SERIF_NAMES = {"stix two text", "stix two math", "stix", "stixgeneral", "stix g
 _SANS_NAMES = {"helvetica", "helvetica neue", "inter", "source sans 3", "source sans pro", "fira sans",
                "noto sans", "open sans", "lato", "roboto", "tex gyre heros", "nimbus sans", "dejavu sans",
                "latin modern sans", "sf pro", "sf pro text", "avenir", "avenir next", "gill sans", "segoe ui"}
-_MONO_NAMES = {"jetbrains mono", "fira code", "fira mono", "source code pro", "menlo", "monaco", "sf mono",
+_MONO_NAMES = {"monaspace neon", "jetbrains mono", "fira code", "fira mono", "source code pro", "menlo", "monaco", "sf mono",
                "dejavu sans mono", "inconsolata", "ibm plex mono", "lucida console", "latin modern mono",
                "tex gyre cursor", "nimbus mono", "courier", "andale mono", "roboto mono", "cascadia code"}
 UNIVERSAL = {"times new roman", "arial", "calibri", "cambria", "consolas", "courier new", "georgia", "verdana",

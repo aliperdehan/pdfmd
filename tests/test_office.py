@@ -142,6 +142,7 @@ class Units(unittest.TestCase):
 
     def test_fonts_are_mapped_to_ones_word_has(self):
         self.assertEqual(office_font("STIX Two Text")[0], "Times New Roman")
+        self.assertEqual(office_font("Monaspace Neon")[0], "Consolas")
         self.assertEqual(office_font("JetBrains Mono")[0], "Consolas")
         self.assertEqual(office_font("STIX Two Text", policy="exact"), ("STIX Two Text", None))
         self.assertEqual(office_font("Arial"), ("Arial", None))

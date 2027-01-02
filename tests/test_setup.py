@@ -857,6 +857,7 @@ class Registry(unittest.TestCase):
     def test_the_screen_shows_the_fonts_pdfmd_picks(self):
         by_key = {setting.key: setting for setting in SETTINGS}
         self.assertIn("STIX Two Text", registry.shown(by_key["mainfont"], None))
+        self.assertIn("Monaspace Neon", registry.shown(by_key["monofont"], None))
         self.assertIn("JetBrains Mono", registry.shown(by_key["monofont"], None))
         self.assertEqual(registry.shown(by_key["mainfont"], "Georgia"), "Georgia")
 

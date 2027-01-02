@@ -128,16 +128,18 @@ def mathfont_args(main_font: str | None, md_path: Path, metadata_files: list[Pat
     return ["-V", f"mathfont={companion}"]
 
 
-def document_font_args(md_paths: list[Path], metadata_files: list[Path], variables: list[str]) -> list[str]:
+def document_font_args(md_paths: list[Path], metadata_files: list[Path], variables: list[str], *,
+                       kinds: tuple[str, ...] = ("mainfont", "sansfont", "monofont")) -> list[str]:
     """`-V` arguments for the fonts a document itself names (mainfont/sansfont/monofont) that
     exist only in pdfmd's own fonts folder, so LaTeX can load them by file."""
     args: list[str] = []
-    for kind in ("mainfont", "sansfont", "monofont"):
+    for kind in kinds:
         if any(variable.startswith(f"{kind}options=") for variable in variables):
             continue
         family = document_font_setting(kind, md_paths, metadata_files, variables)
         if family and core.managed_face(family) is not None and core.system_font_missing(family):
-            args += core.font_args(kind, family)
+            own = tuple(font_options(kind, md_paths, metadata_files)) if kind == "monofont" else ()
+            args += core.font_args(kind, family, add_options=not own, own_options=own)
     return args
 
 
@@ -381,7 +383,7 @@ def has_mainfont(md_path: Path, variables: list[str], metadata_files=()) -> bool
 def has_font_setting(key: str, md_path: Path, variables: list[str], metadata_files=()) -> bool:
     """Whether the document names this font itself: with -V, in its front matter, or in a metadata file it gets
     (the folder's metadata.yaml, the global one of pdfmd --setup). Until v3.28.14 only the first two counted, so
-    pdfmd's own default (`-V mainfont=STIX Two Text`, `-V monofont=JetBrains Mono`) overrode a metadata file's."""
+    pdfmd's own default (`-V mainfont=STIX Two Text`, `-V monofont=Monaspace Neon`) overrode a metadata file's."""
     if any(variable.startswith(f"{key}=") for variable in variables):
         return True
     text = md_path.read_text(encoding="utf-8-sig")

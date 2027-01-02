@@ -23,6 +23,7 @@ import io
 import json
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -31,6 +32,9 @@ TARGET = Path(__file__).resolve().parent.parent / "lib" / "pdfmd_unicode" / "_ca
 NOTO_REPOSITORY = "notofonts/notofonts.github.io"
 CJK_REPOSITORY = "notofonts/noto-cjk"
 STYLES = ("Regular", "Bold", "Italic", "BoldItalic")
+MONASPACE_REPOSITORY = "githubnext/monaspace"
+MONASPACE_COMMIT = "f31794b6e9e65698a062262e2f826f679dcb7070"
+MONASPACE_NEON_DIR = "fonts/Static Fonts/Monaspace Neon"
 # Where STIX Two comes from when its CTAN archive does not answer (mirrors.ctan.org sends each request to a random mirror, and
 # some have an expired certificate): (label, repository, commit, folder, extension), tried in this order. Each commit is pinned
 # on purpose and moves only when this tuple is edited. The first is pdfmd's own copy of the CTAN files (data/fonts/stix-two/,
@@ -110,14 +114,15 @@ def fetch(url: str) -> bytes:
 
 def raw_files(repository: str, commit: str, directory: str, wanted) -> list[dict]:
     """The files of a folder of a repository that ``wanted(name)`` accepts."""
+    quoted = urllib.parse.quote(directory, safe="/")
     try:
-        listing = gh_json(f"repos/{repository}/contents/{directory}?ref={commit}")
+        listing = gh_json(f"repos/{repository}/contents/{quoted}?ref={commit}")
     except subprocess.CalledProcessError:
         return []
     found = []
     for item in listing:
         if item["type"] == "file" and wanted(item["name"]):
-            found.append({"url": f"https://raw.githubusercontent.com/{repository}/{commit}/{directory}/{item['name']}",
+            found.append({"url": f"https://raw.githubusercontent.com/{repository}/{commit}/{quoted}/{item['name']}",
                           "name": item["name"], "size": item["size"], "git_sha1": item["sha"]})
     return found
 
@@ -197,10 +202,17 @@ def build() -> dict:
         homepage="https://github.com/stipub/stixfonts")
     if "stix" in packages:
         packages["stix"]["alternates"] = stix_alternates()
+    monaspace = sorted(
+        raw_files(MONASPACE_REPOSITORY, MONASPACE_COMMIT, MONASPACE_NEON_DIR,
+                  lambda name: name in {f"MonaspaceNeon-{style}.otf" for style in STYLES}),
+        key=lambda item: ("Regular", "Bold", "Italic", "BoldItalic").index(
+            item["name"].removeprefix("MonaspaceNeon-").removesuffix(".otf")))
+    add("monaspace-neon", "Monaspace Neon (pdfmd's default font for code)", ("Latn", "Cyrl", "Grek"), monaspace,
+        homepage="https://monaspace.githubnext.com")
     jetbrains = archive_files(
         "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip",
         {f"fonts/ttf/JetBrainsMono-{style}.ttf": f"JetBrainsMono-{style}.ttf" for style in STYLES})
-    add("jetbrains-mono", "JetBrains Mono (pdfmd's default font for code)", ("Latn", "Cyrl", "Grek"), jetbrains,
+    add("jetbrains-mono", "JetBrains Mono (code font; fallback for Monaspace Neon)", ("Latn", "Cyrl", "Grek"), jetbrains,
         homepage="https://www.jetbrains.com/lp/mono/")
     dejavu = archive_files(
         "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip",

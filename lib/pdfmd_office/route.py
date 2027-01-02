@@ -576,7 +576,7 @@ def office_reference_document(md_path: Path, metadata_files: list[Path], variabl
         yield []
         return
     if reference is None and house:
-        # pdfmd's PDF defaults are STIX Two Text and JetBrains Mono: what Word has closest to them
+        # pdfmd's PDF defaults are STIX Two Text and Monaspace Neon: what Word has closest to them
         spec.main = spec.main or "Times New Roman"
         spec.mono = spec.mono or "Consolas"
     if reference is not None and spec.empty() and target != "docx":

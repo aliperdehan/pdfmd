@@ -925,14 +925,17 @@ Per document: `pdfmd-options: {fallback: word}`.
 
 ```yaml
 mainfont: "STIX Two Text"
-monofont: "JetBrains Mono"
+monofont: "Monaspace Neon"
 mathfont: "STIX Two Math"
 fontsize: 12pt
 ```
 
-STIX Two Text and JetBrains Mono are the defaults when installed (a serif that has the letters when the document is mostly
-in a script they lack). When `typst fonts` cannot see STIX Two Text, the Typst PDF route uses bundled
-Libertinus Serif. Set `TYPST_FONT_PATHS` or run `pdfmd --install fonts` for STIX. `-f FONT` sets a font to fall back to.
+STIX Two Text and Monaspace Neon are the defaults when installed (falling back to JetBrains Mono with a note, or
+Menlo with a warning, and to a serif that has the letters when the document is mostly in a script STIX Two Text
+lacks). On Typst, `monofont` (or the default) is passed as `codefont` unless the document sets `codefont:` itself;
+an older Pandoc (3.1.3) ignores `codefont`. When `typst fonts` cannot see STIX Two Text, the Typst PDF route uses
+bundled Libertinus Serif. Set `TYPST_FONT_PATHS` or run `pdfmd --install fonts` for STIX. `-f FONT` sets a font to
+fall back to.
 
 ### 10.3 Transliteration for names
 

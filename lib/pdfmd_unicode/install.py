@@ -28,7 +28,7 @@ from .download import DEFAULT_RETRIES, DEFAULT_TLS_FALLBACK, ChecksumMismatch, f
 from .scripts import SCRIPT_NAMES
 
 MANIFEST = "manifest.json"
-CORE = ("stix", "jetbrains-mono", "noto-serif", "symbols")
+CORE = ("stix", "monaspace-neon", "noto-serif", "symbols")
 CJK = ("cjk-sc", "cjk-tc", "cjk-jp", "cjk-kr")
 CJK_SANS = tuple(key for key in sorted(PACKAGES) if key.startswith("cjk-sans-"))
 GROUPS = {
@@ -40,7 +40,7 @@ GROUPS = {
 }
 ALIASES = {
     "latin": ("noto-serif",), "cyrillic": ("noto-serif",), "greek": ("noto-serif",), "kazakh": ("noto-serif",),
-    "russian": ("noto-serif",), "stix-two": ("stix",), "mono": ("jetbrains-mono",), "jetbrains": ("jetbrains-mono",),
+    "russian": ("noto-serif",), "stix-two": ("stix",), "mono": ("monaspace-neon",), "neon": ("monaspace-neon",), "jetbrains": ("jetbrains-mono",),
     "chinese": ("cjk-sc", "cjk-tc"), "zh": ("cjk-sc",), "zh-cn": ("cjk-sc",), "zh-hans": ("cjk-sc",),
     "zh-tw": ("cjk-tc",), "zh-hant": ("cjk-tc",), "japanese": ("cjk-jp",), "ja": ("cjk-jp",),
     "korean": ("cjk-kr",), "ko": ("cjk-kr",), "persian": ("arabic",), "urdu": ("arabic", "nastaliq"),
@@ -113,7 +113,7 @@ def table(directory: Path, *, have=None) -> str:
               "Install: pdfmd --install fonts:arabic,cjk-sc    Remove: delete the folder, or "
               "pdfmd --uninstall fonts:arabic",
               "Fonts are used automatically: for other scripts in a document (see 'Other scripts'), and "
-              "STIX Two Text / JetBrains Mono as pdfmd's defaults."]
+              "STIX Two Text / Monaspace Neon as pdfmd's defaults."]
     return "\n".join(lines)
 
 
@@ -133,7 +133,7 @@ def packages_for(code_points, language: str | None = None) -> list[str]:
         else:
             matches = [key for key, package in PACKAGES.items()
                        if script in package["scripts"] and not key.startswith("cjk")
-                       and key not in ("dejavu", "emoji", "stix", "jetbrains-mono")][:1]
+                       and key not in ("dejavu", "emoji", "stix", "monaspace-neon", "jetbrains-mono")][:1]
         for key in matches:
             if key not in wanted:
                 wanted.append(key)

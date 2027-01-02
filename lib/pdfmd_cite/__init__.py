@@ -493,14 +493,13 @@ def convert_via_native_bibliography(md_path: Path, output: Path, effective_from:
                 cmd += core.font_args("mainfont", first_font)
                 cmd += core.mathfont_args(first_font, md_path, metadata_files, variables, font or None, no_auto, None, note)
             else:
-                cmd += core.document_font_args([md_path], metadata_files, variables)
+                cmd += core.document_font_args([md_path], metadata_files, variables, kinds=("mainfont", "sansfont"))
             cmd += core.shaping_args([md_path], metadata_files, variables, first_font, None)
             if geometry_needed:
                 cmd += ["-V", f"geometry:margin={core.DEFAULT_MARGIN}"]
-            if monofont_needed:
-                cmd += core.font_args("monofont", core.default_monofont())
             for variable in core.paper_variables(md_path, metadata_files, variables, None, core.paper_kind("tex", no_auto))[0]:
                 cmd += ["-V", variable]
+            cmd += core.monofont_args([md_path], metadata_files, variables, no_auto, monofont_needed)
             if shift_heading:
                 cmd += ["--shift-heading-level-by=-1"]
             if "--citeproc" in pandoc_options:

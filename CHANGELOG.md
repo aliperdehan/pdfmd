@@ -1,5 +1,51 @@
 # Changelog — pdfmd.py
 
+## v3.36.195 — 2027-01-02
+
+Pre-edit state: commit `5e7862ca`.
+
+Make Monaspace Neon pdfmd's default code font, with JetBrains Mono as the first fallback.
+
+- **Default code font and fallback**: `DEFAULT_MONOFONT` in `lib/pdfmd_build/__init__.py`
+  changes from `JetBrains Mono` to `Monaspace Neon`, and `JetBrains Mono` becomes the first
+  entry of `MONOFONT_STAND_INS` in `lib/pdfmd_unicode/fonts_choice.py` ahead of `Menlo`.
+  Falling back to `JetBrains Mono` emits one `NOTE` (`mono-font-fallback`, registered in
+  `lib/pdfmd_result/explain.py` and accepted by `--mute`) telling the reader how to install
+  Monaspace Neon, with no `WARN` and without marking the build degraded. `Menlo` and the
+  remaining stand-ins keep `mono-font-missing` and the degraded mark.
+- **LaTeX options**: `font_args()` and `monofont_args()` in
+  `lib/pdfmd_unicode/fonts_choice.py` (used by `pdfmd_build`, `pdfmd_report` and
+  `pdfmd_cite`) add `monofontoptions=Scale=0.87` and `StylisticSet={1,2,3,6,9}` whenever
+  the active LaTeX code font is Monaspace Neon (both default and explicit `monofont:`),
+  preserving `Path=` and style font options for managed-folder copies. Nothing is added when
+  front matter, metadata files, a kit or `-V` sets `monofontoptions`, or when `monofont` is
+  switched off via `no-auto` or taken over by a kit. JetBrains Mono and other code fonts are
+  unchanged.
+- **Typst**: `typst_codefont_args()` passes `codefont` from the document's `monofont` or the
+  default first in the list ahead of `UNICODE_CODE_FONTS` unless `codefont` is set itself,
+  with no scaling. `typst_codefont_rule()` (wired through `typst_filter_args()` and
+  `pdfmd_lua.typst`) adds `#show raw: set text(stylistic-set: (1, 2, 3, 6, 9))` only when
+  Monaspace Neon is the active code font, `monofont` is not disabled and the installed Typst
+  accepts a list there (cached probe cleared by `reset_font_caches()`).
+- **Font installer and Word**: Added `monaspace-neon` (the four static v1.400 OFL-1.1 `.otf`
+  files pinned at commit `f31794b6e9e65698a062262e2f826f679dcb7070` with sizes and git blob
+  SHA-1s) to `scripts/gen_font_catalog.py` and `lib/pdfmd_unicode/_catalog.py`; replaced
+  `jetbrains-mono` with `monaspace-neon` in `CORE` (`lib/pdfmd_unicode/install.py`) with
+  `mono` and `neon` aliases while keeping `jetbrains` / `jetbrains-mono` in the catalogue.
+  Mapped `Monaspace Neon` to `Consolas` alongside `JetBrains Mono` in
+  `lib/pdfmd_office/fonts.py`. Updated docs and regenerated `docs/generated/`.
+- **Verification**: Added `MonaspaceNeonDefault` in `tests/test_unicode.py` plus assertions
+  in `tests/test_office.py` and `tests/test_setup.py`; passed `test_unicode`, `test_setup`,
+  `test_diagnostic_ids`, `test_docs_consistency`, `test_gen_reference`, `test_font_fallback`,
+  `test_typst_input`, `test_typst_errors`, `test_css`, `test_autolog`, `test_office.Units`,
+  `test_wrap_changelog`, `PDFMD_GOLDEN=1 test_native` and `PATH=/usr/bin:/bin` runs. Built
+  and visually inspected LuaLaTeX, XeLaTeX and Typst proof pages using only the four public
+  v1.400 `.otf` files fetched via `pdfmd --install fonts:neon` into a scratch folder (loaded
+  by `Path=` / `--ignore-system-fonts`, not the system-installed font), confirming equal
+  glyph advances across regular, italic and bold, four `m` glyph shapes (texture healing),
+  ligatures, Cyrillic, Kazakh and box-drawing glyphs. Not verified: Windows and older Pandoc
+  (3.1.3) or older Typst versions that reject a `stylistic-set` list.
+
 ## v3.36.194 — 2027-01-02 — Colophon 0.7.72
 
 Pre-edit state: commit `fb003aee`.

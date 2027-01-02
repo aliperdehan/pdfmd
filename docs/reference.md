@@ -795,7 +795,7 @@ if a chosen destination fails the write check.
 
 `--install core` (also `core:typst`, `full`) installs Pandoc, Typst and `fonts:core` for about 53 to 77 MB.
 `--install core:tex` (also `cortex`) installs Pandoc, Tectonic and the same fonts for about 49 to 77 MB.
-The fonts are STIX Two, JetBrains Mono, Noto Serif and symbols (about 8 MB). Tectonic fetches the TeX files a
+The fonts are STIX Two, Monaspace Neon, Noto Serif and symbols (about 8 MB). Tectonic fetches the TeX files a
 document needs on first use and then caches them.
 
 ### Installing PDF tools
@@ -1153,7 +1153,18 @@ default margins are much wider than that, and the preamble/header-
 includes check avoids a fatal "Option clash" from loading the geometry
 package twice with different options. Likewise, a document that
 actually has inline code or a fenced code block, but no `monofont:`,
-gets `JetBrains Mono` for it.
+gets `Monaspace Neon` for it (falling back to `JetBrains Mono` with a
+`mono-font-fallback` note, or `Menlo` / another installed monospace font
+with a warning). On LaTeX engines, whenever the code font is Monaspace Neon
+(by default or named explicitly) and neither the document, its metadata files,
+a kit nor `-V` sets `monofontoptions:`, pdfmd adds `Scale=0.87` and
+`StylisticSet={1,2,3,6,9}` so bold keywords keep the same column width as
+regular text and programming ligatures work. On Typst, pdfmd passes
+`codefont` from the document's `monofont:` or the default (first in the
+list, before any per-script fallback families) unless `codefont:` is set
+itself, and adds `#show raw: set text(stylistic-set: (1, 2, 3, 6, 9))`
+when the code font is Monaspace Neon and the installed Typst accepts a list
+there; an old Pandoc (3.1.3) ignores `codefont`.
 
 The Beamer writer uses its own frame geometry by default. Explicit margins are still passed to Pandoc.
 
@@ -1252,7 +1263,7 @@ no extractable picture is available, suggesting Typst or the native renderer (`-
 Typst gets the same runs as `#text(font: ...)` (it does no per-script
 fallback of its own that finds CJK) and WeasyPrint styled spans. The
 fonts: `pdfmd --install fonts` lists what pdfmd can fetch (STIX Two,
-JetBrains Mono, Noto and Amiri for most scripts, CJK, DejaVu, colour emoji),
+Monaspace Neon, JetBrains Mono, Noto and Amiri for most scripts, CJK, DejaVu, colour emoji),
 `--install fonts:arabic,cjk-sc` (groups core, scripts, cjk, all; aliases
 such as ja, kazakh) fetches into the [chosen fonts folder](#install-folders), every file
 checked against a checksum pinned in pdfmd; `--uninstall fonts:NAME`
@@ -5324,7 +5335,7 @@ OK    notes.md > notes.pdf
   from GitHub, 14 to 22 MB, also `--install typst`, checked against the release's
   SHA-256). When GitHub's release list cannot be read or lists no checksum, Pandoc,
   Typst and Tectonic can fall back to their pinned release and SHA-256 (`install-pinned-release`).
-  It also installs `fonts:core` (STIX Two, JetBrains Mono, Noto Serif and symbols, about 8 MB),
+  It also installs `fonts:core` (STIX Two, Monaspace Neon, Noto Serif and symbols, about 8 MB),
   for about 53 to 77 MB altogether. `core` and `core:typst` are aliases. Tool search order is
   `*-path` settings, `PATH`, pdfmd's own copy, then usual install folders. To remove the installed components, delete the managed `pandoc` and
   `typst` files, and run `pdfmd --uninstall fonts:core`.
@@ -6333,8 +6344,8 @@ document* Pandoc builds the file from, so the page and the text follow the same 
 
 A `.docx` carries font *names*, not fonts, and the person opening it has Times New Roman, not
 STIX Two Text. So well-known fonts Word does not ship are mapped to the closest one it does (STIX
-Two Text, Libertinus, Latin Modern to Times New Roman; Helvetica Neue, Inter to Arial; JetBrains
-Mono, Menlo, Fira Code to Consolas), with an `AUTO OFFICE` note; `office: {fonts: exact}` keeps
+Two Text, Libertinus, Latin Modern to Times New Roman; Helvetica Neue, Inter to Arial; Monaspace
+Neon, JetBrains Mono, Menlo, Fira Code to Consolas), with an `AUTO OFFICE` note; `office: {fonts: exact}` keeps
 your names. Without any of these keys pdfmd's own look applies: black bold headings sized like a LaTeX
 article, a centred title block, booktabs-style table rules, Times New Roman and Consolas.
 
@@ -7084,7 +7095,7 @@ Mention the control run before the numbers.
 
 ```console
 $ pdfmd notes -b
-DEFAULTS  margin 1in, font STIX Two Text, code in JetBrains Mono, title from heading
+DEFAULTS  margin 1in, font STIX Two Text, code in Monaspace Neon, title from heading
 AUTO: READER. Use --verbose to see in full
 OK    notes/lecture.md > lecture.pdf
 OK    notes/week1.md > week1.pdf
@@ -8481,7 +8492,7 @@ Most of these print an `AUTO` line, and each can be switched off individually.
 | `MAINFONT` | no `mainfont:` and no `-f` | STIX Two Text (Typst uses its bundled Libertinus Serif if it cannot find STIX, other engines try Times New Roman), or a serif that has the letters when the document is mostly in a script STIX Two Text lacks (Kazakh Cyrillic, say). If the main font lacks a character, `fallback: word` sets the affected word in a font that can draw it. `fallback: document` can replace the main font for the whole document, including a font you named |
 | `MATHFONT` | pdfmd chose the main font itself (no `-f`, no `mainfont:`/`mathfont:` in the document or its metadata), the engine is LuaLaTeX, XeLaTeX, Tectonic or Typst (Pandoc 3.12+), and the companion is installed | the math font that goes with the text font: STIX Two Math for STIX Two Text, DejaVu Math TeX Gyre for DejaVu Serif, Libertinus Math, New Computer Modern Math, TeX Gyre Termes/Pagella Math; without it formulas are set in Latin Modern Math (Typst: New Computer Modern Math). `--no-auto mathfont` (or `font`) stops it |
 | `UNICODE` | text the main font cannot draw (Arabic, Han, Greek with accents, rare symbols...) | sets each run in an installed font for its script (see *Other scripts*), instead of printing boxes |
-| `MONOFONT` | the document contains code | JetBrains Mono for code (Menlo or another installed monospace font if it isn't installed) |
+| `MONOFONT` | the document contains code | Monaspace Neon for code (on LaTeX with `Scale=0.87` and `StylisticSet={1,2,3,6,9}` when no `monofontoptions` is set; on Typst passed as `codefont` with `#show raw: set text(stylistic-set: (1, 2, 3, 6, 9))` where supported, though an old Pandoc 3.1.3 ignores `codefont`). Falls back to JetBrains Mono with a `mono-font-fallback` note, or Menlo / another installed monospace font with a warning |
 | `tablewidth` | a pipe table with plain `---` separators and long lines | picks the column widths that give the fewest lines within the text width (a column never narrower than its longest word), and gives a table that fits its natural width back; unequal dashes (`--|-----`) are kept, but only where Pandoc's own Markdown reader runs (a document with front matter or a linked metadata file, the global one of `pdfmd --setup` included); the `gfm` reader of a plain file gives the dashes no width. By default pdfmd compares dash counts alone, preserving alignment. `table-colons: count` includes alignment colons. A chosen column too narrow for its longest word is widened to it and the others give up the room (`column-word-floor: off` stops that where breaking a word is meant, chemical names say; `column-word-floor-limit`, 16, is the longest word protected). `column-widths: keep` in `pdfmd-options` leaves every table as written, `column-widths: force` ignores the dashes and balances every table (`table-widths` and `table-word-floor` are the older names, still read). A cell more than `column-outlier` (2) times longer than the next one in its column, in a column of `column-outlier-rows` (4) rows or more and at least `column-outlier-length` (30) characters, does not size the column but wraps (`column-outlier: 0` switches that off). Raw TeX in a cell (`\SI`, `\SIrange`, `\num`, `\ce`) used to count as nothing; it now counts as about what it prints, a stopgap until a real width estimator exists (`column-count-raw-tex: off` for the old behaviour). In count mode the LaTeX line budget comes from paper, margins and font size (`table-chars` sets the fallback, 95). Every number is a setting in the config and `--setup`; one table says so after its caption, `{widths=force word-floor=off column-outlier=3 column-outlier-rows=6 column-outlier-length=40 column-word-floor-limit=24 count-raw-tex=off}` (Pandoc 3.8.2 or newer). LaTeX balances widths in count mode. Typst, WeasyPrint, HTML, EPUB, Word and OpenDocument use default sizing for equal separator widths from the Markdown reader. `column-widths: keep` preserves Pandoc's widths |
 | `svg`, `remoteimages` | an SVG, or an image from the web, in a LaTeX/Word build | the SVG is converted to a PDF (PNG for Word or with resvg), the remote image is fetched and kept (`--no-auto svg`, `--no-auto remoteimages`) |
 | `typstdirect`, `htmldirect` | a `.typ` or `.html` file | built by Typst / WeasyPrint or a browser, not through Pandoc (`--no-auto typstdirect` for the old route) |
@@ -8500,12 +8511,12 @@ Most of these print an `AUTO` line, and each can be switched off individually.
 
 ```console
 $ pdfmd lecture -v
-CMD  pandoc lecture.md -o lecture.pdf --pdf-engine=lualatex -f gfm -V 'mainfont=STIX Two Text' -V geometry:margin=1in -V 'monofont=JetBrains Mono' --shift-heading-level-by=-1 --lua-filter .../pdfmd-tablewidth.lua
+CMD  pandoc lecture.md -o lecture.pdf --pdf-engine=lualatex -f gfm -V 'mainfont=STIX Two Text' -V geometry:margin=1in -V 'monofont=Monaspace Neon' -V monofontoptions=Scale=0.87 -V 'monofontoptions=StylisticSet={1,2,3,6,9}' --shift-heading-level-by=-1 --lua-filter .../pdfmd-tablewidth.lua
 CMD  pandoc lecture.md -o lecture.pdf --pdf-engine=lualatex -f gfm -V 'mainfont=DejaVu Serif' ...
 AUTO READER  lecture.md: no YAML front matter; reading as gfm
 AUTO TITLE  lecture.md: promoted leading '# ' heading to Pandoc title metadata
 AUTO MARGIN  lecture.md: no geometry/margin set; using geometry:margin=1in on LaTeX-family engines
-AUTO MONOFONT  lecture.md: has code but no monofont set; using JetBrains Mono on LaTeX-family engines
+AUTO MONOFONT  lecture.md: has code but no monofont set; using Monaspace Neon on LaTeX-family engines
 OK    lecture.md > lecture.pdf  (lualatex)
 ```
 
@@ -8667,7 +8678,7 @@ folder (`~/.local/share/pdfmd/fonts`, `%LOCALAPPDATA%\pdfmd\fonts`; no admin
 rights, nothing system-wide). Every file is checked against a checksum pinned in
 pdfmd before it is kept, and each package keeps its licence beside it (all SIL OFL,
 except DejaVu's own free licence). The list: STIX Two (pdfmd's default main font),
-JetBrains Mono (its default code font), Noto Serif, Amiri and Noto Naskh Arabic,
+Monaspace Neon (its default code font), JetBrains Mono, Noto Serif, Amiri and Noto Naskh Arabic,
 Hebrew, Armenian, Georgian, the Indic and Southeast Asian scripts, Syriac,
 Thaana, Cherokee, Oriya, Mongolian, Coptic, Gothic, Runic, Tifinagh, N'Ko,
 Canadian syllabics, Urdu Nastaliq (used for `lang: ur`), sans-serif Indic faces,

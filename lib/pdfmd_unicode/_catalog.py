@@ -299,7 +299,7 @@ PACKAGES = {
         ),
     },
     'jetbrains-mono': {
-        'title': "JetBrains Mono (pdfmd's default font for code)",
+        'title': 'JetBrains Mono (code font; fallback for Monaspace Neon)',
         'scripts': ('Latn', 'Cyrl', 'Grek'),
         'license': 'OFL-1.1',
         'homepage': 'https://www.jetbrains.com/lp/mono/',
@@ -353,6 +353,19 @@ PACKAGES = {
         'files': (
             {'url': 'https://raw.githubusercontent.com/notofonts/notofonts.github.io/b966e2e80feb783346a7d3b7c14c8d6e7e1a757b/fonts/NotoSerifMalayalam/hinted/ttf/NotoSerifMalayalam-Bold.ttf', 'name': 'NotoSerifMalayalam-Bold.ttf', 'size': 113036, 'git_sha1': 'b0792e2d9cc6ac2059793c470ef91bde9e8a643c'},
             {'url': 'https://raw.githubusercontent.com/notofonts/notofonts.github.io/b966e2e80feb783346a7d3b7c14c8d6e7e1a757b/fonts/NotoSerifMalayalam/hinted/ttf/NotoSerifMalayalam-Regular.ttf', 'name': 'NotoSerifMalayalam-Regular.ttf', 'size': 111872, 'git_sha1': 'feb046a194f66eb8bc91e9b2c7db80b60f180d80'},
+        ),
+    },
+    'monaspace-neon': {
+        'title': "Monaspace Neon (pdfmd's default font for code)",
+        'scripts': ('Latn', 'Cyrl', 'Grek'),
+        'license': 'OFL-1.1',
+        'homepage': 'https://monaspace.githubnext.com',
+        'size': 1465544,
+        'files': (
+            {'url': 'https://raw.githubusercontent.com/githubnext/monaspace/f31794b6e9e65698a062262e2f826f679dcb7070/fonts/Static%20Fonts/Monaspace%20Neon/MonaspaceNeon-Regular.otf', 'name': 'MonaspaceNeon-Regular.otf', 'size': 354660, 'git_sha1': '45561983c0994779ff4b8be9b1fcd8e41d6248a0'},
+            {'url': 'https://raw.githubusercontent.com/githubnext/monaspace/f31794b6e9e65698a062262e2f826f679dcb7070/fonts/Static%20Fonts/Monaspace%20Neon/MonaspaceNeon-Bold.otf', 'name': 'MonaspaceNeon-Bold.otf', 'size': 356984, 'git_sha1': 'f077d86d446217b52a511094fe3596783aba9959'},
+            {'url': 'https://raw.githubusercontent.com/githubnext/monaspace/f31794b6e9e65698a062262e2f826f679dcb7070/fonts/Static%20Fonts/Monaspace%20Neon/MonaspaceNeon-Italic.otf', 'name': 'MonaspaceNeon-Italic.otf', 'size': 373704, 'git_sha1': 'cc3b70c03a94c700d0ac7d9448b66673cf6da691'},
+            {'url': 'https://raw.githubusercontent.com/githubnext/monaspace/f31794b6e9e65698a062262e2f826f679dcb7070/fonts/Static%20Fonts/Monaspace%20Neon/MonaspaceNeon-BoldItalic.otf', 'name': 'MonaspaceNeon-BoldItalic.otf', 'size': 380196, 'git_sha1': '4d6101e9430bc734bbe1656089d0d396ecab3eb6'},
         ),
     },
     'mongolian': {

@@ -369,6 +369,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `mdz-write-error` | [lib/pdfmd_mdz/share.py](../../lib/pdfmd_mdz/share.py), [lib/pdfmd_mdz/writer.py](../../lib/pdfmd_mdz/writer.py) |
 | `metadata-alias` | [lib/pdfmd_args/metadata.py](../../lib/pdfmd_args/metadata.py) |
 | `metadata-read` | [lib/pdfmd_metadata/__init__.py](../../lib/pdfmd_metadata/__init__.py) |
+| `mono-font-fallback` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `mono-font-missing` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `ms-template-link-outside` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
 | `native-author` | [lib/pdfmd_native/__init__.py](../../lib/pdfmd_native/__init__.py) |

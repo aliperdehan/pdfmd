@@ -48,11 +48,11 @@ Targets use portable placeholders (`<data>`, `<config>`, `<cache>`, `<home>`); r
 
 | Group | Packages |
 | --- | --- |
-| `all` | arabic, armenian, bengali, canadian, cherokee, cjk-jp, cjk-kr, cjk-sans-jp, cjk-sans-kr, cjk-sans-sc, cjk-sans-tc, cjk-sc, cjk-tc, coptic, dejavu, devanagari, emoji, ethiopic, georgian, gothic, gujarati, gurmukhi, hebrew, indic-sans, jetbrains-mono, kannada, khmer, lao, malayalam, mongolian, myanmar, nastaliq, nko, noto-serif, oriya, runic, sinhala, stix, symbols, syriac, tamil, telugu, thaana, thai, tibetan, tifinagh |
+| `all` | arabic, armenian, bengali, canadian, cherokee, cjk-jp, cjk-kr, cjk-sans-jp, cjk-sans-kr, cjk-sans-sc, cjk-sans-tc, cjk-sc, cjk-tc, coptic, dejavu, devanagari, emoji, ethiopic, georgian, gothic, gujarati, gurmukhi, hebrew, indic-sans, jetbrains-mono, kannada, khmer, lao, malayalam, monaspace-neon, mongolian, myanmar, nastaliq, nko, noto-serif, oriya, runic, sinhala, stix, symbols, syriac, tamil, telugu, thaana, thai, tibetan, tifinagh |
 | `cjk` | cjk-sc, cjk-tc, cjk-jp, cjk-kr |
 | `cjk-sans` | cjk-sans-jp, cjk-sans-kr, cjk-sans-sc, cjk-sans-tc |
-| `core` | stix, jetbrains-mono, noto-serif, symbols |
-| `scripts` | arabic, armenian, bengali, canadian, cherokee, coptic, devanagari, ethiopic, georgian, gothic, gujarati, gurmukhi, hebrew, indic-sans, kannada, khmer, lao, malayalam, mongolian, myanmar, nastaliq, nko, oriya, runic, sinhala, syriac, tamil, telugu, thaana, thai, tibetan, tifinagh |
+| `core` | stix, monaspace-neon, noto-serif, symbols |
+| `scripts` | arabic, armenian, bengali, canadian, cherokee, coptic, devanagari, ethiopic, georgian, gothic, gujarati, gurmukhi, hebrew, indic-sans, jetbrains-mono, kannada, khmer, lao, malayalam, mongolian, myanmar, nastaliq, nko, oriya, runic, sinhala, syriac, tamil, telugu, thaana, thai, tibetan, tifinagh |
 
 ## Font packs (`--install fonts:NAME`)
 
@@ -82,11 +82,12 @@ Targets use portable placeholders (`<data>`, `<config>`, `<cache>`, `<home>`); r
 | `gurmukhi` | Gurmukhi: Noto Serif Gurmukhi | 105 kB | OFL-1.1 |
 | `hebrew` | Hebrew: Noto Serif Hebrew | 60 kB | OFL-1.1 |
 | `indic-sans` | Sans-serif faces of the Indic scripts (Devanagari, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Gurmukhi, Sinhala), for documents set in a sans font | 2.7 MB | OFL-1.1 |
-| `jetbrains-mono` | JetBrains Mono (pdfmd's default font for code) | 1.1 MB | OFL-1.1 |
+| `jetbrains-mono` | JetBrains Mono (code font; fallback for Monaspace Neon) | 1.1 MB | OFL-1.1 |
 | `kannada` | Kannada: Noto Serif Kannada | 366 kB | OFL-1.1 |
 | `khmer` | Khmer: Noto Serif Khmer | 299 kB | OFL-1.1 |
 | `lao` | Lao: Noto Serif Lao | 86 kB | OFL-1.1 |
 | `malayalam` | Malayalam: Noto Serif Malayalam | 220 kB | OFL-1.1 |
+| `monaspace-neon` | Monaspace Neon (pdfmd's default font for code) | 1.4 MB | OFL-1.1 |
 | `mongolian` | Mongolian: Noto Sans Mongolian | 348 kB | OFL-1.1 |
 | `myanmar` | Myanmar: Noto Serif Myanmar | 548 kB | OFL-1.1 |
 | `nastaliq` | Urdu Nastaliq: Noto Nastaliq Urdu (chosen for text in `lang: ur`) | 496 kB | OFL-1.1 |

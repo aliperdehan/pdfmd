@@ -419,8 +419,9 @@ def _run(core, *, records, unread,
                 report_note("MARGIN", "REPORT: margin: isn't a Pandoc variable LaTeX-family "
                                      "targets read (geometry: is) -- using "
                                      f"geometry:{','.join(report_margin_options)}")
+            report_has_code = any(has_code_spans(file.read_text(encoding="utf-8-sig")) for file in files)
             report_monofont_needed = (is_tex_target and not auto_disabled(report_no_auto, "monofont")
-                                      and any(has_code_spans(file.read_text(encoding="utf-8-sig")) for file in files)
+                                      and report_has_code
                                       and not has_monofont(files[0], variables, metadata_files))
             if report_monofont_needed:
                 report_note("MONOFONT", "REPORT: has code but no monofont set; "
@@ -480,19 +481,21 @@ def _run(core, *, records, unread,
                         cmd += mathfont_args(report_first_font, files[0], metadata_files, variables, args.font or None,
                                              report_no_auto, None, report_note)
                     else:
-                        cmd += document_font_args(list(files), metadata_files, variables)
+                        cmd += document_font_args(list(files), metadata_files, variables, kinds=("mainfont", "sansfont"))
                     cmd += core.shaping_args(list(files), metadata_files, variables, report_first_font, None)
                     if report_geometry_needed:
                         cmd += ["-V", f"geometry:margin={DEFAULT_MARGIN}"]
                     elif report_margin_options:
                         for margin_option in report_margin_options:
                             cmd += ["-V", f"geometry:{margin_option}"]
-                    if report_monofont_needed:
-                        cmd += font_args("monofont", default_monofont())
                 for variable in paper_variables(files[0], metadata_files, variables, None,
                                                 paper_kind("tex" if target_format in ("latex", "beamer") else target_format,
                                                            report_no_auto))[0]:
                     cmd += ["-V", variable]
+                if is_tex_target:
+                    cmd += core.monofont_args(list(files), metadata_files, variables, report_no_auto, report_monofont_needed)
+                if target_format == "typst":
+                    cmd += core.typst_codefont_args(list(files), metadata_files, variables, report_no_auto, report_has_code)
                 if report_preambles and is_tex_target:
                     for preamble in report_preambles:
                         cmd += ["--include-in-header", str(preamble)]
@@ -604,8 +607,9 @@ def _run(core, *, records, unread,
                 report_note("MARGIN", "REPORT: margin: isn't a Pandoc variable LaTeX-family "
                                      "engines read (geometry: is) -- using "
                                      f"geometry:{','.join(margin_options)}")
+            report_pdf_has_code = any(has_code_spans(file.read_text(encoding="utf-8-sig")) for file in files)
             monofont_needed = (not auto_disabled(report_no_auto, "monofont")
-                              and any(has_code_spans(file.read_text(encoding="utf-8-sig")) for file in files)
+                              and report_pdf_has_code
                               and not has_monofont(files[0], variables, metadata_files))
             if monofont_needed:
                 report_note("MONOFONT", "REPORT: has code but no monofont set; "
@@ -680,20 +684,26 @@ def _run(core, *, records, unread,
                     elif margin_options and engine in LATEX_ENGINES:
                         for margin_option in margin_options:
                             cmd += ["-V", f"geometry:{margin_option}"]
-                    if monofont_needed and engine in LATEX_ENGINES:
-                        cmd += font_args("monofont", default_monofont())
                     if engine in LATEX_ENGINES:
                         if pdf_font:
                             cmd += font_args("mainfont", pdf_font)
                             cmd += mathfont_args(pdf_font, files[0], metadata_files, variables, args.font or None,
                                                  report_no_auto, None, report_note)
                         else:
-                            cmd += document_font_args(list(files), metadata_files, variables)
+                            cmd += document_font_args(list(files), metadata_files, variables, kinds=("mainfont", "sansfont"))
                     if engine == "lualatex":
                         cmd += core.shaping_args(list(files), metadata_files, variables, pdf_font, engine)
                     for variable in paper_variables(files[0], metadata_files, variables, None,
                                                     paper_kind(engine, report_no_auto))[0]:
                         cmd += ["-V", variable]
+                    if engine in LATEX_ENGINES:
+                        cmd += core.monofont_args(list(files), metadata_files, variables, report_no_auto, monofont_needed)
+                    elif engine == "typst":
+                        from pdfmd_unicode.fonts_choice import typst_families
+                        report_typst_fonts = (typst_families(pandoc_options, pandoc_cwd)
+                                              if not auto_disabled(report_no_auto, "monofont") and report_pdf_has_code else None)
+                        cmd += core.typst_codefont_args(list(files), metadata_files, variables, report_no_auto,
+                                                        report_pdf_has_code, typst_fonts=report_typst_fonts)
                     if preambles and engine in LATEX_ENGINES:
                         for preamble in preambles:
                             cmd += ["--include-in-header", str(preamble)]

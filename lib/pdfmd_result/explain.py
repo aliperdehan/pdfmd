@@ -365,6 +365,9 @@ def catalogue():
         "font-substituted glyph-undrawn font-retry script-font-retry",
         "A selected font or glyph is unavailable and text may use a substitute or be missing.",
         "Run --check-fonts and choose an installed font covering the affected characters.")
+    add("mono-font-fallback",
+        "Monaspace Neon (the default code font) is not installed; JetBrains Mono is used instead.",
+        "Run `pdfmd --install fonts:neon` to install Monaspace Neon, set monofont:, or pass --mute mono-font-fallback.")
     add("excerpt-id-absent excerpt-key-absent excerpt-key-conflict excerpt-marker-key "
         "excerpt-markers-unresolved excerpt-remark-removed excerpts-newer excerpts-resolution",
         "An excerpt marker, key or stored record needs reconciliation.",
