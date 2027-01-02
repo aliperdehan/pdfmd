@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.36.190 — 2027-01-02 — Colophon 0.7.66
+
+Pre-edit state: commit `ae88f4f1`.
+
+Six qpdf whole-file tools for an original PDF in Convert (PR #82, commits `b148306c`,
+`5473e0bf`, `65411147`):
+
+- In Convert, PDF, More works even on an empty table so a damaged or locked PDF can be
+  chosen without PDF.js opening it (`gui/web/js/tray-whole.js`, `gui/web/js/trays.js`).
+  Without `qpdf`, the six actions are disabled with download guidance.
+- `lib/pdfmd_serve/pdf_tools.py` runs `qpdf @-` with fixed switches and passwords passed
+  only via stdin for Compress, Repair, Fast Web View (linearise), Add Password (requiring
+  distinct reading and owner passwords), Remove Password (requiring the owner password)
+  and Flatten Notes (refusing comments or form fields that could be lost, never presented
+  as redaction). Each action saves a separate copy beside the project original or via
+  private download for outside/reader files.
+- Verified on macOS (`test_pdf_tools`, `test_pdf_trays`, `node tests/trays.cjs`,
+  `test_docs_consistency`, `test_packaging`, `test_syntax_table`: 82 passed with real
+  `qpdf`) and by contributor on Windows + Edge. Packaged Windows shell and physical print
+  not verified.
+
 ## v3.36.189 — 2027-01-02 — Colophon 0.7.65
 
 Pre-edit state: commit `36d02d11`.
