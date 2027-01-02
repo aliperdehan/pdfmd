@@ -65,9 +65,9 @@
       focus: () => ta.focus(),
     };
   }
-  window.createEditor = function (kind, parent, initial) {
+  window.createEditor = function (kind, parent, initial, inline) {
     parent.textContent = "";
-    if (kind === "codemirror" && window.AppEditorCM) return window.AppEditorCM(parent, initial);
+    if (kind === "codemirror" && window.AppEditorCM) return window.AppEditorCM(parent, initial, inline);
     return plain(parent, initial);
   };
 })();
