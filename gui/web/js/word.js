@@ -75,8 +75,9 @@ window.AppWord = (() => {
       }
     }
 
-    let current;
+    let current, timer;
     function leave() {
+      clearTimeout(timer);
       const session = current;
       current = null;
       if (session?.id) api.wordCancel(session.id).catch(() => {});
@@ -97,13 +98,15 @@ window.AppWord = (() => {
       stop.hidden = true;
       main.append(showPage, stop, status);
       view.append(box);
-      async function start() {
+      if (!S.mdz && S.settings.wordAutoPage === "1") timer = setTimeout(() => start(true), 600);
+      async function start(automatic = false) {
+        clearTimeout(timer);
         const session = current = {};
         showPage.hidden = true;
         stop.hidden = false;
         status.textContent = w.working;
         try {
-          const { id } = await api.wordStart(path);
+          const { id } = await api.wordStart(path, automatic, +S.settings.wordCacheMiB);
           if (current !== session) return api.wordCancel(id);
           session.id = id;
           const result = await api.wordRender(id);

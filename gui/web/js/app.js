@@ -1364,7 +1364,12 @@
     else { input = el("textarea", { value: cur, rows: cur.length > 28 ? 2 : 1, spellcheck: false, onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); commit(); } } }); }          // one line of text, shown whole: a list of colours is longer than the panel is wide
     input.id = id; input.onchange = commit; const label = el("label", { title: s.key }, AppSettings.label(s)); label.htmlFor = id;
     const help = says ? el("div", { className: "help", id: id + "-help" }, says) : ""; if (help) input.setAttribute("aria-describedby", help.id);
-    const row = el("div", { className: "field" + (s.kind === "flag" || s.kind === "number" ? " short" : "") }, label, input, help, err); row.dataset.key = s.key; return row;
+    const row = el("div", { className: "field" + (s.kind === "flag" || s.kind === "number" ? " short" : "") }, label, input, help, err); row.dataset.key = s.key;
+    if (s.key === "wordCacheMiB" && api.wordClear) {
+      row.append(el("button", { type: "button", className: "btn", textContent: "Clear Word previews",
+        onclick: () => api.wordClear().then(() => toast("Word previews cleared.")).catch(e => toast(e.message)) }));
+    }
+    return row;
   }
   // One role of the colouring: its colour while the window's system is light and while it is dark, and the way back to the theme's.
   function colourRow(s) {
@@ -1419,6 +1424,7 @@
   }
   function applySetting(key) {
     if (/^(theme|color\.|category\.)/.test(key)) colourText();
+    if (key === "wordCacheMiB" && api.wordLimit) api.wordLimit(num(key)).catch(e => toast(e.message));
     if (key === "editorKind") switchEditorKind(setting("editorKind"));
     if (key === "diskCheckMs") scheduleDiskCheck();
     if (key === "tabWidth" || key === "tabSpaces" || key === "wrapIndent") setIndent();

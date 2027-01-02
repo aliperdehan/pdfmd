@@ -524,6 +524,23 @@ w.write(sys.argv[2])`,path.resolve('gui/web/fixtures/report.pdf'),book]);
   return;
 }
 if(word){
+  if(process.argv.includes('--auto-page')){
+    const invalid=await page.evaluate(()=>window.api.setSetting('wordCacheMiB','-1'));
+    assert.ok(invalid.error);
+    const set=await page.evaluate(()=>window.api.setSetting('wordAutoPage','1'));
+    assert.equal(set.value,'1');
+    await page.reload();
+    await page.locator('#tabs .tab.on').waitFor();
+    await page.evaluate(()=>window.appOpen('Letters/Invitation.docx'));
+    await page.locator('.wordPreview canvas').waitFor({timeout:4000});
+    assert.deepEqual(previewCalls,['POST','PUT']);
+    await page.evaluate(()=>window.appCommand('app.settings'));
+    await page.locator('#settingFind').fill('Word preview cache');
+    const cleared=page.waitForResponse(r=>r.url().includes('/api/word-cache')&&r.request().method()==='DELETE');
+    await page.getByRole('button',{name:'Clear Word previews'}).click();
+    assert.equal((await cleared).status(),200);
+    return;
+  }
   const source='Letters/Invitation.docx', original=fs.readFileSync(path.join(project,source));
   const button=name=>page.getByRole('button',{name,exact:true});
   await page.evaluate(p=>window.appOpen(p),source);

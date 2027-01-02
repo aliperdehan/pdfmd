@@ -20,6 +20,7 @@ from .core import ApiError
 class Page:
     path: Path
     program: str
+    limit: int
     ident: str = field(default_factory=lambda: secrets.token_hex(16))
     stop: threading.Event = field(default_factory=threading.Event)
     running: bool = False
@@ -31,6 +32,11 @@ def reserve(studio, body):
     path, _ = studio.resolve(body.get("file"))
     if path.suffix.lower() not in PANDOC_OFFICE_EXTENSIONS or not path.is_file():
         raise ApiError(400, "word", "Choose a Word file.")
+    limit = body.get("cacheMiB", 0)
+    if type(limit) is not int or not 0 <= limit <= 4096:
+        raise ApiError(400, "cache", "Choose a whole number from 0 to 4096 MiB.")
+    if body.get("automatic") and studio.archive is not None:
+        raise ApiError(403, "archive", "Choose Show the Page in an archive.")
     program = resolve_soffice()
     if not program:
         raise ApiError(501, "office", "Showing the page needs LibreOffice.")
@@ -39,7 +45,7 @@ def reserve(studio, body):
             raise ApiError(409, "closed", "This window has closed.")
         if studio.word_page:
             studio.word_page.stop.set()
-        studio.word_page = Page(path, program)
+        studio.word_page = Page(path, program, limit * 1024 * 1024 if "cacheMiB" in body else -1)
         return 200, {"id": studio.word_page.ident}
 
 
@@ -61,19 +67,24 @@ def render(studio, ident):
         if not page.path.is_file() or page.path.resolve() != page.path:
             raise ApiError(400, "word_changed", "The Word file moved. Open it again.")
         with tempfile.TemporaryDirectory() as folder:
-            return 200, _convert(page, Path(folder).resolve())
+            from .word_cache import cached
+            scratch = Path(folder).resolve()
+            given = scratch / ("document" + page.path.suffix.lower())
+            data = page.path.read_bytes()
+            given.write_bytes(data)
+            if page.limit < 0:
+                return 200, _convert(page, scratch, given)
+            return 200, cached(studio, page, data, lambda: _convert(page, scratch, given))
     finally:
         cancel(studio, ident)
 
 
-def _convert(page, scratch):
+def _convert(page, scratch, given):
     from pdfmd_engines.tools import soffice_limit
 
     profile = scratch / "profile"
     (profile / "user").mkdir(parents=True)
     (profile / "user/registrymodifications.xcu").write_text(linked.BLOCK, encoding="utf-8")
-    given = scratch / ("document" + page.path.suffix.lower())
-    given.write_bytes(page.path.read_bytes())
     clean = scratch / "closed"
     clean.mkdir()
     try:

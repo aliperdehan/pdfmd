@@ -102,6 +102,8 @@
     { key: "autosaveDelayMs", kind: "number", default: "1000", tab: "Editor", help: "a changed file is saved after a pause of this many milliseconds in the typing (0 = only when you save); not while lines wait for your choice that another program changed too" },
     { key: "autosaveRetryMs", kind: "number", default: "5000", tab: "Editor", help: "a file that could not be saved by itself (no answer, a full disk) is tried again after this many milliseconds (0 = at the next change)" },
     { key: "downloadLookMs", kind: "number", default: "500", tab: "Editor", help: "how often the window with the programs asks how far a download is, in milliseconds" },
+    { key: "wordAutoPage", kind: "flag", default: "0", tab: "Live view", help: "show the Word page automatically after a pause outside archives" },
+    { key: "wordCacheMiB", kind: "number", default: "128", tab: "Live view", help: "space for private Word previews in MiB (zero keeps none)" },
     { key: "serverAnswerMs", kind: "number", default: "5000", tab: "Editor", help: "when pdfmd's server has not answered a save, or a look at a file, for this many milliseconds, the page says so and tries again (0 = it waits as long as it takes)" },
     { key: "outsideMarks", kind: "flag", default: "1", tab: "Editor", help: "1 = the lines that another program changed in an open file have a bar at their edge; a click on it shows what stood there, with Put Back and Keep (0 = they are taken without a sign; lines that you changed too are always shown in both versions)" },
     { key: "outsideWholeFilePercent", kind: "number", default: "60", tab: "Editor", help: "when another program changed more than this share of the lines, no line is marked: a notice says so and offers the comparison (100 = the lines are always marked)" },
@@ -149,6 +151,7 @@
     const s = bySchema[key]; if (!s) return { error: "no such setting" };
     const t = String(raw).trim();
     if (s.kind === "flag") { const v = { "1": 1, on: 1, yes: 1, true: 1, "0": 0, off: 0, no: 0, false: 0 }[t.toLowerCase()]; return v == null ? { error: "use on or off" } : { value: String(v) }; }
+    if (key === "wordCacheMiB" && (!Number.isInteger(+t) || +t < 0 || +t > 4096)) return { error: "Choose 0 to 4096 MiB." };
     if (s.kind === "number") return t !== "" && isFinite(+t) ? { value: String(+t) } : { error: "a number, please" };
     if (s.kind === "choice") { const hit = (s.choices || []).find(c => c.toLowerCase() === t.toLowerCase()); return hit ? { value: hit } : { error: "one of: " + (s.choices || []).join(", ") }; }
     return { value: t };
@@ -411,7 +414,9 @@
       if (!response.ok) throw Object.assign(new Error(answer.error), { status: response.status, code: answer.code, answer });
       return answer;
     },
-    wordStart: file => call("POST", "/api/word-page", { file }),
+    wordStart: (file, automatic, cacheMiB) => call("POST", "/api/word-page", { file, automatic, cacheMiB }),
+    wordLimit: limit => call("PUT", "/api/word-cache", { limit }),
+    wordClear: () => call("DELETE", "/api/word-cache"),
     wordRender: id => call("PUT", "/api/word-page", { id }),
     wordCancel: id => call("DELETE", "/api/word-page?id=" + encodeURIComponent(id)),
     trays: body => call("POST", "/api/pdf-trays", body),

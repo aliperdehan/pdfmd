@@ -39,6 +39,8 @@
     mirrorSource: ["Highlight the source", "A block under the pointer marks its lines in the text, and a selection marks its part of the live view. Also in the View menu."],
     mirrorRestMs: ["Pause after scrolling before that (ms)"],
     pdfCropPixels: ["Pixels for detecting margins"],
+    wordAutoPage: ["Show Word pages automatically", "After a pause. In archives, always use Show the Page."],
+    wordCacheMiB: ["Word preview cache (MiB)", "Private copies of document pages. Zero keeps none."],
     pdfFoldAfter: ["Fold PDF trays after this many pages", "Zero shows every page."],
     pdfHighlightColors: ["Highlighter's colours", "As #rrggbb, with commas between them."], pdfPenColors: ["Pen's colours", "Written the same way."], pdfPenWidth: ["Pen (pt)"], pdfHighlightWidth: ["Highlighter where there is no text (pt)"],
     pdfHighlightOpacity: ["Strength of the highlighter (%)"], pdfEraserSize: ["Eraser (pt)", "It takes every mark it touches."],
@@ -51,11 +53,12 @@
     fileText: "File list: texts", fileData: "File list: data and pictures", fileStyle: "File list: settings and styles", fileResult: "File list: results" };
   // the groups of a page by title; what none names stands first, or behind Advanced
   const GROUPS = {
+    "Live view": [["Word previews", ["wordAutoPage", "wordCacheMiB"]]],
     PDF: [["PDF table", ["pdfFoldAfter", "pdfCropPixels"]], ["Highlighter", ["pdfHighlightColors"]], ["Pen and eraser", ["pdfPenColors", "pdfPenWidth", "pdfEraserSize"]]],
     Colours: [["Theme", ["theme", "themeDark", "themeWindow"]]],
     Editor: [["Text", ["fontSize", "tabWidth", "tabSpaces", "symbolInsert"]], ["Marks", ["markBrackets", "markSameWords"]], ["File list", ["fileIcons"]], ["Tabs", ["tabNameMin"]], ["Convert", ["convertLayout", "convertMost"]], ["Pictures and tables", ["pictureFolder", "pictureName", "tableFolder", "tableName", "tableGridColumns", "tableGridRows", "tableAskCells"]], ["When another program changes the file", ["outsideMarks"]], ["Opening a folder", ["reopenTabs", "mainDocument"]], ["Focus mode", ["focusHint", "focusLeaveButton"]]],
   };
-  const EVERYDAY = new Set(["fontSize", "tabWidth", "pdfPenWidth", "pdfEraserSize"]), RARE = new Set(["encodings", "editorKind", "lineNumberSeparator", "themeCanvas"]);
+  const EVERYDAY = new Set(["wordCacheMiB", "fontSize", "tabWidth", "pdfPenWidth", "pdfEraserSize"]), RARE = new Set(["encodings", "editorKind", "lineNumberSeparator", "themeCanvas"]);
 
   const role = key => (/^(color|category)\./.test(key) ? key.slice(key.indexOf(".") + 1) : "");
   const label = s => (role(s.key) ? ROLES[role(s.key)] || role(s.key) : WORDS[s.key]?.[0] || s.key);
