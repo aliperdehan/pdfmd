@@ -14,7 +14,7 @@
       "edit.selectAll", "-", "edit.find", "edit.findNext", "edit.findPrevious", "edit.replace", "edit.findSelection",
       "edit.jumpToSelection", "edit.goToLine", "edit.findAll", "-", "edit.nextChange", "edit.keepChanges", "edit.putBackChanges"]},
     {"id": "view", "title": "View", "items": [
-      "view.split", "view.editorOnly", "view.previewOnly", "view.previewTab", "view.focus", "-",
+      "view.split", "view.editorOnly", "view.previewOnly", "view.inline", "view.previewTab", "view.focus", "-",
       "view.sidePanel", "view.files", "view.scrollTogether", "view.markSource", "-",
       "view.wrap", "view.lineNumbers", "view.statusBar", "-", "view.pdfSidebar", "view.pdfPages",
       "view.pdfContents", "view.resetPdfSidebar", "view.pdfLayout", "view.source", "view.reload", "view.log", "view.preview",
@@ -81,6 +81,7 @@
     "edit.keepChanges": {"title": "Keep All Changes from Outside", "in": ["text", "studio"]},
     "edit.putBackChanges": {"title": "Put All Changes from Outside Back", "in": ["text", "studio"]},
     "view.split": {"title": "Editor and Result", "in": ["studio"]},
+    "view.inline": {"title": "Inline Editing", "in": ["studio"]},
     "view.editorOnly": {"title": "Editor Only", "in": ["studio"]},
     "view.previewOnly": {"title": "Result Only", "in": ["studio"]},
     "view.previewTab": {"title": "Result in a Browser Tab", "in": ["browser"]},

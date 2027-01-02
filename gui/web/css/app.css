@@ -58,13 +58,13 @@ select, input[type=text], input[type=number], input[type=search], textarea { bac
 body[data-side=off] #topbar { position: relative; grid-template-columns: minmax(0, 1fr); } body[data-side=off] #sideHead { position: absolute; inset: 0 auto 0 0; } body[data-side=off] #textHead { padding-left: calc(max(8px, var(--frame-left, 0px)) + 40px - var(--gap)); }
 body[data-side=off]:not(.preview-only, [data-layout=focus]) :is(#workHead, #work) { padding-left: var(--gap); }
  body[data-side=off] #rail { display: none; }
-body[data-layout=editor] #workHead { grid-template-columns: minmax(0, 1fr) max-content; } body[data-layout=editor] #previewHead { display: none; }
+body:is([data-layout=editor], [data-layout=inline]) #workHead { grid-template-columns: minmax(0, 1fr) max-content; } body:is([data-layout=editor], [data-layout=inline]) #previewHead { display: none; }
 body[data-layout=preview] #workHead { grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr); }
 #menus { display: flex; flex: none; } .menu { padding: 4px 9px; } .menu[aria-expanded=true], #insertBtn[aria-expanded=true] { background: var(--hover); }
 #sideBtn, #resultBtn, #rail button { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 26px; padding: 0; border-radius: 8px; color: var(--dim); }
 #menuBtn { display: none; flex: none; align-items: center; height: 26px; padding: 0 5px 0 9px; } #menuBtn[aria-expanded=true] { background: var(--hover); }
 @media (max-width: 1300px) { #menus { display: none; } #menus:not([hidden]) + #menuBtn { display: flex; } }        /* a narrow window: one menu with the menus in it, so that the tabs have room */
-#menuBtn .i-menu { display: none; } :is(body[data-layout=split], body[data-layout=editor]):not(.preview-only) #textHead { container: text-head / inline-size; }
+#menuBtn .i-menu { display: none; } :is(body[data-layout=split], body:is([data-layout=editor], [data-layout=inline])):not(.preview-only) #textHead { container: text-head / inline-size; }
 @container text-head (max-width: 300px) { #menuBtn { padding: 0 5px; } #menuBtn .i-menu { display: block; } #menuBtn :is(span, .i-down), #textHead #newTabBtn { display: none; } #textHead #tabs .tab.on { max-width: 100%; } }
 @container text-head (max-width: 170px) { #textHead .tab .x { display: none; } }      /* beside the sidebar and the result: what is left goes to the name of the tab in front; New Tab is in the menu */
 #sideBtn:hover, #resultBtn:hover, #rail button:hover { color: var(--fg); } #rail button.on { background: var(--hover); color: var(--fg); }
@@ -103,7 +103,7 @@ body.first-tab:not([data-side=off]) #mdzBar { border-top-left-radius: 0; } body[
 #app:has(#find:not([hidden])) { grid-template-rows: var(--bar) minmax(0, 1fr) auto; }
 #app:has(#find:not([hidden])) #status { display: none; }
 
-body[data-layout=editor] #work { grid-template-columns: minmax(0,1fr) 0 0; } body[data-layout=editor] #previewPane, body[data-layout=editor] #splitWork { display: none; }
+body:is([data-layout=editor], [data-layout=inline]) #work { grid-template-columns: minmax(0,1fr) 0 0; } body:is([data-layout=editor], [data-layout=inline]) #previewPane, body:is([data-layout=editor], [data-layout=inline]) #splitWork { display: none; }
 body[data-layout=preview] #work { grid-template-columns: 0 0 minmax(0,1fr); } body[data-layout=preview] #editorPane, body[data-layout=preview] #splitWork { display: none; }
 body[data-layout=focus] #work { grid-template-columns: minmax(0,1fr) 0 0; } body[data-layout=focus] #previewPane, body[data-layout=focus] #splitWork { display: none; }
 body[data-layout=focus] #app, body.preview-only #app { grid-template-columns: 0 0 minmax(0,1fr); grid-template-rows: 0 minmax(0,1fr) 0; } body.preview-only #app { grid-template-rows: var(--bar) minmax(0,1fr) 0; } body.preview-only #topbar, body.preview-only #workHead { grid-template-columns: minmax(0,1fr) !important; }
@@ -356,13 +356,14 @@ body.viewing #work { grid-template-rows: auto minmax(0,1fr); }
 
 /* Inline editing uses the live view's typography and the editor theme's line colour. */
 body.inline #editor { contain: layout paint; }
-body.inline .cm-gutters { display: none; }
+body.inline #editor .cm-lineNumbers { display: none !important; }
 body.inline .cm-scroller { font: 15px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif !important; }
 body.inline .cm-content { max-width: 46em; margin: 0 auto; padding: 22px 28px 60px !important; font-family: inherit; color: var(--pv-fg); }
-body.inline .cm-line { padding: 0; background: none; }
+body.inline .cm-line { padding: 0; }
+body.inline .cm-line:not(.cm-outside) { background: none; }
 body.inline .cm-line:not(.src) { color: var(--dim); }
 body.inline .src { margin: 0 -12px; padding: 0 12px; }
-body.inline.inlineWhole .src, body.inline :is(.src-table,.src-pre,.src-math,.src-front) { background: var(--ed-line); }
+body.inline.inlineWhole .src:not(.cm-outside), body.inline :is(.src-table,.src-pre,.src-math,.src-front):not(.cm-outside) { background: var(--ed-line); }
 body.inline :is(.src-table,.src-pre,.src-math,.src-front) { font: 13px/1.55 var(--mono); }
 body.inline .src-h1 { font-size: 1.5em; line-height: 1.25; font-weight: 700; }
 body.inline .src-h2 { font-size: 1.2em; line-height: 1.25; font-weight: 700; }

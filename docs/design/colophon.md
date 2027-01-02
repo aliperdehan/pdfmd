@@ -987,19 +987,23 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
 - The source and preview mirror is the live view's reason to exist: do not trade it for a reader without positions.
 - Not built: a faithful `pdfmd -t html` engine for the Mac's result pane as a setting (about 3 s), and more than one result
   per window.
-- Inline editing (experimental, off by default). For a browser trial set the local storage key
-  `app.inlineEditing` to `true`, reload and choose Editor Only with CodeMirror. Remove the key and
-  reload to turn it off. Editor and Result remains the default. The intended home is a separate
-  View layout. The text and undo history stay in CodeMirror. The live view supplies sanitised
-  blocks and source lines. The selection opens whole blocks, one item at a time in lists.
-  The open paragraph shows all its marks dimmed. Set `app.inlineMarks` to the JSON string
-  `"cursor"` for marks around the caret only. The editor waits for a matching render before
+- View > Inline Editing is a remembered layout for CodeMirror. Editor and Result remains
+  the default. Editor Only shows the unrendered text. Switching to the plain text box
+  from Inline Editing selects Editor Only. The text and undo history stay in CodeMirror.
+  The live view supplies sanitised blocks and source lines. The selection opens whole
+  blocks, one item at a time in lists.
+  Settings > Live view > Markdown shown in Inline Editing (`inlineMarks`) chooses Whole
+  paragraph (`whole`, the default) or Only around the cursor (`cursor`).
+  The editor waits for a matching render before
   replacing edited lines again. Generated notes, references and contents follow the editable
   text as read-only blocks. A mouse drag starting on rendered text tints the blocks it
   crosses and opens them on release. Clicks and vertical steps compensate for the change
   in height after CodeMirror measures the new lines, within the scrollable range.
-  Find, outside changes and folding need separate checks before the layout is offered in
-  the menu.
+  Find opens the source of matching blocks so all the usual text marks are visible.
+  Closing Find returns the blocks outside the selection to their rendered form.
+  Lines changed on disk stay open with their gutter marks and review cards until settled.
+  The fold gutter remains available. Vertical steps respect folded sections, while
+  selecting a search hit inside a fold opens it.
 
 ### Previews for other text formats
 Not built. The studio builds an open `.tex` or `.typ` (3.35.214); its live view says that Build shows it as a PDF. Wanted for them: the PDF built again after a save. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by

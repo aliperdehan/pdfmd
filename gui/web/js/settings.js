@@ -33,6 +33,7 @@
     encodings: ["Encodings to read", "Offered for a file that is not UTF-8. IANA names with commas between them."],
     findSeconds: ["Longest search (s)", "Then it is stopped. 0: never."], findListMost: ["Matches in the find bar's list", "All of them are counted and replaced."],
     statusSliceChars: ["Characters counted at once", "A longer text is counted in steps, so that typing never waits for it."], statusDelayMs: ["Pause before counting a long text (ms)"],
+    inlineMarks: ["Markdown shown in Inline Editing", "", { whole: "Whole paragraph", cursor: "Only around the cursor" }],
     renderMode: ["Follows the text", "", { auto: "Chosen by the length", instant: "While you type", watch: "When the file is saved", manual: "Only on Reload" }],
     renderAutoMaxLines: ["A text is long above (lines)", "Chosen by the length: a longer one waits for the save."], renderDelayMs: ["Pause in the typing (ms)"],
     scrollTogether: ["Scroll with the text", "Whichever of the two is moved, the other one follows. Also in the View menu."],
