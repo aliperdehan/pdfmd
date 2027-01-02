@@ -42,6 +42,34 @@ async function test() {
     await page.locator('#live strong').waitFor({state: 'attached'});
     assert.deepEqual(errors, []);
     assert.equal(await rendered.locator('strong').count(), 1, 'inactive paragraph renders in the editor');
+    // A drag must not replace the block under the pointer until release.
+    const point = async (locator, end = false) => {
+      const r = await locator.boundingBox();
+      return {x: r.x + (end ? r.width - 1 : 1), y: r.y + r.height / 2};
+    };
+    async function drag(start, end) {
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(end.x, end.y, {steps: 10});
+      assert.equal(await rendered.locator('strong').count(), 1, 'source stays closed during drag');
+      assert.equal(await page.locator('#editor .inl-drag').count(), 1);
+      await page.mouse.up();
+      assert.equal(await page.locator('#editor .inl-drag').count(), 0);
+      assert.equal(await page.evaluate(() => String(getSelection())), 'acid** in *water');
+      await page.keyboard.press('Control+Home');
+    }
+    const start = await point(rendered.locator('strong')), end = await point(rendered.locator('em'), true);
+    await drag(start, end);
+    await drag(end, start);
+    const second = await point(rendered.locator('li').last());
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(second.x, second.y, {steps: 10});
+    assert.equal(await page.locator('#editor .inl-drag').count(), 3);
+    await page.mouse.up();
+    assert.equal(await rendered.locator('li').count(), 0);
+    assert.ok((await lines.allTextContents()).includes('2. Second'));
+    await page.keyboard.press('Control+Home');
     await rendered.locator('strong').click();
     assert.ok((await lines.allTextContents()).includes('Acid and **acid** in *water*.'));
     const open = lines.filter({hasText: 'water'});
@@ -93,6 +121,36 @@ async function test() {
     assert.equal(await page.locator('.src-front').count(), 3);
     assert.equal(await rendered.locator('.footnotes').count(), 1, 'generated footnotes follow the text');
     assert.ok((await lines.allTextContents()).includes('[^n]: A note.'));
+    assert.deepEqual(errors, []);
+    // Leave room on both sides for the scroller to compensate for the equation.
+    const paragraphs = Array.from({length: 24}, (_, i) => 'Paragraph ' + i + '.').join('\n\n');
+    fs.writeFileSync(path.join(project, 'long.md'), paragraphs + '\n\n$$\nx=y\n$$\n\nFollowing.\n\n' + paragraphs);
+    url.searchParams.set('open', 'long.md');
+    await page.goto(url.href);
+    await page.locator('#live math').waitFor({state: 'attached'});
+    await command('view.editorOnly');
+    await rendered.first().waitFor();
+    await page.locator('#editor .cm-scroller').evaluate(n => { n.scrollTop = (n.scrollHeight - n.clientHeight) / 2; });
+    const equation = rendered.locator('math');
+    await equation.evaluate(n => n.scrollIntoView({block: 'center'}));
+    const pause = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+    await pause();
+    const centre = async loc => {
+      const box = await loc.boundingBox();
+      return box.y + box.height / 2;
+    };
+    const before = await centre(equation);
+    await equation.click();
+    await pause();
+    const caret = page.locator('#editor .cm-cursor').first();
+    assert.ok(Math.abs(await centre(caret) - before) < 3, 'clicked equation stays at the pointer');
+    await page.keyboard.press('ArrowDown');
+    await pause();
+    const following = rendered.filter({hasText: 'Following.'});
+    const below = await centre(following);
+    await page.keyboard.press('ArrowDown');
+    await pause();
+    assert.ok(Math.abs(await centre(following) - below) < 3, 'closing the equation keeps the next line steady');
     assert.deepEqual(errors, []);
     console.log('Inline editing passed');
   } finally {

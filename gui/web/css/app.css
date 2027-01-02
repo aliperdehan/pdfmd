@@ -377,4 +377,5 @@ body.inline :is(.src-p,.src-h1,.src-h2,.src-h3,.src-list) :is([class^="syn-"],[c
 .inl-front { text-align: center; padding-bottom: .6em; }
 .inl table { margin: 0 auto !important; }
 .inl sup, .inl sub { line-height: 0; }
+.inl-drag { background: var(--mirror); }
 .inl-under { padding: 10px 0 2px; }

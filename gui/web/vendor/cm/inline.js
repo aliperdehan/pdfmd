@@ -3,6 +3,109 @@ import { EditorView, Decoration, WidgetType, ViewPlugin } from "@codemirror/view
 import { syntaxTree } from "@codemirror/language"
 import { StateField, StateEffect } from "@codemirror/state"
 export const setInline = StateEffect.define()
+function position(view, box, e) {
+  const from = view.posAtDOM(box),
+    b = view.state.field(inline).blocks.find((b) => b.from === from)
+  if (!b) return
+  // the word under the pointer, looked for in the source of the block
+  const r = document.caretRangeFromPoint?.(e.clientX, e.clientY),
+    src = view.state.sliceDoc(b.from, b.to)
+  let at = src.search(/[\p{L}\p{N}]/u)
+  if (at < 0) at = 0
+  if (r && r.startContainer.nodeType === 3) {
+    const t = r.startContainer.data,
+      off = r.startOffset
+    let a = off
+    while (a > 0 && /[\p{L}\p{N}]/u.test(t[a - 1])) a--
+    let z = off
+    while (z < t.length && /[\p{L}\p{N}]/u.test(t[z])) z++
+    const word = t.slice(a, z)
+    if (word) {
+      const before = document.createRange()
+      before.setStart(box, 0)
+      before.setEnd(r.startContainer, a)
+      const nth = before.toString().split(word).length - 1
+      let i = -1
+      for (let k = 0; k <= nth; k++) {
+        const j = src.indexOf(word, i + 1)
+        if (j < 0) break
+        i = j
+      }
+      if (i >= 0) at = i + off - a
+    }
+  }
+  return b.from + at
+}
+// The source and its result may have very different heights. Read the new
+// caret after CodeMirror lays out the replacement, then adjust just this pane.
+function keepLine(view, y) {
+  const { doc, selection } = view.state
+  view.dom.ownerDocument.defaultView.requestAnimationFrame(() =>
+    view.requestMeasure({
+      key: keepLine,
+      read(v) {
+        if (v.state.doc !== doc || !v.state.selection.eq(selection)) return 0
+        const rect = v.coordsAtPos(selection.main.head)
+        return rect ? (rect.top + rect.bottom) / 2 - y : 0
+      },
+      write(delta, v) {
+        if (Math.abs(delta) > 0.5) v.scrollDOM.scrollTop += delta
+      },
+    }),
+  )
+}
+// Leave the DOM under the pointer alone until mouseup. Only then let the
+// selection open its blocks, so the next mousemove still sees rendered words.
+function beginDrag(view, box, event) {
+  if (event.button || event.target.closest("a")) return
+  event.preventDefault()
+  const doc = view.state.doc,
+    root = view.dom.ownerDocument
+  const start = position(view, box, event)
+  if (start == null) return
+  const anchor = event.shiftKey ? view.state.selection.main.anchor : start
+  let head = start,
+    tint = new Set()
+  const controller = new AbortController()
+  const options = { capture: true, signal: controller.signal }
+  function clear() {
+    controller.abort()
+    for (const node of tint) node.classList.remove("inl-drag")
+  }
+  function move(e) {
+    if (!box.isConnected || view.state.doc !== doc || !e.buttons) return clear()
+    const hit = root.elementFromPoint(e.clientX, e.clientY)?.closest(".inl")
+    const next =
+      hit && view.contentDOM.contains(hit)
+        ? position(view, hit, e)
+        : view.posAtCoords({ x: e.clientX, y: e.clientY }, false)
+    if (next == null || next === head) return
+    head = next
+    const lo = Math.min(anchor, head),
+      hi = Math.max(anchor, head)
+    const active = new Set()
+    for (const node of view.contentDOM.querySelectorAll(".inl:not(.inl-under,.inl-generated)")) {
+      const from = view.posAtDOM(node)
+      const block = view.state.field(inline).blocks.find((b) => b.from === from)
+      if (block && lo !== hi && from <= hi && block.to >= lo) {
+        active.add(node)
+        node.classList.add("inl-drag")
+      }
+    }
+    for (const node of tint) if (!active.has(node)) node.classList.remove("inl-drag")
+    tint = active
+  }
+  function release() {
+    clear()
+    if (!box.isConnected || view.state.doc !== doc) return
+    view.dispatch({ selection: { anchor, head }, userEvent: "select.pointer" })
+    view.focus()
+    if (anchor === head) keepLine(view, event.clientY)
+  }
+  root.addEventListener("mousemove", move, options)
+  root.addEventListener("mouseup", release, options)
+  root.defaultView.addEventListener("blur", clear, options)
+}
 class Block extends WidgetType {
   constructor(node, kind) {
     super()
@@ -17,42 +120,7 @@ class Block extends WidgetType {
     box.className = "inl inl-" + this.kind
     box.append(this.node.cloneNode(true))
     if (this.kind === "generated" || this.kind === "under") return box
-    box.addEventListener("mousedown", (e) => {
-      if (e.button || e.target.closest("a")) return
-      e.preventDefault()
-      const from = view.posAtDOM(box),
-        b = view.state.field(inline).blocks.find((b) => b.from === from)
-      if (!b) return
-      // the word under the pointer, looked for in the source of the block
-      const r = document.caretRangeFromPoint?.(e.clientX, e.clientY),
-        src = view.state.sliceDoc(b.from, b.to)
-      let at = src.search(/[\p{L}\p{N}]/u)
-      if (at < 0) at = 0
-      if (r && r.startContainer.nodeType === 3) {
-        const t = r.startContainer.data,
-          off = r.startOffset
-        let a = off
-        while (a > 0 && /[\p{L}\p{N}]/u.test(t[a - 1])) a--
-        let z = off
-        while (z < t.length && /[\p{L}\p{N}]/u.test(t[z])) z++
-        const word = t.slice(a, z)
-        if (word) {
-          const before = document.createRange()
-          before.setStart(box, 0)
-          before.setEnd(r.startContainer, a)
-          const nth = before.toString().split(word).length - 1
-          let i = -1
-          for (let k = 0; k <= nth; k++) {
-            const j = src.indexOf(word, i + 1)
-            if (j < 0) break
-            i = j
-          }
-          if (i >= 0) at = i + off - a
-        }
-      }
-      view.dispatch({ selection: { anchor: b.from + at } })
-      view.focus()
-    })
+    box.addEventListener("mousedown", (e) => beginDrag(view, box, e))
     return box
   }
   ignoreEvent() {
@@ -105,8 +173,9 @@ export const inline = StateField.define({
         const d = tr.state.doc
         blocks = e.value
           .filter((b) => b.kind === "generated" || b.b <= d.lines)
-          .map((b) => b.kind === "generated" ? b :
-            { from: d.line(b.a).from, to: d.line(b.b).to, node: b.node, kind: b.kind })
+          .map((b) =>
+            b.kind === "generated" ? b : { from: d.line(b.a).from, to: d.line(b.b).to, node: b.node, kind: b.kind },
+          )
       }
     if (!fresh && !tr.selection) return v
     return { blocks, deco: draw(tr.state, blocks) }
@@ -134,11 +203,15 @@ export function step(dir) {
       return false
     if (want < 1 || want > d.lines) return false
     const l = d.line(want)
+    const anchor = l.from + Math.min(s.head - line.from, l.length)
+    const old = view.coordsAtPos(anchor),
+      pane = view.scrollDOM.getBoundingClientRect()
     view.dispatch({
-      selection: { anchor: l.from + Math.min(s.head - line.from, l.length) },
+      selection: { anchor },
       scrollIntoView: true,
       userEvent: "select",
     })
+    if (old && old.top >= pane.top && old.bottom <= pane.bottom) keepLine(view, (old.top + old.bottom) / 2)
     return true
   }
 }
