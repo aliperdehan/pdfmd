@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.36.193a — 2027-01-02 — Colophon 0.7.71
+
+Pre-edit state: commit `3f439957`.
+
+Open Folder in Windows Studio shortcut settings (PR #87, commits `1eefef65`, `abff0263`):
+
+- `gui/web/js/app.js`, `gui/web/js/keys.js`, `gui/win/Sources/Window/MainWindow.Page.cs`
+  and `MainWindow.xaml.cs` allow assigning, removing and resetting **Open Folder** inside
+  Windows Studio's Shortcuts settings alongside page commands, reflecting changes in the
+  File menu immediately and accepting extended function keys (`F13`–`F24`).
+- Existing free `OpenFolderKey` stays the default; conflicts fall back cleanly and tab
+  number bindings remain reserved.
+- Verified on macOS (`test_web`, `test_command_table`, `test_docs_consistency`: 87 passed)
+  and by contributor on Windows (46 shell self-tests + Edge). Installed WPF/WebView2 focus
+  transitions not verified by hand.
+
 ## v3.36.193 — 2027-01-02 — Colophon 0.7.70
 
 Pre-edit state: commit `9130b419`.
