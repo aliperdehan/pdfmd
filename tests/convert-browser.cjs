@@ -248,6 +248,33 @@ if(process.argv.includes('--trays')){
     inputs.push({name:name+'.pdf',mimeType:'application/pdf',buffer:await doc.pdf({format:'A4'})});
     await doc.close();
   }
+  if(process.argv.includes('--qpdf')||process.argv.includes('--without-qpdf')){
+    await tool('More').click();
+    const menu=table.locator('.ptMore');
+    const actions=['Compress','Repair','Fast Web View','Add Password','Remove Password','Flatten Notes'];
+    const active=process.argv.includes('--qpdf');
+    await menu.getByText(active?'Original PDF':'These tools need qpdf.',{exact:true}).waitFor();
+    for(const name of actions)assert.equal(await menu.getByRole('button',{name,exact:true}).isEnabled(),active);
+    if(active){
+      await menu.getByRole('button',{name:'Fast Web View',exact:true}).click();
+      const dialog=table.locator('.ptWhole');
+      await dialog.locator('input[type=file]').setInputFiles(inputs[1]);
+      await dialog.getByRole('button',{name:'Save a copy'}).click();
+      const link=table.getByRole('link',{name:'lake-2.pdf'});
+      const download=page.waitForEvent('download');
+      await link.click();
+      assert.ok(fs.readFileSync(await (await download).path()).subarray(0,1024).includes('/Linearized'));
+      await tool('More').click();
+      await menu.getByRole('button',{name:'Add Password',exact:true}).click();
+      assert.equal(await dialog.locator('input[type=password]').count(),2);
+      await dialog.getByLabel('Reading password').fill('discard-this');
+      await dialog.getByRole('button',{name:'Cancel'}).click();
+      await dialog.waitFor({state:'detached'});
+      assert.ok(!await page.evaluate(()=>JSON.stringify(localStorage).includes('discard-this')));
+    }else await page.keyboard.press('Escape');
+    assert.deepEqual(errors,[]);
+    return;
+  }
   const initial=fs.readdirSync(project);
   await table.locator('input[type=file]').setInputFiles(inputs);
   const pages=table.locator('.ptPage');

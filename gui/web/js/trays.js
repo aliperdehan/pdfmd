@@ -323,12 +323,13 @@
         [words.attach, "⌕", () => trayAttachments(details), model.trays.length],
         [words.details, "ⓘ", () => trayDetails(true, details), model.trays.length]
       ]);
-      if (!list.length) return;
+      wholePdfMenu({ dialog, list, view, el, button, model, docs, ctx, words: words.whole, run: runWhole });
+
       search.oninput = () => {
         for (const { b, title } of list) b.hidden = !title.toLowerCase().includes(search.value.trim().toLowerCase());
       };
       search.onkeydown = e => {
-        const first = list.find(item => !item.b.hidden)?.b;
+        const first = list.find(item => !item.b.hidden && !item.b.disabled)?.b;
         if (e.key === "Enter") { e.preventDefault(); first?.click(); }
         if (e.key === "ArrowDown") first?.focus();
       };
@@ -351,7 +352,7 @@
       reveal.hidden = !desktopFiles.length;
       split.disabled = !model.affected().some(row => row.length > 1);
       merge.disabled = model.affected().length < 2;
-      more.disabled = !model.trays.length;
+
       ordered.hidden = joined?.rows !== model.trays || !model.canUndo;
       caption.textContent = model.selected.size ? words.chosen : words.choose;
       turn.disabled = remove.disabled = own.disabled = !model.selected.size;
@@ -589,6 +590,45 @@
       d.onclose = () => d.remove();
       view.append(d); d.showModal();
     }
+    const wholeResult = el("span", "ptWholeResult");
+    const wholeKeys = new Set();
+    header.insertBefore(wholeResult, undo);
+    function runWhole(request) {
+      return locked(async () => {
+        if (request.source instanceof File) {
+          const id = (await api.takeTray(request.source)).id;
+          uploads.push(id);
+          request.source = { upload: id };
+        }
+        const done = await api.trays(request);
+        if (disposed) return;
+        let item = done.downloads?.[0];
+        if (desktop && item?.upload) {
+          const saved = await desktop("save", { upload: item.upload, result: item.id, run: crypto.randomUUID() });
+          if (saved.key) {
+            item = saved;
+            wholeKeys.add(item.key);
+            desktopFiles = [item];
+          }
+        }
+        if (item?.key) {
+          wholeResult.replaceChildren(button("cvName", item.name, () => desktop("open", { key: item.key })));
+        } else if (item) {
+          const link = el("a", "cvName", item.name);
+          link.href = api.trayDownload(item.id);
+          link.download = item.name;
+          wholeResult.replaceChildren(link);
+        } else {
+          const path = done.outputs[0];
+          receipts = done.undo;
+          desktopFiles = [];
+          wholeResult.replaceChildren(button("cvName", path, () => ctx.open(path)));
+        }
+        update();
+        message(item && !item.key ? words.download : words.beside);
+        await ctx.refresh();
+      });
+    }
     function write() {
       return locked(async () => {
         const changed = model.trays.filter(model.changed), trays = model.changes();
@@ -637,6 +677,7 @@
           model.reopen(row);
           links.delete(row);
         }
+        wholeResult.replaceChildren();
         receipts = [];
         draw();
         message([w.undone.replace("{n}", outcome.moved.length),
@@ -648,6 +689,7 @@
       visible.disconnect();
       disposed = true;
       for (const doc of docs.values()) doc.task.destroy().catch(() => {});
+      for (const key of wholeKeys) desktop("release", { key });
       for (const result of links.values()) if (result.key) desktop("release", { key: result.key });
       for (const id of uploads) {
         desktop?.("forget", { upload: id });

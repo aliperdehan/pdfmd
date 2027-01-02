@@ -17,6 +17,9 @@ from . import outside, results, share, undo
 
 
 def arrange(studio, body):
+    if "tool" in body:
+        from .pdf_tools import transform
+        return transform(studio, body)
     trays = body.get("trays")
     if (body.keys() - {"trays", "save", "checked", "chapters", "options"} or type(body.get("save", False)) is not bool
             or not isinstance(trays, list) or not trays or not all(isinstance(t, list) and t for t in trays)):

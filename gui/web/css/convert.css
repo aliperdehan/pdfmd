@@ -353,6 +353,11 @@ body.converting #viewer { padding:0; align-items:stretch; overflow:hidden; }
 .ptMore::backdrop { background:transparent; }
 .ptMore input { width:100%; padding:15px 20px; border:0; border-bottom:1px solid var(--line); background:transparent; }
 .ptMore section { padding:10px 18px; display:flex; flex-wrap:wrap; gap:6px; }
+.ptWholeResult:empty { display:none; }
+.ptWholeResult { min-width:0; max-width:35%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.ptWhole select { max-width:65%; padding:6px; color:inherit; background:var(--raised); }
+.ptWhole input[type=file] { width:55%; }
+.ptMore button:disabled { opacity:.45; }
 .ptMore small { flex-basis:100%; color:var(--dim); }
 .ptMore section button:not([hidden]) { display:grid; gap:6px; justify-items:center; padding:8px; min-width:92px; }
 .ptMore i { font:26px system-ui; color:var(--bad); background:var(--tray); width:36px; height:44px; border-radius:4px; }
