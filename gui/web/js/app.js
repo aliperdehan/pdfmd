@@ -113,7 +113,7 @@
   function mountEditor(initial) {
     const kind = setting("editorKind");
     document.body.classList.remove("inline");
-    S.editor = createEditor(kind, $("#editor"), initial || "", api.store.get("inlineEditing", false) === true);
+    S.editor = createEditor(kind, $("#editor"), initial || "", true);
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
     S.editor.onScroll(() => S.together?.textScrolled());
@@ -152,6 +152,7 @@
   function switchEditorKind(kind) {
     const waiting = kind !== "codemirror" && S.tabs.find(p => outsideOf(p).both);       // the plain box cannot show the other program's version of a line
     if (waiting) { S.settings.editorKind = "codemirror"; api.setSetting("editorKind", "codemirror"); toast("First choose between your lines and the other program's in " + waiting, 4500); return; }
+    if (kind !== "codemirror" && S.layout === "inline") setLayout("editor");
     S.settings.editorKind = kind; api.setSetting("editorKind", kind);
     for (const p of S.tabs) S.files[p].anew = null;                                    // the offer is the other editor's
     mountEditor(""); if (file() && !file().view) showText(S.cur);          // by its name: what the disk or an undo does next is done to this file's text
@@ -736,7 +737,7 @@
     webBusy = false; webPictures($("#live")); webStrip(); S.lastHtml = $("#live").innerHTML; S.channel?.postMessage({ html: S.lastHtml });
   }
   let asked = 0, drawn = 0;                       // live views asked for, and the newest that is on the screen
-  // Experimental, local to this browser. No command or saved layout until the editing checks pass.
+  // The Inline Editing layout shares the live view's sanitised DOM and source ranges.
   function inlineBlocks(live, text) {
     const lines = linesOf(text), blocks = [];
     function add(node, range, kind) {
@@ -812,10 +813,10 @@
     if (says.length) banner(says[0] + (says.length > 1 ? ` (and ${says.length - 1} more)` : ""), says.join("\n"));
     else banner(unchanged || st.live ? "" : `${st.kept} blocks are pandoc's own, ${st.rendered} edited block${st.rendered === 1 ? "" : "s"} from the stand-in renderer (the core renders those through pandoc too; math and citations show as typed here)`);
     S.renderedFor = S.cur; S.lastHtml = html;
-    if (S.editor.setInline && S.layout === "editor" && text === S.editor.getText()) {
+    if (S.editor.setInline && S.layout === "inline" && text === S.editor.getText()) {
       const blocks = S.liveStatus === "ready" ? inlineBlocks(live, text) : [];
       document.body.classList.toggle("inline", blocks.length > 0);
-      document.body.classList.toggle("inlineWhole", api.store.get("inlineMarks", "whole") !== "cursor");
+      document.body.classList.toggle("inlineWhole", setting("inlineMarks") !== "cursor");
       S.editor.setInline(blocks);
     }
     if (S.channel) S.channel.postMessage({ html });
@@ -1137,7 +1138,7 @@
     toast(r.name + " (" + AppShare.size(r.size) + ") is in your downloads", 4500);
   }
   const logLine = line => { const log = $("#log"); $("#logEmpty").hidden = true; log.append(el("div", { className: /^OK/.test(line) ? "ok" : "" }, line)); log.scrollTop = log.scrollHeight; };
-  const showLog = () => { setView("log"); if (S.layout === "editor") setLayout("split"); };
+  const showLog = () => { setView("log"); if (S.layout === "editor" || S.layout === "inline") setLayout("split"); };
   // what went wrong and what to do come first, above pdfmd's own lines; its whole message only when they do not hold it already
   function outcome(r, words) {
     const log = $("#log"), box = el("div", { className: "outcome" }, el("b", { className: r.stopped ? "" : "err" }, words));
@@ -1517,6 +1518,10 @@
     if (key === "fileIcons" && S.panel === "files") renderSide();
     if (key === "mainDocument") api.project().then(p => { S.project = p; showMain(); }, () => {});
     if (key === "outsideMarkOpacity" || key === "outsideCardLines") markLook();
+    if (key === "inlineMarks" && S.layout === "inline") {
+      document.body.classList.toggle("inlineWhole", setting(key) !== "cursor");
+      S.editor.refreshInline();
+    }
     if (key === "renderMode") { banner(""); if (setting(key) !== "manual") renderLive(); }
     if (key === "focusLeaveButton") document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";
     if (key === "renderAutoMaxLines" || key === "renderDelayMs") toast(key + " = " + setting(key));
@@ -1552,12 +1557,15 @@
     if (l === "tab" && window.NATIVE) return;
     if (l === "tab") { window.open(location.pathname + "#preview", "app-preview"); toast("Preview opened in a browser tab; it follows this page"); return; }
     if (l === "focus" && S.layout !== "focus" && flag("focusHint")) toast("Focus mode: press Esc to leave it", 4500);
-    if (S.editor?.setInline && S.layout !== l) {
+    if (l === "inline" && !S.editor?.setInline) l = "editor";
+    const entering = l === "inline" && S.layout !== l;
+    if (S.editor?.setInline && S.layout === "inline" && l !== "inline") {
       document.body.classList.remove("inline");
       S.editor.setInline([]);
-      if (l === "editor" && S.cur) renderLive();
+      document.body.classList.remove("inlineWhole");
     }
     S.layout = l; document.body.dataset.layout = l; $("#resultBtn").setAttribute("aria-pressed", String(resultShown())); api.store.set("layout", l); reportState(); S.together?.followText(); S.find?.layoutChanged?.();
+    if (entering && S.cur) renderLive();
   }
   const resultShown = () => S.layout === "split" || S.layout === "preview";
   const stacked = () => S.layout === "split" && matchMedia("(max-width: 700px)").matches;       // a narrow window: the result stands under the text (app.css)
@@ -1644,6 +1652,7 @@
     "edit.find": () => (pdfHere() ? pdfHere().find() : S.find.open()), "edit.replace": () => (pdfHere() ? pdfHere().find() : S.find.open(true)), "edit.findNext": () => (pdfHere() ? pdfHere().next(1) : S.find.go(1)), "edit.findPrevious": () => (pdfHere() ? pdfHere().next(-1) : S.find.go(-1)),
     "edit.findSelection": () => (pdfHere() ? pdfHere().find(String(getSelection())) : S.find.useSelection()),
     "edit.nextChange": () => withOutside(o => o.next()), "edit.keepChanges": () => withOutside(o => o.keepAll()), "edit.putBackChanges": () => withOutside(o => o.putAllBack()),
+    "view.inline": () => setLayout("inline"),
     "view.split": () => setLayout("split"), "view.editorOnly": () => setLayout("editor"), "view.previewOnly": () => setLayout("preview"),
     "view.preview": () => setLayout(resultShown() ? "editor" : "split"), "view.log": () => { if (!resultShown()) setLayout("split"); setView("log"); },
     "edit.symbol": () => symbolsPicker([$("#insertBtn"), $("#menus [data-menu=insert]"), $("#menuBtn")].find(b => b.offsetParent) || $("#topbar")),
@@ -1663,6 +1672,7 @@
   // which rows carry a tick, and which are not there where the page runs
   const layoutIs = l => () => S.layout === l, panelIs = p => () => !!S.sideOpen && S.panel === p;
   const CHECKED = {
+    "view.inline": layoutIs("inline"),
     "view.split": layoutIs("split"), "view.editorOnly": layoutIs("editor"), "view.previewOnly": layoutIs("preview"), "view.focus": layoutIs("focus"),
     "file.pinMain": () => !!S.project.mainPinned && S.cur === S.project.main, "view.sidePanel": () => S.sideOpen, "view.preview": resultShown, "view.files": panelIs("files"),
     "view.scrollTogether": () => flag("scrollTogether"), "view.markSource": () => flag("mirrorSource"), "view.codeMirror": () => S.editor.kind === "codemirror", "view.plainBox": () => S.editor.kind === "textarea",
@@ -1673,9 +1683,11 @@
   // A build under way keeps its button, whatever file is in front: it is the only way to stop it.
   // One file and no project: only when whoever opened the page says so (`single=1`). `open` alone names the file to begin with, as the Mac's window does for a project.
   const launchedSingle = (launch, project) => !!launch && !!launch.get("open") && launch.get("single") === "1" && !project.unsaved && !project.mdz;
-  const hiddenCommands = () => (viewingFile() || outsideTab() || (S.single && !isDocument(S.cur)) ? documentCommands : S.single ? folderCommands : []).filter(id => id !== "file.build" || !S.building);
+  const hiddenCommands = () => (viewingFile() || outsideTab() || (S.single && !isDocument(S.cur)) ? documentCommands : S.single ? folderCommands : []).filter(id => id !== "file.build" || !S.building)
+    .concat(S.editor?.setInline ? [] : ["view.inline"]);
   const ABSENT = {
     ...Object.fromEntries(documentCommands.map(id => [id, () => hiddenCommands().includes(id)])),
+    "view.inline": () => !S.editor?.setInline,
     "file.closeWindow": () => !ownWindow(), "file.history": () => !file() || !!file().view || outsideTab(), "file.open": () => !window.__colophonHost?.openFile, "file.openFolder": () => !(window.NATIVE && window.__colophonHost && window.__colophonHost.openFolder), "view.previewTab": () => !!window.NATIVE };
   // What a native window asks for by an older name, or has no row in a menu.
   const NAMES = { save: "file.save", render: "view.reload", reload: "view.reload", build: "file.build", buildWhole: "file.buildWhole", newTab: "file.newTab", closeTab: "file.closeTab",

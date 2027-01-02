@@ -7001,6 +7001,17 @@ Project filters are trusted code: they can run programs and reach any file, as c
 native filesystem and loader APIs. The live view does not use Pandoc's user data folder. what only the Markdown reader reads does not show yet (citations `[@key]` and `: caption` lines under tables stay as typed:
 Pandoc's CommonMark reader gives block positions but not those). The HTTP server has no build, checks, history or settings endpoint.
 
+In Colophon, choose **View > Inline Editing** to write Markdown in the same pane as
+the live result. Click a paragraph to edit its source. In a list, one item opens at a
+time. A table, code block or equation opens as a whole. The equation result appears
+below its source. Find reveals the matching source blocks.
+
+Under **Settings > Live view > Markdown shown in Inline Editing**, choose **Whole
+paragraph** (the default) or **Only around the cursor**. The layout is remembered.
+**Editor and Result** remains the initial layout. Switch layouts without changing
+the Markdown file. Inline Editing requires CodeMirror and follows the live view's
+rendering limits.
+
 ### Other command names: `mdpdf`, `md2pdf`, `inkmd`, `batchmd` and `pan-tec`
 
 pdfmd also installs `mdpdf`, `md2pdf`, `inkmd`, `batchmd` and `pan-tec` commands that take those tools' own keys

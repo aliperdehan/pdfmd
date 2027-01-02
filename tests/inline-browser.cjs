@@ -35,14 +35,23 @@ async function test() {
     const lines = page.locator('#editor .cm-line');
     await page.goto(url.href);
     await page.locator('#live strong').waitFor();
+    const layout = () => page.locator('body').getAttribute('data-layout');
+    assert.equal(await layout(), 'split');
+    assert.equal(await rendered.count(), 0);
+    await page.evaluate(() => localStorage.setItem('app.set.autosaveDelayMs', JSON.stringify('0')));
+    await page.setViewportSize({width: 1480, height: 900});
+    await page.locator('#menus [data-menu=view]').click();
+    await page.getByText('Inline Editing', {exact: true}).click();
+    await rendered.locator('strong').waitFor();
+    assert.equal(await layout(), 'inline');
+    assert.equal(await page.locator('#previewPane').isVisible(), false);
     await command('view.editorOnly');
     assert.equal(await rendered.count(), 0);
-    await page.evaluate(() => {
-      localStorage.setItem('app.inlineEditing', 'true');
-      localStorage.setItem('app.set.autosaveDelayMs', JSON.stringify('0'));
-    });
+    assert.equal(await layout(), 'editor');
+    await command('view.inline');
     await page.reload();
     await page.locator('#live strong').waitFor({state: 'attached'});
+    assert.equal(await layout(), 'inline', 'the layout survives a reload');
     assert.deepEqual(errors, []);
     assert.equal(await rendered.locator('strong').count(), 1, 'inactive paragraph renders in the editor');
     await command('edit.find');
@@ -174,10 +183,15 @@ async function test() {
     await command('view.split');
     assert.equal(await rendered.count(), 0);
     assert.deepEqual(errors, []);
-    await page.evaluate(() => localStorage.setItem('app.inlineMarks', JSON.stringify('cursor')));
+    await command('view.inline');
+    await command('app.settings');
+    await page.locator('#settingFind').fill('Inline Editing');
+    const marks = page.locator('#settingRows [data-key=inlineMarks] select');
+    assert.equal(await marks.inputValue(), 'whole');
+    await marks.selectOption('cursor');
+    await command('view.sidePanel');
     await page.reload();
-    await page.locator('#live strong').waitFor();
-    await command('view.editorOnly');
+    await rendered.locator('strong').waitFor();
     await rendered.locator('strong').click();
     assert.equal(await open.locator('.inl-dim').count(), 2);
     assert.equal(await open.innerText(), 'Acid and **acid** in water.');
@@ -194,7 +208,7 @@ async function test() {
     url.searchParams.set('open', 'data.md');
     await page.goto(url.href);
     await page.locator('#live table').waitFor();
-    await command('view.editorOnly');
+    await command('view.inline');
     await rendered.locator('td').first().click();
     assert.equal(await page.locator('.src-table').count(), 3);
     assert.equal(await rendered.locator('header').count(), 1);
@@ -209,7 +223,7 @@ async function test() {
     url.searchParams.set('open', 'long.md');
     await page.goto(url.href);
     await page.locator('#live math').waitFor({state: 'attached'});
-    await command('view.editorOnly');
+    await command('view.inline');
     await rendered.first().waitFor();
     await page.locator('#editor .cm-scroller').evaluate(n => { n.scrollTop = (n.scrollHeight - n.clientHeight) / 2; });
     const equation = rendered.locator('math');
@@ -233,6 +247,11 @@ async function test() {
     await pause();
     assert.ok(Math.abs(await centre(following) - below) < 3, 'closing the equation keeps the next line steady');
     assert.deepEqual(errors, []);
+    await command('view.plainBox');
+    assert.equal(await layout(), 'editor');
+    assert.equal(await page.evaluate(() => window.appHas('view.inline')), false, 'native menu hides Inline Editing in the plain editor');
+    await command('view.codeMirror');
+    assert.equal(await page.evaluate(() => window.appHas('view.inline')), true);
     console.log('Inline editing passed');
   } finally {
     if (browser) await browser.close();

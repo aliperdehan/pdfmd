@@ -92,6 +92,7 @@
     { key: "bracketScanChars", kind: "number", default: "100000", tab: "Editor", help: "a matching bracket farther away than this many characters is not looked for; 0 = in the whole text" },
     { key: "wrapIndent", kind: "number", default: "50", tab: "Editor", help: "a long line that is wrapped goes on as far in as it starts, by at most this share of the width, in per cent; 0 = at the left edge" },
     { key: "symbolInsert", kind: "choice", choices: ["ascii", "unicode"], default: "ascii", tab: "Editor", help: "the symbols picker (Greek letters, math) inserts the LaTeX equivalent ($\\alpha$, plain ASCII, preferred) or the Unicode character itself" },
+    { key: "inlineMarks", kind: "choice", choices: ["whole", "cursor"], default: "whole", tab: "Live view", help: "which Markdown marks appear in the paragraph being edited in Inline Editing" },
     { key: "renderAutoMaxLines", kind: "number", default: "3000", tab: "Live view", help: "render mode auto: a file of up to this many lines renders after every edit (instant); a longer one renders on save (watch)" },
     { key: "renderDelayMs", kind: "number", default: "150", tab: "Live view", help: "instant mode: how long the page waits after the last keystroke before it renders" },
     { key: "statusSliceChars", kind: "number", default: "1000000", tab: "Editor", help: "the words and characters of a text (or of a selection) up to this many characters are counted at every key, those of a longer one after a pause and in steps of this size (0 = always all at once)" },

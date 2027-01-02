@@ -3515,6 +3515,7 @@ window.FIXTURES = {
     "title": "View",
     "items": [
      "view.split",
+     "view.inline",
      "view.editorOnly",
      "view.previewOnly",
      "view.previewTab",
@@ -3887,6 +3888,12 @@ window.FIXTURES = {
    },
    "view.split": {
     "title": "Editor and Result",
+    "in": [
+     "studio"
+    ]
+   },
+   "view.inline": {
+    "title": "Inline Editing",
     "in": [
      "studio"
     ]

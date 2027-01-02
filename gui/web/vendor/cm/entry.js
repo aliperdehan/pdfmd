@@ -321,6 +321,7 @@ window.AppEditorCM = function (parent, initial, experimental = false) {
     },
     lineCount: () => view.state.doc.lines,
     composing: () => view.composing,
+    refreshInline: () => view.dispatch({}), // re-read the style without changing the selection or undo history
     setInline: experimental ? blocks => view.dispatch({effects: setInline.of(blocks)}) : null,
     focus: () => view.focus(),
   }
