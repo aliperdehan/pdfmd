@@ -37,7 +37,10 @@ async function test() {
     await page.locator('#live strong').waitFor();
     await command('view.editorOnly');
     assert.equal(await rendered.count(), 0);
-    await page.evaluate(() => localStorage.setItem('app.inlineEditing', 'true'));
+    await page.evaluate(() => {
+      localStorage.setItem('app.inlineEditing', 'true');
+      localStorage.setItem('app.set.autosaveDelayMs', JSON.stringify('0'));
+    });
     await page.reload();
     await page.locator('#live strong').waitFor({state: 'attached'});
     assert.deepEqual(errors, []);
@@ -91,6 +94,35 @@ async function test() {
     await query.press('Escape');
     await page.keyboard.press('Control+Home');
     await rendered.locator('strong').waitFor();
+    await command('edit.replace');
+    await query.fill('acid');
+    await page.waitForFunction(() => document.querySelectorAll('#editor .cm-found').length === 2);
+    await page.locator('#findBy').fill('salt');
+    await page.locator('#findReplaceAll').click();
+    await page.locator('#findClose').click();
+    const content = page.locator('#editor .cm-content');
+    await content.focus();
+    await page.keyboard.press('Control+a');
+    assert.equal((await lines.allTextContents()).join('\n'), source.replace(/acid/gi, 'salt'));
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+a');
+    assert.equal((await lines.allTextContents()).join('\n'), source, 'one undo restores the Markdown');
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' Local.');
+    fs.writeFileSync(path.join(project, file), source.replace('End.', 'Disk version.'));
+    await command('checkDisk');
+    const conflict = page.locator('#editor .cm-card.both');
+    await conflict.waitFor();
+    assert.equal(await conflict.locator('pre').innerText(), 'Disk version.');
+    assert.ok((await lines.allTextContents()).includes('End. Local.'));
+    await conflict.getByText('Keep Mine', {exact: true}).click();
+    await page.keyboard.press('Control+a');
+    assert.equal((await lines.allTextContents()).join('\n'), source + ' Local.');
+    assert.equal(await conflict.count(), 0);
+    fs.writeFileSync(path.join(project, file), source);
+    await page.reload();
+    await rendered.locator('strong').waitFor();
+    assert.deepEqual(errors, []);
     // A drag must not replace the block under the pointer until release.
     const point = async (locator, end = false) => {
       const r = await locator.boundingBox();
