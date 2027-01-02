@@ -264,13 +264,13 @@ body.framed[data-layout=focus] #topbar { display: grid; background: var(--ed-bg)
 #outsidePicture .btn { display: block; margin-top: 8px; background: var(--bg); }
 #outsidePicture .dismiss { border: none; background: transparent; color: var(--dim); font-size: 18px; }
 #outsidePicture svg, .outsideAlt svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--accent); }
-#live .outsideAlt { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: var(--bg2); color: var(--dim); border-radius: var(--r); }
-#live .outsideAlt svg { color: inherit; }
+:is(#live, .inl) .outsideAlt { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: var(--bg2); color: var(--dim); border-radius: var(--r); }
+:is(#live, .inl) .outsideAlt svg { color: inherit; }
 #liveWeb { position: static; display: flex; align-items: center; gap: 10px; } #liveWeb[hidden] { display: none; } #liveWeb span { flex: 1; min-width: 0; } #liveWeb .btn { flex: none; }
-#live img[data-web] { display: inline-block; padding: 2px 8px; border: 1px dashed var(--line); border-radius: 5px; font-size: .85em; opacity: .75; }
+:is(#live, .inl) img[data-web] { display: inline-block; padding: 2px 8px; border: 1px dashed var(--line); border-radius: 5px; font-size: .85em; opacity: .75; }
 #liveView { contain: layout paint; }      /* nothing in a document can lie over the window's own controls */
 #live { max-width: 46em; margin: 0 auto; padding: 22px 28px 60px; color: var(--pv-fg); font: 15px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif; }
-#live h1 { font-size: 1.5em; line-height: 1.25; margin: 1.4em 0 .5em; } #live > :first-child, #live > :first-child > :first-child { margin-top: 0; } #live h2 { font-size: 1.2em; } #live h3 { font-size: 1.05em; }
+:is(#live, .inl) h1 { font-size: 1.5em; line-height: 1.25; margin: 1.4em 0 .5em; } :is(#live, .inl) > :first-child, :is(#live, .inl) > :first-child > :first-child { margin-top: 0; } :is(#live, .inl) h2 { font-size: 1.2em; } :is(#live, .inl) h3 { font-size: 1.05em; }
 #live #title-block-header { margin-bottom: 1.6em; text-align: center; }
 #live #title-block-header h1 { border: 0; }
 #live #title-block-header p { margin: .25em 0; }
@@ -280,13 +280,13 @@ body.framed[data-layout=focus] #topbar { display: grid; background: var(--ed-bg)
 body[data-file=off] #status > :not(.grow, #stUpdate, #stBuild, #stCore) { visibility: hidden; }
 #stUpdate { display: inline-flex; align-items: center; gap: 4px; } #stUpdate[hidden] { display: none; } #stUpdate a { color: var(--accent); }
 #outsideNotice:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; padding: .5em; border-bottom: 1px solid var(--line); }
-#live code { font: .85em var(--mono); background: var(--bg2); padding: 1px 4px; border-radius: 3px; } #live pre { background: var(--bg2); padding: 10px 12px; border-radius: var(--r); overflow: auto; }
-#live table { border-collapse: collapse; margin: 1em auto; } #live th, #live td { border-bottom: 1px solid var(--line); padding: 3px 12px; } #live thead th { border-bottom: 2px solid var(--fg); }
-#live blockquote { margin-left: 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--dim); }
-#live .cmt { color: var(--dim); opacity: .65; font: italic .85em var(--mono); }
-#live .pending { color: var(--dim); } /* an unfinished **bold is closed for display and shown dimmed until it is really closed */
+:is(#live, .inl) code { font: .85em var(--mono); background: var(--bg2); padding: 1px 4px; border-radius: 3px; } :is(#live, .inl) pre { background: var(--bg2); padding: 10px 12px; border-radius: var(--r); overflow: auto; }
+:is(#live, .inl) table { border-collapse: collapse; margin: 1em auto; } :is(#live, .inl) th, :is(#live, .inl) td { border-bottom: 1px solid var(--line); padding: 3px 12px; } :is(#live, .inl) thead th { border-bottom: 2px solid var(--fg); }
+:is(#live, .inl) blockquote { margin-left: 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--dim); }
+:is(#live, .inl) .cmt { color: var(--dim); opacity: .65; font: italic .85em var(--mono); }
+:is(#live, .inl) .pending { color: var(--dim); } /* an unfinished **bold is closed for display and shown dimmed until it is really closed */
 #live [data-pos] { border-radius: 3px; transition: background .12s; } #live .mirror { background: var(--mirror); box-shadow: 0 0 0 3px var(--mirror); } #live tr.mirror { box-shadow: none; }
-#live math { font-size: 1.12em; } #live :is(img, video) { max-width: 100%; height: auto; object-fit: contain; }      /* a picture never makes the view scroll sideways */
+:is(#live, .inl) math { font-size: 1.12em; } :is(#live, .inl) :is(img, video) { max-width: 100%; height: auto; object-fit: contain; }      /* a picture never makes the view scroll sideways */
 .cm-mirror { background: var(--ed-mirror); }
 #outsideNotice:not([hidden]) { flex-wrap: nowrap; padding: 6px 10px; background: var(--bg2); font-size: 12px; } #outsideNotice span { flex: 1; }
 /* what another program changed: a bar beside the lines, a light ground under them, and the other version in a card */
@@ -353,3 +353,28 @@ body.viewing #workHead, body.viewing #work { grid-template-columns: minmax(0,1fr
 body.viewing #previewPane, body.viewing #resultHead, body.viewing #splitWork { display: none; }
 body.viewing #editorPane { display: flex; }
 body.viewing #work { grid-template-rows: auto minmax(0,1fr); }
+
+/* Inline editing uses the live view's typography and the editor theme's line colour. */
+body.inline #editor { contain: layout paint; }
+body.inline .cm-gutters { display: none; }
+body.inline .cm-scroller { font: 15px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif !important; }
+body.inline .cm-content { max-width: 46em; margin: 0 auto; padding: 22px 28px 60px !important; font-family: inherit; color: var(--pv-fg); }
+body.inline .cm-line { padding: 0; background: none; }
+body.inline .cm-line:not(.src) { color: var(--dim); }
+body.inline .src { margin: 0 -12px; padding: 0 12px; }
+body.inline.inlineWhole .src, body.inline :is(.src-table,.src-pre,.src-math,.src-front) { background: var(--ed-line); }
+body.inline :is(.src-table,.src-pre,.src-math,.src-front) { font: 13px/1.55 var(--mono); }
+body.inline .src-h1 { font-size: 1.5em; line-height: 1.25; font-weight: 700; }
+body.inline .src-h2 { font-size: 1.2em; line-height: 1.25; font-weight: 700; }
+body.inline .src-h3 { font-size: 1.05em; font-weight: 700; }
+body.inline .src-list { padding-left: 52px; text-indent: -17px; }
+body.inline :is(.src-p,.src-h1,.src-h2,.src-h3,.src-list) :is([class^="syn-"],[class*=" syn-"]) { color: inherit; font-weight: inherit; font-style: inherit; }
+.inl-dim, .inl-dim * { color: var(--dim) !important; font-weight: 400 !important; font-style: normal !important; opacity: .75; }
+.inl-code { font: .85em var(--mono); background: var(--bg2); padding: 1px 4px; border-radius: 3px; }
+.inl-link { text-decoration: underline; color: var(--accent); }
+.inl { cursor: text; font-family: inherit; white-space: normal; }
+.inl > *, .inl-front header > :last-child { margin-top: 0 !important; margin-bottom: 0 !important; }
+.inl-front { text-align: center; padding-bottom: .6em; }
+.inl table { margin: 0 auto !important; }
+.inl sup, .inl sub { line-height: 0; }
+.inl-under { padding: 10px 0 2px; }

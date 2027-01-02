@@ -112,7 +112,8 @@
   // ---------- the editor, switchable ------------------------------------------------------------------------------------------
   function mountEditor(initial) {
     const kind = setting("editorKind");
-    S.editor = createEditor(kind, $("#editor"), initial || "");
+    document.body.classList.remove("inline");
+    S.editor = createEditor(kind, $("#editor"), initial || "", api.store.get("inlineEditing", false) === true);
     S.editor.onChange(onEdit);
     S.editor.onSelection(onSelection);
     S.editor.onScroll(() => S.together?.textScrolled());
@@ -145,7 +146,7 @@
     if (S.syntaxes && window.AppSyntax) S.editor.setSyntax(S.syntaxes, window.AppSyntax.syntaxFor(S.syntaxes, named || "x.md"));
   }
   // The text of an open file in the editor. A text the editor does not know yet starts without colours, so the syntax goes with it every time.
-  function showText(path) { S.editor.setText(S.files[path].text, path); applySyntax(path); }
+  function showText(path) { document.body.classList.remove("inline"); S.editor.setText(S.files[path].text, path); applySyntax(path); }
   // A file's text as an editor holds it: every kind of line break is one character there (the server keeps the file's own). A file that is only opened is no change then.
   const asText = text => text.replace(/\r\n?/g, "\n");
   function switchEditorKind(kind) {
@@ -735,6 +736,47 @@
     webBusy = false; webPictures($("#live")); webStrip(); S.lastHtml = $("#live").innerHTML; S.channel?.postMessage({ html: S.lastHtml });
   }
   let asked = 0, drawn = 0;                       // live views asked for, and the newest that is on the screen
+  // Experimental, local to this browser. No command or saved layout until the editing checks pass.
+  function inlineBlocks(live, text) {
+    const lines = linesOf(text), blocks = [];
+    function add(node, range, kind) {
+      if (!range) return;
+      const [a, b] = range;
+      if (a < 1 || b < a || b > lines.length || a <= (blocks.at(-1)?.b || 0)) return;
+      // Copy the sanitised DOM without parsing its HTML again. Fragment links still target the live view.
+      const copy = node.cloneNode(true);
+      copy.removeAttribute("id");
+      for (const child of copy.querySelectorAll("[id]")) child.removeAttribute("id");
+      blocks.push({a, b, node: copy, kind});
+    }
+    const title = live.querySelector("#title-block-header");
+    if (title && /^---\s*$/.test(lines[0])) {
+      const end = lines.findIndex((line, i) => i && /^(---|\.\.\.)\s*$/.test(line));
+      if (end > 0) add(title, [1, end + 1], "front");
+    }
+    for (const top of live.querySelectorAll("[data-pos]")) {
+      if (top.closest("#title-block-header, .footnotes") || top.parentElement.closest("[data-pos]")) continue;
+      // Older Pandoc puts the range on a wrapper around a paragraph or list.
+      const n = top.matches("div:not([class])") && top.children.length === 1 ? top.firstElementChild : top;
+      if (n.matches("ul,ol")) {
+        const items = [...n.children];
+        items.forEach((item, i) => {
+          const list = n.cloneNode(false);
+          if (n.tagName === "OL") list.start = n.start + i;
+          list.append(item.cloneNode(true));
+          add(list, blockLines(item, lines), "list");
+        });
+        continue;
+      }
+      const kind = n.matches("h1,h2,h3,h4,h5,h6") ? n.localName :
+        n.matches("pre,.sourceCode") || n.querySelector(":scope > pre") ? "pre" :
+        n.matches("table") || n.querySelector("table") ? "table" :
+        n.querySelector("math[display=block]") ? "math" : "p";
+      add(n, blockLines(top, lines), kind);
+    }
+    return blocks;
+  }
+
   async function renderLive(fromSave, force = false) {
     clearTimeout(S.renderTimer); S.renderTimer = 0;        // this one takes the place of one that waits
     const f = file(); if (!f) return;
@@ -763,6 +805,12 @@
     if (says.length) banner(says[0] + (says.length > 1 ? ` (and ${says.length - 1} more)` : ""), says.join("\n"));
     else banner(unchanged || st.live ? "" : `${st.kept} blocks are pandoc's own, ${st.rendered} edited block${st.rendered === 1 ? "" : "s"} from the stand-in renderer (the core renders those through pandoc too; math and citations show as typed here)`);
     S.renderedFor = S.cur; S.lastHtml = html;
+    if (S.editor.setInline && S.layout === "editor" && text === S.editor.getText()) {
+      const blocks = S.liveStatus === "ready" ? inlineBlocks(live, text) : [];
+      document.body.classList.toggle("inline", blocks.length > 0);
+      document.body.classList.toggle("inlineWhole", api.store.get("inlineMarks", "whole") !== "cursor");
+      S.editor.setInline(blocks);
+    }
     if (S.channel) S.channel.postMessage({ html });
     if (S.liveStatus === "stopped") S.find?.liveFailed?.(); else S.find?.liveRendered?.();
     if (S.pendingJump?.path === path) { const id = S.pendingJump.id; S.pendingJump = null; jumpToId(id); }
@@ -791,7 +839,7 @@
   // included): so the end is cut at the next sibling's first line and the blank lines at its end are dropped.
   let split = { text: null, lines: [] };          // the lines of the text, worked out once per text: a long one has hundreds of blocks
   const linesOf = text => { if (split.text !== text) split = { text, lines: text.split("\n") }; return split.lines; };
-  function blockLines(node) {
+  function blockLines(node, source) {
     const raw = node.getAttribute("data-pos") || "", at = raw.indexOf("@");
     if (at < 0) return null;
     let a = Infinity, c = 0, d = 1;
@@ -805,7 +853,7 @@
     let end = d === 1 && c > a ? c - 1 : c;
     const next = node.nextElementSibling && /@(\d+):/.exec(node.nextElementSibling.getAttribute("data-pos") || "");
     if (next) end = Math.min(end, +next[1] - 1);
-    const lines = linesOf(S.editor.getText());
+    const lines = source || linesOf(S.editor.getText());
     while (end > a && !(lines[end - 1] || "").trim()) end--;
     return [a, end];
   }
@@ -899,7 +947,7 @@
     }
   }
   async function followLink(e) {
-    const a = e.target.closest && e.target.closest("#live a[href]"); if (!a || e.defaultPrevented || e.button) return;
+    const a = e.target.closest && e.target.closest("#live a[href], #editor .inl a[href]"); if (!a || e.defaultPrevented || e.button) return;
     const href = a.getAttribute("href");
     if (/^(https?:|\/\/)/i.test(href)) { a.target = "_blank"; a.rel = "noopener"; return; }          // the browser's own way, in a tab beside this one (the Mac app hands it to the browser)
     if (/^mailto:/i.test(href)) return;
@@ -1493,6 +1541,11 @@
     if (l === "tab" && window.NATIVE) return;
     if (l === "tab") { window.open(location.pathname + "#preview", "app-preview"); toast("Preview opened in a browser tab; it follows this page"); return; }
     if (l === "focus" && S.layout !== "focus" && flag("focusHint")) toast("Focus mode: press Esc to leave it", 4500);
+    if (S.editor?.setInline && S.layout !== l) {
+      document.body.classList.remove("inline");
+      S.editor.setInline([]);
+      if (l === "editor" && S.cur) renderLive();
+    }
     S.layout = l; document.body.dataset.layout = l; $("#resultBtn").setAttribute("aria-pressed", String(resultShown())); api.store.set("layout", l); reportState(); S.together?.followText(); S.find?.layoutChanged?.();
   }
   const resultShown = () => S.layout === "split" || S.layout === "preview";

@@ -987,8 +987,15 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
 - The source and preview mirror is the live view's reason to exist: do not trade it for a reader without positions.
 - Not built: a faithful `pdfmd -t html` engine for the Mac's result pane as a setting (about 3 s), and more than one result
   per window.
-- Later, wanted since 2026-12-26 for people who come from Obsidian and Quarto: the text rendered where it is written, with the source shown only on the caret's line. A choice in
-  View, never the default (the author keeps source and result apart). In the page first, where CodeMirror can draw over the text; it needs a design of its own.
+- Inline editing (experimental, off by default). For a browser trial set the local storage key
+  `app.inlineEditing` to `true`, reload and choose Editor Only with CodeMirror. Remove the key and
+  reload to turn it off. Editor and Result remains the default. The intended home is a separate
+  View layout. The text and undo history stay in CodeMirror. The live view supplies sanitised
+  blocks and source lines. The selection opens whole blocks, one item at a time in lists.
+  The open paragraph shows all its marks dimmed. Set `app.inlineMarks` to the JSON string
+  `"cursor"` for marks around the caret only. The editor waits for a matching render before
+  replacing edited lines again. Drag selection, scroll anchoring, find, outside changes and
+  folding need separate checks before the layout is offered in the menu.
 
 ### Previews for other text formats
 Not built. The studio builds an open `.tex` or `.typ` (3.35.214); its live view says that Build shows it as a PDF. Wanted for them: the PDF built again after a save. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by

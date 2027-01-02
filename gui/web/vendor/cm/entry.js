@@ -7,6 +7,7 @@ import {foldGutter, foldKeymap, indentUnit} from "@codemirror/language"
 import Engine from "../../syntax/engine.js"
 import {outside, places, marks as outsideMarks, taking, next, keep, keeping, putAllBack} from "./outside.js"
 import {pressLine} from "./lines.js"
+import {inline, setInline, step, softMarks} from "./inline.js"
 
 // colours come from the page's CSS variables, so one theme (light and dark) serves the whole window
 const look = EditorView.theme({
@@ -180,7 +181,7 @@ const marks = StateField.define({
 })
 
 window.AppSyntax = Engine
-window.AppEditorCM = function (parent, initial) {
+window.AppEditorCM = function (parent, initial, experimental = false) {
   let changeFn = () => {}, selectionFn = () => {}, outsideFn = () => {}, silent = false
   const states = new Map()
   let documentKey = null
@@ -202,6 +203,7 @@ window.AppEditorCM = function (parent, initial) {
       extensions: [
         lineNumbers({domEventHandlers: {mousedown: pressLine}}), foldGutter(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
         tabs.of(tabLook()), lock.of(lockLook()), tabKeys, hangLimit, hang, pairRules, pairs, markdown(), syntaxState, regions, colours, look, marks, finds, outside,
+        experimental ? [inline, softMarks, Prec.high(keymap.of([{key: "ArrowDown", run: step(1)}, {key: "ArrowUp", run: step(-1)}]))] : [],
         keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
         EditorView.updateListener.of(u => {
           if (u.docChanged && !silent) changeFn()
@@ -228,6 +230,7 @@ window.AppEditorCM = function (parent, initial) {
     setText(text, key) {
       silent = true
       if (arguments.length > 1) {
+        if (experimental) view.dispatch({effects: setInline.of([])})
         if (documentKey !== null) states.set(documentKey, view.state)
         documentKey = key
         const cached = states.get(key)
@@ -319,6 +322,7 @@ window.AppEditorCM = function (parent, initial) {
     },
     lineCount: () => view.state.doc.lines,
     composing: () => view.composing,
+    setInline: experimental ? blocks => view.dispatch({effects: setInline.of(blocks)}) : null,
     focus: () => view.focus(),
   }
 }
