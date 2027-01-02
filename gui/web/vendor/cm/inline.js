@@ -1,7 +1,7 @@
 // The blocks of the live view stand in the editor in place of their source; the block with the caret stays source.
 import { EditorView, Decoration, WidgetType, ViewPlugin } from "@codemirror/view"
 import { places } from "./outside.js"
-import { syntaxTree } from "@codemirror/language"
+import { foldedRanges, syntaxTree } from "@codemirror/language"
 import { StateField, StateEffect } from "@codemirror/state"
 export const setFound = StateEffect.define()
 export const setInline = StateEffect.define()
@@ -221,6 +221,13 @@ export function step(dir) {
     if (want < 1 || want > d.lines) return false
     const l = d.line(want)
     const anchor = l.from + Math.min(s.head - line.from, l.length)
+    // Let CodeMirror cross folded sections as one visual line. Moving the
+    // selection into a hidden line would unfold it as a side effect.
+    let hidden = false
+    foldedRanges(view.state).between(anchor, anchor, (from, to) => {
+      if (from < anchor && anchor < to) hidden = true
+    })
+    if (hidden) return false
     const old = view.coordsAtPos(anchor),
       pane = view.scrollDOM.getBoundingClientRect()
     view.dispatch({

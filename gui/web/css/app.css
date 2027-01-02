@@ -356,7 +356,7 @@ body.viewing #work { grid-template-rows: auto minmax(0,1fr); }
 
 /* Inline editing uses the live view's typography and the editor theme's line colour. */
 body.inline #editor { contain: layout paint; }
-body.inline .cm-gutter:not(.cm-bars) { display: none; }
+body.inline #editor .cm-lineNumbers { display: none !important; }
 body.inline .cm-scroller { font: 15px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif !important; }
 body.inline .cm-content { max-width: 46em; margin: 0 auto; padding: 22px 28px 60px !important; font-family: inherit; color: var(--pv-fg); }
 body.inline .cm-line { padding: 0; }

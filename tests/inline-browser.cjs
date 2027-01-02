@@ -72,6 +72,25 @@ async function test() {
     fs.writeFileSync(path.join(project, file), source);
     await page.reload();
     await rendered.locator('strong').waitFor();
+    await page.locator('#editor .cm-content').focus();
+    await page.keyboard.press('Control+Home');
+    assert.equal(await page.locator('#editor .cm-lineNumbers').isVisible(), false, 'inline mode hides source line numbers');
+    const toggleFold = page.locator('#editor .cm-foldGutter [title="Fold line"]').first();
+    assert.ok(await toggleFold.isVisible(), 'the fold control is available in inline mode');
+    await toggleFold.click();
+    const folded = page.locator('#editor .cm-foldPlaceholder');
+    assert.equal(await folded.count(), 1, 'heading can fold over rendered paragraphs');
+    assert.equal(await rendered.count(), 0, 'fold hides every widget inside it');
+    await page.locator('#editor .cm-content').focus();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await folded.count(), 1, 'vertical navigation respects folded source');
+    await command('edit.find');
+    await query.fill('water');
+    await page.locator('#editor .cm-found-now').waitFor();
+    assert.equal(await folded.count(), 0, 'finding a word reveals it inside the fold');
+    await query.press('Escape');
+    await page.keyboard.press('Control+Home');
+    await rendered.locator('strong').waitFor();
     // A drag must not replace the block under the pointer until release.
     const point = async (locator, end = false) => {
       const r = await locator.boundingBox();

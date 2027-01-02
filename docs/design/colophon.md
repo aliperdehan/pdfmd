@@ -1001,7 +1001,8 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
   Find opens the source of matching blocks so all the usual text marks are visible.
   Closing Find returns the blocks outside the selection to their rendered form.
   Lines changed on disk stay open with their gutter marks and review cards until settled.
-  Folding needs separate checks before the layout is offered in the menu.
+  The fold gutter remains available. Vertical steps respect folded sections, while
+  selecting a search hit inside a fold opens it.
 
 ### Previews for other text formats
 Not built. The studio builds an open `.tex` or `.typ` (3.35.214); its live view says that Build shows it as a PDF. Wanted for them: the PDF built again after a save. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by
