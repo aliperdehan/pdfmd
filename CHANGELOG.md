@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.36.191 — 2027-01-02 — Colophon 0.7.67
+
+Pre-edit state: commit `2dcd1c40`.
+
+Show the Page for Word files outside the build queue (PR #83, commits `a57e7a23`,
+`629dd8f5`, `a13f7f05`):
+
+- `lib/pdfmd_serve/word_page.py` and `/api/word-page` (`POST`, `PUT`, `DELETE`) run a
+  cancellable, short-lived LibreOffice preview with a private profile, linked-picture
+  blocking and scratch input, independent of `/api/build` and `serve-results`. Protected
+  archives refuse it; previews over 64 MiB are refused with guidance to save as PDF.
+- `gui/web/js/word.js`, `gui/web/js/app.js`, `gui/web/js/api.js` and `gui/web/css/word.css`
+  add **Show the Page** beside Word actions, stopping an in-flight render when leaving the
+  file while keeping all other actions available without LibreOffice.
+- Verified on macOS (`test_word_page`, `test_serve_mdz.Protected`, `test_docs_consistency`,
+  `test_syntax_table`: 46 passed) and by contributor on Windows + Edge with a substitute
+  process. Live LibreOffice layout rendering not verified in sandbox.
+
 ## v3.36.190 — 2027-01-02 — Colophon 0.7.66
 
 Pre-edit state: commit `ae88f4f1`.
